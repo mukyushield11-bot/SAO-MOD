@@ -1,12 +1,15 @@
 package com.example.saomod.client;
 
 import com.example.saomod.ModEntities;
+import com.example.saomod.ModItems;
+import com.example.saomod.ability.AbilityManager;
 import com.example.saomod.SaoMod;
 import com.example.saomod.item.GunItem;
 import com.example.saomod.network.ModNetwork;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
@@ -17,13 +20,13 @@ import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.registries.RegistryObject;
-import net.minecraft.world.entity.EntityType;
+import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 import com.example.saomod.entity.BossEntity;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * Client-only: ability keybinding (default X), boss renderers, and the
+ * Client-only: ability keybinding (default X = 記憶解放術, plus the
+ * 雙翼刃 / throwing-weapon exceptions), boss renderers, and the
  * バレットサークル overlay shown while aiming own gun.
  * Registered with Dist.CLIENT so a dedicated server never loads this class.
  */
@@ -37,6 +40,18 @@ public class ClientSetup {
             "key.categories.saomod");
 
     @SubscribeEvent
+    public static void onClientSetup(FMLClientSetupEvent event) {
+        // 金木犀の剣: while petals are out the blade renders transparent.
+        // The flag is an NBT tag set server-side, so it syncs to everyone.
+        event.enqueueWork(() -> ItemProperties.register(
+                ModItems.FRAGRANT_OLIVE_SWORD.get(),
+                new ResourceLocation(SaoMod.MOD_ID, "petals_out"),
+                (stack, level, entity, seed) -> stack.hasTag()
+                        && stack.getTag().getBoolean(AbilityManager.PETALS_OUT_TAG)
+                        ? 1.0F : 0.0F));
+    }
+
+    @SubscribeEvent
     public static void onRegisterKeyMappings(RegisterKeyMappingsEvent event) {
         event.register(ABILITY_KEY);
         MinecraftForge.EVENT_BUS.addListener(ClientSetup::onClientTick);
@@ -44,9 +59,28 @@ public class ClientSetup {
 
     @SubscribeEvent
     public static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
-        for (RegistryObject<EntityType<BossEntity>> type : ModEntities.ALL) {
-            event.registerEntityRenderer(type.get(), BossRenderer::new);
-        }
+        // One renderer (and custom model) per boss kind.
+        event.registerEntityRenderer(ModEntities.XRPHAN_WHITE_WYRM.get(),
+                ctx -> new BossRenderer(ctx, BossEntity.Kind.XRPHAN));
+        event.registerEntityRenderer(ModEntities.ILLFANG_KOBOLD_LORD.get(),
+                ctx -> new BossRenderer(ctx, BossEntity.Kind.ILLFANG));
+        event.registerEntityRenderer(ModEntities.FATAL_SCYTHE.get(),
+                ctx -> new BossRenderer(ctx, BossEntity.Kind.FATAL_SCYTHE));
+        event.registerEntityRenderer(ModEntities.INCARNATE_OF_RADIUS.get(),
+                ctx -> new BossRenderer(ctx, BossEntity.Kind.INCARNATE));
+        event.registerEntityRenderer(ModEntities.SKULL_REAPER.get(),
+                ctx -> new BossRenderer(ctx, BossEntity.Kind.SKULL_REAPER));
+        event.registerEntityRenderer(ModEntities.GLEAM_EYES.get(),
+                ctx -> new BossRenderer(ctx, BossEntity.Kind.GLEAM_EYES));
+        event.registerEntityRenderer(ModEntities.NICHOLAS_RENEGADE.get(),
+                ctx -> new BossRenderer(ctx, BossEntity.Kind.NICHOLAS));
+        event.registerEntityRenderer(ModEntities.KAGACHI_SAMURAI_LORD.get(),
+                ctx -> new BossRenderer(ctx, BossEntity.Kind.KAGACHI));
+        event.registerEntityRenderer(ModEntities.ABYSSAL_HORROR.get(),
+                ctx -> new BossRenderer(ctx, BossEntity.Kind.ABYSSAL_HORROR));
+        event.registerEntityRenderer(ModEntities.SWORD_GOLEM.get(),
+                ctx -> new BossRenderer(ctx, BossEntity.Kind.SWORD_GOLEM));
+        event.registerEntityRenderer(ModEntities.THROWN_WEAPON.get(), ThrownWeaponRenderer::new);
     }
 
     @SubscribeEvent

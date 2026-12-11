@@ -32,7 +32,7 @@
   "container.saomod.lisbeth_anvil": "Lisbeth's Anvil",
   "tooltip.saomod.blue_rose_counter": "Red Rose transformation: %s / %s",
   "key.categories.saomod": "SAO MOD",
-  "key.saomod.ability": "Special Ability (Full Control / Memory Release / Sword Skill)",
+  "key.saomod.ability": "Memory Release (Twin Wing: Full Control / Throwing: Single Shoot)",
   "item.saomod.hk416c": "Hk416C",
   "item.saomod.hk416d": "Hk416D",
   "item.saomod.negev": "Negev",
@@ -194,5 +194,6 @@
   "item.saomod.sword_golem_spawn_egg": "Sword Golem Spawn Egg",
   "item.saomod.transfer_crystal_100": "Transfer Crystal to Floor 100",
   "item.saomod.sword_golem_crystal": "Sword Golem Summon Crystal",
-  "item.saomod.revival_crystal": "Divine Stone of Returning Soul"
+  "item.saomod.revival_crystal": "Divine Stone of Returning Soul",
+  "entity.saomod.thrown_weapon": "Thrown Weapon"
 }

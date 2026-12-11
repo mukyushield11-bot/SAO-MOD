@@ -72,5 +72,13 @@
         1.35
       ]
     }
-  }
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "saomod:petals_out": 1
+      },
+      "model": "saomod:item/fragrant_olive_sword_transparent"
+    }
+  ]
 }

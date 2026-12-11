@@ -1,12 +1,15 @@
 package com.example.saomod;
 
+import com.example.saomod.item.AbilityBowItem;
+import com.example.saomod.item.AbilitySwordItem;
 import com.example.saomod.item.BlueRoseSwordItem;
 import com.example.saomod.item.RedRoseSwordItem;
+import com.example.saomod.item.ReturningThrowingWeaponItem;
+import com.example.saomod.item.ThrowingWeaponItem;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.Tier;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraftforge.common.ForgeTier;
@@ -24,8 +27,9 @@ public class ModItems {
                 BlockTags.NEEDS_DIAMOND_TOOL, () -> Ingredient.EMPTY);
     }
 
+    // Right-click hold charges 武装完全支配術 (concept) / ソードスキル (base).
     private static RegistryObject<Item> sword(String id, float damageBonus, float attackSpeed) {
-        return ITEMS.register(id, () -> new SwordItem(
+        return ITEMS.register(id, () -> new AbilitySwordItem(
                 tier(2031, 9.0F, damageBonus, 15), 3, attackSpeed,
                 new Item.Properties().fireResistant()));
     }
@@ -45,18 +49,28 @@ public class ModItems {
     public static final RegistryObject<Item> FRAGRANT_OLIVE_SWORD = sword("fragrant_olive_sword", 5.0F, -2.2F);
     public static final RegistryObject<Item> TIME_PIERCING_SWORD = sword("time_piercing_sword", 4.0F, -1.9F);
     public static final RegistryObject<Item> HEAVEN_PIERCING_SWORD = sword("heaven_piercing_sword", 4.0F, -1.9F);
+    // Bow-shaped concept weapons charge 武装完全支配術 on right-click hold
+    // instead of shooting arrows (old bow behaviour was a placeholder).
     public static final RegistryObject<Item> SCORCHING_FLAME_BOW = ITEMS.register("scorching_flame_bow",
-            () -> new BowItem(new Item.Properties().durability(2031).fireResistant()));
+            () -> new AbilityBowItem(new Item.Properties().durability(2031).fireResistant()));
     public static final RegistryObject<Item> BLACK_LILY_SWORD = sword("black_lily_sword", 4.0F, -1.6F);
-    public static final RegistryObject<Item> TWIN_WING_BLADE = sword("twin_wing_blade", 3.0F, -1.4F);
+    // 雙翼刃: concept weapon exception (right-click hold = throw, so
+    // X = 武装完全支配術, X again while active = 記憶解放術) that is also a
+    // charge-thrown returning blade on right-click. Placeholder thrown
+    // damage 12, pierces 6 entities outbound (and again on return).
+    public static final RegistryObject<Item> TWIN_WING_BLADE = ITEMS.register("twin_wing_blade",
+            () -> new ReturningThrowingWeaponItem(tier(2031, 9.0F, 3.0F, 15), 3, -1.4F,
+                    new Item.Properties().fireResistant(),
+                    new ThrowingWeaponItem.ThrowStats(ThrowingWeaponItem.Mode.RETURNING,
+                            12.0F, 1.5F, 2.7F, 0.01, 6, 40, 0, false, 45.0F, 1.1F)));
     public static final RegistryObject<Item> FROST_SCALE_WHIP = sword("frost_scale_whip", 3.0F, -1.8F);
     // Radiant Light: infinite durability (tier uses = 0), thin rapier.
     public static final RegistryObject<Item> RADIANT_LIGHT = ITEMS.register("radiant_light",
-            () -> new SwordItem(tier(0, 10.0F, 6.0F, 20), 3, -1.8F,
+            () -> new AbilitySwordItem(tier(0, 10.0F, 6.0F, 20), 3, -1.8F,
                     new Item.Properties().fireResistant()));
-    // Annihilate Ray: phase 1 placeholder uses bow mechanics.
+    // Annihilate Ray: bow-shaped; right-click hold charges 武装完全支配術.
     public static final RegistryObject<Item> ANNIHILATE_RAY = ITEMS.register("annihilate_ray",
-            () -> new BowItem(new Item.Properties().durability(2031).fireResistant()));
+            () -> new AbilityBowItem(new Item.Properties().durability(2031).fireResistant()));
     public static final RegistryObject<Item> VERDURAS_ANIMA = sword("verduras_anima", 6.0F, -2.0F);
     public static final RegistryObject<Item> SILVARY_ETERNITY = sword("silvary_eternity", 8.0F, -2.4F);
 

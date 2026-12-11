@@ -32,7 +32,7 @@
   "container.saomod.lisbeth_anvil": "リズベットの金床",
   "tooltip.saomod.blue_rose_counter": "赤薔薇への変化: %s / %s",
   "key.categories.saomod": "SAO MOD",
-  "key.saomod.ability": "特殊能力（武装完全支配術／記憶解放術／ソードスキル）",
+  "key.saomod.ability": "記憶解放術（雙翼刃は武装完全支配術／投擲武器はシングルシュート）",
   "item.saomod.hk416c": "HK416C",
   "item.saomod.hk416d": "HK416D",
   "item.saomod.negev": "Negev（ネゲヴ）",
@@ -194,5 +194,6 @@
   "item.saomod.sword_golem_spawn_egg": "ソードゴーレム スポーンエッグ",
   "item.saomod.transfer_crystal_100": "100層への転移結晶",
   "item.saomod.sword_golem_crystal": "ソードゴーレム召喚結晶",
-  "item.saomod.revival_crystal": "還魂の聖晶石"
+  "item.saomod.revival_crystal": "還魂の聖晶石",
+  "entity.saomod.thrown_weapon": "投擲武器"
 }

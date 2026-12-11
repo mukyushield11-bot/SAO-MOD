@@ -1,18 +1,22 @@
 package com.example.saomod;
 
 import com.example.saomod.entity.BossEntity;
+import com.example.saomod.entity.ThrownWeaponEntity;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.SpawnPlacements;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
+import net.minecraftforge.event.entity.SpawnPlacementRegisterEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 
-/** SAO boss entity types (10). */
+/** SAO boss entity types (10) + thrown weapon projectile. */
 @Mod.EventBusSubscriber(modid = SaoMod.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD)
 public class ModEntities {
     public static final DeferredRegister<EntityType<?>> ENTITIES =
@@ -40,6 +44,14 @@ public class ModEntities {
     public static final RegistryObject<EntityType<BossEntity>> SWORD_GOLEM = register(
             "sword_golem", BossEntity.Kind.SWORD_GOLEM, 2.0F, 5.0F);
 
+    /** Thrown weapon projectile (all throwing weapons share one type). */
+    public static final RegistryObject<EntityType<ThrownWeaponEntity>> THROWN_WEAPON =
+            ENTITIES.register("thrown_weapon", () ->
+                    EntityType.Builder.<ThrownWeaponEntity>of(ThrownWeaponEntity::new,
+                                    MobCategory.MISC)
+                            .sized(0.5F, 0.5F).clientTrackingRange(4).updateInterval(2)
+                            .fireImmune().build("thrown_weapon"));
+
     private static RegistryObject<EntityType<BossEntity>> register(String id,
             BossEntity.Kind kind, float width, float height) {
         RegistryObject<EntityType<BossEntity>> obj = ENTITIES.register(id, () ->
@@ -63,5 +75,47 @@ public class ModEntities {
         event.put(KAGACHI_SAMURAI_LORD.get(), BossEntity.attributes(420.0, 22.0, 0.34).build());
         event.put(ABYSSAL_HORROR.get(), BossEntity.attributes(700.0, 24.0, 0.24).build());
         event.put(SWORD_GOLEM.get(), BossEntity.attributes(550.0, 24.0, 0.28).build());
+    }
+
+    /**
+     * Natural-spawn placements. Which biomes each boss can appear in is
+     * data-driven (data/saomod/forge/biome_modifier/*_spawn.json, very low
+     * weights); the predicate adds the per-boss conditions (snowfall for
+     * ニコラス, altitude, cave/ocean, no duplicates, summon-only refusal).
+     * Spawn eggs / summon crystals / commands bypass the natural gate.
+     */
+    @SubscribeEvent
+    public static void onSpawnPlacements(SpawnPlacementRegisterEvent event) {
+        placement(event, XRPHAN_WHITE_WYRM, BossEntity.Kind.XRPHAN,
+                SpawnPlacements.Type.ON_GROUND);
+        placement(event, ILLFANG_KOBOLD_LORD, BossEntity.Kind.ILLFANG,
+                SpawnPlacements.Type.ON_GROUND);
+        placement(event, FATAL_SCYTHE, BossEntity.Kind.FATAL_SCYTHE,
+                SpawnPlacements.Type.ON_GROUND);
+        placement(event, INCARNATE_OF_RADIUS, BossEntity.Kind.INCARNATE,
+                SpawnPlacements.Type.ON_GROUND);
+        placement(event, SKULL_REAPER, BossEntity.Kind.SKULL_REAPER,
+                SpawnPlacements.Type.ON_GROUND);
+        placement(event, GLEAM_EYES, BossEntity.Kind.GLEAM_EYES,
+                SpawnPlacements.Type.ON_GROUND);
+        placement(event, NICHOLAS_RENEGADE, BossEntity.Kind.NICHOLAS,
+                SpawnPlacements.Type.ON_GROUND);
+        placement(event, KAGACHI_SAMURAI_LORD, BossEntity.Kind.KAGACHI,
+                SpawnPlacements.Type.ON_GROUND);
+        placement(event, ABYSSAL_HORROR, BossEntity.Kind.ABYSSAL_HORROR,
+                SpawnPlacements.Type.IN_WATER);
+        placement(event, SWORD_GOLEM, BossEntity.Kind.SWORD_GOLEM,
+                SpawnPlacements.Type.ON_GROUND);
+    }
+
+    private static void placement(SpawnPlacementRegisterEvent event,
+            RegistryObject<EntityType<BossEntity>> type, BossEntity.Kind kind,
+            SpawnPlacements.Type placementType) {
+        event.register(type.get(), placementType,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                (entityType, level, spawnType, pos, random) ->
+                        BossEntity.checkNaturalSpawn(kind, entityType, level,
+                                spawnType, pos, random),
+                SpawnPlacementRegisterEvent.Operation.REPLACE);
     }
 }

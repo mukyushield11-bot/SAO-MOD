@@ -5,7 +5,6 @@ import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.Tier;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
@@ -15,7 +14,7 @@ import net.minecraft.world.level.Level;
  * is tracked in NBT by ModEvents; at the threshold it transforms into
  * the Red Rose Sword for 30 minutes.
  */
-public class BlueRoseSwordItem extends SwordItem {
+public class BlueRoseSwordItem extends AbilitySwordItem {
     public static final String TAG_COUNTER = "sao_rose_counter";
     /** Placeholder threshold (total HP). */
     public static final float THRESHOLD = 100.0F;

@@ -10,11 +10,29 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.LivingEntity;
 
 /**
- * Sword skills (X key) by weapon category for SAOP weapons and light blades.
- * Cooldowns placeholder 5-10 s, creative = no cooldown (handled in
- * AbilityManager.swordSkill).
+ * Sword skills by weapon category for SAOP weapons and light blades.
+ * Activated by right-click charge release (see ChargeAbilityItem), except
+ * throwing weapons whose right-click throws: their シングルシュート stays
+ * on the X key. Skills lunge toward the nearest enemy (system assist),
+ * except the ranged シングルシュート. Cooldowns placeholder 5-10 s,
+ * creative = no cooldown (handled in AbilityManager.swordSkill).
  */
 public class SaopSkills {
+
+    /** X key entry point for throwing weapons only （シングルシュート）. */
+    public static boolean tryThrowingSwordSkill(ServerPlayer player, int now) {
+        ResourceLocation id = BuiltInRegistries.ITEM.getKey(player.getMainHandItem().getItem());
+        if (id == null || !"THROWING".equals(ModSaopItems.CATEGORY.get(id.getPath()))) {
+            return false;
+        }
+        return singleShoot(player, now);
+    }
+
+    private static boolean singleShoot(ServerPlayer player, int now) {
+        return AbilityManager.swordSkill(player, now, 5 * 20, "シングルシュート", p -> {
+            AbilityManager.coneDamage(p, 20.0, 0.98, 8.0F, ParticleTypes.CRIT);
+        }, false);
+    }
 
     public static boolean trySwordSkill(ServerPlayer player, int now) {
         if (player.getMainHandItem().getItem() instanceof GunItem gun
@@ -66,9 +84,7 @@ public class SaopSkills {
                 AbilityManager.dash(p, 1.2, 0.15);
                 AbilityManager.coneDamage(p, 10.0, 0.95, 14.0F, ParticleTypes.CRIT);
             });
-            case "THROWING" -> AbilityManager.swordSkill(player, now, 5 * 20, "シングルシュート", p -> {
-                AbilityManager.coneDamage(p, 20.0, 0.98, 8.0F, ParticleTypes.CRIT);
-            });
+            case "THROWING" -> singleShoot(player, now);
             default -> AbilityManager.swordSkill(player, now, 6 * 20, "ヴォーパル・ストライク", p -> {
                 AbilityManager.dash(p, 1.4, 0.2);
                 AbilityManager.coneDamage(p, 7.0, 0.8, 13.0F, ParticleTypes.CRIT);

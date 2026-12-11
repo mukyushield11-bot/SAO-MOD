@@ -1,8 +1,11 @@
 package com.example.saomod.ability;
 
 import com.example.saomod.ModItems;
+import com.example.saomod.entity.ThrownWeaponEntity;
 import com.example.saomod.SaoMod;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -10,7 +13,9 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Supplier;
+import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
+import org.joml.Vector3f;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -27,6 +32,7 @@ import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
@@ -39,12 +45,20 @@ import net.minecraftforge.fml.common.Mod;
 /**
  * Server-side ability system.
  *
- * Controls (decided 2026-12-12):
- *  - Concept weapons (14): X = 武装完全支配術, X again while active = 記憶解放術.
- *  - Sword-skill weapons （ランベントライト / スウィープセイバー + SAOP weapons):
- *    X = ソードスキル. Mutually exclusive with 武装完全支配術 per item.
- *  - Unequipping during an art cancels everything for everyone.
- *  - Creative mode: no cooldowns.
+ * Controls (revised 2026-12-12, fix6):
+ *  - ソードスキル / 武装完全支配術: hold right-click to charge (bow pose,
+ *    movement slows), release after CHARGE_MIN_TICKS to activate; releasing
+ *    earlier cancels with no cooldown.
+ *  - 記憶解放術: X key, only while 武装完全支配術 is active (never standalone).
+ *  - Exception 雙翼刃: right-click hold = throw (trident-like), so its
+ *    武装完全支配術 stays on X and X again while active = 記憶解放術.
+ *  - Exception throwing weapons: right-click = throw, so シングルシュート
+ *    stays on X. Guns unchanged (right-click = fire); light blades charge
+ *    フォトン・スラッシュ on right-click hold.
+ *  - ソードスキル lunges automatically toward the nearest targetable enemy
+ *    (system assist); with no enemy in range it dashes forward instead.
+ *  - Mutually exclusive per item. Unequipping during an art cancels
+ *    everything for everyone. Creative mode: no cooldowns.
  *  - 心意： keyless; gauge after 2 min sustained combat, reset after 20 s
  *    with neither dealing nor taking damage.
  *
@@ -63,6 +77,12 @@ public class AbilityManager {
     private static final int COOLDOWN_MEMORY_TICKS = 300 * 20;
     private static final float BOSS_MAX_HEALTH = 200.0F;
     private static final int FROZEN_TICKS_VISUAL = 120;
+    /** Right-click charge needed to activate (placeholder 0.6 s). */
+    public static final int CHARGE_MIN_TICKS = 12;
+    /** ソードスキル auto-lunge target search range (placeholder). */
+    private static final double LUNGE_RANGE = 12.0;
+    /** Max ticks a lunge waits to arrive before the skill fires anyway. */
+    private static final int LUNGE_MAX_TICKS = 15;
 
     public enum Weapon {
         NIGHT_SKY("夜空の剣", () -> ModItems.NIGHT_SKY_SWORD.get()),
@@ -107,6 +127,8 @@ public class AbilityManager {
         final ServerLevel level;
         final Set<UUID> frozenMobs = new HashSet<>();
         Vec3 lockPos;
+        /** 時穿剣： enemy position history (tick, pos), sampled every 5 ticks. */
+        final Map<UUID, Deque<PosSample>> posHistory = new HashMap<>();
 
         State(Weapon weapon, Phase phase, int endTick, ServerLevel level) {
             this.weapon = weapon;
@@ -116,6 +138,24 @@ public class AbilityManager {
         }
     }
 
+    private record PosSample(int tick, Vec3 pos) {}
+
+    /** 時穿剣： a cut whose damage lands 5 seconds later. */
+    private record DelayedCut(UUID playerId, ServerLevel level, UUID targetId,
+                              float amount, int dueTick) {}
+
+    private static final List<DelayedCut> DELAYED_CUTS = new ArrayList<>();
+    private static final int TIME_DELAY_TICKS = 5 * 20;
+    /** Guard so delayed damage itself is not re-queued as a new cut. */
+    private static boolean applyingDelayedCut = false;
+    /** NBT flag on the held 金木犀の剣 while its petals are out (blade
+     *  transparent). Synced with the equipment, so other players see it. */
+    public static final String PETALS_OUT_TAG = "saomod_petals_out";
+    private static final DustParticleOptions GOLD_PETAL =
+            new DustParticleOptions(new Vector3f(1.0F, 0.78F, 0.15F), 1.3F);
+    private static final DustParticleOptions GOLD_PETAL_BRIGHT =
+            new DustParticleOptions(new Vector3f(1.0F, 0.9F, 0.35F), 1.0F);
+
     private static final Map<UUID, State> STATES = new HashMap<>();
     private static final Map<UUID, Integer> COOLDOWN_END = new HashMap<>();
     private static final Map<UUID, Integer> SWORD_SKILL_COOLDOWN_END = new HashMap<>();
@@ -124,49 +164,209 @@ public class AbilityManager {
 
     // ------------------------------------------------------------------ input
 
+    /**
+     * X key: 記憶解放術 only (while 武装完全支配術 is active), plus the two
+     * documented exceptions whose right-click is taken by throwing:
+     * 雙翼刃 (X = 武装完全支配術, X again = 記憶解放術) and throwing
+     * weapons (X = シングルシュート).
+     */
     public static void handleAbilityKey(ServerPlayer player) {
         int now = player.server.getTickCount();
+        State state = STATES.get(player.getUUID());
         Weapon weapon = Weapon.fromHeld(player);
-        if (weapon != null) {
-            State state = STATES.get(player.getUUID());
-            if (state == null) {
-                int cooldownEnd = COOLDOWN_END.getOrDefault(player.getUUID(), 0);
-                if (!player.isCreative() && now < cooldownEnd) {
-                    message(player, "クールダウン中（あと" + remainSec(cooldownEnd, now) + "秒）");
-                    return;
-                }
-                startFullControl(player, weapon, now);
-            } else if (state.phase == Phase.FULL_CONTROL && state.weapon == weapon) {
-                startMemoryRelease(player, state, now);
-            }
+        if (weapon == null && state != null && state.weapon == Weapon.TWIN_WING
+                && twinBladeInFlight(player)) {
+            // 雙翼刃 thrown and still in flight: X still advances its art
+            // （武装完全支配術 -> 記憶解放術） even though the hand is empty.
+            weapon = Weapon.TWIN_WING;
+        }
+        if (state != null && state.phase == Phase.FULL_CONTROL
+                && weapon == state.weapon) {
+            startMemoryRelease(player, state, now);
             return;
         }
-        // Sword skills (mutually exclusive with full control arts).
+        if (weapon == Weapon.TWIN_WING && state == null) {
+            tryStartFullControl(player, weapon, now);
+            return;
+        }
+        if (state == null) {
+            // Throwing weapons keep シングルシュート on X (right-click throws).
+            SaopSkills.tryThrowingSwordSkill(player, now);
+        }
+    }
+
+    /**
+     * Right-click charge released (see ChargeAbilityItem). Activates
+     * 武装完全支配術 for concept weapons, ソードスキル for the rest.
+     * Releasing before the charge threshold cancels with no cooldown.
+     */
+    public static void handleChargeRelease(ServerPlayer player, int usedTicks) {
+        if (usedTicks < CHARGE_MIN_TICKS) {
+            return;
+        }
+        int now = player.server.getTickCount();
+        Weapon weapon = Weapon.fromHeld(player);
+        if (weapon != null && weapon != Weapon.TWIN_WING) {
+            if (STATES.containsKey(player.getUUID())) {
+                message(player, "武装完全支配術 発動中（Xで記憶解放術）");
+                return;
+            }
+            tryStartFullControl(player, weapon, now);
+            return;
+        }
         if (player.getMainHandItem().is(ModItems.LAMBENT_LIGHT.get())) {
             swordSkill(player, now, 6 * 20, "リニアー", AbilityManager::linearThrust);
         } else if (player.getMainHandItem().is(ModItems.SWEEP_SABER.get())) {
             swordSkill(player, now, 8 * 20, "水平斬り", AbilityManager::horizontalSlash);
         } else {
-            // SAOP weapons register their category skill here.
-            com.example.saomod.ability.SaopSkills.trySwordSkill(player, now);
+            // SAOP weapons / light blades register their category skill here.
+            SaopSkills.trySwordSkill(player, now);
         }
+    }
+
+    private static void tryStartFullControl(ServerPlayer player, Weapon weapon, int now) {
+        int cooldownEnd = COOLDOWN_END.getOrDefault(player.getUUID(), 0);
+        if (!player.isCreative() && now < cooldownEnd) {
+            message(player, "クールダウン中（あと" + remainSec(cooldownEnd, now) + "秒）");
+            return;
+        }
+        startFullControl(player, weapon, now);
     }
 
     interface SkillAction { void run(ServerPlayer player); }
 
+    /** A sword skill whose lunge is still travelling toward its target. */
+    private static class PendingSkill {
+        final UUID targetId;
+        final Item heldItem;
+        final SkillAction action;
+        final int expireTick;
+
+        PendingSkill(UUID targetId, Item heldItem, SkillAction action, int expireTick) {
+            this.targetId = targetId;
+            this.heldItem = heldItem;
+            this.action = action;
+            this.expireTick = expireTick;
+        }
+    }
+
+    private static final Map<UUID, PendingSkill> PENDING_SKILLS = new HashMap<>();
+
     static boolean swordSkill(ServerPlayer player, int now, int cooldownTicks,
                               String name, SkillAction action) {
+        return swordSkill(player, now, cooldownTicks, name, action, true);
+    }
+
+    /**
+     * Sword skill with SAO system assist: on activation the player lunges
+     * automatically toward the nearest targetable enemy (hostile, line of
+     * sight, within LUNGE_RANGE; an enemy near the crosshair is preferred)
+     * and the skill effect fires on arrival. With no enemy in range the
+     * player dashes forward and the skill fires immediately. Ranged skills
+     * （シングルシュート） pass lunge=false and fire in place.
+     */
+    static boolean swordSkill(ServerPlayer player, int now, int cooldownTicks,
+                              String name, SkillAction action, boolean lunge) {
         int cooldownEnd = SWORD_SKILL_COOLDOWN_END.getOrDefault(player.getUUID(), 0);
         if (!player.isCreative() && now < cooldownEnd) {
             message(player, "ソードスキル クールダウン中（あと" + remainSec(cooldownEnd, now) + "秒）");
             return false;
         }
-        action.run(player);
         message(player, "ソードスキル「" + name + "」");
+        sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 0.8F, 1.8F);
         if (!player.isCreative()) {
             SWORD_SKILL_COOLDOWN_END.put(player.getUUID(), now + cooldownTicks);
         }
+        LivingEntity target = lunge ? lungeTarget(player) : null;
+        if (target == null) {
+            if (lunge) {
+                dash(player, 1.0, 0.2); // no enemy: dash forward, skill in place
+            }
+            action.run(player);
+            return true;
+        }
+        faceTarget(player, target);
+        Vec3 to = target.position().subtract(player.position());
+        double dist = Math.sqrt(to.x * to.x + to.z * to.z);
+        Vec3 dir = dist > 0.01 ? new Vec3(to.x / dist, 0, to.z / dist) : player.getLookAngle();
+        double power = Math.max(0.7, Math.min(2.2, dist * 0.28));
+        double up = Math.max(0.15, Math.min(0.55, (target.getY() - player.getY()) * 0.25 + 0.2));
+        player.setDeltaMovement(dir.x * power, up, dir.z * power);
+        player.hurtMarked = true;
+        player.fallDistance = 0.0F;
+        PENDING_SKILLS.put(player.getUUID(), new PendingSkill(target.getUUID(),
+                player.getMainHandItem().getItem(), action, now + LUNGE_MAX_TICKS));
         return true;
+    }
+
+    /** Nearest targetable enemy; one near the crosshair wins over a nearer one. */
+    private static LivingEntity lungeTarget(ServerPlayer player) {
+        Vec3 look = player.getLookAngle();
+        LivingEntity best = null;
+        double bestScore = Double.MAX_VALUE;
+        for (LivingEntity e : enemies(player, LUNGE_RANGE, true)) {
+            if (!player.hasLineOfSight(e)) {
+                continue;
+            }
+            Vec3 to = e.getEyePosition().subtract(player.getEyePosition());
+            double dist = to.length();
+            if (dist < 0.01) {
+                continue;
+            }
+            double dot = to.normalize().dot(look);
+            // Crosshair bonus: aiming at an enemy strongly prefers it.
+            double score = dist - Math.max(0.0, dot) * 8.0;
+            if (score < bestScore) {
+                bestScore = score;
+                best = e;
+            }
+        }
+        return best;
+    }
+
+    private static void faceTarget(ServerPlayer player, LivingEntity target) {
+        Vec3 to = target.getEyePosition().subtract(player.getEyePosition());
+        double horizontal = Math.sqrt(to.x * to.x + to.z * to.z);
+        float yaw = (float) (Math.toDegrees(Math.atan2(-to.x, to.z)));
+        float pitch = (float) (-Math.toDegrees(Math.atan2(to.y, horizontal)));
+        player.setYRot(yaw);
+        player.setXRot(pitch);
+        player.setYHeadRot(yaw);
+        player.setYBodyRot(yaw);
+        // Snap the client's view onto the target too (system assist), so
+        // cone/beam skill effects that use the look direction connect.
+        player.connection.teleport(player.getX(), player.getY(), player.getZ(), yaw, pitch);
+    }
+
+    /** Fire pending lunge skills on arrival (or expiry / target loss). */
+    private static void tickPendingSkills(net.minecraft.server.MinecraftServer server, int now) {
+        if (PENDING_SKILLS.isEmpty()) {
+            return;
+        }
+        for (UUID playerId : new ArrayList<>(PENDING_SKILLS.keySet())) {
+            PendingSkill pending = PENDING_SKILLS.get(playerId);
+            ServerPlayer player = server.getPlayerList().getPlayer(playerId);
+            if (player == null) {
+                PENDING_SKILLS.remove(playerId);
+                continue;
+            }
+            player.fallDistance = 0.0F;
+            if (!player.getMainHandItem().is(pending.heldItem)) {
+                PENDING_SKILLS.remove(playerId); // unequipped mid-lunge: cancel
+                continue;
+            }
+            Entity e = player.serverLevel().getEntity(pending.targetId);
+            boolean arrived = e instanceof LivingEntity target && target.isAlive()
+                    && player.distanceToSqr(target) <= 2.8 * 2.8;
+            if (arrived || now >= pending.expireTick
+                    || !(e instanceof LivingEntity living) || !living.isAlive()) {
+                PENDING_SKILLS.remove(playerId);
+                if (e instanceof LivingEntity target && target.isAlive()) {
+                    faceTarget(player, target);
+                }
+                pending.action.run(player);
+            }
+        }
     }
 
     private static int remainSec(int end, int now) {
@@ -179,6 +379,9 @@ public class AbilityManager {
         ServerLevel level = player.serverLevel();
         State state = new State(weapon, Phase.FULL_CONTROL, now + FULL_CONTROL_TICKS, level);
         STATES.put(player.getUUID(), state);
+        if (weapon == Weapon.FRAGRANT_OLIVE) {
+            setPetalsOut(player, true);
+        }
         message(player, weapon.jp + " 武装完全支配術 発動");
         sound(player, SoundEvents.BEACON_ACTIVATE, 1.0F, 1.2F);
         switch (weapon) {
@@ -196,7 +399,7 @@ public class AbilityManager {
                     state.frozenMobs.add(t.getUUID());
                 }
             }
-            case NIGHT_SKY -> beam(player, 24.0, 2.0, 14.0F, ParticleTypes.SQUID_INK, true);
+            case NIGHT_SKY -> nightSkyBeam(player);
             case HEAVEN_PIERCING -> beam(player, 32.0, 1.5, 12.0F, ParticleTypes.END_ROD, false);
             case ANNIHILATE_RAY -> beam(player, 32.0, 2.5, 10.0F, ParticleTypes.END_ROD, false);
             case TWIN_WING -> {
@@ -215,10 +418,7 @@ public class AbilityManager {
                     t.setSecondsOnFire(4);
                 }
             }
-            case TIME_PIERCING -> {
-                effect(player, MobEffects.MOVEMENT_SPEED, FULL_CONTROL_TICKS, 1);
-                effect(player, MobEffects.DIG_SPEED, FULL_CONTROL_TICKS, 1);
-            }
+            case TIME_PIERCING -> message(player, "斬撃は5秒後に届く");
             case RADIANT_LIGHT, VERDURAS_ANIMA -> healAllies(player, 16.0, 6.0F);
             default -> { /* aura handled in tick */ }
         }
@@ -239,15 +439,22 @@ public class AbilityManager {
                     }
                 }
             }
-            case NIGHT_SKY -> { /* night domain aura in tick */ }
+            case NIGHT_SKY -> {
+                // 夜空の領域 opening flash: double star ring + darkness burst.
+                ring(player, player.position(), 8.0, ParticleTypes.SQUID_INK);
+                ring(player, player.position(), 12.0, ParticleTypes.END_ROD);
+                ring(player, player.position(), 16.0, ParticleTypes.LARGE_SMOKE);
+                pillar(player, player.position(), ParticleTypes.END_ROD);
+                player.serverLevel().sendParticles(ParticleTypes.FLASH,
+                        player.getX(), player.getY() + 2.0, player.getZ(), 1, 0, 0, 0, 0);
+                sound(player, SoundEvents.ENDER_DRAGON_GROWL, 0.6F, 0.6F);
+                sound(player, SoundEvents.BEACON_POWER_SELECT, 1.0F, 0.5F);
+            }
             case FRAGRANT_OLIVE -> state.endTick = now + 10 * 20;
             case TIME_PIERCING -> {
-                state.endTick = now + 8 * 20;
-                for (LivingEntity t : enemies(player, 20.0, false)) {
-                    freezeMob(t, false);
-                    state.frozenMobs.add(t.getUUID());
-                }
-                effect(player, MobEffects.MOVEMENT_SPEED, 8 * 20, 2);
+                // 過去を斬る: strike where enemies were 5 seconds ago.
+                timePastSlash(player, state, now);
+                instant = true;
             }
             case HEAVEN_PIERCING -> {
                 // Omnidirectional light; canonically also harms the user.
@@ -343,11 +550,21 @@ public class AbilityManager {
             }
             tickState(player, state, now);
         }
+        tickPendingSkills(event.getServer(), now);
+        tickDelayedCuts(event.getServer(), now);
         Incarnation.tick(event.getServer(), now);
     }
 
     private static void tickState(ServerPlayer player, State state, int now) {
-        if (!player.getMainHandItem().is(state.weapon.item.get())
+        // 雙翼刃 exception: while the thrown blade is in flight the hand is
+        // empty, but that is not "unequipping" - the art (and its aura)
+        // continues until the blade returns; if it returns to the inventory
+        // instead of the hand, the next tick cancels as a normal unequip.
+        boolean twinBladeThrown = state.weapon == Weapon.TWIN_WING
+                && !player.getMainHandItem().is(state.weapon.item.get())
+                && player.level() == state.level
+                && twinBladeInFlight(player);
+        if ((!player.getMainHandItem().is(state.weapon.item.get()) && !twinBladeThrown)
                 || player.level() != state.level) {
             boolean memory = state.phase == Phase.MEMORY_RELEASE;
             endState(player.getUUID(), state, player, memory);
@@ -355,6 +572,9 @@ public class AbilityManager {
             return;
         }
         tickFrozen(player, state, now);
+        if (state.weapon == Weapon.TIME_PIERCING && now % 5 == 0) {
+            samplePositions(player, state, now);
+        }
         if (state.phase == Phase.FULL_CONTROL) {
             tickFullControlAura(player, state, now);
         } else {
@@ -365,6 +585,15 @@ public class AbilityManager {
             endState(player.getUUID(), state, player, memory);
             message(player, (memory ? "記憶解放術" : "武装完全支配術") + " 終了");
         }
+    }
+
+    /** True while this player's thrown 雙翼刃 projectile is still flying. */
+    private static boolean twinBladeInFlight(ServerPlayer player) {
+        return !player.serverLevel().getEntitiesOfClass(ThrownWeaponEntity.class,
+                player.getBoundingBox().inflate(80.0),
+                e -> e.getItemStack().is(ModItems.TWIN_WING_BLADE.get())
+                        && e.getOwner() != null
+                        && e.getOwner().getUUID().equals(player.getUUID())).isEmpty();
     }
 
     private static void tickFrozen(ServerPlayer player, State state, int now) {
@@ -396,13 +625,17 @@ public class AbilityManager {
     private static void tickFullControlAura(ServerPlayer player, State state, int now) {
         switch (state.weapon) {
             case NIGHT_SKY -> {
+                swirl(player, now, 5.0, ParticleTypes.SQUID_INK, ParticleTypes.END_ROD, 3);
                 if (now % 20 == 0) {
                     for (LivingEntity t : enemies(player, 16.0, true)) {
                         effect(t, MobEffects.BLINDNESS, 40, 0);
                         effect(t, MobEffects.WEAKNESS, 40, 0);
                         damage(player, t, 2.0F);
+                        pillar(player, t.position(), ParticleTypes.SQUID_INK);
                     }
                     ring(player, player.position(), 6.0, ParticleTypes.SQUID_INK);
+                    ring(player, player.position(), 8.0, ParticleTypes.END_ROD);
+                    sound(player, SoundEvents.BEACON_AMBIENT, 0.5F, 0.7F);
                 }
             }
             case RED_ROSE -> {
@@ -421,18 +654,16 @@ public class AbilityManager {
                 }
             }
             case FRAGRANT_OLIVE -> {
+                petalSwirl(player, now, 6.0, 14);
                 if (now % 10 == 0) {
                     for (LivingEntity t : enemies(player, 9.0, true)) {
                         damage(player, t, 3.0F);
                     }
-                    ring(player, player.position(), 5.0, ParticleTypes.CHERRY_LEAVES);
                 }
             }
             case TIME_PIERCING -> {
-                if (now % 20 == 0) {
-                    for (LivingEntity t : enemies(player, 12.0, false)) {
-                        effect(t, MobEffects.MOVEMENT_SLOWDOWN, 40, 1);
-                    }
+                if (now % 10 == 0) {
+                    ring(player, player.position(), 3.0, ParticleTypes.ENCHANT);
                 }
             }
             case HEAVEN_PIERCING, ANNIHILATE_RAY -> {
@@ -542,6 +773,8 @@ public class AbilityManager {
                 }
             }
             case NIGHT_SKY -> {
+                swirl(player, now, 9.0, ParticleTypes.SQUID_INK, ParticleTypes.END_ROD, 6);
+                swirl(player, now + 7, 13.0, ParticleTypes.LARGE_SMOKE, ParticleTypes.END_ROD, 4);
                 if (now % 20 == 0) {
                     float absorbed = 0.0F;
                     for (LivingEntity t : enemies(player, 24.0, true)) {
@@ -555,15 +788,18 @@ public class AbilityManager {
                         effect(player, MobEffects.DAMAGE_BOOST, 40, 1);
                     }
                     ring(player, player.position(), 10.0, ParticleTypes.SQUID_INK);
+                    ring(player, player.position(), 14.0, ParticleTypes.END_ROD);
+                    ring(player, player.position(), 18.0, ParticleTypes.LARGE_SMOKE);
+                    sound(player, SoundEvents.WARDEN_HEARTBEAT, 0.7F, 0.8F);
                 }
             }
             case FRAGRANT_OLIVE -> {
+                petalSwirl(player, now, 11.0, 30);
                 if (now % 10 == 0) {
                     for (LivingEntity t : enemies(player, 16.0, true)) {
                         damage(player, t, 6.0F);
                         t.setDeltaMovement(t.getDeltaMovement().add(0, 0.25, 0));
                     }
-                    ring(player, player.position(), 10.0, ParticleTypes.CHERRY_LEAVES);
                 }
             }
             default -> { }
@@ -580,6 +816,9 @@ public class AbilityManager {
             }
         }
         STATES.remove(playerId);
+        if (player != null && state.weapon == Weapon.FRAGRANT_OLIVE) {
+            setPetalsOut(player, false);
+        }
         if (player != null) {
             player.setTicksFrozen(0);
             int now = player.server.getTickCount();
@@ -807,13 +1046,24 @@ public class AbilityManager {
     // ---------------------------------------------------------------- cleanup
 
     @SubscribeEvent
+    public static void onPlayerLogin(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            setPetalsOut(player, false); // stale transparent-blade flag
+        }
+    }
+
+    @SubscribeEvent
     public static void onPlayerLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         State state = STATES.get(event.getEntity().getUUID());
+        if (event.getEntity() instanceof ServerPlayer player) {
+            setPetalsOut(player, false);
+        }
         if (state != null) {
             endState(event.getEntity().getUUID(), state, null, false);
         }
         COOLDOWN_END.remove(event.getEntity().getUUID());
         SWORD_SKILL_COOLDOWN_END.remove(event.getEntity().getUUID());
+        PENDING_SKILLS.remove(event.getEntity().getUUID());
         Incarnation.clear(event.getEntity().getUUID());
     }
 
@@ -821,16 +1071,241 @@ public class AbilityManager {
     public static void onLivingDeath(LivingDeathEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             State state = STATES.get(player.getUUID());
+            setPetalsOut(player, false);
             if (state != null) {
                 endState(player.getUUID(), state, null, false);
             }
             Incarnation.clear(player.getUUID());
+            PENDING_SKILLS.remove(player.getUUID());
         }
     }
 
     @SubscribeEvent
     public static void onLivingHurt(LivingHurtEvent event) {
+        if (tryQueueDelayedCut(event)) {
+            return; // cut lands in 5 s; 心意 registers when it lands
+        }
         Incarnation.onHurt(event);
+    }
+
+    /**
+     * 時穿剣 武装完全支配術: melee cuts do no damage now; the same damage
+     * lands exactly 5 seconds later on the same enemy, wherever it went.
+     */
+    private static boolean tryQueueDelayedCut(LivingHurtEvent event) {
+        if (applyingDelayedCut || event.getAmount() <= 0) {
+            return false;
+        }
+        if (!(event.getSource().getEntity() instanceof ServerPlayer player)
+                || event.getSource().getDirectEntity() != player
+                || !(event.getEntity() instanceof LivingEntity target)
+                || !(target instanceof Monster)) {
+            return false;
+        }
+        State state = STATES.get(player.getUUID());
+        if (state == null || state.weapon != Weapon.TIME_PIERCING
+                || state.phase != Phase.FULL_CONTROL
+                || !player.getMainHandItem().is(ModItems.TIME_PIERCING_SWORD.get())) {
+            return false;
+        }
+        int now = player.server.getTickCount();
+        DELAYED_CUTS.add(new DelayedCut(player.getUUID(), player.serverLevel(),
+                target.getUUID(), event.getAmount(), now + TIME_DELAY_TICKS));
+        event.setCanceled(true);
+        // Time-mark on the victim: clock particles + tick sound.
+        player.serverLevel().sendParticles(ParticleTypes.ENCHANT,
+                target.getX(), target.getY() + 1.2, target.getZ(), 12, 0.3, 0.5, 0.3, 0.05);
+        player.serverLevel().sendParticles(ParticleTypes.END_ROD,
+                target.getX(), target.getY() + 1.2, target.getZ(), 4, 0.2, 0.4, 0.2, 0.0);
+        sound(player, SoundEvents.NOTE_BLOCK_HAT.value(), 0.8F, 1.8F);
+        message(player, "5秒後に切れる");
+        return true;
+    }
+
+    private static void tickDelayedCuts(net.minecraft.server.MinecraftServer server, int now) {
+        if (DELAYED_CUTS.isEmpty()) {
+            return;
+        }
+        for (DelayedCut cut : new ArrayList<>(DELAYED_CUTS)) {
+            Entity e = cut.level().getEntity(cut.targetId());
+            if (!(e instanceof LivingEntity target) || !target.isAlive()) {
+                DELAYED_CUTS.remove(cut); // died / despawned first: cut fizzles
+                continue;
+            }
+            if (now % 10 == 0) {
+                cut.level().sendParticles(ParticleTypes.ENCHANT,
+                        target.getX(), target.getY() + 1.2, target.getZ(),
+                        3, 0.3, 0.5, 0.3, 0.02);
+            }
+            if (now < cut.dueTick()) {
+                continue;
+            }
+            DELAYED_CUTS.remove(cut);
+            ServerPlayer player = server.getPlayerList().getPlayer(cut.playerId());
+            applyingDelayedCut = true;
+            try {
+                if (player != null && player.level() == cut.level()) {
+                    damage(player, target, cut.amount());
+                } else {
+                    target.hurt(cut.level().damageSources().magic(), cut.amount());
+                }
+            } finally {
+                applyingDelayedCut = false;
+            }
+            cut.level().sendParticles(ParticleTypes.SWEEP_ATTACK,
+                    target.getX(), target.getY() + 1.0, target.getZ(), 2, 0.2, 0.2, 0.2, 0.0);
+            cut.level().sendParticles(ParticleTypes.CRIT,
+                    target.getX(), target.getY() + 1.0, target.getZ(), 10, 0.3, 0.5, 0.3, 0.1);
+            cut.level().playSound(null, target.blockPosition(),
+                    SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 1.0F, 1.4F);
+        }
+    }
+
+    /** 時穿剣： record nearby enemy positions for the past-slash. */
+    private static void samplePositions(ServerPlayer player, State state, int now) {
+        for (LivingEntity t : enemies(player, 40.0, true)) {
+            Deque<PosSample> history =
+                    state.posHistory.computeIfAbsent(t.getUUID(), id -> new ArrayDeque<>());
+            history.addLast(new PosSample(now, t.position()));
+            while (!history.isEmpty()
+                    && now - history.peekFirst().tick() > TIME_DELAY_TICKS + 20) {
+                history.pollFirst();
+            }
+        }
+        state.posHistory.entrySet().removeIf(entry -> entry.getValue().isEmpty()
+                || now - entry.getValue().peekLast().tick() > TIME_DELAY_TICKS + 20);
+    }
+
+    /**
+     * 時穿剣 記憶解放術「過去を斬る」: every enemy that was within 16 m of
+     * the player 5 seconds ago is cut now, even if it has since fled
+     * (enemies that only just arrived are not hit). If the art was released
+     * before 5 s of history exists, the oldest sample is used instead.
+     */
+    private static void timePastSlash(ServerPlayer player, State state, int now) {
+        int pastTick = now - TIME_DELAY_TICKS;
+        int hits = 0;
+        for (Map.Entry<UUID, Deque<PosSample>> entry : state.posHistory.entrySet()) {
+            PosSample past = null;
+            for (PosSample sample : entry.getValue()) {
+                if (sample.tick() <= pastTick) {
+                    past = sample;
+                } else {
+                    break;
+                }
+            }
+            if (past == null) {
+                past = entry.getValue().peekFirst();
+            }
+            if (past == null || past.pos().distanceToSqr(player.position()) > 16.0 * 16.0) {
+                continue;
+            }
+            Entity e = state.level.getEntity(entry.getKey());
+            if (!(e instanceof LivingEntity target) || !target.isAlive()
+                    || target.distanceToSqr(player) > 64.0 * 64.0) {
+                continue;
+            }
+            // Slash visual at the past position, trail to the present body.
+            state.level.sendParticles(ParticleTypes.SWEEP_ATTACK,
+                    past.pos().x, past.pos().y + 1.0, past.pos().z, 3, 0.3, 0.3, 0.3, 0.0);
+            for (int i = 1; i <= 8; i++) {
+                Vec3 p = past.pos().lerp(target.position(), i / 8.0);
+                state.level.sendParticles(ParticleTypes.ENCHANT,
+                        p.x, p.y + 1.0, p.z, 2, 0.1, 0.2, 0.1, 0.0);
+            }
+            damage(player, target, 24.0F);
+            hits++;
+        }
+        ring(player, player.position(), 16.0, ParticleTypes.ENCHANT);
+        ring(player, player.position(), 10.0, ParticleTypes.END_ROD);
+        sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 0.7F);
+        sound(player, SoundEvents.BEACON_DEACTIVATE, 0.8F, 1.9F);
+        message(player, "5秒前の敵 " + hits + "体を斬った");
+    }
+
+    /** 金木犀の剣： toggle the transparent-blade flag on every copy held. */
+    private static void setPetalsOut(ServerPlayer player, boolean out) {
+        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+            ItemStack stack = player.getInventory().getItem(i);
+            if (stack.is(ModItems.FRAGRANT_OLIVE_SWORD.get())) {
+                if (out) {
+                    stack.getOrCreateTag().putBoolean(PETALS_OUT_TAG, true);
+                } else if (stack.hasTag()) {
+                    stack.getTag().remove(PETALS_OUT_TAG);
+                }
+            }
+        }
+    }
+
+    /** Golden petal storm swirling around the player (visual only). */
+    private static void petalSwirl(ServerPlayer player, int now, double radius, int count) {
+        ServerLevel level = player.serverLevel();
+        for (int i = 0; i < count; i++) {
+            double angle = now * 0.35 + i * (Math.PI * 2 / count);
+            double r = radius * (0.45 + 0.55 * ((i * 37 % 10) / 10.0));
+            double y = 0.3 + ((now + i * 13) % 30) / 10.0;
+            level.sendParticles(i % 3 == 0 ? GOLD_PETAL_BRIGHT : GOLD_PETAL,
+                    player.getX() + Math.cos(angle) * r, player.getY() + y,
+                    player.getZ() + Math.sin(angle) * r, 1, 0.05, 0.05, 0.05, 0.0);
+        }
+    }
+
+    /** Rotating particle swirl (visual only). */
+    private static void swirl(ServerPlayer player, int now, double radius,
+                              ParticleOptions a, ParticleOptions b, int count) {
+        ServerLevel level = player.serverLevel();
+        for (int i = 0; i < count; i++) {
+            double angle = now * 0.3 + i * (Math.PI * 2 / count);
+            double y = 0.4 + ((now + i * 11) % 24) / 10.0;
+            level.sendParticles(i % 2 == 0 ? a : b,
+                    player.getX() + Math.cos(angle) * radius, player.getY() + y,
+                    player.getZ() + Math.sin(angle) * radius, 2, 0.1, 0.1, 0.1, 0.0);
+        }
+    }
+
+    /** 夜空の剣： flashy darkness spear with star sparkles (damage as before). */
+    private static void nightSkyBeam(ServerPlayer player) {
+        ServerLevel level = player.serverLevel();
+        Vec3 start = player.getEyePosition();
+        Vec3 dir = player.getLookAngle();
+        Vec3 side = dir.cross(new Vec3(0, 1, 0));
+        if (side.lengthSqr() < 0.001) {
+            side = new Vec3(1, 0, 0);
+        }
+        side = side.normalize();
+        Vec3 up = side.cross(dir).normalize();
+        for (double d = 0.5; d <= 24.0; d += 0.5) {
+            Vec3 p = start.add(dir.scale(d));
+            double spiral = d * 1.6;
+            Vec3 offset = side.scale(Math.cos(spiral) * 0.7).add(up.scale(Math.sin(spiral) * 0.7));
+            level.sendParticles(ParticleTypes.SQUID_INK, p.x, p.y, p.z, 3, 0.15, 0.15, 0.15, 0.0);
+            level.sendParticles(ParticleTypes.END_ROD,
+                    p.x + offset.x, p.y + offset.y, p.z + offset.z, 1, 0, 0, 0, 0.0);
+            level.sendParticles(ParticleTypes.LARGE_SMOKE,
+                    p.x - offset.x, p.y - offset.y, p.z - offset.z, 1, 0.1, 0.1, 0.1, 0.0);
+        }
+        ring(player, player.position(), 4.0, ParticleTypes.SQUID_INK);
+        ring(player, player.position(), 6.0, ParticleTypes.END_ROD);
+        level.sendParticles(ParticleTypes.FLASH,
+                start.x + dir.x * 2, start.y + dir.y * 2, start.z + dir.z * 2, 1, 0, 0, 0, 0);
+        float healed = 0.0F;
+        for (LivingEntity t : enemies(player, 24.0, true)) {
+            Vec3 to = t.getEyePosition().subtract(start);
+            double along = to.dot(dir);
+            if (along < 0 || along > 24.0) {
+                continue;
+            }
+            if (to.lengthSqr() - along * along <= 2.0 * 2.0) {
+                damage(player, t, 14.0F);
+                pillar(player, t.position(), ParticleTypes.SQUID_INK);
+                healed += 2.0F;
+            }
+        }
+        if (healed > 0) {
+            player.heal(Math.min(healed, 6.0F));
+        }
+        sound(player, SoundEvents.ENDER_DRAGON_SHOOT, 0.8F, 0.7F);
+        sound(player, SoundEvents.BEACON_AMBIENT, 1.0F, 0.6F);
     }
 
     static void message(ServerPlayer player, String text) {

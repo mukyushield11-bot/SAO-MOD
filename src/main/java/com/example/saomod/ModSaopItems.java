@@ -1,12 +1,15 @@
 package com.example.saomod;
 
+import com.example.saomod.item.AbilitySwordItem;
+import com.example.saomod.item.ConsumableThrowingWeaponItem;
+import com.example.saomod.item.ReturningThrowingWeaponItem;
+import com.example.saomod.item.ThrowingWeaponItem;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.Tier;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraftforge.common.ForgeTier;
@@ -62,14 +65,31 @@ public class ModSaopItems {
     public static final RegistryObject<Item> BRONZE_HAMMER = weapon("bronze_hammer", "HAMMER", 9.0F, -3.0F);
     public static final RegistryObject<Item> IRON_HAMMER = weapon("iron_hammer", "HAMMER", 9.0F, -3.0F);
     public static final RegistryObject<Item> SOLINGEN_HAMMER = weapon("solingen_hammer", "HAMMER", 10.0F, -3.0F);
-    public static final RegistryObject<Item> PEBBLE = weapon("pebble", "THROWING", 5.0F, -1.4F);
-    public static final RegistryObject<Item> THROWING_PICK = weapon("throwing_pick", "THROWING", 5.0F, -1.4F);
-    public static final RegistryObject<Item> THROWING_DAGGER = weapon("throwing_dagger", "THROWING", 5.0F, -1.4F);
-    public static final RegistryObject<Item> CHEAPEST_THROWING_KNIFE = weapon("cheapest_throwing_knife", "THROWING", 5.0F, -1.4F);
-    public static final RegistryObject<Item> SPINE_OF_SHUMARUGOA = weapon("spine_of_shumarugoa", "THROWING", 5.0F, -1.4F);
-    public static final RegistryObject<Item> JET_BLACK_THROWING_DAGGER = weapon("jet_black_throwing_dagger", "THROWING", 5.0F, -1.4F);
-    public static final RegistryObject<Item> BOOMERANG = weapon("boomerang", "THROWING", 5.0F, -1.4F);
-    public static final RegistryObject<Item> CHAKRAM = weapon("chakram", "THROWING", 5.0F, -1.4F);
+    // Throwing weapons: right-click throws (see ThrowingWeaponItem).
+    // Consumables stack to 64 and are recoverable; チャクラム/ブーメラン are
+    // durable charge-thrown returning weapons. Right-click throws, so
+    // シングルシュート stays on the X key for all throwing weapons.
+    // Placeholder thrown damage by tier: pebble 2 < cheapest 4 < pick 5
+    // < dagger 6 < spine 7 (poison) < jet-black 9 (blindness);
+    // boomerang 7 (pierce 1), chakram 10 (pierce 4).
+    public static final RegistryObject<Item> PEBBLE = consumable("pebble",
+            stats(2.0F, 1.5F, 5, false, 15.0F, 0.5F), 1.0F);
+    public static final RegistryObject<Item> THROWING_PICK = consumable("throwing_pick",
+            stats(5.0F, 1.7F, 10, true, 30.0F, 0.65F), 4.0F);
+    public static final RegistryObject<Item> THROWING_DAGGER = consumable("throwing_dagger",
+            stats(6.0F, 1.8F, 10, true, 35.0F, 0.65F), 5.0F);
+    public static final RegistryObject<Item> CHEAPEST_THROWING_KNIFE = consumable(
+            "cheapest_throwing_knife", stats(4.0F, 1.7F, 10, true, 35.0F, 0.6F), 3.0F);
+    public static final RegistryObject<Item> SPINE_OF_SHUMARUGOA = consumable(
+            "spine_of_shumarugoa", stats(7.0F, 1.8F, 10, true, 35.0F, 0.65F), 6.0F);
+    public static final RegistryObject<Item> JET_BLACK_THROWING_DAGGER = consumable(
+            "jet_black_throwing_dagger", stats(9.0F, 1.9F, 12, true, 40.0F, 0.7F), 8.0F);
+    public static final RegistryObject<Item> BOOMERANG = returning("boomerang",
+            new ThrowingWeaponItem.ThrowStats(ThrowingWeaponItem.Mode.RETURNING,
+                    7.0F, 1.3F, 2.0F, 0.005, 1, 24, 0, false, 40.0F, 0.8F));
+    public static final RegistryObject<Item> CHAKRAM = returning("chakram",
+            new ThrowingWeaponItem.ThrowStats(ThrowingWeaponItem.Mode.RETURNING,
+                    10.0F, 1.4F, 2.5F, 0.01, 4, 36, 0, false, 50.0F, 0.9F));
     public static final RegistryObject<Item> KITCHEN_KNIFE = weapon("kitchen_knife", "KNIFE", 5.0F, -1.4F);
     public static final RegistryObject<Item> INCISIVE_KITCHEN_KNIFE = weapon("incisive_kitchen_knife", "KNIFE", 5.0F, -1.4F);
     public static final RegistryObject<Item> GREATSWORD = weapon("greatsword", "GREATSWORD", 10.0F, -2.8F);
@@ -88,8 +108,33 @@ public class ModSaopItems {
     private static RegistryObject<Item> weapon(String id, String category,
             float damageBonus, float attackSpeed) {
         CATEGORY.put(id, category);
-        RegistryObject<Item> obj = ITEMS.register(id, () -> new SwordItem(
+        // Right-click hold charges the category ソードスキル.
+        RegistryObject<Item> obj = ITEMS.register(id, () -> new AbilitySwordItem(
                 tier(), 3, attackSpeed, new Item.Properties()));
+        ALL.add(obj);
+        return obj;
+    }
+
+    private static ThrowingWeaponItem.ThrowStats stats(float damage, float speed,
+            int cooldownTicks, boolean stickInBlock, float spin, float renderScale) {
+        return new ThrowingWeaponItem.ThrowStats(ThrowingWeaponItem.Mode.CONSUMABLE,
+                damage, speed, speed, 0.03, 0, 0, cooldownTicks, stickInBlock, spin, renderScale);
+    }
+
+    private static RegistryObject<Item> consumable(String id,
+            ThrowingWeaponItem.ThrowStats stats, float meleeDamageBonus) {
+        CATEGORY.put(id, "THROWING");
+        RegistryObject<Item> obj = ITEMS.register(id, () -> new ConsumableThrowingWeaponItem(
+                new Item.Properties(), stats, meleeDamageBonus, -1.4F));
+        ALL.add(obj);
+        return obj;
+    }
+
+    private static RegistryObject<Item> returning(String id,
+            ThrowingWeaponItem.ThrowStats stats) {
+        CATEGORY.put(id, "THROWING");
+        RegistryObject<Item> obj = ITEMS.register(id, () -> new ReturningThrowingWeaponItem(
+                tier(), 3, -1.4F, new Item.Properties(), stats));
         ALL.add(obj);
         return obj;
     }

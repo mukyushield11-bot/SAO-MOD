@@ -1,7 +1,14 @@
 package com.example.saomod.entity;
 
 import com.example.saomod.ModItems;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.util.RandomSource;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
@@ -12,7 +19,9 @@ import net.minecraft.world.BossEvent;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -25,12 +34,20 @@ import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
  * Shared SAO boss framework. All 10 bosses use this class with per-kind
- * stats/specials; models are scaled humanoid placeholders with programmatic
- * textures (custom models deferred). Boss bar, multiplayer-safe.
+ * stats/specials; each kind has a custom vanilla-code model + procedural
+ * animation (client/model/BossModel). Boss bar, multiplayer-safe.
+ * Natural spawns come from forge biome modifiers (data/.../biome_modifier)
+ * gated by {@link #checkNaturalSpawn}; ラディウス and ソードゴーレム are
+ * summon-only (no biome modifier). Bosses never despawn
+ * (persistence required + removeWhenFarAway=false), including natural
+ * spawns; duplicates are prevented by the nearby-boss check below.
  */
 public class BossEntity extends Monster {
 
@@ -38,6 +55,14 @@ public class BossEntity extends Monster {
         XRPHAN, ILLFANG, FATAL_SCYTHE, INCARNATE, SKULL_REAPER,
         GLEAM_EYES, NICHOLAS, KAGACHI, ABYSSAL_HORROR, SWORD_GOLEM
     }
+
+    /** Ticks the client attack pose plays for (specials and melee). */
+    public static final int ATTACK_TICKS = 15;
+
+    private static final EntityDataAccessor<Integer> DATA_ATTACK_TICKS =
+            SynchedEntityData.defineId(BossEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> DATA_REVIVED =
+            SynchedEntityData.defineId(BossEntity.class, EntityDataSerializers.BOOLEAN);
 
     private final Kind kind;
     private final ServerBossEvent bossEvent;
@@ -59,6 +84,79 @@ public class BossEntity extends Monster {
 
     public Kind kind() {
         return kind;
+    }
+
+    /** Remaining attack-pose ticks, synced for client animation. */
+    public int getAttackTicks() {
+        return entityData.get(DATA_ATTACK_TICKS);
+    }
+
+    /** Sword Golem has used its one revive (synced for client pose). */
+    public boolean isRevived() {
+        return entityData.get(DATA_REVIVED);
+    }
+
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        entityData.define(DATA_ATTACK_TICKS, 0);
+        entityData.define(DATA_REVIVED, false);
+    }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putBoolean("SaoRevived", revived);
+        tag.putInt("SaoSummonStage", summonStage);
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        revived = tag.getBoolean("SaoRevived");
+        entityData.set(DATA_REVIVED, revived);
+        summonStage = tag.getInt("SaoSummonStage");
+    }
+
+    /**
+     * Natural-spawn gate used by the spawn-placement registration.
+     * Non-natural spawns (eggs, summon crystals, commands) always pass.
+     */
+    public static boolean checkNaturalSpawn(Kind kind, EntityType<BossEntity> type,
+            ServerLevelAccessor level, MobSpawnType spawnType,
+            BlockPos pos, RandomSource random) {
+        if (spawnType != MobSpawnType.NATURAL
+                && spawnType != MobSpawnType.CHUNK_GENERATION) {
+            return true;
+        }
+        // Never two of the same boss near each other (they never despawn).
+        boolean duplicateNearby = !level.getLevel().getEntitiesOfClass(
+                BossEntity.class, new AABB(pos).inflate(128.0),
+                e -> e.kind() == kind && e.isAlive()).isEmpty();
+        if (duplicateNearby) {
+            return false;
+        }
+        return switch (kind) {
+            // Snowy peaks, high up, under open sky.
+            case XRPHAN -> pos.getY() >= 80 && level.canSeeSky(pos);
+            // Surface bosses: open sky so they do not appear in caves.
+            case ILLFANG, KAGACHI -> level.canSeeSky(pos);
+            case GLEAM_EYES -> pos.getY() >= 70 && level.canSeeSky(pos);
+            // 背教者ニコラス: only while it is actually snowing here.
+            case NICHOLAS -> level.canSeeSky(pos)
+                    && level.getLevel().isRaining()
+                    && level.getBiome(pos).value().getPrecipitationAt(pos)
+                            == Biome.Precipitation.SNOW;
+            // Cave bosses: underground only.
+            case FATAL_SCYTHE -> pos.getY() < 20 && !level.canSeeSky(pos);
+            case SKULL_REAPER -> pos.getY() < 40 && !level.canSeeSky(pos);
+            // Ocean horror: in the water, below the surface.
+            case ABYSSAL_HORROR -> pos.getY() < 63
+                    && level.getFluidState(pos).is(FluidTags.WATER);
+            // Summon-only bosses have no biome modifier; refuse natural
+            // spawns defensively in case one is added by a datapack.
+            case INCARNATE, SWORD_GOLEM -> false;
+        };
     }
 
     public boolean isFlying() {
@@ -117,6 +215,7 @@ public class BossEntity extends Monster {
         if (kind == Kind.SWORD_GOLEM && !revived
                 && this.getHealth() - amount <= 0) {
             revived = true;
+            entityData.set(DATA_REVIVED, true);
             this.setHealth(this.getMaxHealth() * 0.5F);
             if (level() instanceof ServerLevel serverLevel) {
                 serverLevel.sendParticles(ParticleTypes.ELECTRIC_SPARK,
@@ -132,6 +231,9 @@ public class BossEntity extends Monster {
         super.tick();
         if (level().isClientSide) {
             return;
+        }
+        if (getAttackTicks() > 0) {
+            entityData.set(DATA_ATTACK_TICKS, getAttackTicks() - 1);
         }
         bossEvent.setProgress(Math.max(0.0F, this.getHealth() / this.getMaxHealth()));
         LivingEntity target = this.getTarget();
@@ -156,7 +258,17 @@ public class BossEntity extends Monster {
         specialAttack(target);
     }
 
+    @Override
+    public boolean doHurtTarget(Entity target) {
+        boolean hit = super.doHurtTarget(target);
+        if (hit && !level().isClientSide) {
+            entityData.set(DATA_ATTACK_TICKS, ATTACK_TICKS);
+        }
+        return hit;
+    }
+
     private void specialAttack(LivingEntity target) {
+        entityData.set(DATA_ATTACK_TICKS, ATTACK_TICKS);
         ServerLevel level = (ServerLevel) level();
         switch (kind) {
             case XRPHAN -> { // freezing breath

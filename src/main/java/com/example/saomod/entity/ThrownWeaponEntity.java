@@ -1,0 +1,522 @@
+package com.example.saomod.entity;
+
+import com.example.saomod.ModEntities;
+import com.example.saomod.item.ThrowingWeaponItem;
+import com.example.saomod.item.ThrowingWeaponItem.ThrowStats;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MobType;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.entity.projectile.ProjectileUtil;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.entity.IEntityAdditionalSpawnData;
+
+/**
+ * Thrown SAO weapon projectile (one entity type for all throwing weapons;
+ * behaviour comes from the synced item stack's {@link ThrowStats}).
+ *
+ * Returning weapons （チャクラム / 雙翼刃 / ブーメラン） pierce up to
+ * {@code pierce} entities outbound, turn back on block hit / flight-time /
+ * range limit, home to the owner through blocks (Loyalty-style), can hit
+ * the same entities again on the way back (up to {@code pierce} more), and
+ * are given back to the preferred hand, else inventory, else dropped.
+ * If the owner is dead, logged out, or in another dimension when it would
+ * return, the weapon drops where it is instead. A weapon whose durability
+ * ran out on the throw breaks on return/drop instead of coming back.
+ * Creative copies are always discarded, never given or dropped.
+ *
+ * Consumable weapons stop at the first entity (damage, then drop as an
+ * item for recovery) and stick into blocks until a player walks over them;
+ * after 5 minutes stuck they turn into a normal item drop.
+ *
+ * All numbers are placeholders. Server-authoritative: clients only mirror
+ * movement/homing for rendering; damage, pickup and giving are server-side.
+ */
+public class ThrownWeaponEntity extends Projectile implements IEntityAdditionalSpawnData {
+
+    private static final EntityDataAccessor<ItemStack> DATA_ITEM =
+            SynchedEntityData.defineId(ThrownWeaponEntity.class, EntityDataSerializers.ITEM_STACK);
+    private static final EntityDataAccessor<Boolean> DATA_RETURNING =
+            SynchedEntityData.defineId(ThrownWeaponEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> DATA_STUCK =
+            SynchedEntityData.defineId(ThrownWeaponEntity.class, EntityDataSerializers.BOOLEAN);
+
+    private static final double MAX_RETURN_RANGE_SQR = 48.0 * 48.0;
+    private static final int MAX_RETURN_TICKS = 200;
+    private static final int MAX_STUCK_TICKS = 5 * 60 * 20;
+
+    // Server-side state (not synced except where noted).
+    private float damage = 6.0F;
+    private boolean creativeCopy;
+    private boolean willBreak;
+    private boolean preferMainHand = true;
+    private int flightTicks;
+    private int returnTicks;
+    private int stuckTicks;
+    private int pickupDelay;
+    private double returnSpeed = 0.8;
+    private int outboundHits;
+    private int returnHits;
+    private int returnGraceTicks;
+    private BlockPos stuckBlockPos;
+    private final Set<UUID> hitEntities = new HashSet<>();
+
+    public ThrownWeaponEntity(EntityType<? extends ThrownWeaponEntity> type, Level level) {
+        super(type, level);
+    }
+
+    public ThrownWeaponEntity(Level level, Player owner, ItemStack stack, float damage,
+                              boolean creativeCopy, boolean willBreak, boolean preferMainHand) {
+        super(ModEntities.THROWN_WEAPON.get(), level);
+        setOwner(owner);
+        setItemStack(stack);
+        this.damage = damage;
+        this.creativeCopy = creativeCopy;
+        this.willBreak = willBreak;
+        this.preferMainHand = preferMainHand;
+        setPos(owner.getX(), owner.getEyeY() - 0.1, owner.getZ());
+    }
+
+    @Override
+    protected void defineSynchedData() {
+        entityData.define(DATA_ITEM, ItemStack.EMPTY);
+        entityData.define(DATA_RETURNING, false);
+        entityData.define(DATA_STUCK, false);
+    }
+
+    public ItemStack getItemStack() {
+        return entityData.get(DATA_ITEM);
+    }
+
+    public void setItemStack(ItemStack stack) {
+        entityData.set(DATA_ITEM, stack);
+    }
+
+    public boolean isReturning() {
+        return entityData.get(DATA_RETURNING);
+    }
+
+    public boolean isStuck() {
+        return entityData.get(DATA_STUCK);
+    }
+
+    private ThrowStats stats() {
+        if (getItemStack().getItem() instanceof ThrowingWeaponItem weapon) {
+            return weapon.throwStats();
+        }
+        // Fallback if the stack is somehow not a throwing weapon.
+        return new ThrowStats(ThrowingWeaponItem.Mode.CONSUMABLE, 6.0F, 1.6F, 1.6F,
+                0.03, 0, 0, 10, true, 30.0F, 0.7F);
+    }
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        return false; // flying/stuck weapons cannot be destroyed by damage
+    }
+
+    @Override
+    protected boolean canHitEntity(Entity entity) {
+        return super.canHitEntity(entity)
+                && entity instanceof LivingEntity
+                && entity != getOwner()
+                && !hitEntities.contains(entity.getUUID());
+    }
+
+    // ------------------------------------------------------------------ tick
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (isStuck()) {
+            if (!level().isClientSide) {
+                tickStuck();
+            }
+            return;
+        }
+        if (isReturning()) {
+            tickReturn();
+            return;
+        }
+        Vec3 motion = getDeltaMovement();
+        if (!level().isClientSide) {
+            HitResult hit = ProjectileUtil.getHitResultOnMoveVector(this, this::canHitEntity);
+            if (hit.getType() != HitResult.Type.MISS) {
+                onHit(hit);
+                if (isRemoved() || isStuck() || isReturning()) {
+                    return;
+                }
+            }
+        }
+        move(MoverType.SELF, motion);
+        updateRotation(motion);
+        double drag = isInWater() ? 0.6 : 0.99;
+        setDeltaMovement(motion.x * drag,
+                motion.y * drag - stats().gravity(),
+                motion.z * drag);
+        if (!level().isClientSide) {
+            tickOutboundServer();
+        }
+    }
+
+    private void tickOutboundServer() {
+        flightTicks++;
+        ThrowStats stats = stats();
+        if (stats.returning() && flightTicks % 2 == 0 && level() instanceof ServerLevel server) {
+            server.sendParticles(ParticleTypes.CRIT, getX(), getY(), getZ(),
+                    1, 0.05, 0.05, 0.05, 0.0);
+        }
+        if (stats.returning()) {
+            Entity owner = getOwner();
+            boolean tooFar = owner != null && owner.level() == level()
+                    && distanceToSqr(owner) > MAX_RETURN_RANGE_SQR;
+            if (flightTicks > stats.maxFlightTicks() || tooFar
+                    || getDeltaMovement().lengthSqr() < 0.01) {
+                startReturn();
+            }
+        } else if (flightTicks > 600 || getY() < level().getMinBuildHeight() - 16) {
+            dropOrDiscard(); // failsafe: never leak a flying consumable
+        }
+    }
+
+    private void tickReturn() {
+        Entity owner = getOwner();
+        if (!level().isClientSide) {
+            returnTicks++;
+            if (!(owner instanceof Player player) || !player.isAlive()
+                    || player.level() != level() || player.isSpectator()) {
+                dropOrDiscard();
+                return;
+            }
+            if (returnTicks > MAX_RETURN_TICKS) {
+                giveToOwner(player); // failsafe: hand it back directly
+                return;
+            }
+            if (returnGraceTicks > 0) {
+                returnGraceTicks--; // no instant re-hit on the turn-around target
+            } else {
+                damageOnReturnPath(player);
+            }
+            if (isRemoved()) {
+                return;
+            }
+        }
+        if (owner == null) {
+            return; // client without a resolved owner: wait for server sync
+        }
+        Vec3 target = owner.getEyePosition().subtract(0.0, 0.2, 0.0);
+        Vec3 to = target.subtract(position());
+        double dist = to.length();
+        returnSpeed = Math.min(2.2, returnSpeed + 0.15);
+        if (!level().isClientSide && owner instanceof Player player
+                && dist <= Math.max(1.2, returnSpeed)) {
+            giveToOwner(player);
+            return;
+        }
+        if (dist > 1.0E-4) {
+            Vec3 step = to.normalize().scale(Math.min(dist, returnSpeed));
+            setDeltaMovement(step);
+            setPos(position().add(step));
+            updateRotation(step);
+        }
+    }
+
+    private void damageOnReturnPath(Player owner) {
+        if (returnHits >= stats().pierce()) {
+            return;
+        }
+        for (LivingEntity target : level().getEntitiesOfClass(LivingEntity.class,
+                getBoundingBox().inflate(0.4),
+                e -> e.isAlive() && e != owner && !hitEntities.contains(e.getUUID()))) {
+            hitEntities.add(target.getUUID());
+            returnHits++;
+            applyDamage(target);
+            if (returnHits >= stats().pierce()) {
+                break;
+            }
+        }
+    }
+
+    private void tickStuck() {
+        if (pickupDelay > 0) {
+            pickupDelay--;
+        }
+        stuckTicks++;
+        if (stuckBlockPos != null) {
+            var state = level().getBlockState(stuckBlockPos);
+            if (state.isAir() || state.getCollisionShape(level(), stuckBlockPos).isEmpty()) {
+                // Supporting block was removed: fall again.
+                entityData.set(DATA_STUCK, false);
+                stuckBlockPos = null;
+                stuckTicks = 0;
+                flightTicks = 0;
+                setDeltaMovement(Vec3.ZERO);
+                return;
+            }
+        }
+        if (stuckTicks > MAX_STUCK_TICKS) {
+            dropOrDiscard();
+            return;
+        }
+        if (pickupDelay > 0) {
+            return;
+        }
+        for (Player player : level().getEntitiesOfClass(Player.class,
+                getBoundingBox().inflate(1.0),
+                p -> p.isAlive() && !p.isSpectator())) {
+            if (creativeCopy) {
+                playSound(SoundEvents.ITEM_PICKUP, 0.5F, 1.4F);
+                discard();
+                return;
+            }
+            ItemStack copy = getItemStack().copy();
+            player.getInventory().add(copy);
+            if (copy.isEmpty()) {
+                playSound(SoundEvents.ITEM_PICKUP, 0.5F, 1.4F);
+                discard();
+                return;
+            }
+            // Inventory full: stay stuck for the next player / later.
+        }
+    }
+
+    // ------------------------------------------------------------------- hit
+
+    @Override
+    protected void onHitEntity(EntityHitResult result) {
+        if (level().isClientSide || !(result.getEntity() instanceof LivingEntity target)) {
+            return;
+        }
+        hitEntities.add(target.getUUID());
+        applyDamage(target);
+        ThrowStats stats = stats();
+        if (stats.returning()) {
+            outboundHits++;
+            if (outboundHits >= stats.pierce()) {
+                startReturn();
+            }
+        } else {
+            // Consumable stops at the first entity and drops for recovery.
+            dropOrDiscard();
+        }
+    }
+
+    @Override
+    protected void onHitBlock(BlockHitResult result) {
+        if (level().isClientSide) {
+            return;
+        }
+        ThrowStats stats = stats();
+        if (stats.returning()) {
+            playSound(SoundEvents.TRIDENT_HIT_GROUND, 1.0F, 1.1F);
+            startReturn();
+            return;
+        }
+        if (!stats.stickInBlock()) {
+            playSound(SoundEvents.STONE_HIT, 0.8F, 1.2F);
+            dropOrDiscard();
+            return;
+        }
+        Vec3 motion = getDeltaMovement();
+        Vec3 pos = result.getLocation();
+        if (motion.lengthSqr() > 1.0E-6) {
+            pos = pos.subtract(motion.normalize().scale(0.05));
+        }
+        setPos(pos);
+        setDeltaMovement(Vec3.ZERO);
+        stuckBlockPos = result.getBlockPos();
+        stuckTicks = 0;
+        pickupDelay = 10;
+        entityData.set(DATA_STUCK, true);
+        playSound(SoundEvents.TRIDENT_HIT_GROUND, 0.8F, 1.5F);
+    }
+
+    private void applyDamage(LivingEntity target) {
+        Entity owner = getOwner();
+        ItemStack stack = getItemStack();
+        float total = damage + EnchantmentHelper.getDamageBonus(stack, MobType.UNDEFINED);
+        DamageSource source = stats().returning()
+                ? level().damageSources().trident(this, owner != null ? owner : this)
+                : level().damageSources().thrown(this, owner != null ? owner : this);
+        if (target.hurt(source, total)) {
+            Vec3 motion = getDeltaMovement();
+            if (motion.horizontalDistanceSqr() > 1.0E-6) {
+                target.knockback(0.4, -motion.x, -motion.z);
+            }
+            int fireAspect = EnchantmentHelper.getItemEnchantmentLevel(
+                    Enchantments.FIRE_ASPECT, stack);
+            if (fireAspect > 0) {
+                target.setSecondsOnFire(5 * fireAspect);
+            }
+            // Placeholder per-item specials.
+            ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
+            if (id != null && id.getPath().equals("spine_of_shumarugoa")) {
+                target.addEffect(new MobEffectInstance(MobEffects.POISON, 60, 0));
+            } else if (id != null && id.getPath().equals("jet_black_throwing_dagger")) {
+                target.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 40, 0));
+            }
+            playSound(SoundEvents.TRIDENT_HIT, 1.0F, 1.0F);
+            if (level() instanceof ServerLevel server) {
+                server.sendParticles(ParticleTypes.CRIT,
+                        target.getX(), target.getY() + target.getBbHeight() * 0.6, target.getZ(),
+                        6, 0.2, 0.2, 0.2, 0.05);
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------- return
+
+    private void startReturn() {
+        if (isReturning() || isRemoved()) {
+            return;
+        }
+        entityData.set(DATA_RETURNING, true);
+        noPhysics = true;
+        returnTicks = 0;
+        returnGraceTicks = 3;
+        returnSpeed = 0.8;
+        hitEntities.clear(); // may hit the same entities again on the way back
+        setDeltaMovement(Vec3.ZERO);
+    }
+
+    private void giveToOwner(Player player) {
+        if (creativeCopy) {
+            discard(); // creative: hand item was never taken, give nothing
+            return;
+        }
+        if (willBreak) {
+            level().playSound(null, player.blockPosition(), SoundEvents.ITEM_BREAK,
+                    SoundSource.PLAYERS, 1.0F, 1.0F);
+            discard();
+            return;
+        }
+        ItemStack copy = getItemStack().copy();
+        copy.setCount(1);
+        InteractionHand preferred = preferMainHand
+                ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
+        if (player.getItemInHand(preferred).isEmpty()) {
+            player.setItemInHand(preferred, copy);
+        } else {
+            player.getInventory().add(copy);
+            if (!copy.isEmpty()) {
+                player.drop(copy, false); // inventory full: drop at feet
+            }
+        }
+        level().playSound(null, player.blockPosition(), SoundEvents.TRIDENT_RETURN,
+                SoundSource.PLAYERS, 1.0F, 1.0F);
+        discard();
+    }
+
+    /** Drop the carried item where the projectile is (or discard a creative/broken copy). */
+    private void dropOrDiscard() {
+        if (!creativeCopy && !willBreak && !getItemStack().isEmpty()) {
+            ItemStack copy = getItemStack().copy();
+            copy.setCount(1);
+            spawnAtLocation(copy);
+        } else if (willBreak && !creativeCopy) {
+            playSound(SoundEvents.ITEM_BREAK, 1.0F, 1.0F);
+        }
+        discard();
+    }
+
+    private void updateRotation(Vec3 motion) {
+        double horizontal = motion.horizontalDistance();
+        if (horizontal > 1.0E-6 || Math.abs(motion.y) > 1.0E-6) {
+            yRotO = getYRot();
+            xRotO = getXRot();
+            setYRot((float) (Mth.atan2(motion.x, motion.z) * (180.0 / Math.PI)));
+            setXRot((float) (Mth.atan2(motion.y, horizontal) * (180.0 / Math.PI)));
+        }
+    }
+
+    // ------------------------------------------------------------ spawn sync
+
+    /** Sync the owner entity id so clients can mirror the homing return. */
+    @Override
+    public void writeSpawnData(FriendlyByteBuf buffer) {
+        Entity owner = getOwner();
+        buffer.writeInt(owner != null ? owner.getId() : -1);
+    }
+
+    @Override
+    public void readSpawnData(FriendlyByteBuf buffer) {
+        int ownerId = buffer.readInt();
+        if (ownerId >= 0) {
+            Entity owner = level().getEntity(ownerId);
+            if (owner != null) {
+                setOwner(owner);
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------- NBT
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag); // owner UUID
+        if (!getItemStack().isEmpty()) {
+            tag.put("Item", getItemStack().save(new CompoundTag()));
+        }
+        tag.putFloat("Damage", damage);
+        tag.putBoolean("CreativeCopy", creativeCopy);
+        tag.putBoolean("WillBreak", willBreak);
+        tag.putBoolean("PreferMainHand", preferMainHand);
+        tag.putBoolean("Returning", isReturning());
+        tag.putBoolean("Stuck", isStuck());
+        tag.putInt("FlightTicks", flightTicks);
+        tag.putInt("PickupDelay", pickupDelay);
+        if (stuckBlockPos != null) {
+            tag.putLong("StuckBlockPos", stuckBlockPos.asLong());
+        }
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        if (tag.contains("Item")) {
+            setItemStack(ItemStack.of(tag.getCompound("Item")));
+        }
+        damage = tag.getFloat("Damage");
+        creativeCopy = tag.getBoolean("CreativeCopy");
+        willBreak = tag.getBoolean("WillBreak");
+        preferMainHand = !tag.contains("PreferMainHand") || tag.getBoolean("PreferMainHand");
+        entityData.set(DATA_RETURNING, tag.getBoolean("Returning"));
+        entityData.set(DATA_STUCK, tag.getBoolean("Stuck"));
+        if (isReturning()) {
+            noPhysics = true;
+        }
+        flightTicks = tag.getInt("FlightTicks");
+        pickupDelay = tag.getInt("PickupDelay");
+        stuckBlockPos = tag.contains("StuckBlockPos")
+                ? BlockPos.of(tag.getLong("StuckBlockPos")) : null;
+    }
+}

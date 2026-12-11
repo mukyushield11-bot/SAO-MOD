@@ -31,13 +31,12 @@ import net.minecraftforge.registries.ForgeRegistries;
  * (creative: free). Hitscan with spread = バレットサークル: the circle
  * shrinks the longer you aim while still, expands while moving; shots land
  * randomly inside it. While aiming, a 弾道予測線 (particle line along the
- * aim direction, own gun only) is shown. Light blades are melee weapons
- * with a sword skill instead of shooting (handled in SaopSkills-style X key
- * via AbilityManager fallthrough is not wired; they work as swords for now).
+ * aim direction, own gun only) is shown. Light blades do not shoot:
+ * right-click hold charges フォトン・スラッシュ (see ChargeAbilityItem).
  *
  * Placeholder: no magazine/reload yet; ammo is consumed per shot.
  */
-public class GunItem extends Item {
+public class GunItem extends Item implements ChargeAbilityItem {
 
     public enum GunClass {
         HANDGUN, SMG, ASSAULT_RIFLE, BATTLE_RIFLE, SNIPER, ANTIMATERIEL,
@@ -72,7 +71,7 @@ public class GunItem extends Item {
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         if (gunClass == GunClass.LIGHTBLADE) {
-            return InteractionResultHolder.pass(stack);
+            return chargeUse(level, player, hand);
         }
         player.startUsingItem(hand);
         return InteractionResultHolder.consume(stack);
@@ -89,7 +88,18 @@ public class GunItem extends Item {
     }
 
     @Override
+    public void releaseUsing(ItemStack stack, Level level, LivingEntity entity, int timeLeft) {
+        if (gunClass == GunClass.LIGHTBLADE) {
+            chargeReleaseUsing(stack, level, entity, timeLeft);
+        }
+    }
+
+    @Override
     public void onUseTick(Level level, LivingEntity entity, ItemStack stack, int remainingTicks) {
+        if (gunClass == GunClass.LIGHTBLADE) {
+            chargeOnUseTick(level, entity, stack, remainingTicks);
+            return;
+        }
         if (level.isClientSide || !(entity instanceof ServerPlayer player)) {
             return;
         }

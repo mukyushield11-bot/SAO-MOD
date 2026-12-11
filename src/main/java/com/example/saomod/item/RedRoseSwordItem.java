@@ -4,12 +4,11 @@ import com.example.saomod.ModItems;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.Tier;
 import net.minecraft.world.level.Level;
 
 /** Red Rose Sword: temporary form of the Blue Rose Sword; reverts after 30 minutes. */
-public class RedRoseSwordItem extends SwordItem {
+public class RedRoseSwordItem extends AbilitySwordItem {
     public static final String TAG_REVERT_TIME = "sao_revert_time";
     public static final long DURATION_TICKS = 30L * 60L * 20L; // 30 minutes
 

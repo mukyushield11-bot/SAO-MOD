@@ -29,7 +29,9 @@ public class ModNetwork {
                 AbilityKeyPacket::encode, AbilityKeyPacket::decode, AbilityKeyPacket::handle);
     }
 
-    /** Sent when the player presses the ability key (default X). No payload. */
+    /** Sent when the player presses the ability key (default X = 記憶解放術
+     *  and the 雙翼刃 / throwing exceptions). No payload. Charge-release
+     *  abilities need no packet: item use/release is vanilla-synced. */
     public static class AbilityKeyPacket {
         public AbilityKeyPacket() {}
 
