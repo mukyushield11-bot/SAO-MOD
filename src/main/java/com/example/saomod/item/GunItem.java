@@ -3,7 +3,12 @@ package com.example.saomod.item;
 import com.example.saomod.SaoMod;
 import java.util.List;
 import java.util.Optional;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
+import org.joml.Vector3f;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -16,6 +21,8 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
@@ -27,14 +34,18 @@ import net.minecraftforge.registries.ForgeRegistries;
 /**
  * Shared GGO gun system (data-driven stats per gun).
  *
- * Right-click hold = aim + fire. Consumes ammo items from inventory
- * (creative: free). Hitscan with spread = バレットサークル: the circle
- * shrinks the longer you aim while still, expands while moving; shots land
- * randomly inside it. While aiming, a 弾道予測線 (particle line along the
- * aim direction, own gun only) is shown. Light blades do not shoot:
+ * Controls follow Flan's Mod / ドルフロMOD / ゲリラMOD (fix8):
+ * <b>right-click hold = ADS</b> (zoom + centred 3D model client-side,
+ * spread x0.35, 弾道予測線 particle line in teal), <b>left-click hold =
+ * fire</b> (hip-fire allowed; client sends FirePacket, server enforces
+ * interval), <b>R = reload</b> magazine from ammo items (creative: free).
+ * Hitscan with spread = バレットサークル: shrinks while aiming still,
+ * expands while moving; shots land randomly inside it. Recoil is
+ * client-side camera kick (ClientSetup). Light blades do not shoot:
  * right-click hold charges フォトン・スラッシュ (see ChargeAbilityItem).
  *
- * Placeholder: no magazine/reload yet; ammo is consumed per shot.
+ * Magazine counts live in stack NBT ("Magazine"); a stack without the tag
+ * counts as a full magazine (placeholder). All numbers are placeholders.
  */
 public class GunItem extends Item implements ChargeAbilityItem {
 
@@ -51,6 +62,14 @@ public class GunItem extends Item implements ChargeAbilityItem {
     private final double range;
     private final String ammoId;
 
+    private static final Map<UUID, Long> LAST_SHOT = new ConcurrentHashMap<>();
+    private static final Map<UUID, Long> RELOAD_DONE = new ConcurrentHashMap<>();
+
+    /** 弾道予測線 colour: teal between green and cyan, matches the
+     *  バレットサークル overlay (0xCC2EE6C8). */
+    private static final DustParticleOptions PREDICTION_LINE =
+            new DustParticleOptions(new Vector3f(0.18F, 0.90F, 0.78F), 1.0F);
+
     public GunItem(Properties properties, GunClass gunClass, float damage, int intervalTicks,
                    float spreadDeg, int pellets, double range, String ammoId) {
         super(properties);
@@ -65,6 +84,80 @@ public class GunItem extends Item implements ChargeAbilityItem {
 
     public GunClass gunClass() {
         return gunClass;
+    }
+
+    public int intervalTicks() {
+        return intervalTicks;
+    }
+
+    /** Magazine size by class (placeholder). */
+    public int magazineSize() {
+        return switch (gunClass) {
+            case HANDGUN -> 12;
+            case SMG -> 32;
+            case ASSAULT_RIFLE -> 30;
+            case BATTLE_RIFLE -> 20;
+            case SNIPER, ANTIMATERIEL -> 5;
+            case SHOTGUN -> 6;
+            case LMG -> 100;
+            case GRENADE_LAUNCHER -> 6;
+            case LIGHTBLADE -> 0;
+        };
+    }
+
+    /** Reload duration in ticks by class (placeholder). */
+    public int reloadTicks() {
+        return switch (gunClass) {
+            case HANDGUN -> 30;
+            case SMG, ASSAULT_RIFLE -> 40;
+            case BATTLE_RIFLE -> 45;
+            case SHOTGUN -> 50;
+            case SNIPER -> 60;
+            case GRENADE_LAUNCHER -> 60;
+            case ANTIMATERIEL -> 70;
+            case LMG -> 90;
+            case LIGHTBLADE -> 0;
+        };
+    }
+
+    /** Camera recoil kick in degrees per shot (placeholder, client). */
+    public float recoilDeg() {
+        return switch (gunClass) {
+            case HANDGUN -> 1.2F;
+            case SMG -> 0.7F;
+            case ASSAULT_RIFLE -> 0.9F;
+            case BATTLE_RIFLE -> 1.4F;
+            case SNIPER -> 3.0F;
+            case ANTIMATERIEL -> 4.5F;
+            case SHOTGUN -> 2.5F;
+            case LMG -> 0.6F;
+            case GRENADE_LAUNCHER -> 2.0F;
+            case LIGHTBLADE -> 0.0F;
+        };
+    }
+
+    /** Rounds currently in the magazine (no NBT tag = full, placeholder). */
+    public static int magazineOf(ItemStack stack) {
+        if (stack.getItem() instanceof GunItem gun) {
+            return stack.hasTag() && stack.getTag().contains("Magazine")
+                    ? stack.getTag().getInt("Magazine")
+                    : gun.magazineSize();
+        }
+        return 0;
+    }
+
+    private static void setMagazine(ItemStack stack, int rounds) {
+        stack.getOrCreateTag().putInt("Magazine", Math.max(0, rounds));
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, Level level,
+                                List<Component> tooltip, TooltipFlag flag) {
+        if (gunClass != GunClass.LIGHTBLADE) {
+            tooltip.add(Component.literal(
+                    "弾倉: " + magazineOf(stack) + " / " + magazineSize()
+                            + "（右クリック長押し=ADS / 左クリック=射撃 / R=リロード）"));
+        }
     }
 
     @Override
@@ -100,47 +193,123 @@ public class GunItem extends Item implements ChargeAbilityItem {
             chargeOnUseTick(level, entity, stack, remainingTicks);
             return;
         }
+        // Right-click hold = ADS: only the 弾道予測線 runs here.
+        // Firing is left-click (FirePacket -> tryFire).
         if (level.isClientSide || !(entity instanceof ServerPlayer player)) {
             return;
         }
         int usedTicks = getUseDuration(stack) - remainingTicks;
-        ServerLevel serverLevel = player.serverLevel();
-
-        // 弾道予測線: particle line along aim (own gun).
         if (usedTicks % 4 == 0) {
+            ServerLevel serverLevel = player.serverLevel();
             Vec3 start = player.getEyePosition();
             Vec3 dir = player.getLookAngle();
             for (double d = 2.0; d <= Math.min(range, 24.0); d += 2.0) {
                 Vec3 p = start.add(dir.scale(d));
-                serverLevel.sendParticles(ParticleTypes.END_ROD, p.x, p.y, p.z,
+                serverLevel.sendParticles(PREDICTION_LINE, p.x, p.y, p.z,
                         1, 0, 0, 0, 0.0);
             }
         }
+    }
 
-        if (usedTicks % intervalTicks != 0) {
+    /** Left-click fire request (server): interval, reload, magazine. */
+    public void tryFire(ServerPlayer player) {
+        if (gunClass == GunClass.LIGHTBLADE
+                || player.getMainHandItem().getItem() != this) {
             return;
         }
-        if (!consumeAmmo(player)) {
+        long now = player.serverLevel().getGameTime();
+        if (now - LAST_SHOT.getOrDefault(player.getUUID(), -1000L) < intervalTicks) {
+            return;
+        }
+        if (isReloading(player)) {
+            return;
+        }
+        ItemStack stack = player.getMainHandItem();
+        int mag = magazineOf(stack);
+        if (mag <= 0 && !player.isCreative()) {
+            LAST_SHOT.put(player.getUUID(), now);
+            player.serverLevel().playSound(null, player.blockPosition(),
+                    SoundEvents.DISPENSER_FAIL, SoundSource.PLAYERS, 0.5F, 1.6F);
             player.displayClientMessage(
-                    net.minecraft.network.chat.Component.literal("弾薬がない"), true);
-            player.stopUsingItem();
+                    Component.literal("弾倉が空（Rでリロード）"), true);
             return;
         }
-        fire(player, usedTicks);
-        stack.hurtAndBreak(1, player, p -> p.broadcastBreakEvent(player.getUsedItemHand()));
+        LAST_SHOT.put(player.getUUID(), now);
+        if (!player.isCreative()) {
+            setMagazine(stack, mag - 1);
+        }
+        boolean ads = player.isUsingItem() && player.getUseItem() == stack;
+        int aimTicks = ads ? player.getTicksUsingItem() : 0;
+        fire(player, aimTicks, ads);
+        stack.hurtAndBreak(1, player, p -> p.broadcastBreakEvent(InteractionHand.MAIN_HAND));
+    }
+
+    /** R reload request (server): timed, then ammo items -> magazine. */
+    public void tryReload(ServerPlayer player) {
+        if (gunClass == GunClass.LIGHTBLADE
+                || player.getMainHandItem().getItem() != this
+                || isReloading(player)) {
+            return;
+        }
+        ItemStack stack = player.getMainHandItem();
+        if (magazineOf(stack) >= magazineSize()) {
+            player.displayClientMessage(Component.literal("弾倉は満タン"), true);
+            return;
+        }
+        if (!player.isCreative() && countAmmo(player) <= 0) {
+            player.displayClientMessage(Component.literal("弾薬がない"), true);
+            return;
+        }
+        RELOAD_DONE.put(player.getUUID(),
+                player.serverLevel().getGameTime() + reloadTicks());
+        player.serverLevel().playSound(null, player.blockPosition(),
+                SoundEvents.CROSSBOW_LOADING_MIDDLE, SoundSource.PLAYERS, 0.7F, 1.1F);
+        player.displayClientMessage(Component.literal("リロード中…"), true);
+    }
+
+    private boolean isReloading(ServerPlayer player) {
+        Long done = RELOAD_DONE.get(player.getUUID());
+        return done != null && player.serverLevel().getGameTime() < done;
+    }
+
+    @Override
+    public void inventoryTick(ItemStack stack, Level level, Entity entity,
+                              int slotId, boolean isSelected) {
+        if (level.isClientSide || !(entity instanceof ServerPlayer player)
+                || player.getMainHandItem() != stack) {
+            return;
+        }
+        Long done = RELOAD_DONE.get(player.getUUID());
+        if (done != null && level.getGameTime() >= done) {
+            RELOAD_DONE.remove(player.getUUID());
+            int need = magazineSize() - magazineOf(stack);
+            int loaded = player.isCreative() ? need : consumeAmmo(player, need);
+            setMagazine(stack, magazineOf(stack) + loaded);
+            level.playSound(null, player.blockPosition(),
+                    SoundEvents.CROSSBOW_LOADING_END, SoundSource.PLAYERS, 0.8F, 1.2F);
+            player.displayClientMessage(Component.literal(
+                    "装填完了: " + magazineOf(stack) + " / " + magazineSize()), true);
+        }
     }
 
     /** Bullet-circle spread: shrinks while aiming still, expands while moving. */
     public float currentSpreadDeg(Player player, int usedTicks) {
-        double speed = player.getDeltaMovement().horizontalDistance();
-        float aimFactor = Math.max(0.25F, 1.0F - usedTicks / 60.0F);
-        float moveFactor = 1.0F + (float) Math.min(2.0, speed * 6.0);
-        return spreadDeg * aimFactor * moveFactor;
+        return currentSpreadDeg(player, usedTicks, player.isUsingItem());
     }
 
-    private void fire(ServerPlayer player, int usedTicks) {
+    /** As above; ADS shrinks the circle faster and cuts spread to 35%. */
+    public float currentSpreadDeg(Player player, int usedTicks, boolean ads) {
+        double speed = player.getDeltaMovement().horizontalDistance();
+        float aimFactor = ads
+                ? Math.max(0.12F, 1.0F - usedTicks / 30.0F)
+                : Math.max(0.25F, 1.0F - usedTicks / 60.0F);
+        float moveFactor = 1.0F + (float) Math.min(2.0, speed * 6.0);
+        return spreadDeg * aimFactor * moveFactor * (ads ? 0.35F : 1.0F);
+    }
+
+    private void fire(ServerPlayer player, int usedTicks, boolean ads) {
         ServerLevel level = player.serverLevel();
-        float spread = currentSpreadDeg(player, usedTicks);
+        float spread = currentSpreadDeg(player, usedTicks, ads);
         for (int i = 0; i < pellets; i++) {
             Vec3 dir = spreadDirection(player.getLookAngle(), spread, level);
             hitscan(player, dir);
@@ -212,21 +381,40 @@ public class GunItem extends Item implements ChargeAbilityItem {
         }
     }
 
-    private boolean consumeAmmo(ServerPlayer player) {
-        if (player.isCreative()) {
-            return true;
-        }
-        Item ammo = ForgeRegistries.ITEMS.getValue(new ResourceLocation(SaoMod.MOD_ID, ammoId));
+    private Item ammoItem() {
+        return ForgeRegistries.ITEMS.getValue(new ResourceLocation(SaoMod.MOD_ID, ammoId));
+    }
+
+    private int countAmmo(ServerPlayer player) {
+        Item ammo = ammoItem();
         if (ammo == null) {
-            return false;
+            return 0;
         }
+        int total = 0;
         for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
             ItemStack s = player.getInventory().getItem(i);
             if (s.is(ammo)) {
-                s.shrink(1);
-                return true;
+                total += s.getCount();
             }
         }
-        return false;
+        return total;
+    }
+
+    /** Take up to {@code max} ammo items from inventory; returns taken. */
+    private int consumeAmmo(ServerPlayer player, int max) {
+        Item ammo = ammoItem();
+        if (ammo == null) {
+            return 0;
+        }
+        int taken = 0;
+        for (int i = 0; i < player.getInventory().getContainerSize() && taken < max; i++) {
+            ItemStack s = player.getInventory().getItem(i);
+            if (s.is(ammo)) {
+                int take = Math.min(max - taken, s.getCount());
+                s.shrink(take);
+                taken += take;
+            }
+        }
+        return taken;
     }
 }

@@ -195,5 +195,6 @@
   "item.saomod.transfer_crystal_100": "Transfer Crystal to Floor 100",
   "item.saomod.sword_golem_crystal": "Sword Golem Summon Crystal",
   "item.saomod.revival_crystal": "Divine Stone of Returning Soul",
-  "entity.saomod.thrown_weapon": "Thrown Weapon"
+  "entity.saomod.thrown_weapon": "Thrown Weapon",
+  "key.saomod.reload": "Reload (gun)"
 }

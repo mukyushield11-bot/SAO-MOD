@@ -1,0 +1,14 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "saomod:item/stm556"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "saomod:held": 1
+      },
+      "model": "saomod:item/stm556_3d"
+    }
+  ]
+}

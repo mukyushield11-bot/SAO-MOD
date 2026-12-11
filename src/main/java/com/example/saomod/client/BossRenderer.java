@@ -25,10 +25,11 @@ public class BossRenderer extends MobRenderer<BossEntity, BossModel> {
 
     private static float shadowRadius(BossEntity.Kind kind) {
         return switch (kind) {
-            case XRPHAN, SKULL_REAPER, ABYSSAL_HORROR -> 2.0F;
-            case INCARNATE -> 2.5F;
-            case FATAL_SCYTHE, GLEAM_EYES, KAGACHI, SWORD_GOLEM -> 1.5F;
-            case ILLFANG, NICHOLAS -> 1.0F;
+            case ABYSSAL_HORROR -> 3.2F;
+            case INCARNATE -> 3.0F;
+            case XRPHAN, SKULL_REAPER -> 2.6F;
+            case FATAL_SCYTHE, GLEAM_EYES, KAGACHI, SWORD_GOLEM -> 2.1F;
+            case ILLFANG, NICHOLAS -> 1.4F;
         };
     }
 
@@ -41,16 +42,16 @@ public class BossRenderer extends MobRenderer<BossEntity, BossModel> {
     @Override
     protected void scale(BossEntity entity, PoseStack poseStack, float partialTickTime) {
         float s = switch (kind) {
-            case XRPHAN -> 1.45F;        // ~2.7 blocks tall, ~8 long
-            case ILLFANG -> 1.1F;        // ~2.6 tall (hitbox 2.6)
-            case FATAL_SCYTHE -> 1.6F;   // ~4.0 tall (hitbox 4.0)
-            case INCARNATE -> 2.2F;      // ~6.0 tall (hitbox 6.0)
-            case SKULL_REAPER -> 1.8F;   // ~2.3 tall, ~8.8 long (hitbox 3.0)
-            case GLEAM_EYES -> 1.35F;    // ~3.5 tall (hitbox 3.5)
-            case NICHOLAS -> 1.15F;      // ~3.0 tall (hitbox 3.0)
-            case KAGACHI -> 1.4F;        // ~3.5 tall (hitbox 3.5)
-            case ABYSSAL_HORROR -> 1.7F; // ~4.0 tall (hitbox 4.0)
-            case SWORD_GOLEM -> 1.65F;   // ~5.0 tall (hitbox 5.0)
+            case XRPHAN -> 1.9F;         // fix8 bigger: ~3.6 tall, ~10.5 long
+            case ILLFANG -> 1.45F;       // ~3.4 tall (hitbox 3.4)
+            case FATAL_SCYTHE -> 2.2F;   // ~5.4 tall (hitbox 5.4)
+            case INCARNATE -> 2.7F;      // ~7.2 tall (hitbox 7.2)
+            case SKULL_REAPER -> 2.3F;   // ~2.9 tall, ~11 long (hitbox 3.8)
+            case GLEAM_EYES -> 1.75F;    // ~4.5 tall (hitbox 4.5)
+            case NICHOLAS -> 1.45F;      // ~3.8 tall (hitbox 3.8)
+            case KAGACHI -> 1.8F;        // ~4.5 tall (hitbox 4.5)
+            case ABYSSAL_HORROR -> 2.6F; // ~5.9 tall (hitbox 5.6), much wider
+            case SWORD_GOLEM -> 2.1F;    // ~6.4 tall (hitbox 6.4)
         };
         poseStack.scale(s, s, s);
     }

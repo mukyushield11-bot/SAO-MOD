@@ -24,25 +24,25 @@ public class ModEntities {
     public static final List<RegistryObject<EntityType<BossEntity>>> ALL = new ArrayList<>();
 
     public static final RegistryObject<EntityType<BossEntity>> XRPHAN_WHITE_WYRM = register(
-            "xrphan_white_wyrm", BossEntity.Kind.XRPHAN, 3.0F, 3.0F);
+            "xrphan_white_wyrm", BossEntity.Kind.XRPHAN, 3.8F, 3.8F);
     public static final RegistryObject<EntityType<BossEntity>> ILLFANG_KOBOLD_LORD = register(
-            "illfang_kobold_lord", BossEntity.Kind.ILLFANG, 1.2F, 2.6F);
+            "illfang_kobold_lord", BossEntity.Kind.ILLFANG, 1.6F, 3.4F);
     public static final RegistryObject<EntityType<BossEntity>> FATAL_SCYTHE = register(
-            "fatal_scythe", BossEntity.Kind.FATAL_SCYTHE, 1.4F, 4.0F);
+            "fatal_scythe", BossEntity.Kind.FATAL_SCYTHE, 1.9F, 5.4F);
     public static final RegistryObject<EntityType<BossEntity>> INCARNATE_OF_RADIUS = register(
-            "incarnate_of_radius", BossEntity.Kind.INCARNATE, 3.0F, 6.0F);
+            "incarnate_of_radius", BossEntity.Kind.INCARNATE, 3.6F, 7.2F);
     public static final RegistryObject<EntityType<BossEntity>> SKULL_REAPER = register(
-            "skull_reaper", BossEntity.Kind.SKULL_REAPER, 2.4F, 3.0F);
+            "skull_reaper", BossEntity.Kind.SKULL_REAPER, 3.0F, 3.8F);
     public static final RegistryObject<EntityType<BossEntity>> GLEAM_EYES = register(
-            "gleam_eyes", BossEntity.Kind.GLEAM_EYES, 1.6F, 3.5F);
+            "gleam_eyes", BossEntity.Kind.GLEAM_EYES, 2.0F, 4.5F);
     public static final RegistryObject<EntityType<BossEntity>> NICHOLAS_RENEGADE = register(
-            "nicholas_renegade", BossEntity.Kind.NICHOLAS, 1.2F, 3.0F);
+            "nicholas_renegade", BossEntity.Kind.NICHOLAS, 1.5F, 3.8F);
     public static final RegistryObject<EntityType<BossEntity>> KAGACHI_SAMURAI_LORD = register(
-            "kagachi_samurai_lord", BossEntity.Kind.KAGACHI, 1.3F, 3.5F);
+            "kagachi_samurai_lord", BossEntity.Kind.KAGACHI, 1.7F, 4.5F);
     public static final RegistryObject<EntityType<BossEntity>> ABYSSAL_HORROR = register(
-            "abyssal_horror", BossEntity.Kind.ABYSSAL_HORROR, 4.0F, 4.0F);
+            "abyssal_horror", BossEntity.Kind.ABYSSAL_HORROR, 5.6F, 5.6F);
     public static final RegistryObject<EntityType<BossEntity>> SWORD_GOLEM = register(
-            "sword_golem", BossEntity.Kind.SWORD_GOLEM, 2.0F, 5.0F);
+            "sword_golem", BossEntity.Kind.SWORD_GOLEM, 2.6F, 6.4F);
 
     /** Thrown weapon projectile (all throwing weapons share one type). */
     public static final RegistryObject<EntityType<ThrownWeaponEntity>> THROWN_WEAPON =

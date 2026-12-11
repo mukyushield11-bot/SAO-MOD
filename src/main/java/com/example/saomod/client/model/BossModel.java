@@ -438,7 +438,10 @@ public class BossModel extends EntityModel<BossEntity> {
                 c(LIGHT, -4, -6, -7, 8, 8, 2),            // skull face
                 c(ACC, -3, -4, -8, 2, 3, 1),              // bloodshot eyes
                 c(ACC, 1, -4, -8, 2, 3, 1),
-                c(DARK, -1, -1, -8, 2, 2, 1));            // nose cavity
+                c(DARK, -1, -1, -8, 2, 2, 1),            // nose cavity
+                c(DARK, -8, -14, -3, 3, 8, 3),           // hood horns (fix8)
+                c(DARK, 5, -14, -3, 3, 8, 3),
+                c(ACC, -1, -13, -6, 2, 3, 2));           // forehead gem
         part(root, "jaw", 0, -1, -4,
                 c(LIGHT, -3, 0, -3, 6, 3, 4),
                 c(MET, -2, -1, -3, 1, 1, 1),
@@ -448,9 +451,10 @@ public class BossModel extends EntityModel<BossEntity> {
                 c(LIGHT, -1, 9, -1, 3, 8, 3),             // bone arm
                 c(LIGHT, -2, 16, -2, 4, 3, 4),            // claw hand
                 c(DARK, 0, -14, 0, 2, 42, 2),             // scythe shaft
-                c(MET, 2, -15, -2, 14, 3, 1),             // scythe blade
-                c(MET, 13, -13, -2, 4, 7, 1),
-                c(MET, 15, -7, -2, 3, 8, 1));
+                c(MET, 2, -16, -2, 17, 3, 1),            // scythe blade (fix8 bigger)
+                c(MET, 16, -14, -2, 5, 8, 1),
+                c(MET, 19, -7, -2, 3, 10, 1),
+                c(ACC, 0, -17, -1, 3, 3, 3));            // scythe gem
         part(root, "arm_l", -8, -6, 0,
                 c(PRI, -3, 0, -3, 6, 9, 6),
                 c(LIGHT, -2, 9, -1, 3, 8, 3),
@@ -712,9 +716,16 @@ public class BossModel extends EntityModel<BossEntity> {
                 c(ACC, -11, -8, -4, 1, 3, 3),
                 c(ACC, 10, -8, -4, 1, 3, 3),
                 c(ACC, -3, 2, -13, 6, 6, 2),              // glowing core
-                c(DARK, -2, -16, -4, 4, 7, 3),            // back spikes
-                c(DARK, -2, -15, 3, 4, 6, 3),
-                c(DARK, -2, -13, 9, 4, 5, 3));
+                c(DARK, -2, -19, -4, 4, 10, 3),          // back spikes (fix8 taller)
+                c(DARK, -2, -18, 3, 4, 9, 3),
+                c(DARK, -2, -16, 9, 4, 7, 3),
+                c(DARK, -13, -14, -8, 3, 8, 3),          // side horns
+                c(DARK, 10, -14, -8, 3, 8, 3),
+                c(ACC, -9, -5, -14, 2, 2, 1),            // extra glowing eyes
+                c(ACC, 7, -5, -14, 2, 2, 1),
+                c(LIGHT, -8, -3, -14, 2, 6, 1),          // longer fangs
+                c(LIGHT, 6, -3, -14, 2, 6, 1),
+                c(ACC, -2, -1, -14, 4, 4, 1));           // maw glow
         part(root, "jaw", 0, 8, -10,
                 c(SEC, -7, 0, -5, 14, 4, 8),              // lower jaw
                 c(LIGHT, -6, -3, -5, 2, 3, 1),            // lower teeth

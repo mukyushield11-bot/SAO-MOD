@@ -155,6 +155,13 @@ public class AbilityManager {
             new DustParticleOptions(new Vector3f(1.0F, 0.78F, 0.15F), 1.3F);
     private static final DustParticleOptions GOLD_PETAL_BRIGHT =
             new DustParticleOptions(new Vector3f(1.0F, 0.9F, 0.35F), 1.0F);
+    // 夜空の剣: purple/violet shades (fix8, was ink/star/smoke).
+    private static final DustParticleOptions NIGHT_DEEP =
+            new DustParticleOptions(new Vector3f(0.28F, 0.06F, 0.55F), 1.6F);
+    private static final DustParticleOptions NIGHT_PURPLE =
+            new DustParticleOptions(new Vector3f(0.48F, 0.16F, 0.88F), 1.4F);
+    private static final DustParticleOptions NIGHT_VIOLET =
+            new DustParticleOptions(new Vector3f(0.72F, 0.42F, 1.0F), 1.1F);
 
     private static final Map<UUID, State> STATES = new HashMap<>();
     private static final Map<UUID, Integer> COOLDOWN_END = new HashMap<>();
@@ -441,10 +448,10 @@ public class AbilityManager {
             }
             case NIGHT_SKY -> {
                 // 夜空の領域 opening flash: double star ring + darkness burst.
-                ring(player, player.position(), 8.0, ParticleTypes.SQUID_INK);
-                ring(player, player.position(), 12.0, ParticleTypes.END_ROD);
-                ring(player, player.position(), 16.0, ParticleTypes.LARGE_SMOKE);
-                pillar(player, player.position(), ParticleTypes.END_ROD);
+                ring(player, player.position(), 8.0, NIGHT_DEEP);
+                ring(player, player.position(), 12.0, NIGHT_VIOLET);
+                ring(player, player.position(), 16.0, NIGHT_PURPLE);
+                pillar(player, player.position(), NIGHT_VIOLET);
                 player.serverLevel().sendParticles(ParticleTypes.FLASH,
                         player.getX(), player.getY() + 2.0, player.getZ(), 1, 0, 0, 0, 0);
                 sound(player, SoundEvents.ENDER_DRAGON_GROWL, 0.6F, 0.6F);
@@ -625,16 +632,16 @@ public class AbilityManager {
     private static void tickFullControlAura(ServerPlayer player, State state, int now) {
         switch (state.weapon) {
             case NIGHT_SKY -> {
-                swirl(player, now, 5.0, ParticleTypes.SQUID_INK, ParticleTypes.END_ROD, 3);
+                swirl(player, now, 5.0, NIGHT_DEEP, NIGHT_VIOLET, 3);
                 if (now % 20 == 0) {
                     for (LivingEntity t : enemies(player, 16.0, true)) {
                         effect(t, MobEffects.BLINDNESS, 40, 0);
                         effect(t, MobEffects.WEAKNESS, 40, 0);
                         damage(player, t, 2.0F);
-                        pillar(player, t.position(), ParticleTypes.SQUID_INK);
+                        pillar(player, t.position(), NIGHT_DEEP);
                     }
-                    ring(player, player.position(), 6.0, ParticleTypes.SQUID_INK);
-                    ring(player, player.position(), 8.0, ParticleTypes.END_ROD);
+                    ring(player, player.position(), 6.0, NIGHT_DEEP);
+                    ring(player, player.position(), 8.0, NIGHT_VIOLET);
                     sound(player, SoundEvents.BEACON_AMBIENT, 0.5F, 0.7F);
                 }
             }
@@ -773,8 +780,8 @@ public class AbilityManager {
                 }
             }
             case NIGHT_SKY -> {
-                swirl(player, now, 9.0, ParticleTypes.SQUID_INK, ParticleTypes.END_ROD, 6);
-                swirl(player, now + 7, 13.0, ParticleTypes.LARGE_SMOKE, ParticleTypes.END_ROD, 4);
+                swirl(player, now, 9.0, NIGHT_DEEP, NIGHT_VIOLET, 6);
+                swirl(player, now + 7, 13.0, NIGHT_PURPLE, NIGHT_VIOLET, 4);
                 if (now % 20 == 0) {
                     float absorbed = 0.0F;
                     for (LivingEntity t : enemies(player, 24.0, true)) {
@@ -787,9 +794,9 @@ public class AbilityManager {
                         player.heal(Math.min(absorbed, 4.0F));
                         effect(player, MobEffects.DAMAGE_BOOST, 40, 1);
                     }
-                    ring(player, player.position(), 10.0, ParticleTypes.SQUID_INK);
-                    ring(player, player.position(), 14.0, ParticleTypes.END_ROD);
-                    ring(player, player.position(), 18.0, ParticleTypes.LARGE_SMOKE);
+                    ring(player, player.position(), 10.0, NIGHT_DEEP);
+                    ring(player, player.position(), 14.0, NIGHT_VIOLET);
+                    ring(player, player.position(), 18.0, NIGHT_PURPLE);
                     sound(player, SoundEvents.WARDEN_HEARTBEAT, 0.7F, 0.8F);
                 }
             }
@@ -1278,14 +1285,14 @@ public class AbilityManager {
             Vec3 p = start.add(dir.scale(d));
             double spiral = d * 1.6;
             Vec3 offset = side.scale(Math.cos(spiral) * 0.7).add(up.scale(Math.sin(spiral) * 0.7));
-            level.sendParticles(ParticleTypes.SQUID_INK, p.x, p.y, p.z, 3, 0.15, 0.15, 0.15, 0.0);
-            level.sendParticles(ParticleTypes.END_ROD,
+            level.sendParticles(NIGHT_DEEP, p.x, p.y, p.z, 3, 0.15, 0.15, 0.15, 0.0);
+            level.sendParticles(NIGHT_VIOLET,
                     p.x + offset.x, p.y + offset.y, p.z + offset.z, 1, 0, 0, 0, 0.0);
-            level.sendParticles(ParticleTypes.LARGE_SMOKE,
+            level.sendParticles(NIGHT_PURPLE,
                     p.x - offset.x, p.y - offset.y, p.z - offset.z, 1, 0.1, 0.1, 0.1, 0.0);
         }
-        ring(player, player.position(), 4.0, ParticleTypes.SQUID_INK);
-        ring(player, player.position(), 6.0, ParticleTypes.END_ROD);
+        ring(player, player.position(), 4.0, NIGHT_DEEP);
+        ring(player, player.position(), 6.0, NIGHT_VIOLET);
         level.sendParticles(ParticleTypes.FLASH,
                 start.x + dir.x * 2, start.y + dir.y * 2, start.z + dir.z * 2, 1, 0, 0, 0, 0);
         float healed = 0.0F;
@@ -1297,7 +1304,7 @@ public class AbilityManager {
             }
             if (to.lengthSqr() - along * along <= 2.0 * 2.0) {
                 damage(player, t, 14.0F);
-                pillar(player, t.position(), ParticleTypes.SQUID_INK);
+                pillar(player, t.position(), NIGHT_DEEP);
                 healed += 2.0F;
             }
         }

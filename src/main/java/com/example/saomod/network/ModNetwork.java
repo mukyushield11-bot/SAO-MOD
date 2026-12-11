@@ -2,6 +2,7 @@ package com.example.saomod.network;
 
 import com.example.saomod.SaoMod;
 import com.example.saomod.ability.AbilityManager;
+import com.example.saomod.item.GunItem;
 import java.util.function.Supplier;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
@@ -27,6 +28,10 @@ public class ModNetwork {
     public static void register() {
         CHANNEL.registerMessage(nextId++, AbilityKeyPacket.class,
                 AbilityKeyPacket::encode, AbilityKeyPacket::decode, AbilityKeyPacket::handle);
+        CHANNEL.registerMessage(nextId++, FirePacket.class,
+                FirePacket::encode, FirePacket::decode, FirePacket::handle);
+        CHANNEL.registerMessage(nextId++, ReloadPacket.class,
+                ReloadPacket::encode, ReloadPacket::decode, ReloadPacket::handle);
     }
 
     /** Sent when the player presses the ability key (default X = 記憶解放術
@@ -47,6 +52,53 @@ public class ModNetwork {
                 ServerPlayer player = ctx.getSender();
                 if (player != null) {
                     AbilityManager.handleAbilityKey(player);
+                }
+            });
+            ctx.setPacketHandled(true);
+        }
+    }
+
+    /** Left-click hold while holding a gun (Flan's-style fire). Sent every
+     *  client tick; server enforces interval/magazine/reload. */
+    public static class FirePacket {
+        public FirePacket() {}
+
+        public static void encode(FirePacket packet, FriendlyByteBuf buf) {}
+
+        public static FirePacket decode(FriendlyByteBuf buf) {
+            return new FirePacket();
+        }
+
+        public static void handle(FirePacket packet, Supplier<NetworkEvent.Context> ctxSupplier) {
+            NetworkEvent.Context ctx = ctxSupplier.get();
+            ctx.enqueueWork(() -> {
+                ServerPlayer player = ctx.getSender();
+                if (player != null
+                        && player.getMainHandItem().getItem() instanceof GunItem gun) {
+                    gun.tryFire(player);
+                }
+            });
+            ctx.setPacketHandled(true);
+        }
+    }
+
+    /** R key: reload magazine of the held gun. */
+    public static class ReloadPacket {
+        public ReloadPacket() {}
+
+        public static void encode(ReloadPacket packet, FriendlyByteBuf buf) {}
+
+        public static ReloadPacket decode(FriendlyByteBuf buf) {
+            return new ReloadPacket();
+        }
+
+        public static void handle(ReloadPacket packet, Supplier<NetworkEvent.Context> ctxSupplier) {
+            NetworkEvent.Context ctx = ctxSupplier.get();
+            ctx.enqueueWork(() -> {
+                ServerPlayer player = ctx.getSender();
+                if (player != null
+                        && player.getMainHandItem().getItem() instanceof GunItem gun) {
+                    gun.tryReload(player);
                 }
             });
             ctx.setPacketHandled(true);
