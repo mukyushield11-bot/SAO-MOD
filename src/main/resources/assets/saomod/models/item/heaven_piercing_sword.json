@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "saomod:item/heaven_piercing_sword"
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/bow",
+  "textures": {
+    "layer0": "saomod:item/scorching_flame_bow"
+  }
+}

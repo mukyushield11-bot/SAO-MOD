@@ -1,0 +1,49 @@
+package com.example.saomod;
+
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.RegistryObject;
+
+public class ModCreativeTabs {
+    public static final DeferredRegister<CreativeModeTab> TABS =
+            DeferredRegister.create(Registries.CREATIVE_MODE_TAB, SaoMod.MOD_ID);
+
+    public static final RegistryObject<CreativeModeTab> SAO_TAB = TABS.register("sao_tab",
+            () -> CreativeModeTab.builder()
+                    .title(Component.translatable("itemGroup.saomod"))
+                    .icon(() -> new ItemStack(ModItems.NIGHT_SKY_SWORD.get()))
+                    .displayItems((params, output) -> {
+                        output.accept(ModItems.NIGHT_SKY_SWORD.get());
+                        output.accept(ModItems.BLUE_ROSE_SWORD.get());
+                        output.accept(ModItems.RED_ROSE_SWORD.get());
+                        output.accept(ModItems.FRAGRANT_OLIVE_SWORD.get());
+                        output.accept(ModItems.TIME_PIERCING_SWORD.get());
+                        output.accept(ModItems.HEAVEN_PIERCING_SWORD.get());
+                        output.accept(ModItems.SCORCHING_FLAME_BOW.get());
+                        output.accept(ModItems.BLACK_LILY_SWORD.get());
+                        output.accept(ModItems.TWIN_WING_BLADE.get());
+                        output.accept(ModItems.FROST_SCALE_WHIP.get());
+                        output.accept(ModItems.RADIANT_LIGHT.get());
+                        output.accept(ModItems.ANNIHILATE_RAY.get());
+                        output.accept(ModItems.VERDURAS_ANIMA.get());
+                        output.accept(ModItems.SILVARY_ETERNITY.get());
+                        output.accept(ModItems.LAMBENT_LIGHT.get());
+                        output.accept(ModItems.HECATE_II.get());
+                        output.accept(ModItems.SWEEP_SABER.get());
+                        output.accept(ModItems.LISBETH_ANVIL.get());
+                        output.accept(ModItems.GIGAS_CEDAR_LOG.get());
+                        output.accept(ModItems.GIGAS_CEDAR_INGOT.get());
+                        output.accept(ModItems.FRAGRANT_OLIVE_LOG.get());
+                        output.accept(ModItems.SYSTEM_CLOCK_NEEDLE.get());
+                        output.accept(ModItems.LARGE_MIRROR.get());
+                        output.accept(ModItems.LARGE_MIRROR_INGOT.get());
+                        output.accept(ModItems.BLACK_LILY.get());
+                        output.accept(ModItems.BLACK_IRON_INGOT.get());
+                        output.accept(ModItems.SA_CORE.get());
+                        output.accept(ModItems.CRYSTALLITE_INGOT.get());
+                    })
+                    .build());
+}

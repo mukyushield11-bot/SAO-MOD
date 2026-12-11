@@ -1,0 +1,21 @@
+package com.example.saomod;
+
+import com.example.saomod.block.LisbethAnvilBlock;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
+
+public class ModBlocks {
+    public static final DeferredRegister<Block> BLOCKS =
+            DeferredRegister.create(ForgeRegistries.BLOCKS, SaoMod.MOD_ID);
+
+    public static final RegistryObject<Block> LISBETH_ANVIL = BLOCKS.register("lisbeth_anvil",
+            () -> new LisbethAnvilBlock(BlockBehaviour.Properties.copy(Blocks.ANVIL)
+                    .strength(5.0F, 1200.0F)
+                    .sound(SoundType.ANVIL)
+                    .requiresCorrectToolForDrops()));
+}

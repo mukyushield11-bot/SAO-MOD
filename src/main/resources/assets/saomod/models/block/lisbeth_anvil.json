@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/anvil",
+  "textures": {
+    "particle": "saomod:block/lisbeth_anvil",
+    "anvil": "saomod:block/lisbeth_anvil"
+  }
+}
