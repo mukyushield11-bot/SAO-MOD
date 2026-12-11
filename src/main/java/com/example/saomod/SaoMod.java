@@ -1,5 +1,6 @@
 package com.example.saomod;
 
+import com.example.saomod.network.ModNetwork;
 import com.mojang.logging.LogUtils;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.common.Mod;
@@ -16,6 +17,7 @@ public class SaoMod {
         ModBlocks.BLOCKS.register(modEventBus);
         ModItems.ITEMS.register(modEventBus);
         ModCreativeTabs.TABS.register(modEventBus);
+        ModNetwork.register();
         LOGGER.info("SAO MOD phase 1 loaded");
     }
 }

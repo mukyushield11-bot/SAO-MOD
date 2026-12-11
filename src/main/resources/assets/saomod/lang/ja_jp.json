@@ -30,5 +30,7 @@
   "block.saomod.lisbeth_anvil": "リズベットの金床",
   "itemGroup.saomod": "SAO MOD",
   "container.saomod.lisbeth_anvil": "リズベットの金床",
-  "tooltip.saomod.blue_rose_counter": "赤薔薇への変化: %s / %s"
+  "tooltip.saomod.blue_rose_counter": "赤薔薇への変化: %s / %s",
+  "key.categories.saomod": "SAO MOD",
+  "key.saomod.ability": "特殊能力（武装完全支配術／記憶解放術／ソードスキル）"
 }

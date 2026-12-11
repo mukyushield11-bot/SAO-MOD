@@ -30,5 +30,7 @@
   "block.saomod.lisbeth_anvil": "Lisbeth's Anvil",
   "itemGroup.saomod": "SAO MOD",
   "container.saomod.lisbeth_anvil": "Lisbeth's Anvil",
-  "tooltip.saomod.blue_rose_counter": "Red Rose transformation: %s / %s"
+  "tooltip.saomod.blue_rose_counter": "Red Rose transformation: %s / %s",
+  "key.categories.saomod": "SAO MOD",
+  "key.saomod.ability": "Special Ability (Full Control / Memory Release / Sword Skill)"
 }
