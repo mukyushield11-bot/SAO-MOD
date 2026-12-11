@@ -1096,9 +1096,9 @@ public class AbilityManager {
         if (applyingDelayedCut || event.getAmount() <= 0) {
             return false;
         }
+        LivingEntity target = event.getEntity();
         if (!(event.getSource().getEntity() instanceof ServerPlayer player)
                 || event.getSource().getDirectEntity() != player
-                || !(event.getEntity() instanceof LivingEntity target)
                 || !(target instanceof Monster)) {
             return false;
         }
