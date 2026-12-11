@@ -2,6 +2,7 @@ package com.example.saomod.ability;
 
 import com.example.saomod.ModItems;
 import com.example.saomod.entity.ThrownWeaponEntity;
+import com.example.saomod.network.ModNetwork;
 import com.example.saomod.SaoMod;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -41,6 +42,7 @@ import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.network.PacketDistributor;
 
 /**
  * Server-side ability system.
@@ -152,9 +154,11 @@ public class AbilityManager {
      *  transparent). Synced with the equipment, so other players see it. */
     public static final String PETALS_OUT_TAG = "saomod_petals_out";
     private static final DustParticleOptions GOLD_PETAL =
-            new DustParticleOptions(new Vector3f(1.0F, 0.78F, 0.15F), 1.3F);
+            new DustParticleOptions(new Vector3f(1.0F, 0.78F, 0.15F), 1.6F);
     private static final DustParticleOptions GOLD_PETAL_BRIGHT =
-            new DustParticleOptions(new Vector3f(1.0F, 0.9F, 0.35F), 1.0F);
+            new DustParticleOptions(new Vector3f(1.0F, 0.9F, 0.35F), 1.2F);
+    private static final DustParticleOptions GOLD_PETAL_PALE =
+            new DustParticleOptions(new Vector3f(1.0F, 0.97F, 0.65F), 0.9F);
     // 夜空の剣: purple/violet shades (fix8, was ink/star/smoke).
     private static final DustParticleOptions NIGHT_DEEP =
             new DustParticleOptions(new Vector3f(0.28F, 0.06F, 0.55F), 1.6F);
@@ -167,6 +171,9 @@ public class AbilityManager {
     private static final Map<UUID, Integer> COOLDOWN_END = new HashMap<>();
     private static final Map<UUID, Integer> SWORD_SKILL_COOLDOWN_END = new HashMap<>();
     private static final Map<UUID, Integer> FROZEN_REFCOUNT = new HashMap<>();
+    /** 青薔薇/赤薔薇 freezes only: drives the ice-encased-feet client visual
+     *  (fix9). Separate from FROZEN_REFCOUNT so 霜麟鞭 freezes don't show it. */
+    private static final Map<UUID, Integer> ROSE_FROZEN_REFCOUNT = new HashMap<>();
     private static final Map<UUID, Boolean> ORIGINAL_NO_AI = new HashMap<>();
 
     // ------------------------------------------------------------------ input
@@ -438,7 +445,10 @@ public class AbilityManager {
         sound(player, SoundEvents.BEACON_POWER_SELECT, 1.0F, 0.8F);
         boolean instant = false;
         switch (state.weapon) {
-            case BLUE_ROSE -> state.lockPos = player.position();
+            case BLUE_ROSE -> {
+                state.lockPos = player.position();
+                broadcastFrozenVisual(player, true); // self-freeze ice visual
+            }
             case RED_ROSE -> {
                 for (LivingEntity t : enemies(player, 30.0, false)) {
                     if (state.frozenMobs.add(t.getUUID())) {
@@ -493,7 +503,7 @@ public class AbilityManager {
                 state.endTick = now + 5 * 20;
                 dash(player, 1.6, 0.2);
                 for (LivingEntity t : enemies(player, 10.0, false)) {
-                    freezeMob(t, true);
+                    freezeMob(t, false); // 霜麟鞭: no rose ice visual
                     state.frozenMobs.add(t.getUUID());
                     damage(player, t, 16.0F);
                 }
@@ -616,6 +626,11 @@ public class AbilityManager {
             if (state.weapon == Weapon.BLUE_ROSE || state.weapon == Weapon.RED_ROSE
                     || state.weapon == Weapon.FROST_WHIP) {
                 living.setTicksFrozen(FROZEN_TICKS_VISUAL);
+                if (isRose(state.weapon) && now % 20 == 0) {
+                    // Refresh ice visual (late joiners / new trackers);
+                    // client entries expire ~2 s after refreshes stop.
+                    broadcastFrozenVisual(living, true);
+                }
                 if (now % 10 == 0) {
                     state.level.sendParticles(ParticleTypes.SNOWFLAKE,
                             living.getX(), living.getY() + 1.0, living.getZ(),
@@ -625,7 +640,7 @@ public class AbilityManager {
         }
         for (UUID id : gone) {
             state.frozenMobs.remove(id);
-            decrementFrozenRef(id);
+            decrementFrozenRef(id, isRose(state.weapon));
         }
     }
 
@@ -746,6 +761,9 @@ public class AbilityManager {
                 player.setDeltaMovement(Vec3.ZERO);
                 player.fallDistance = 0.0F;
                 player.setTicksFrozen(FROZEN_TICKS_VISUAL);
+                if (now % 20 == 0) {
+                    broadcastFrozenVisual(player, true);
+                }
                 if (state.lockPos != null
                         && player.position().distanceToSqr(state.lockPos) > 0.0001) {
                     player.teleportTo(state.level, state.lockPos.x, state.lockPos.y, state.lockPos.z,
@@ -817,12 +835,16 @@ public class AbilityManager {
         for (UUID id : state.frozenMobs) {
             Entity e = state.level.getEntity(id);
             if (e instanceof LivingEntity living) {
-                unfreezeMob(living);
+                unfreezeMob(living, isRose(state.weapon));
             } else {
-                decrementFrozenRef(id);
+                decrementFrozenRef(id, isRose(state.weapon));
             }
         }
         STATES.remove(playerId);
+        if (player != null && state.weapon == Weapon.BLUE_ROSE
+                && state.phase == Phase.MEMORY_RELEASE) {
+            broadcastFrozenVisual(player, false); // self-freeze ends
+        }
         if (player != null && state.weapon == Weapon.FRAGRANT_OLIVE) {
             setPetalsOut(player, false);
         }
@@ -1012,7 +1034,13 @@ public class AbilityManager {
 
     // ----------------------------------------------------------------- freeze
 
-    private static void freezeMob(LivingEntity e, boolean visual) {
+    private static boolean isRose(Weapon weapon) {
+        return weapon == Weapon.BLUE_ROSE || weapon == Weapon.RED_ROSE;
+    }
+
+    /** @param roseFreeze true for 青薔薇/赤薔薇 (ice-encased-feet visual,
+     *  fix9); false for 霜麟鞭. */
+    private static void freezeMob(LivingEntity e, boolean roseFreeze) {
         UUID id = e.getUUID();
         int count = FROZEN_REFCOUNT.merge(id, 1, Integer::sum);
         if (count == 1 && e instanceof Mob mob) {
@@ -1020,13 +1048,18 @@ public class AbilityManager {
             mob.setNoAi(true);
         }
         e.setDeltaMovement(Vec3.ZERO);
-        if (visual) {
-            e.setTicksFrozen(FROZEN_TICKS_VISUAL);
+        e.setTicksFrozen(FROZEN_TICKS_VISUAL);
+        if (roseFreeze
+                && ROSE_FROZEN_REFCOUNT.merge(id, 1, Integer::sum) == 1) {
+            broadcastFrozenVisual(e, true);
         }
     }
 
-    private static void unfreezeMob(LivingEntity e) {
+    private static void unfreezeMob(LivingEntity e, boolean roseFreeze) {
         UUID id = e.getUUID();
+        if (roseFreeze) {
+            decrementRoseFrozenRef(id, e);
+        }
         int count = FROZEN_REFCOUNT.getOrDefault(id, 1) - 1;
         if (count <= 0) {
             FROZEN_REFCOUNT.remove(id);
@@ -1040,7 +1073,10 @@ public class AbilityManager {
         }
     }
 
-    private static void decrementFrozenRef(UUID id) {
+    private static void decrementFrozenRef(UUID id, boolean roseFreeze) {
+        if (roseFreeze) {
+            decrementRoseFrozenRef(id, null);
+        }
         int count = FROZEN_REFCOUNT.getOrDefault(id, 1) - 1;
         if (count <= 0) {
             FROZEN_REFCOUNT.remove(id);
@@ -1048,6 +1084,30 @@ public class AbilityManager {
         } else {
             FROZEN_REFCOUNT.put(id, count);
         }
+    }
+
+    private static void decrementRoseFrozenRef(UUID id, Entity entityOrNull) {
+        Integer current = ROSE_FROZEN_REFCOUNT.get(id);
+        if (current == null) {
+            return; // was not rose-frozen (e.g. 霜麟鞭 only)
+        }
+        if (current <= 1) {
+            ROSE_FROZEN_REFCOUNT.remove(id);
+            if (entityOrNull != null) {
+                broadcastFrozenVisual(entityOrNull, false);
+            }
+            // entity gone (death/despawn): client entry expires by itself
+        } else {
+            ROSE_FROZEN_REFCOUNT.put(id, current - 1);
+        }
+    }
+
+    /** Sync the rose-freeze ice visual to everyone tracking the entity
+     *  (plus the entity itself when it is a player: self-freeze). */
+    private static void broadcastFrozenVisual(Entity e, boolean frozen) {
+        ModNetwork.CHANNEL.send(
+                PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> e),
+                new ModNetwork.FrozenVisualPacket(e.getId(), frozen));
     }
 
     // ---------------------------------------------------------------- cleanup
@@ -1245,15 +1305,59 @@ public class AbilityManager {
     }
 
     /** Golden petal storm swirling around the player (visual only). */
+    /**
+     * 金木犀の剣 (fix9): dense golden glittering petal ribbons swirling
+     * around the user, like Alice's petal streams. Several spiral ribbons
+     * sweep outward and upward with tangential velocity; gold dust in
+     * three shades plus END_ROD / WAX_ON sparkles for the glitter.
+     * {@code count} is the density knob: 武装完全支配術 passes 14
+     * (3 ribbons, ~55 particles/tick), 記憶解放術 30 (5 ribbons,
+     * ~115/tick) - capped for performance.
+     */
     private static void petalSwirl(ServerPlayer player, int now, double radius, int count) {
         ServerLevel level = player.serverLevel();
-        for (int i = 0; i < count; i++) {
-            double angle = now * 0.35 + i * (Math.PI * 2 / count);
-            double r = radius * (0.45 + 0.55 * ((i * 37 % 10) / 10.0));
-            double y = 0.3 + ((now + i * 13) % 30) / 10.0;
-            level.sendParticles(i % 3 == 0 ? GOLD_PETAL_BRIGHT : GOLD_PETAL,
+        boolean memory = count >= 30;
+        int ribbons = memory ? 5 : 3;
+        int points = memory ? 18 : 14;
+        for (int ribbon = 0; ribbon < ribbons; ribbon++) {
+            double ribbonPhase = ribbon * (Math.PI * 2 / ribbons);
+            for (int j = 0; j < points; j++) {
+                double t = (double) j / points; // 0 = near user, 1 = ribbon tip
+                double angle = now * 0.45 + ribbonPhase - j * 0.22;
+                double r = radius * (0.25 + 0.85 * t)
+                        + Math.sin(now * 0.2 + ribbonPhase + j * 0.5) * 0.35;
+                double y = 0.25 + 3.0 * Math.sin(t * Math.PI * 0.85
+                        + Math.sin(now * 0.15 + ribbonPhase) * 0.4);
+                double x = player.getX() + Math.cos(angle) * r;
+                double z = player.getZ() + Math.sin(angle) * r;
+                // Tangential flow velocity so the stream visibly swirls.
+                double vx = -Math.sin(angle) * 0.14;
+                double vz = Math.cos(angle) * 0.14;
+                ParticleOptions petal = switch ((j + ribbon) % 3) {
+                    case 0 -> GOLD_PETAL_BRIGHT;
+                    case 1 -> GOLD_PETAL;
+                    default -> GOLD_PETAL_PALE;
+                };
+                level.sendParticles(petal, x, player.getY() + y, z,
+                        1, vx, 0.03, vz, 1.0);
+                // Glitter: bright sparkles sprinkled along the ribbon.
+                if ((j * 7 + ribbon * 3 + now) % 4 == 0) {
+                    level.sendParticles(
+                            (j + ribbon) % 2 == 0
+                                    ? ParticleTypes.END_ROD : ParticleTypes.WAX_ON,
+                            x, player.getY() + y, z, 1, vx * 0.5, 0.02, vz * 0.5, 1.0);
+                }
+            }
+        }
+        // Loose petals drifting in the whole volume for density.
+        int loose = memory ? 16 : 8;
+        for (int i = 0; i < loose; i++) {
+            double angle = now * 0.3 + i * 2.39996; // golden-angle spread
+            double r = radius * (0.3 + 0.7 * ((i * 37 % 10) / 10.0));
+            double y = 0.3 + ((now * 2 + i * 13) % 34) / 10.0;
+            level.sendParticles(i % 2 == 0 ? GOLD_PETAL_BRIGHT : GOLD_PETAL_PALE,
                     player.getX() + Math.cos(angle) * r, player.getY() + y,
-                    player.getZ() + Math.sin(angle) * r, 1, 0.05, 0.05, 0.05, 0.0);
+                    player.getZ() + Math.sin(angle) * r, 2, 0.25, 0.25, 0.25, 0.01);
         }
     }
 

@@ -9,20 +9,35 @@ import com.example.saomod.entity.BossEntity;
 import com.example.saomod.item.GunItem;
 import com.example.saomod.network.ModNetwork;
 import com.mojang.blaze3d.platform.InputConstants;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.Map;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.item.ItemProperties;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix3f;
+import org.joml.Matrix4f;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
+import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.event.InputEvent;
 import net.minecraftforge.client.event.RenderHandEvent;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.client.event.ViewportEvent;
 import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
 import net.minecraftforge.common.MinecraftForge;
@@ -63,6 +78,23 @@ public class ClientSetup {
 
     /** Bullet circle / prediction line colour: teal between green and cyan. */
     public static final int BULLET_CIRCLE_COLOR = 0xCC2EE6C8;
+
+    /** 青薔薇/赤薔薇 freeze visual (fix9): entity id -> expiry game tick.
+     *  Server refreshes every 20 ticks while frozen; entries self-expire
+     *  ~2 s after refreshes stop (release/death/logout), so ice never
+     *  lingers. Ice encases the feet/lower body. */
+    private static final Map<Integer, Long> FROZEN_VISUAL = new HashMap<>();
+    private static final ResourceLocation ICE_TEXTURE =
+            new ResourceLocation("minecraft", "textures/block/ice.png");
+
+    public static void setFrozenVisual(int entityId, boolean frozen) {
+        Minecraft mc = Minecraft.getInstance();
+        if (!frozen) {
+            FROZEN_VISUAL.remove(entityId);
+        } else if (mc.level != null) {
+            FROZEN_VISUAL.put(entityId, mc.level.getGameTime() + 45L);
+        }
+    }
 
     private static boolean adsActive;
     private static float adsBlend; // 0 = hip, 1 = fully aimed (smoothed)
@@ -113,6 +145,9 @@ public class ClientSetup {
         MinecraftForge.EVENT_BUS.addListener(ClientSetup::onComputeFov);
         MinecraftForge.EVENT_BUS.addListener(ClientSetup::onRenderHand);
         MinecraftForge.EVENT_BUS.addListener(ClientSetup::onInteractionKey);
+        MinecraftForge.EVENT_BUS.addListener(ClientSetup::onRenderLevelStage);
+        MinecraftForge.EVENT_BUS.addListener(
+                (ClientPlayerNetworkEvent.LoggingOut event) -> FROZEN_VISUAL.clear());
     }
 
     @SubscribeEvent
@@ -305,5 +340,117 @@ public class ClientSetup {
                 + (mc.level.random.nextFloat() - 0.5F) * kick * 0.35F);
         recoilRecover += kick * 0.65F;
         recoilKick = Math.min(2.0F, recoilKick + kick * 0.55F);
+    }
+
+    // ------------------------------------------------- rose freeze visual
+
+    /** Draw translucent ice encasing the feet/lower body of every entity
+     *  the server marked rose-frozen (incl. self in first person, looking
+     *  down). World-space boxes: main block + smaller rotated block on top
+     *  + corner spikes, so it reads clearly as "feet frozen in ice". */
+    private static void onRenderLevelStage(RenderLevelStageEvent event) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS
+                || FROZEN_VISUAL.isEmpty()) {
+            return;
+        }
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) {
+            FROZEN_VISUAL.clear();
+            return;
+        }
+        long now = mc.level.getGameTime();
+        float partial = event.getPartialTick();
+        Vec3 camera = event.getCamera().getPosition();
+        PoseStack pose = event.getPoseStack();
+        RenderType type = RenderType.entityTranslucent(ICE_TEXTURE);
+        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+        VertexConsumer consumer = buffers.getBuffer(type);
+        boolean drew = false;
+        Iterator<Map.Entry<Integer, Long>> it = FROZEN_VISUAL.entrySet().iterator();
+        while (it.hasNext()) {
+            Map.Entry<Integer, Long> entry = it.next();
+            Entity entity = mc.level.getEntity(entry.getKey());
+            if (entry.getValue() < now || entity == null || !entity.isAlive()) {
+                it.remove();
+                continue;
+            }
+            Vec3 pos = entity.getPosition(partial);
+            double width = entity.getBbWidth() + 0.4;
+            double height = Math.max(0.7, Math.min(entity.getBbHeight() * 0.55, 2.4));
+            pose.pushPose();
+            pose.translate(pos.x - camera.x, pos.y - camera.y, pos.z - camera.z);
+            Matrix4f matrix = pose.last().pose();
+            Matrix3f normal = pose.last().normal();
+            // Main ice block around feet/legs.
+            addIceBox(consumer, matrix, normal, width / 2, 0.0, height, 0.0F, 175);
+            // Smaller block stacked on top, rotated 45 degrees (jagged).
+            addIceBox(consumer, matrix, normal, width * 0.36, height * 0.85,
+                    height * 0.55, (float) (Math.PI / 4), 150);
+            // Four corner spikes poking up.
+            double c = width / 2 - 0.07;
+            for (int i = 0; i < 4; i++) {
+                double sx = (i % 2 == 0 ? -c : c);
+                double sz = (i < 2 ? -c : c);
+                pose.pushPose();
+                pose.translate(sx, 0.0, sz);
+                addIceBox(consumer, pose.last().pose(), pose.last().normal(),
+                        0.09, 0.0, height * 1.3, (float) (Math.PI / 4), 190);
+                pose.popPose();
+            }
+            pose.popPose();
+            drew = true;
+            // Frost sparkle around the ice (throttled by game tick).
+            if (now % 6 == 0 && mc.level.random.nextBoolean()) {
+                mc.level.addParticle(ParticleTypes.SNOWFLAKE,
+                        pos.x + (mc.level.random.nextDouble() - 0.5) * width,
+                        pos.y + mc.level.random.nextDouble() * height,
+                        pos.z + (mc.level.random.nextDouble() - 0.5) * width,
+                        0.0, 0.01, 0.0);
+            }
+        }
+        if (drew) {
+            buffers.endBatch(type);
+        }
+    }
+
+    /** One translucent ice-textured box, centred on (0, baseY, 0) in local
+     *  space, half-width {@code half}, optionally rotated around Y. */
+    private static void addIceBox(VertexConsumer consumer, Matrix4f matrix,
+                                  Matrix3f normal, double half, double baseY,
+                                  double height, float rotY, int alpha) {
+        double cos = Math.cos(rotY);
+        double sin = Math.sin(rotY);
+        // 8 corners: bottom ring then top ring.
+        double[][] corners = new double[8][3];
+        double[][] ring = {{-half, -half}, {half, -half}, {half, half}, {-half, half}};
+        for (int i = 0; i < 4; i++) {
+            double x = ring[i][0] * cos - ring[i][1] * sin;
+            double z = ring[i][0] * sin + ring[i][1] * cos;
+            corners[i] = new double[]{x, baseY, z};
+            corners[i + 4] = new double[]{x, baseY + height, z};
+        }
+        int[][] faces = {
+            {0, 1, 5, 4}, {1, 2, 6, 5}, {2, 3, 7, 6}, {3, 0, 4, 7}, // sides
+            {4, 5, 6, 7}, // top
+            {3, 2, 1, 0}  // bottom
+        };
+        float[][] normals = {
+            {0, 0, -1}, {1, 0, 0}, {0, 0, 1}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}
+        };
+        float[][] uvs = {{0, 1}, {1, 1}, {1, 0}, {0, 0}};
+        for (int f = 0; f < faces.length; f++) {
+            float nx = (float) (normals[f][0] * cos - normals[f][2] * sin);
+            float nz = (float) (normals[f][0] * sin + normals[f][2] * cos);
+            for (int v = 0; v < 4; v++) {
+                double[] c = corners[faces[f][v]];
+                consumer.vertex(matrix, (float) c[0], (float) c[1], (float) c[2])
+                        .color(185, 225, 255, alpha)
+                        .uv(uvs[v][0], uvs[v][1])
+                        .overlayCoords(OverlayTexture.NO_OVERLAY)
+                        .uv2(0xF000F0)
+                        .normal(normal, nx, normals[f][1], nz)
+                        .endVertex();
+            }
+        }
     }
 }

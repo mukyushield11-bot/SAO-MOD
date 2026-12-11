@@ -7,6 +7,8 @@ import java.util.function.Supplier;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.network.NetworkEvent;
 import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.simple.SimpleChannel;
@@ -32,6 +34,9 @@ public class ModNetwork {
                 FirePacket::encode, FirePacket::decode, FirePacket::handle);
         CHANNEL.registerMessage(nextId++, ReloadPacket.class,
                 ReloadPacket::encode, ReloadPacket::decode, ReloadPacket::handle);
+        CHANNEL.registerMessage(nextId++, FrozenVisualPacket.class,
+                FrozenVisualPacket::encode, FrozenVisualPacket::decode,
+                FrozenVisualPacket::handle);
     }
 
     /** Sent when the player presses the ability key (default X = 記憶解放術
@@ -101,6 +106,38 @@ public class ModNetwork {
                     gun.tryReload(player);
                 }
             });
+            ctx.setPacketHandled(true);
+        }
+    }
+
+    /** Server -> client: 青薔薇/赤薔薇 freeze visual on/off for one entity
+     *  (ice encasing the feet/lower body). Re-sent periodically while the
+     *  freeze lasts; the client entry expires on its own if refreshes stop
+     *  (release / death / logout), so no stale ice can linger. */
+    public static class FrozenVisualPacket {
+        private final int entityId;
+        private final boolean frozen;
+
+        public FrozenVisualPacket(int entityId, boolean frozen) {
+            this.entityId = entityId;
+            this.frozen = frozen;
+        }
+
+        public static void encode(FrozenVisualPacket packet, FriendlyByteBuf buf) {
+            buf.writeVarInt(packet.entityId);
+            buf.writeBoolean(packet.frozen);
+        }
+
+        public static FrozenVisualPacket decode(FriendlyByteBuf buf) {
+            return new FrozenVisualPacket(buf.readVarInt(), buf.readBoolean());
+        }
+
+        public static void handle(FrozenVisualPacket packet,
+                                  Supplier<NetworkEvent.Context> ctxSupplier) {
+            NetworkEvent.Context ctx = ctxSupplier.get();
+            ctx.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+                    () -> () -> com.example.saomod.client.ClientSetup
+                            .setFrozenVisual(packet.entityId, packet.frozen)));
             ctx.setPacketHandled(true);
         }
     }
