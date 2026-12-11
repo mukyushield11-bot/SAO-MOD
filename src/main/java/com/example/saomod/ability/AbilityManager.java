@@ -166,6 +166,12 @@ public class AbilityManager {
             new DustParticleOptions(new Vector3f(0.48F, 0.16F, 0.88F), 1.4F);
     private static final DustParticleOptions NIGHT_VIOLET =
             new DustParticleOptions(new Vector3f(0.72F, 0.42F, 1.0F), 1.1F);
+    // fix10: dragon-aura magenta / bright core (reference: glowing purple
+    // dragon erupting from the blade).
+    private static final DustParticleOptions NIGHT_MAGENTA =
+            new DustParticleOptions(new Vector3f(0.92F, 0.22F, 1.0F), 1.8F);
+    private static final DustParticleOptions NIGHT_CORE =
+            new DustParticleOptions(new Vector3f(1.0F, 0.72F, 1.0F), 1.0F);
 
     private static final Map<UUID, State> STATES = new HashMap<>();
     private static final Map<UUID, Integer> COOLDOWN_END = new HashMap<>();
@@ -457,7 +463,8 @@ public class AbilityManager {
                 }
             }
             case NIGHT_SKY -> {
-                // 夜空の領域 opening flash: double star ring + darkness burst.
+                // 夜空の領域 opening: purple dragon erupts + rings + flash.
+                dragonBurst(player);
                 ring(player, player.position(), 8.0, NIGHT_DEEP);
                 ring(player, player.position(), 12.0, NIGHT_VIOLET);
                 ring(player, player.position(), 16.0, NIGHT_PURPLE);
@@ -647,7 +654,7 @@ public class AbilityManager {
     private static void tickFullControlAura(ServerPlayer player, State state, int now) {
         switch (state.weapon) {
             case NIGHT_SKY -> {
-                swirl(player, now, 5.0, NIGHT_DEEP, NIGHT_VIOLET, 3);
+                dragonAura(player, now, false);
                 if (now % 20 == 0) {
                     for (LivingEntity t : enemies(player, 16.0, true)) {
                         effect(t, MobEffects.BLINDNESS, 40, 0);
@@ -798,8 +805,7 @@ public class AbilityManager {
                 }
             }
             case NIGHT_SKY -> {
-                swirl(player, now, 9.0, NIGHT_DEEP, NIGHT_VIOLET, 6);
-                swirl(player, now + 7, 13.0, NIGHT_PURPLE, NIGHT_VIOLET, 4);
+                dragonAura(player, now, true);
                 if (now % 20 == 0) {
                     float absorbed = 0.0F;
                     for (LivingEntity t : enemies(player, 24.0, true)) {
@@ -1374,7 +1380,125 @@ public class AbilityManager {
         }
     }
 
-    /** 夜空の剣： flashy darkness spear with star sparkles (damage as before). */
+    /**
+     * 夜空の剣 dragon aura (fix10, reference image): a huge glowing
+     * purple/magenta dragon of darkness erupting from the blade. A dense
+     * plume streams forward-up from the hand, widening like a dragon body,
+     * with tendril strands spiralling around a bright core, wing arcs
+     * sweeping behind the shoulders and violet flames licking upward.
+     * ~85 particles/tick (full control), ~150/tick (memory release).
+     */
+    private static void dragonAura(ServerPlayer player, int now, boolean memory) {
+        ServerLevel level = player.serverLevel();
+        Vec3 eye = player.getEyePosition();
+        Vec3 dir = player.getLookAngle();
+        Vec3 side = dir.cross(new Vec3(0, 1, 0));
+        if (side.lengthSqr() < 0.001) {
+            side = new Vec3(1, 0, 0);
+        }
+        side = side.normalize();
+        Vec3 up = side.cross(dir).normalize();
+        double scale = memory ? 1.6 : 1.0;
+        int segments = memory ? 16 : 12;
+        int tendrils = memory ? 5 : 4;
+        // Dragon body plume: from the blade forward, widening then tapering.
+        for (int i = 0; i < segments; i++) {
+            double t = (double) i / segments;
+            double dist = 0.6 + t * 7.0 * scale;
+            double radius = (0.25 + Math.sin(t * Math.PI) * 1.5) * scale;
+            Vec3 center = eye.add(dir.scale(dist))
+                    .add(up.scale(Math.sin(t * Math.PI) * 1.2 * scale - 0.3));
+            // Bright core + magenta body + deep violet shell.
+            level.sendParticles(NIGHT_CORE, center.x, center.y, center.z,
+                    2, radius * 0.25, radius * 0.25, radius * 0.25, 0.01);
+            level.sendParticles(NIGHT_MAGENTA, center.x, center.y, center.z,
+                    3, radius * 0.55, radius * 0.55, radius * 0.55, 0.02);
+            level.sendParticles(NIGHT_DEEP, center.x, center.y, center.z,
+                    2, radius, radius, radius, 0.02);
+            if (i % 2 == 0) {
+                level.sendParticles(ParticleTypes.DRAGON_BREATH,
+                        center.x, center.y, center.z, 1,
+                        radius * 0.7, radius * 0.7, radius * 0.7, 0.01);
+            }
+            // Tendrils spiralling around the body, flowing forward.
+            for (int s = 0; s < tendrils; s++) {
+                double angle = now * 0.55 + s * (Math.PI * 2 / tendrils) - i * 0.65;
+                Vec3 p = center.add(side.scale(Math.cos(angle) * radius * 1.15))
+                        .add(up.scale(Math.sin(angle) * radius * 1.15));
+                Vec3 vel = dir.scale(0.22)
+                        .add(side.scale(-Math.sin(angle) * 0.10))
+                        .add(up.scale(Math.cos(angle) * 0.10 + 0.03));
+                level.sendParticles(s % 2 == 0 ? NIGHT_VIOLET : NIGHT_PURPLE,
+                        p.x, p.y, p.z, 0, vel.x, vel.y, vel.z, 1.0);
+            }
+        }
+        // Dragon head suggestion at the plume tip: bright maw + horns.
+        double tipDist = 0.6 + 7.0 * scale;
+        Vec3 head = eye.add(dir.scale(tipDist)).add(up.scale(-0.3));
+        level.sendParticles(NIGHT_CORE, head.x, head.y, head.z,
+                6, 0.45 * scale, 0.35 * scale, 0.45 * scale, 0.03);
+        for (int horn = -1; horn <= 1; horn += 2) {
+            for (int j = 1; j <= 4; j++) {
+                Vec3 p = head.add(side.scale(horn * j * 0.28 * scale))
+                        .add(up.scale(j * 0.22 * scale))
+                        .add(dir.scale(-j * 0.30 * scale));
+                level.sendParticles(NIGHT_MAGENTA, p.x, p.y, p.z, 1, 0.05, 0.05, 0.05, 0.0);
+            }
+        }
+        // Wing arcs sweeping behind the shoulders, flapping slowly.
+        double flap = Math.sin(now * 0.18) * 0.5;
+        for (int wing = -1; wing <= 1; wing += 2) {
+            int points = memory ? 12 : 9;
+            for (int j = 0; j < points; j++) {
+                double t = (double) j / points;
+                Vec3 p = player.position().add(0, 1.5, 0)
+                        .add(side.scale(wing * (0.4 + t * 3.4 * scale)))
+                        .add(dir.scale(-0.4 - t * 1.6 * scale))
+                        .add(up.scale(0.4 + Math.sin(t * Math.PI) * (1.4 + flap) * scale));
+                level.sendParticles(j % 3 == 0 ? NIGHT_MAGENTA : NIGHT_DEEP,
+                        p.x, p.y, p.z, 1, 0.08, 0.08, 0.08, 0.01);
+            }
+        }
+        // Violet flames licking up around the feet (domain floor in memory).
+        int flames = memory ? 18 : 8;
+        double flameRadius = memory ? 7.0 : 2.6;
+        for (int i = 0; i < flames; i++) {
+            double angle = now * 0.35 + i * 2.39996;
+            double r = flameRadius * (0.35 + 0.65 * ((i * 37 % 10) / 10.0));
+            double x = player.getX() + Math.cos(angle) * r;
+            double z = player.getZ() + Math.sin(angle) * r;
+            level.sendParticles(ParticleTypes.DRAGON_BREATH,
+                    x, player.getY() + 0.2, z, 0, 0, 0.16, 0, 1.0);
+            if (i % 2 == 0) {
+                level.sendParticles(NIGHT_MAGENTA,
+                        x, player.getY() + 0.5, z, 0, 0, 0.12, 0, 1.0);
+            }
+        }
+    }
+
+    /** 記憶解放術 opening: the dragon erupts in one burst. */
+    private static void dragonBurst(ServerPlayer player) {
+        ServerLevel level = player.serverLevel();
+        Vec3 eye = player.getEyePosition();
+        Vec3 dir = player.getLookAngle();
+        for (int i = 0; i < 90; i++) {
+            double angle = i * 2.39996;
+            double spread = 0.25 + (i % 7) * 0.09;
+            Vec3 vel = dir.scale(0.55 + (i % 5) * 0.12)
+                    .add(Math.cos(angle) * spread, Math.sin(angle) * spread + 0.12,
+                            Math.sin(angle * 1.7) * spread);
+            ParticleOptions p = switch (i % 4) {
+                case 0 -> NIGHT_CORE;
+                case 1 -> NIGHT_MAGENTA;
+                case 2 -> ParticleTypes.DRAGON_BREATH;
+                default -> NIGHT_PURPLE;
+            };
+            level.sendParticles(p, eye.x, eye.y, eye.z, 0, vel.x, vel.y, vel.z, 1.0);
+        }
+        sound(player, SoundEvents.ENDER_DRAGON_GROWL, 0.9F, 0.75F);
+    }
+
+    /** 夜空の剣： thick purple dragon-breath stream (damage as before). */
     private static void nightSkyBeam(ServerPlayer player) {
         ServerLevel level = player.serverLevel();
         Vec3 start = player.getEyePosition();
@@ -1387,14 +1511,32 @@ public class AbilityManager {
         Vec3 up = side.cross(dir).normalize();
         for (double d = 0.5; d <= 24.0; d += 0.5) {
             Vec3 p = start.add(dir.scale(d));
-            double spiral = d * 1.6;
-            Vec3 offset = side.scale(Math.cos(spiral) * 0.7).add(up.scale(Math.sin(spiral) * 0.7));
-            level.sendParticles(NIGHT_DEEP, p.x, p.y, p.z, 3, 0.15, 0.15, 0.15, 0.0);
-            level.sendParticles(NIGHT_VIOLET,
-                    p.x + offset.x, p.y + offset.y, p.z + offset.z, 1, 0, 0, 0, 0.0);
-            level.sendParticles(NIGHT_PURPLE,
-                    p.x - offset.x, p.y - offset.y, p.z - offset.z, 1, 0.1, 0.1, 0.1, 0.0);
+            // Dragon-breath cone: narrow at the blade, huge at the head.
+            double radius = 0.25 + d * 0.09;
+            level.sendParticles(NIGHT_CORE, p.x, p.y, p.z,
+                    2, radius * 0.3, radius * 0.3, radius * 0.3, 0.01);
+            level.sendParticles(NIGHT_MAGENTA, p.x, p.y, p.z,
+                    4, radius * 0.65, radius * 0.65, radius * 0.65, 0.02);
+            level.sendParticles(NIGHT_DEEP, p.x, p.y, p.z,
+                    3, radius, radius, radius, 0.02);
+            if ((int) (d * 2) % 2 == 0) {
+                level.sendParticles(ParticleTypes.DRAGON_BREATH, p.x, p.y, p.z,
+                        2, radius * 0.8, radius * 0.8, radius * 0.8, 0.01);
+            }
+            // Four tendrils spiralling around the stream.
+            for (int s = 0; s < 4; s++) {
+                double spiral = d * 1.4 + s * (Math.PI / 2);
+                Vec3 offset = side.scale(Math.cos(spiral) * radius * 1.2)
+                        .add(up.scale(Math.sin(spiral) * radius * 1.2));
+                level.sendParticles(s % 2 == 0 ? NIGHT_VIOLET : NIGHT_PURPLE,
+                        p.x + offset.x, p.y + offset.y, p.z + offset.z,
+                        1, 0.05, 0.05, 0.05, 0.0);
+            }
         }
+        // Dragon head at the stream tip.
+        Vec3 head = start.add(dir.scale(24.0));
+        level.sendParticles(NIGHT_CORE, head.x, head.y, head.z, 10, 0.8, 0.6, 0.8, 0.04);
+        level.sendParticles(NIGHT_MAGENTA, head.x, head.y, head.z, 14, 1.4, 1.0, 1.4, 0.04);
         ring(player, player.position(), 4.0, NIGHT_DEEP);
         ring(player, player.position(), 6.0, NIGHT_VIOLET);
         level.sendParticles(ParticleTypes.FLASH,
