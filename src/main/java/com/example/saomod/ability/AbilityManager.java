@@ -152,7 +152,7 @@ public class AbilityManager {
         }
     }
 
-    private interface SkillAction { void run(ServerPlayer player); }
+    interface SkillAction { void run(ServerPlayer player); }
 
     static boolean swordSkill(ServerPlayer player, int now, int cooldownTicks,
                               String name, SkillAction action) {
