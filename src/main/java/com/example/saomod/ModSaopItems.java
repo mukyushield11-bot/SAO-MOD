@@ -1,0 +1,96 @@
+package com.example.saomod;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.SwordItem;
+import net.minecraft.world.item.Tier;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraftforge.common.ForgeTier;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
+
+/** SAOP weapons (58 minus existing lambent_light). Generated data table. */
+public class ModSaopItems {
+    public static final DeferredRegister<Item> ITEMS =
+            DeferredRegister.create(ForgeRegistries.ITEMS, SaoMod.MOD_ID);
+    public static final List<RegistryObject<Item>> ALL = new ArrayList<>();
+    /** item id -> sword-skill category */
+    public static final Map<String, String> CATEGORY = new HashMap<>();
+
+    public static final RegistryObject<Item> SMALL_SWORD = weapon("small_sword", "SWORD", 5.0F, -2.4F);
+    public static final RegistryObject<Item> SHORT_SWORD = weapon("short_sword", "SWORD", 5.0F, -2.4F);
+    public static final RegistryObject<Item> BRONZE_SWORD = weapon("bronze_sword", "SWORD", 5.0F, -2.4F);
+    public static final RegistryObject<Item> STEEL_BLADE = weapon("steel_blade", "SWORD", 5.0F, -2.4F);
+    public static final RegistryObject<Item> ANNEAL_BLADE = weapon("anneal_blade", "SWORD", 5.0F, -2.4F);
+    public static final RegistryObject<Item> ELVEN_STOUT_SWORD = weapon("elven_stout_sword", "SWORD", 5.0F, -2.4F);
+    public static final RegistryObject<Item> SWORD_OF_EVENTIDE = weapon("sword_of_eventide", "SWORD", 5.0F, -2.4F);
+    public static final RegistryObject<Item> SWORD_OF_VOLUPTA = weapon("sword_of_volupta", "SWORD", 5.0F, -2.4F);
+    public static final RegistryObject<Item> QUEENS_KNIGHTSWORD = weapon("queens_knightsword", "SWORD", 5.0F, -2.4F);
+    public static final RegistryObject<Item> ELUCIDATOR = weapon("elucidator", "SWORD", 5.0F, -2.4F);
+    public static final RegistryObject<Item> DARK_REPULSER = weapon("dark_repulser", "SWORD", 5.0F, -2.4F);
+    public static final RegistryObject<Item> STOUT_BRAND = weapon("stout_brand", "SWORD", 5.0F, -2.4F);
+    public static final RegistryObject<Item> ZANBATOU = weapon("zanbatou", "SWORD", 5.0F, -2.4F);
+    public static final RegistryObject<Item> PLAIN_RAPIER = weapon("plain_rapier", "RAPIER", 4.0F, -1.8F);
+    public static final RegistryObject<Item> IRON_RAPIER = weapon("iron_rapier", "RAPIER", 4.0F, -1.8F);
+    public static final RegistryObject<Item> STEEL_RAPIER = weapon("steel_rapier", "RAPIER", 4.0F, -1.8F);
+    public static final RegistryObject<Item> GUARDS_RAPIER = weapon("guards_rapier", "RAPIER", 4.0F, -1.8F);
+    public static final RegistryObject<Item> WIND_FLEURET = weapon("wind_fleuret", "RAPIER", 4.0F, -1.8F);
+    public static final RegistryObject<Item> TARAN_VILLAGE_RAPIER = weapon("taran_village_rapier", "RAPIER", 4.0F, -1.8F);
+    public static final RegistryObject<Item> CHIVALRIC_RAPIER = weapon("chivalric_rapier", "RAPIER", 4.0F, -1.8F);
+    public static final RegistryObject<Item> WINTRY_STROKE = weapon("wintry_stroke", "RAPIER", 5.0F, -1.8F);
+    public static final RegistryObject<Item> TABLE_KNIFE = weapon("table_knife", "DAGGER", 4.0F, -1.2F);
+    public static final RegistryObject<Item> NAM_DAGGER = weapon("nam_dagger", "DAGGER", 4.0F, -1.2F);
+    public static final RegistryObject<Item> DIRK_OF_AGONY = weapon("dirk_of_agony", "DAGGER", 4.0F, -1.2F);
+    public static final RegistryObject<Item> EBON_DAGGER = weapon("ebon_dagger", "DAGGER", 4.0F, -1.2F);
+    public static final RegistryObject<Item> MATE_CHOPPER = weapon("mate_chopper", "DAGGER", 4.0F, -1.2F);
+    public static final RegistryObject<Item> SWORD_BREAKER = weapon("sword_breaker", "DAGGER", 4.0F, -1.2F);
+    public static final RegistryObject<Item> SCIMITAR = weapon("scimitar", "CURVED", 6.0F, -2.0F);
+    public static final RegistryObject<Item> SABER_OF_SANTARAM_KNIGHTS = weapon("saber_of_santaram_knights", "CURVED", 6.0F, -2.0F);
+    public static final RegistryObject<Item> CUTLASS = weapon("cutlass", "CURVED", 6.0F, -2.0F);
+    public static final RegistryObject<Item> TALWAR = weapon("talwar", "CURVED", 6.0F, -2.0F);
+    public static final RegistryObject<Item> PALE_EDGE = weapon("pale_edge", "CURVED", 6.0F, -2.0F);
+    public static final RegistryObject<Item> NODACHI = weapon("nodachi", "KATANA", 7.0F, -2.2F);
+    public static final RegistryObject<Item> HARSH_HATCHET = weapon("harsh_hatchet", "AXE", 8.0F, -2.8F);
+    public static final RegistryObject<Item> SMART_LANCE = weapon("smart_lance", "LANCE", 6.0F, -2.6F);
+    public static final RegistryObject<Item> GUARD_LANCE = weapon("guard_lance", "LANCE", 6.0F, -2.6F);
+    public static final RegistryObject<Item> SMITH_HAMMER = weapon("smith_hammer", "HAMMER", 9.0F, -3.0F);
+    public static final RegistryObject<Item> BRONZE_HAMMER = weapon("bronze_hammer", "HAMMER", 9.0F, -3.0F);
+    public static final RegistryObject<Item> IRON_HAMMER = weapon("iron_hammer", "HAMMER", 9.0F, -3.0F);
+    public static final RegistryObject<Item> SOLINGEN_HAMMER = weapon("solingen_hammer", "HAMMER", 10.0F, -3.0F);
+    public static final RegistryObject<Item> PEBBLE = weapon("pebble", "THROWING", 5.0F, -1.4F);
+    public static final RegistryObject<Item> THROWING_PICK = weapon("throwing_pick", "THROWING", 5.0F, -1.4F);
+    public static final RegistryObject<Item> THROWING_DAGGER = weapon("throwing_dagger", "THROWING", 5.0F, -1.4F);
+    public static final RegistryObject<Item> CHEAPEST_THROWING_KNIFE = weapon("cheapest_throwing_knife", "THROWING", 5.0F, -1.4F);
+    public static final RegistryObject<Item> SPINE_OF_SHUMARUGOA = weapon("spine_of_shumarugoa", "THROWING", 5.0F, -1.4F);
+    public static final RegistryObject<Item> JET_BLACK_THROWING_DAGGER = weapon("jet_black_throwing_dagger", "THROWING", 5.0F, -1.4F);
+    public static final RegistryObject<Item> BOOMERANG = weapon("boomerang", "THROWING", 5.0F, -1.4F);
+    public static final RegistryObject<Item> CHAKRAM = weapon("chakram", "THROWING", 5.0F, -1.4F);
+    public static final RegistryObject<Item> KITCHEN_KNIFE = weapon("kitchen_knife", "KNIFE", 5.0F, -1.4F);
+    public static final RegistryObject<Item> INCISIVE_KITCHEN_KNIFE = weapon("incisive_kitchen_knife", "KNIFE", 5.0F, -1.4F);
+    public static final RegistryObject<Item> GREATSWORD = weapon("greatsword", "GREATSWORD", 10.0F, -2.8F);
+    public static final RegistryObject<Item> OBJECT_ERASER = weapon("object_eraser", "GREATSWORD", 10.0F, -2.8F);
+    public static final RegistryObject<Item> FLAG_OF_VALOR = weapon("flag_of_valor", "FLAG", 6.0F, -2.6F);
+    public static final RegistryObject<Item> CROSS_SPEAR = weapon("cross_spear", "LANCE", 7.0F, -2.6F);
+    public static final RegistryObject<Item> JUMONJI_YARI = weapon("jumonji_yari", "LANCE", 7.0F, -2.6F);
+    public static final RegistryObject<Item> GUILTY_THORN = weapon("guilty_thorn", "LANCE", 7.0F, -2.6F);
+    public static final RegistryObject<Item> IRON_SCYTHE = weapon("iron_scythe", "SCYTHE", 9.0F, -2.6F);
+
+    private static Tier tier() {
+        return new ForgeTier(3, 1024, 8.0F, 0.0F, 12,
+                BlockTags.NEEDS_IRON_TOOL, () -> Ingredient.EMPTY);
+    }
+
+    private static RegistryObject<Item> weapon(String id, String category,
+            float damageBonus, float attackSpeed) {
+        CATEGORY.put(id, category);
+        RegistryObject<Item> obj = ITEMS.register(id, () -> new SwordItem(
+                tier(), 3, attackSpeed, new Item.Properties()));
+        ALL.add(obj);
+        return obj;
+    }
+}

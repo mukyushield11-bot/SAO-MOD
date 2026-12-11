@@ -9,60 +9,107 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Supplier;
+import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * Server-side ability state machine.
+ * Server-side ability system.
  *
- * Test scope (2026-12-12): only 青薔薇の剣 (blue_rose_sword).
- * X once  -> 武装完全支配術: freeze hostile mobs within 30 blocks.
- * X again -> 記憶解放術: user is frozen too; frozen mobs + user drain HP
- *            （天命吸収状態） until the art ends.
- * Other weapons can be added by extending {@link #handleAbilityKey}.
+ * Controls (decided 2026-12-12):
+ *  - Concept weapons (14): X = 武装完全支配術, X again while active = 記憶解放術.
+ *  - Sword-skill weapons （ランベントライト / スウィープセイバー + SAOP weapons):
+ *    X = ソードスキル. Mutually exclusive with 武装完全支配術 per item.
+ *  - Unequipping during an art cancels everything for everyone.
+ *  - Creative mode: no cooldowns.
+ *  - 心意： keyless; gauge after 2 min sustained combat, reset after 20 s
+ *    with neither dealing nor taking damage.
  *
- * Placeholder values (tune after test play):
- * full control 20s, memory release 20s, cooldown 60s / 300s,
- * drain 1 HP per second, boss = dragon/wither/warden or max health >= 200.
+ * Placeholder values: full control 20 s, memory release 20 s (some instant),
+ * cooldown 60 s / 300 s, sword skill 6-8 s, boss = dragon/wither/warden or
+ * max health >= 200 (immune to hard CC only). No terrain destruction.
+ * Allies (other players, tamed pets, villagers, animals) are never harmed
+ * by AoE: "enemies" = hostile Monster mobs only.
  */
 @Mod.EventBusSubscriber(modid = SaoMod.MOD_ID)
 public class AbilityManager {
 
-    private static final double FREEZE_RADIUS = 30.0;
     private static final int FULL_CONTROL_TICKS = 20 * 20;
     private static final int MEMORY_RELEASE_TICKS = 20 * 20;
     private static final int COOLDOWN_FULL_TICKS = 60 * 20;
     private static final int COOLDOWN_MEMORY_TICKS = 300 * 20;
-    private static final float DRAIN_PER_SECOND = 1.0F;
     private static final float BOSS_MAX_HEALTH = 200.0F;
-    /** Below getTicksRequiredToFreeze() (140) so vanilla freeze damage does not add up. */
     private static final int FROZEN_TICKS_VISUAL = 120;
+
+    public enum Weapon {
+        NIGHT_SKY("夜空の剣", () -> ModItems.NIGHT_SKY_SWORD.get()),
+        BLUE_ROSE("青薔薇の剣", () -> ModItems.BLUE_ROSE_SWORD.get()),
+        RED_ROSE("赤薔薇の剣", () -> ModItems.RED_ROSE_SWORD.get()),
+        FRAGRANT_OLIVE("金木犀の剣", () -> ModItems.FRAGRANT_OLIVE_SWORD.get()),
+        TIME_PIERCING("時穿剣", () -> ModItems.TIME_PIERCING_SWORD.get()),
+        HEAVEN_PIERCING("天穿剣", () -> ModItems.HEAVEN_PIERCING_SWORD.get()),
+        SCORCHING_FLAME("熾焔弓", () -> ModItems.SCORCHING_FLAME_BOW.get()),
+        BLACK_LILY("黒百合の剣", () -> ModItems.BLACK_LILY_SWORD.get()),
+        TWIN_WING("雙翼刃", () -> ModItems.TWIN_WING_BLADE.get()),
+        FROST_WHIP("霜麟鞭", () -> ModItems.FROST_SCALE_WHIP.get()),
+        RADIANT_LIGHT("ラディアント・ライト", () -> ModItems.RADIANT_LIGHT.get()),
+        ANNIHILATE_RAY("アニヒレート・レイ", () -> ModItems.ANNIHILATE_RAY.get()),
+        VERDURAS_ANIMA("ヴァーデュラス・アニマ", () -> ModItems.VERDURAS_ANIMA.get()),
+        SILVARY_ETERNITY("シルヴァリー・エタニティ", () -> ModItems.SILVARY_ETERNITY.get());
+
+        final String jp;
+        final Supplier<Item> item;
+
+        Weapon(String jp, Supplier<Item> item) {
+            this.jp = jp;
+            this.item = item;
+        }
+
+        static Weapon fromHeld(ServerPlayer player) {
+            for (Weapon w : values()) {
+                if (player.getMainHandItem().is(w.item.get())) {
+                    return w;
+                }
+            }
+            return null;
+        }
+    }
 
     private enum Phase { FULL_CONTROL, MEMORY_RELEASE }
 
     private static class State {
+        final Weapon weapon;
         Phase phase;
         int endTick;
-        ServerLevel level;
+        final ServerLevel level;
         final Set<UUID> frozenMobs = new HashSet<>();
-        Vec3 lockPos; // user position lock during memory release
+        Vec3 lockPos;
 
-        State(Phase phase, int endTick, ServerLevel level) {
+        State(Weapon weapon, Phase phase, int endTick, ServerLevel level) {
+            this.weapon = weapon;
             this.phase = phase;
             this.endTick = endTick;
             this.level = level;
@@ -71,79 +118,655 @@ public class AbilityManager {
 
     private static final Map<UUID, State> STATES = new HashMap<>();
     private static final Map<UUID, Integer> COOLDOWN_END = new HashMap<>();
-    /** Refcount so two players freezing the same mob do not restore AI early. */
+    private static final Map<UUID, Integer> SWORD_SKILL_COOLDOWN_END = new HashMap<>();
     private static final Map<UUID, Integer> FROZEN_REFCOUNT = new HashMap<>();
     private static final Map<UUID, Boolean> ORIGINAL_NO_AI = new HashMap<>();
 
     // ------------------------------------------------------------------ input
 
     public static void handleAbilityKey(ServerPlayer player) {
-        // Test scope: only the Blue Rose Sword. Red Rose / other items do nothing.
-        if (!player.getMainHandItem().is(ModItems.BLUE_ROSE_SWORD.get())) {
+        int now = player.server.getTickCount();
+        Weapon weapon = Weapon.fromHeld(player);
+        if (weapon != null) {
+            State state = STATES.get(player.getUUID());
+            if (state == null) {
+                int cooldownEnd = COOLDOWN_END.getOrDefault(player.getUUID(), 0);
+                if (!player.isCreative() && now < cooldownEnd) {
+                    message(player, "クールダウン中（あと" + remainSec(cooldownEnd, now) + "秒）");
+                    return;
+                }
+                startFullControl(player, weapon, now);
+            } else if (state.phase == Phase.FULL_CONTROL && state.weapon == weapon) {
+                startMemoryRelease(player, state, now);
+            }
             return;
         }
-        int now = player.server.getTickCount();
-        State state = STATES.get(player.getUUID());
-        if (state == null) {
-            int cooldownEnd = COOLDOWN_END.getOrDefault(player.getUUID(), 0);
-            if (now < cooldownEnd) {
-                int remainSec = (cooldownEnd - now + 19) / 20;
-                message(player, "クールダウン中（あと" + remainSec + "秒）");
-                return;
-            }
-            startFullControl(player, now);
-        } else if (state.phase == Phase.FULL_CONTROL) {
-            startMemoryRelease(player, state, now);
+        // Sword skills (mutually exclusive with full control arts).
+        if (player.getMainHandItem().is(ModItems.LAMBENT_LIGHT.get())) {
+            swordSkill(player, now, 6 * 20, "リニアー", AbilityManager::linearThrust);
+        } else if (player.getMainHandItem().is(ModItems.SWEEP_SABER.get())) {
+            swordSkill(player, now, 8 * 20, "水平斬り", AbilityManager::horizontalSlash);
+        } else {
+            // SAOP weapons register their category skill here.
+            com.example.saomod.ability.SaopSkills.trySwordSkill(player, now);
         }
-        // Pressing X during memory release does nothing.
     }
 
-    private static void startFullControl(ServerPlayer player, int now) {
-        ServerLevel level = player.serverLevel();
-        State state = new State(Phase.FULL_CONTROL, now + FULL_CONTROL_TICKS, level);
-        AABB box = player.getBoundingBox().inflate(FREEZE_RADIUS);
-        List<LivingEntity> targets = level.getEntitiesOfClass(LivingEntity.class, box,
-                e -> isFreezableEnemy(player, e)
-                        && e.distanceToSqr(player) <= FREEZE_RADIUS * FREEZE_RADIUS);
-        for (LivingEntity target : targets) {
-            freezeMob(target);
-            state.frozenMobs.add(target.getUUID());
+    private interface SkillAction { void run(ServerPlayer player); }
+
+    static boolean swordSkill(ServerPlayer player, int now, int cooldownTicks,
+                              String name, SkillAction action) {
+        int cooldownEnd = SWORD_SKILL_COOLDOWN_END.getOrDefault(player.getUUID(), 0);
+        if (!player.isCreative() && now < cooldownEnd) {
+            message(player, "ソードスキル クールダウン中（あと" + remainSec(cooldownEnd, now) + "秒）");
+            return false;
         }
+        action.run(player);
+        message(player, "ソードスキル「" + name + "」");
+        if (!player.isCreative()) {
+            SWORD_SKILL_COOLDOWN_END.put(player.getUUID(), now + cooldownTicks);
+        }
+        return true;
+    }
+
+    private static int remainSec(int end, int now) {
+        return (end - now + 19) / 20;
+    }
+
+    // ------------------------------------------------------------ full control
+
+    private static void startFullControl(ServerPlayer player, Weapon weapon, int now) {
+        ServerLevel level = player.serverLevel();
+        State state = new State(weapon, Phase.FULL_CONTROL, now + FULL_CONTROL_TICKS, level);
         STATES.put(player.getUUID(), state);
-        message(player, "武装完全支配術 発動（" + targets.size() + "体を氷結）");
+        message(player, weapon.jp + " 武装完全支配術 発動");
+        sound(player, SoundEvents.BEACON_ACTIVATE, 1.0F, 1.2F);
+        switch (weapon) {
+            case BLUE_ROSE -> {
+                List<LivingEntity> targets = enemies(player, 30.0, false);
+                for (LivingEntity t : targets) {
+                    freezeMob(t, true);
+                    state.frozenMobs.add(t.getUUID());
+                }
+                message(player, targets.size() + "体を氷結");
+            }
+            case RED_ROSE -> {
+                for (LivingEntity t : enemies(player, 20.0, false)) {
+                    freezeMob(t, true);
+                    state.frozenMobs.add(t.getUUID());
+                }
+            }
+            case NIGHT_SKY -> beam(player, 24.0, 2.0, 14.0F, ParticleTypes.SQUID_INK, true);
+            case HEAVEN_PIERCING -> beam(player, 32.0, 1.5, 12.0F, ParticleTypes.END_ROD, false);
+            case ANNIHILATE_RAY -> beam(player, 32.0, 2.5, 10.0F, ParticleTypes.END_ROD, false);
+            case TWIN_WING -> {
+                dash(player, 1.2, 0.35);
+                coneDamage(player, 14.0, 0.7, 10.0F, ParticleTypes.CLOUD);
+            }
+            case FROST_WHIP -> {
+                for (LivingEntity t : enemies(player, 20.0, false)) {
+                    pullToward(t, player.position(), 0.9);
+                    effect(t, MobEffects.MOVEMENT_SLOWDOWN, 100, 2);
+                }
+            }
+            case SCORCHING_FLAME -> {
+                effect(player, MobEffects.FIRE_RESISTANCE, FULL_CONTROL_TICKS, 0);
+                for (LivingEntity t : enemies(player, 16.0, true)) {
+                    t.setSecondsOnFire(4);
+                }
+            }
+            case TIME_PIERCING -> {
+                effect(player, MobEffects.MOVEMENT_SPEED, FULL_CONTROL_TICKS, 1);
+                effect(player, MobEffects.DIG_SPEED, FULL_CONTROL_TICKS, 1);
+            }
+            case RADIANT_LIGHT, VERDURAS_ANIMA -> healAllies(player, 16.0, 6.0F);
+            default -> { /* aura handled in tick */ }
+        }
     }
 
     private static void startMemoryRelease(ServerPlayer player, State state, int now) {
         state.phase = Phase.MEMORY_RELEASE;
         state.endTick = now + MEMORY_RELEASE_TICKS;
-        state.lockPos = player.position();
-        message(player, "記憶解放術 発動");
+        message(player, state.weapon.jp + " 記憶解放術 発動");
+        sound(player, SoundEvents.BEACON_POWER_SELECT, 1.0F, 0.8F);
+        boolean instant = false;
+        switch (state.weapon) {
+            case BLUE_ROSE -> state.lockPos = player.position();
+            case RED_ROSE -> {
+                for (LivingEntity t : enemies(player, 30.0, false)) {
+                    if (state.frozenMobs.add(t.getUUID())) {
+                        freezeMob(t, true);
+                    }
+                }
+            }
+            case NIGHT_SKY -> { /* night domain aura in tick */ }
+            case FRAGRANT_OLIVE -> state.endTick = now + 10 * 20;
+            case TIME_PIERCING -> {
+                state.endTick = now + 8 * 20;
+                for (LivingEntity t : enemies(player, 20.0, false)) {
+                    freezeMob(t, false);
+                    state.frozenMobs.add(t.getUUID());
+                }
+                effect(player, MobEffects.MOVEMENT_SPEED, 8 * 20, 2);
+            }
+            case HEAVEN_PIERCING -> {
+                // Omnidirectional light; canonically also harms the user.
+                for (LivingEntity t : enemies(player, 20.0, true)) {
+                    damage(player, t, 24.0F);
+                    pillar(player, t.position(), ParticleTypes.END_ROD);
+                }
+                if (player.getHealth() > 5.0F) {
+                    player.setHealth(player.getHealth() - 4.0F);
+                }
+                instant = true;
+            }
+            case SCORCHING_FLAME -> {
+                Vec3 target = lookTarget(player, 32.0);
+                areaDamage(player, target, 8.0, 30.0F, true);
+                ring(player, target, 8.0, ParticleTypes.FLAME);
+                sound(player, SoundEvents.GENERIC_EXPLODE, 1.0F, 0.7F);
+                instant = true;
+            }
+            case BLACK_LILY -> {
+                coneDamage(player, 18.0, 0.8, 34.0F, ParticleTypes.SQUID_INK);
+                instant = true;
+            }
+            case TWIN_WING -> {
+                beam(player, 40.0, 3.0, 30.0F, ParticleTypes.CLOUD, false);
+                instant = true;
+            }
+            case FROST_WHIP -> {
+                state.endTick = now + 5 * 20;
+                dash(player, 1.6, 0.2);
+                for (LivingEntity t : enemies(player, 10.0, false)) {
+                    freezeMob(t, true);
+                    state.frozenMobs.add(t.getUUID());
+                    damage(player, t, 16.0F);
+                }
+            }
+            case RADIANT_LIGHT -> {
+                healAllies(player, 24.0, 40.0F);
+                for (LivingEntity t : enemies(player, 20.0, true)) {
+                    damage(player, t, 22.0F);
+                    effect(t, MobEffects.BLINDNESS, 100, 0);
+                }
+                ring(player, player.position(), 10.0, ParticleTypes.END_ROD);
+                instant = true;
+            }
+            case ANNIHILATE_RAY -> {
+                coneDamage(player, 36.0, 0.55, 36.0F, ParticleTypes.END_ROD);
+                sound(player, SoundEvents.BEACON_DEACTIVATE, 1.0F, 1.6F);
+                instant = true;
+            }
+            case VERDURAS_ANIMA -> {
+                for (ServerPlayer ally : allies(player, 24.0)) {
+                    ally.heal(40.0F);
+                    ally.removeAllEffects();
+                    effect(ally, MobEffects.DAMAGE_RESISTANCE, 600, 1);
+                    effect(ally, MobEffects.ABSORPTION, 600, 2);
+                }
+                ring(player, player.position(), 10.0, ParticleTypes.HAPPY_VILLAGER);
+                instant = true;
+            }
+            case SILVARY_ETERNITY -> {
+                for (LivingEntity t : enemies(player, 20.0, true)) {
+                    damage(player, t, 26.0F);
+                    effect(t, MobEffects.MOVEMENT_SLOWDOWN, 120, 2);
+                    pillar(player, t.position(), ParticleTypes.ELECTRIC_SPARK);
+                }
+                sound(player, SoundEvents.LIGHTNING_BOLT_THUNDER, 0.7F, 1.2F);
+                instant = true;
+            }
+        }
+        if (instant) {
+            endState(player.getUUID(), state, player, true);
+        }
     }
 
-    private static boolean isFreezableEnemy(ServerPlayer player, LivingEntity e) {
-        if (e == player || e instanceof ServerPlayer || !e.isAlive()) {
-            return false;
+    // ------------------------------------------------------------------ tick
+
+    @SubscribeEvent
+    public static void onServerTick(TickEvent.ServerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) {
+            return;
         }
-        // Enemies = hostile mobs only. This excludes villagers, animals,
-        // tamed pets and other players (allies are never frozen).
-        if (!(e instanceof Monster)) {
-            return false;
+        int now = event.getServer().getTickCount();
+        for (UUID playerId : new ArrayList<>(STATES.keySet())) {
+            State state = STATES.get(playerId);
+            if (state == null) {
+                continue;
+            }
+            ServerPlayer player = state.level.getServer().getPlayerList().getPlayer(playerId);
+            if (player == null) {
+                endState(playerId, state, null, false);
+                continue;
+            }
+            tickState(player, state, now);
         }
-        if (e instanceof TamableAnimal tamable && tamable.isOwnedBy(player)) {
-            return false;
+        Incarnation.tick(event.getServer(), now);
+    }
+
+    private static void tickState(ServerPlayer player, State state, int now) {
+        if (!player.getMainHandItem().is(state.weapon.item.get())
+                || player.level() != state.level) {
+            boolean memory = state.phase == Phase.MEMORY_RELEASE;
+            endState(player.getUUID(), state, player, memory);
+            message(player, (memory ? "記憶解放術" : "武装完全支配術") + " 解除（武器を持ち替えた）");
+            return;
         }
-        // Bosses are immune (placeholder check until real bosses exist).
+        tickFrozen(player, state, now);
+        if (state.phase == Phase.FULL_CONTROL) {
+            tickFullControlAura(player, state, now);
+        } else {
+            tickMemoryAura(player, state, now);
+        }
+        if (now >= state.endTick) {
+            boolean memory = state.phase == Phase.MEMORY_RELEASE;
+            endState(player.getUUID(), state, player, memory);
+            message(player, (memory ? "記憶解放術" : "武装完全支配術") + " 終了");
+        }
+    }
+
+    private static void tickFrozen(ServerPlayer player, State state, int now) {
+        List<UUID> gone = new ArrayList<>();
+        for (UUID id : state.frozenMobs) {
+            Entity e = state.level.getEntity(id);
+            if (!(e instanceof LivingEntity living) || !living.isAlive()) {
+                gone.add(id);
+                continue;
+            }
+            living.setDeltaMovement(Vec3.ZERO);
+            living.fallDistance = 0.0F;
+            if (state.weapon == Weapon.BLUE_ROSE || state.weapon == Weapon.RED_ROSE
+                    || state.weapon == Weapon.FROST_WHIP) {
+                living.setTicksFrozen(FROZEN_TICKS_VISUAL);
+                if (now % 10 == 0) {
+                    state.level.sendParticles(ParticleTypes.SNOWFLAKE,
+                            living.getX(), living.getY() + 1.0, living.getZ(),
+                            3, 0.3, 0.5, 0.3, 0.01);
+                }
+            }
+        }
+        for (UUID id : gone) {
+            state.frozenMobs.remove(id);
+            decrementFrozenRef(id);
+        }
+    }
+
+    private static void tickFullControlAura(ServerPlayer player, State state, int now) {
+        switch (state.weapon) {
+            case NIGHT_SKY -> {
+                if (now % 20 == 0) {
+                    for (LivingEntity t : enemies(player, 16.0, true)) {
+                        effect(t, MobEffects.BLINDNESS, 40, 0);
+                        effect(t, MobEffects.WEAKNESS, 40, 0);
+                        damage(player, t, 2.0F);
+                    }
+                    ring(player, player.position(), 6.0, ParticleTypes.SQUID_INK);
+                }
+            }
+            case RED_ROSE -> {
+                if (now % 20 == 0) {
+                    float healed = 0.0F;
+                    for (UUID id : state.frozenMobs) {
+                        Entity e = state.level.getEntity(id);
+                        if (e instanceof LivingEntity living && living.isAlive()) {
+                            damage(player, living, 1.0F);
+                            healed += 0.5F;
+                        }
+                    }
+                    if (healed > 0) {
+                        player.heal(healed);
+                    }
+                }
+            }
+            case FRAGRANT_OLIVE -> {
+                if (now % 10 == 0) {
+                    for (LivingEntity t : enemies(player, 9.0, true)) {
+                        damage(player, t, 3.0F);
+                    }
+                    ring(player, player.position(), 5.0, ParticleTypes.CHERRY_LEAVES);
+                }
+            }
+            case TIME_PIERCING -> {
+                if (now % 20 == 0) {
+                    for (LivingEntity t : enemies(player, 12.0, false)) {
+                        effect(t, MobEffects.MOVEMENT_SLOWDOWN, 40, 1);
+                    }
+                }
+            }
+            case HEAVEN_PIERCING, ANNIHILATE_RAY -> {
+                if (now % 20 == 0) {
+                    beam(player, 32.0, 1.5, 7.0F, ParticleTypes.END_ROD, false);
+                }
+            }
+            case SCORCHING_FLAME -> {
+                if (now % 20 == 0) {
+                    for (LivingEntity t : enemies(player, 12.0, true)) {
+                        t.setSecondsOnFire(3);
+                    }
+                    ring(player, player.position(), 5.0, ParticleTypes.FLAME);
+                }
+            }
+            case BLACK_LILY -> {
+                if (now % 20 == 0) {
+                    for (LivingEntity t : enemies(player, 14.0, false)) {
+                        effect(t, MobEffects.MOVEMENT_SLOWDOWN, 40, 4);
+                        effect(t, MobEffects.POISON, 40, 0);
+                    }
+                }
+            }
+            case TWIN_WING -> {
+                effect(player, MobEffects.MOVEMENT_SPEED, 30, 1);
+                effect(player, MobEffects.JUMP, 30, 1);
+                effect(player, MobEffects.SLOW_FALLING, 30, 0);
+                if (now % 10 == 0) {
+                    for (LivingEntity t : enemies(player, 6.0, true)) {
+                        damage(player, t, 2.0F);
+                    }
+                }
+            }
+            case FROST_WHIP -> {
+                if (now % 20 == 0) {
+                    for (LivingEntity t : enemies(player, 14.0, false)) {
+                        effect(t, MobEffects.MOVEMENT_SLOWDOWN, 40, 2);
+                    }
+                }
+            }
+            case RADIANT_LIGHT -> {
+                if (now % 20 == 0) {
+                    healAllies(player, 16.0, 1.0F);
+                    for (ServerPlayer ally : allies(player, 16.0)) {
+                        effect(ally, MobEffects.DAMAGE_RESISTANCE, 40, 0);
+                    }
+                }
+            }
+            case VERDURAS_ANIMA -> {
+                if (now % 20 == 0) {
+                    healAllies(player, 16.0, 1.0F);
+                    for (LivingEntity t : enemies(player, 14.0, true)) {
+                        effect(t, MobEffects.WEAKNESS, 40, 1);
+                    }
+                }
+            }
+            case SILVARY_ETERNITY -> {
+                effect(player, MobEffects.DAMAGE_RESISTANCE, 30, 0);
+                if (now % 10 == 0) {
+                    for (LivingEntity t : enemies(player, 7.0, true)) {
+                        damage(player, t, 3.0F);
+                    }
+                    ring(player, player.position(), 4.0, ParticleTypes.ELECTRIC_SPARK);
+                }
+            }
+            default -> { }
+        }
+    }
+
+    private static void tickMemoryAura(ServerPlayer player, State state, int now) {
+        switch (state.weapon) {
+            case BLUE_ROSE -> {
+                player.setDeltaMovement(Vec3.ZERO);
+                player.fallDistance = 0.0F;
+                player.setTicksFrozen(FROZEN_TICKS_VISUAL);
+                if (state.lockPos != null
+                        && player.position().distanceToSqr(state.lockPos) > 0.0001) {
+                    player.teleportTo(state.level, state.lockPos.x, state.lockPos.y, state.lockPos.z,
+                            player.getYRot(), player.getXRot());
+                }
+                if (now % 20 == 0) {
+                    for (UUID id : state.frozenMobs) {
+                        Entity e = state.level.getEntity(id);
+                        if (e instanceof LivingEntity living && living.isAlive()) {
+                            living.hurt(state.level.damageSources().magic(), 1.0F);
+                        }
+                    }
+                    if (player.getHealth() > 1.0F) {
+                        player.setHealth(Math.max(1.0F, player.getHealth() - 1.0F));
+                    }
+                }
+            }
+            case RED_ROSE -> {
+                if (now % 20 == 0) {
+                    float healed = 0.0F;
+                    for (UUID id : state.frozenMobs) {
+                        Entity e = state.level.getEntity(id);
+                        if (e instanceof LivingEntity living && living.isAlive()) {
+                            damage(player, living, 3.0F);
+                            healed += 1.5F;
+                        }
+                    }
+                    if (healed > 0) {
+                        player.heal(healed);
+                    }
+                    ring(player, player.position(), 8.0, ParticleTypes.HEART);
+                }
+            }
+            case NIGHT_SKY -> {
+                if (now % 20 == 0) {
+                    float absorbed = 0.0F;
+                    for (LivingEntity t : enemies(player, 24.0, true)) {
+                        effect(t, MobEffects.BLINDNESS, 40, 0);
+                        effect(t, MobEffects.WEAKNESS, 40, 1);
+                        damage(player, t, 3.0F);
+                        absorbed += 1.0F;
+                    }
+                    if (absorbed > 0) {
+                        player.heal(Math.min(absorbed, 4.0F));
+                        effect(player, MobEffects.DAMAGE_BOOST, 40, 1);
+                    }
+                    ring(player, player.position(), 10.0, ParticleTypes.SQUID_INK);
+                }
+            }
+            case FRAGRANT_OLIVE -> {
+                if (now % 10 == 0) {
+                    for (LivingEntity t : enemies(player, 16.0, true)) {
+                        damage(player, t, 6.0F);
+                        t.setDeltaMovement(t.getDeltaMovement().add(0, 0.25, 0));
+                    }
+                    ring(player, player.position(), 10.0, ParticleTypes.CHERRY_LEAVES);
+                }
+            }
+            default -> { }
+        }
+    }
+
+    private static void endState(UUID playerId, State state, ServerPlayer player, boolean memory) {
+        for (UUID id : state.frozenMobs) {
+            Entity e = state.level.getEntity(id);
+            if (e instanceof LivingEntity living) {
+                unfreezeMob(living);
+            } else {
+                decrementFrozenRef(id);
+            }
+        }
+        STATES.remove(playerId);
+        if (player != null) {
+            player.setTicksFrozen(0);
+            int now = player.server.getTickCount();
+            if (!player.isCreative()) {
+                COOLDOWN_END.put(playerId,
+                        now + (memory ? COOLDOWN_MEMORY_TICKS : COOLDOWN_FULL_TICKS));
+            }
+        }
+    }
+
+    // ------------------------------------------------------------ sword skills
+
+    private static void linearThrust(ServerPlayer player) {
+        dash(player, 1.5, 0.15);
+        coneDamage(player, 8.0, 0.92, 12.0F, ParticleTypes.CRIT);
+        sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 1.6F);
+    }
+
+    private static void horizontalSlash(ServerPlayer player) {
+        for (LivingEntity t : enemies(player, 5.5, true)) {
+            damage(player, t, 10.0F);
+            knockback(t, player.position(), 0.7);
+        }
+        ring(player, player.position(), 4.0, ParticleTypes.SWEEP_ATTACK);
+        sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 1.0F);
+    }
+
+    // ---------------------------------------------------------------- helpers
+
+    static boolean isBoss(LivingEntity e) {
         EntityType<?> type = e.getType();
-        if (type == EntityType.ENDER_DRAGON || type == EntityType.WITHER
-                || type == EntityType.WARDEN || e.getMaxHealth() >= BOSS_MAX_HEALTH) {
-            return false;
-        }
-        return true;
+        return type == EntityType.ENDER_DRAGON || type == EntityType.WITHER
+                || type == EntityType.WARDEN || e.getMaxHealth() >= BOSS_MAX_HEALTH;
     }
 
-    // ------------------------------------------------------------------ freeze
+    /** Enemies = hostile Monster mobs only. Allies are never included. */
+    static List<LivingEntity> enemies(ServerPlayer player, double radius, boolean includeBosses) {
+        ServerLevel level = player.serverLevel();
+        AABB box = player.getBoundingBox().inflate(radius);
+        return level.getEntitiesOfClass(LivingEntity.class, box, e ->
+                e != player && e.isAlive() && e instanceof Monster
+                        && !(e instanceof TamableAnimal tamable && tamable.isOwnedBy(player))
+                        && (includeBosses || !isBoss(e))
+                        && e.distanceToSqr(player) <= radius * radius);
+    }
 
-    private static void freezeMob(LivingEntity e) {
+    static List<ServerPlayer> allies(ServerPlayer player, double radius) {
+        List<ServerPlayer> result = new ArrayList<>();
+        for (ServerPlayer other : player.serverLevel().players()) {
+            if (other.distanceToSqr(player) <= radius * radius) {
+                result.add(other);
+            }
+        }
+        return result;
+    }
+
+    static void healAllies(ServerPlayer player, double radius, float amount) {
+        for (ServerPlayer ally : allies(player, radius)) {
+            ally.heal(amount);
+        }
+    }
+
+    static void damage(ServerPlayer player, LivingEntity target, float amount) {
+        target.hurt(player.serverLevel().damageSources().playerAttack(player), amount);
+    }
+
+    static void effect(LivingEntity e, net.minecraft.world.effect.MobEffect effect,
+                       int ticks, int amplifier) {
+        e.addEffect(new MobEffectInstance(effect, ticks, amplifier, false, false));
+    }
+
+    static void dash(ServerPlayer player, double power, double up) {
+        Vec3 look = player.getLookAngle();
+        player.setDeltaMovement(look.x * power, Math.max(up, look.y * power * 0.5), look.z * power);
+        player.hurtMarked = true;
+    }
+
+    static void knockback(LivingEntity target, Vec3 from, double power) {
+        Vec3 dir = target.position().subtract(from);
+        if (dir.lengthSqr() > 0.001) {
+            dir = dir.normalize();
+            target.setDeltaMovement(dir.x * power, 0.35, dir.z * power);
+            target.hurtMarked = true;
+        }
+    }
+
+    private static void pullToward(LivingEntity target, Vec3 to, double power) {
+        Vec3 dir = to.subtract(target.position());
+        if (dir.lengthSqr() > 1.0) {
+            dir = dir.normalize();
+            target.setDeltaMovement(dir.x * power, 0.3, dir.z * power);
+            target.hurtMarked = true;
+        }
+    }
+
+    /** Piercing beam along look direction. */
+    private static void beam(ServerPlayer player, double length, double width,
+                             float dmg, ParticleOptions particle, boolean absorb) {
+        ServerLevel level = player.serverLevel();
+        Vec3 start = player.getEyePosition();
+        Vec3 dir = player.getLookAngle();
+        for (double d = 1.0; d <= length; d += 1.0) {
+            Vec3 p = start.add(dir.scale(d));
+            level.sendParticles(particle, p.x, p.y, p.z, 2, 0.1, 0.1, 0.1, 0.0);
+        }
+        float healed = 0.0F;
+        for (LivingEntity t : enemies(player, length, true)) {
+            Vec3 to = t.getEyePosition().subtract(start);
+            double along = to.dot(dir);
+            if (along < 0 || along > length) {
+                continue;
+            }
+            double distSq = to.lengthSqr() - along * along;
+            if (distSq <= width * width) {
+                damage(player, t, dmg);
+                healed += 2.0F;
+            }
+        }
+        if (absorb && healed > 0) {
+            player.heal(Math.min(healed, 6.0F));
+        }
+        sound(player, SoundEvents.BEACON_AMBIENT, 0.8F, 1.8F);
+    }
+
+    static void coneDamage(ServerPlayer player, double length, double cosAngle,
+                           float dmg, ParticleOptions particle) {
+        Vec3 dir = player.getLookAngle();
+        for (LivingEntity t : enemies(player, length, true)) {
+            Vec3 to = t.position().subtract(player.position());
+            if (to.lengthSqr() > 0.01 && to.normalize().dot(dir) >= cosAngle) {
+                damage(player, t, dmg);
+                knockback(t, player.position(), 0.6);
+            }
+        }
+        ring(player, player.position().add(dir.scale(3.0)), 2.0, particle);
+    }
+
+    private static Vec3 lookTarget(ServerPlayer player, double maxDist) {
+        Vec3 start = player.getEyePosition();
+        Vec3 dir = player.getLookAngle();
+        for (double d = 1.0; d <= maxDist; d += 1.0) {
+            Vec3 p = start.add(dir.scale(d));
+            if (!player.serverLevel().getBlockState(
+                    net.minecraft.core.BlockPos.containing(p)).isAir()) {
+                return p;
+            }
+        }
+        return start.add(dir.scale(maxDist));
+    }
+
+    private static void areaDamage(ServerPlayer player, Vec3 center, double radius,
+                                   float dmg, boolean ignite) {
+        AABB box = new AABB(center, center).inflate(radius);
+        for (LivingEntity t : player.serverLevel().getEntitiesOfClass(LivingEntity.class, box,
+                e -> e.isAlive() && e instanceof Monster
+                        && e.position().distanceToSqr(center) <= radius * radius)) {
+            damage(player, t, dmg);
+            if (ignite) {
+                t.setSecondsOnFire(6);
+            }
+        }
+    }
+
+    static void ring(ServerPlayer player, Vec3 center, double radius, ParticleOptions particle) {
+        ServerLevel level = player.serverLevel();
+        for (int i = 0; i < 24; i++) {
+            double angle = Math.PI * 2 * i / 24;
+            level.sendParticles(particle,
+                    center.x + Math.cos(angle) * radius, center.y + 1.0,
+                    center.z + Math.sin(angle) * radius, 1, 0, 0.2, 0, 0.0);
+        }
+    }
+
+    private static void pillar(ServerPlayer player, Vec3 pos, ParticleOptions particle) {
+        player.serverLevel().sendParticles(particle, pos.x, pos.y + 2.0, pos.z,
+                30, 0.3, 2.0, 0.3, 0.05);
+    }
+
+    static void sound(ServerPlayer player, net.minecraft.sounds.SoundEvent sound,
+                      float volume, float pitch) {
+        player.serverLevel().playSound(null, player.blockPosition(), sound,
+                SoundSource.PLAYERS, volume, pitch);
+    }
+
+    // ----------------------------------------------------------------- freeze
+
+    private static void freezeMob(LivingEntity e, boolean visual) {
         UUID id = e.getUUID();
         int count = FROZEN_REFCOUNT.merge(id, 1, Integer::sum);
         if (count == 1 && e instanceof Mob mob) {
@@ -151,7 +774,9 @@ public class AbilityManager {
             mob.setNoAi(true);
         }
         e.setDeltaMovement(Vec3.ZERO);
-        e.setTicksFrozen(FROZEN_TICKS_VISUAL);
+        if (visual) {
+            e.setTicksFrozen(FROZEN_TICKS_VISUAL);
+        }
     }
 
     private static void unfreezeMob(LivingEntity e) {
@@ -169,128 +794,17 @@ public class AbilityManager {
         }
     }
 
-    // ------------------------------------------------------------------ tick
-
-    @SubscribeEvent
-    public static void onServerTick(TickEvent.ServerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || STATES.isEmpty()) {
-            return;
-        }
-        for (UUID playerId : new ArrayList<>(STATES.keySet())) {
-            State state = STATES.get(playerId);
-            if (state == null) {
-                continue;
-            }
-            ServerPlayer player = state.level.getServer().getPlayerList().getPlayer(playerId);
-            if (player == null) {
-                endState(playerId, state, null, false);
-                continue;
-            }
-            tickState(player, state);
+    private static void decrementFrozenRef(UUID id) {
+        int count = FROZEN_REFCOUNT.getOrDefault(id, 1) - 1;
+        if (count <= 0) {
+            FROZEN_REFCOUNT.remove(id);
+            ORIGINAL_NO_AI.remove(id);
+        } else {
+            FROZEN_REFCOUNT.put(id, count);
         }
     }
 
-    private static void tickState(ServerPlayer player, State state) {
-        int now = player.server.getTickCount();
-
-        // Unequipping the Blue Rose Sword cancels everything: the user's
-        // freeze, all frozen enemies and 天命吸収 (spec update 2026-12-12).
-        // Same during full control (test rule).
-        if (!player.getMainHandItem().is(ModItems.BLUE_ROSE_SWORD.get())
-                || player.level() != state.level) {
-            boolean memory = state.phase == Phase.MEMORY_RELEASE;
-            endState(player.getUUID(), state, player, memory);
-            message(player, (memory ? "記憶解放術" : "武装完全支配術") + " 解除（武器を持ち替えた）");
-            return;
-        }
-
-        // Keep frozen mobs completely immobile; drop dead/removed ones.
-        List<UUID> gone = new ArrayList<>();
-        for (UUID id : state.frozenMobs) {
-            Entity e = state.level.getEntity(id);
-            if (!(e instanceof LivingEntity living) || !living.isAlive()) {
-                gone.add(id);
-                continue;
-            }
-            living.setDeltaMovement(Vec3.ZERO);
-            living.fallDistance = 0.0F;
-            living.setTicksFrozen(FROZEN_TICKS_VISUAL);
-            if (now % 10 == 0) {
-                state.level.sendParticles(ParticleTypes.SNOWFLAKE,
-                        living.getX(), living.getY() + 1.0, living.getZ(),
-                        3, 0.3, 0.5, 0.3, 0.01);
-            }
-        }
-        for (UUID id : gone) {
-            state.frozenMobs.remove(id);
-            // Refcount cleanup for an entity that no longer exists.
-            int count = FROZEN_REFCOUNT.getOrDefault(id, 1) - 1;
-            if (count <= 0) {
-                FROZEN_REFCOUNT.remove(id);
-                ORIGINAL_NO_AI.remove(id);
-            } else {
-                FROZEN_REFCOUNT.put(id, count);
-            }
-        }
-
-        if (state.phase == Phase.MEMORY_RELEASE) {
-            // User is frozen too: lock position, but looking around and
-            // operating the weapon (attacking / pressing X) still works.
-            player.setDeltaMovement(Vec3.ZERO);
-            player.fallDistance = 0.0F;
-            player.setTicksFrozen(FROZEN_TICKS_VISUAL);
-            if (player.position().distanceToSqr(state.lockPos) > 0.0001) {
-                player.teleportTo(state.level, state.lockPos.x, state.lockPos.y, state.lockPos.z,
-                        player.getYRot(), player.getXRot());
-            }
-            // 天命吸収状態: drain HP once per second.
-            if (now % 20 == 0) {
-                for (UUID id : state.frozenMobs) {
-                    Entity e = state.level.getEntity(id);
-                    if (e instanceof LivingEntity living && living.isAlive()) {
-                        living.hurt(state.level.damageSources().magic(), DRAIN_PER_SECOND);
-                    }
-                }
-                // Placeholder: drain never kills the user (stops at 1 HP).
-                // Direct setHealth so it does not feed the Blue->Red counter.
-                if (player.getHealth() > 1.0F) {
-                    player.setHealth(Math.max(1.0F, player.getHealth() - DRAIN_PER_SECOND));
-                }
-            }
-        }
-
-        if (now >= state.endTick) {
-            boolean memory = state.phase == Phase.MEMORY_RELEASE;
-            endState(player.getUUID(), state, player, memory);
-            message(player, (memory ? "記憶解放術" : "武装完全支配術") + " 終了");
-        }
-    }
-
-    private static void endState(UUID playerId, State state, ServerPlayer player, boolean memory) {
-        for (UUID id : state.frozenMobs) {
-            Entity e = state.level.getEntity(id);
-            if (e instanceof LivingEntity living) {
-                unfreezeMob(living);
-            } else {
-                int count = FROZEN_REFCOUNT.getOrDefault(id, 1) - 1;
-                if (count <= 0) {
-                    FROZEN_REFCOUNT.remove(id);
-                    ORIGINAL_NO_AI.remove(id);
-                } else {
-                    FROZEN_REFCOUNT.put(id, count);
-                }
-            }
-        }
-        STATES.remove(playerId);
-        if (player != null) {
-            player.setTicksFrozen(0);
-            int now = player.server.getTickCount();
-            COOLDOWN_END.put(playerId,
-                    now + (memory ? COOLDOWN_MEMORY_TICKS : COOLDOWN_FULL_TICKS));
-        }
-    }
-
-    // ------------------------------------------------------------------ cleanup
+    // ---------------------------------------------------------------- cleanup
 
     @SubscribeEvent
     public static void onPlayerLogout(PlayerEvent.PlayerLoggedOutEvent event) {
@@ -299,6 +813,8 @@ public class AbilityManager {
             endState(event.getEntity().getUUID(), state, null, false);
         }
         COOLDOWN_END.remove(event.getEntity().getUUID());
+        SWORD_SKILL_COOLDOWN_END.remove(event.getEntity().getUUID());
+        Incarnation.clear(event.getEntity().getUUID());
     }
 
     @SubscribeEvent
@@ -308,10 +824,113 @@ public class AbilityManager {
             if (state != null) {
                 endState(player.getUUID(), state, null, false);
             }
+            Incarnation.clear(player.getUUID());
         }
     }
 
-    private static void message(ServerPlayer player, String text) {
+    @SubscribeEvent
+    public static void onLivingHurt(LivingHurtEvent event) {
+        Incarnation.onHurt(event);
+    }
+
+    static void message(ServerPlayer player, String text) {
         player.displayClientMessage(Component.literal(text), true);
+    }
+
+    // ------------------------------------------------------------------- 心意
+
+    /**
+     * 心意 (Incarnation): keyless. Combat timer starts on first damage dealt
+     * or taken; after 2 minutes of sustained combat the gauge accumulates
+     * with damage dealt/taken. 20 s with neither resets everything.
+     * Tiers: 33% strength I, 66% +speed I, 100% strength II + speed I + glow.
+     */
+    static class Incarnation {
+        private static final int COMBAT_REQUIRED_TICKS = 2 * 60 * 20;
+        private static final int RESET_GAP_TICKS = 20 * 20;
+        private static final float GAUGE_MAX = 100.0F;
+
+        private static class Data {
+            int combatStartTick = -1;
+            int lastCombatTick = -1;
+            float gauge = 0.0F;
+            int tier = 0;
+        }
+
+        private static final Map<UUID, Data> DATA = new HashMap<>();
+
+        static void clear(UUID id) {
+            DATA.remove(id);
+        }
+
+        static void onHurt(LivingHurtEvent event) {
+            float amount = event.getAmount();
+            if (amount <= 0) {
+                return;
+            }
+            if (event.getEntity() instanceof ServerPlayer victim) {
+                register(victim, amount);
+            }
+            Entity attacker = event.getSource().getEntity();
+            if (attacker instanceof ServerPlayer player && event.getEntity() != player) {
+                register(player, amount);
+            }
+        }
+
+        private static void register(ServerPlayer player, float amount) {
+            int now = player.server.getTickCount();
+            Data data = DATA.computeIfAbsent(player.getUUID(), id -> new Data());
+            if (data.combatStartTick < 0 || now - data.lastCombatTick > RESET_GAP_TICKS) {
+                data.combatStartTick = now;
+                data.gauge = 0.0F;
+                data.tier = 0;
+            }
+            data.lastCombatTick = now;
+            if (now - data.combatStartTick >= COMBAT_REQUIRED_TICKS) {
+                data.gauge = Math.min(GAUGE_MAX, data.gauge + amount * 0.5F);
+            }
+        }
+
+        static void tick(net.minecraft.server.MinecraftServer server, int now) {
+            if (DATA.isEmpty() || now % 20 != 0) {
+                return;
+            }
+            for (UUID id : new ArrayList<>(DATA.keySet())) {
+                Data data = DATA.get(id);
+                ServerPlayer player = server.getPlayerList().getPlayer(id);
+                if (player == null) {
+                    DATA.remove(id);
+                    continue;
+                }
+                if (data.lastCombatTick >= 0 && now - data.lastCombatTick > RESET_GAP_TICKS) {
+                    if (data.gauge > 0) {
+                        message(player, "心意ゲージ リセット");
+                    }
+                    DATA.remove(id);
+                    continue;
+                }
+                int tier = data.gauge >= 100 ? 3 : data.gauge >= 66 ? 2 : data.gauge >= 33 ? 1 : 0;
+                if (tier > data.tier) {
+                    message(player, "心意 発動（段階" + tier + "）");
+                    sound(player, SoundEvents.BEACON_POWER_SELECT, 0.8F, 1.4F);
+                }
+                data.tier = tier;
+                if (tier >= 1) {
+                    effect(player, MobEffects.DAMAGE_BOOST, 40, tier >= 3 ? 1 : 0);
+                }
+                if (tier >= 2) {
+                    effect(player, MobEffects.MOVEMENT_SPEED, 40, 0);
+                }
+                if (tier >= 3) {
+                    effect(player, MobEffects.GLOWING, 40, 0);
+                    player.serverLevel().sendParticles(ParticleTypes.END_ROD,
+                            player.getX(), player.getY() + 1.0, player.getZ(),
+                            5, 0.4, 0.8, 0.4, 0.02);
+                }
+                if (data.gauge > 0 && now % 100 == 0) {
+                    message(player, "心意ゲージ " + (int) data.gauge + "%");
+                }
+            }
+        }
     }
 }

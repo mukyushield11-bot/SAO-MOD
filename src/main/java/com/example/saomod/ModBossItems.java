@@ -1,0 +1,79 @@
+package com.example.saomod;
+
+import com.example.saomod.entity.BossEntity;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraftforge.common.ForgeSpawnEggItem;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
+
+/** Boss spawn eggs + summon crystals. */
+public class ModBossItems {
+    public static final DeferredRegister<Item> ITEMS =
+            DeferredRegister.create(ForgeRegistries.ITEMS, SaoMod.MOD_ID);
+    public static final List<RegistryObject<Item>> ALL = new ArrayList<>();
+
+    public static final RegistryObject<Item> XRPHAN_WHITE_WYRM_SPAWN_EGG = egg("xrphan_white_wyrm_spawn_egg", ModEntities.XRPHAN_WHITE_WYRM);
+    public static final RegistryObject<Item> ILLFANG_KOBOLD_LORD_SPAWN_EGG = egg("illfang_kobold_lord_spawn_egg", ModEntities.ILLFANG_KOBOLD_LORD);
+    public static final RegistryObject<Item> FATAL_SCYTHE_SPAWN_EGG = egg("fatal_scythe_spawn_egg", ModEntities.FATAL_SCYTHE);
+    public static final RegistryObject<Item> INCARNATE_OF_RADIUS_SPAWN_EGG = egg("incarnate_of_radius_spawn_egg", ModEntities.INCARNATE_OF_RADIUS);
+    public static final RegistryObject<Item> SKULL_REAPER_SPAWN_EGG = egg("skull_reaper_spawn_egg", ModEntities.SKULL_REAPER);
+    public static final RegistryObject<Item> GLEAM_EYES_SPAWN_EGG = egg("gleam_eyes_spawn_egg", ModEntities.GLEAM_EYES);
+    public static final RegistryObject<Item> NICHOLAS_RENEGADE_SPAWN_EGG = egg("nicholas_renegade_spawn_egg", ModEntities.NICHOLAS_RENEGADE);
+    public static final RegistryObject<Item> KAGACHI_SAMURAI_LORD_SPAWN_EGG = egg("kagachi_samurai_lord_spawn_egg", ModEntities.KAGACHI_SAMURAI_LORD);
+    public static final RegistryObject<Item> ABYSSAL_HORROR_SPAWN_EGG = egg("abyssal_horror_spawn_egg", ModEntities.ABYSSAL_HORROR);
+    public static final RegistryObject<Item> SWORD_GOLEM_SPAWN_EGG = egg("sword_golem_spawn_egg", ModEntities.SWORD_GOLEM);
+
+    public static final RegistryObject<Item> TRANSFER_CRYSTAL_100 = summonCrystal(
+            "transfer_crystal_100", ModEntities.INCARNATE_OF_RADIUS);
+    public static final RegistryObject<Item> SWORD_GOLEM_CRYSTAL = summonCrystal(
+            "sword_golem_crystal", ModEntities.SWORD_GOLEM);
+    public static final RegistryObject<Item> REVIVAL_CRYSTAL = simple("revival_crystal");
+
+    private static RegistryObject<Item> egg(String id,
+            RegistryObject<EntityType<BossEntity>> type) {
+        RegistryObject<Item> obj = ITEMS.register(id, () -> new ForgeSpawnEggItem(
+                type, 0x333333, 0xCC2222, new Item.Properties()));
+        ALL.add(obj);
+        return obj;
+    }
+
+    private static RegistryObject<Item> simple(String id) {
+        RegistryObject<Item> obj = ITEMS.register(id, () -> new Item(new Item.Properties()));
+        ALL.add(obj);
+        return obj;
+    }
+
+    private static RegistryObject<Item> summonCrystal(String id,
+            RegistryObject<EntityType<BossEntity>> type) {
+        RegistryObject<Item> obj = ITEMS.register(id, () -> new Item(new Item.Properties()) {
+            @Override
+            public InteractionResultHolder<ItemStack> use(Level level, Player player,
+                                                          InteractionHand hand) {
+                ItemStack stack = player.getItemInHand(hand);
+                if (level instanceof ServerLevel serverLevel) {
+                    BossEntity boss = type.get().create(serverLevel);
+                    if (boss != null) {
+                        boss.moveTo(player.getX(), player.getY() + 1, player.getZ() + 3, 0, 0);
+                        serverLevel.addFreshEntity(boss);
+                        if (!player.isCreative()) {
+                            stack.shrink(1);
+                        }
+                    }
+                }
+                return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+            }
+        });
+        ALL.add(obj);
+        return obj;
+    }
+}

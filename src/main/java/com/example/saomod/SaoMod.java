@@ -16,6 +16,10 @@ public class SaoMod {
         IEventBus modEventBus = FMLJavaModLoadingContext.get().getModEventBus();
         ModBlocks.BLOCKS.register(modEventBus);
         ModItems.ITEMS.register(modEventBus);
+        ModGunItems.ITEMS.register(modEventBus);
+        ModSaopItems.ITEMS.register(modEventBus);
+        ModEntities.ENTITIES.register(modEventBus);
+        ModBossItems.ITEMS.register(modEventBus);
         ModCreativeTabs.TABS.register(modEventBus);
         ModNetwork.register();
         LOGGER.info("SAO MOD phase 1 loaded");

@@ -44,6 +44,10 @@ public class ModCreativeTabs {
                         output.accept(ModItems.BLACK_IRON_INGOT.get());
                         output.accept(ModItems.SA_CORE.get());
                         output.accept(ModItems.CRYSTALLITE_INGOT.get());
+                        ModGunItems.ALL_GUNS.forEach(obj -> output.accept(obj.get()));
+                        ModGunItems.ALL_AMMO.forEach(obj -> output.accept(obj.get()));
+                        ModSaopItems.ALL.forEach(obj -> output.accept(obj.get()));
+                        ModBossItems.ALL.forEach(obj -> output.accept(obj.get()));
                     })
                     .build());
 }
