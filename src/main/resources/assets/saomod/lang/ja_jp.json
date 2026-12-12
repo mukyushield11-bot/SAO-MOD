@@ -197,5 +197,7 @@
   "item.saomod.revival_crystal": "還魂の聖晶石",
   "entity.saomod.thrown_weapon": "投擲武器",
   "key.saomod.reload": "リロード（銃）",
-  "key.saomod.scope_zoom": "スコープ倍率切替（銃）"
+  "key.saomod.scope_zoom": "スコープ倍率切替（銃）",
+  "key.saomod.stacia": "ステイシアの窓",
+  "screen.saomod.stacia": "ステイシアの窓"
 }

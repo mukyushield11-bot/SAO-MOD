@@ -91,6 +91,13 @@ public class ClientSetup {
             GLFW.GLFW_KEY_Z,
             "key.categories.saomod");
 
+    /** fix22: open ステイシアの窓 (item detail window). */
+    public static final KeyMapping STACIA_KEY = new KeyMapping(
+            "key.saomod.stacia",
+            InputConstants.Type.KEYSYM,
+            GLFW.GLFW_KEY_V,
+            "key.categories.saomod");
+
     /** Bullet circle / prediction line colour: teal between green and cyan. */
     public static final int BULLET_CIRCLE_COLOR = 0xCC2EE6C8;
 
@@ -143,6 +150,10 @@ public class ClientSetup {
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
         event.enqueueWork(() -> {
+            // fix22: ステイシアの窓 screen (code-drawn SAO menu style).
+            net.minecraft.client.gui.screens.MenuScreens.register(
+                    com.example.saomod.ModMenus.STACIA.get(),
+                    StaciaScreen::new);
             // 金木犀の剣: while petals are out the blade renders transparent.
             // The flag is an NBT tag set server-side, so it syncs to everyone.
             ItemProperties.register(
@@ -249,6 +260,7 @@ public class ClientSetup {
         event.register(ABILITY_KEY);
         event.register(RELOAD_KEY);
         event.register(SCOPE_ZOOM_KEY);
+        event.register(STACIA_KEY);
         MinecraftForge.EVENT_BUS.addListener(ClientSetup::onClientTick);
         MinecraftForge.EVENT_BUS.addListener(ClientSetup::onComputeFov);
         MinecraftForge.EVENT_BUS.addListener(ClientSetup::onRenderHand);
@@ -328,9 +340,24 @@ public class ClientSetup {
                     int usedTicks = adsActive ? mc.player.getTicksUsingItem() : 0;
                     float spread = gun.currentSpreadDeg(mc.player, usedTicks,
                             adsActive, breathHeldNow);
-                    int radius = Math.max(3, (int) (spread * 6));
-                    int cx = screenWidth / 2 + Math.round(scopeKickX);
-                    int cy = screenHeight / 2 + Math.round(scopeKickY);
+                    // Project degrees to pixels through the current
+                    // (possibly scope-zoomed) FOV so the circle matches
+                    // the real angular spread at any zoom/screen size.
+                    double fovDeg = mc.options.fov().get()
+                            * (1.0 - (1.0 - adsZoomFactor(mc)) * adsBlend);
+                    double pxPerDeg = (screenHeight / 2.0)
+                            / Math.tan(Math.toRadians(fovDeg / 2.0))
+                            / 57.2958;
+                    int radius = Math.max(3, (int) (spread * pxPerDeg));
+                    // fix22: while moving the circle centre drifts off
+                    // the crosshair (same offset the server applies to
+                    // the shot direction, GunItem.circleOffsetDeg).
+                    double[] offset = gun.circleOffsetDeg(mc.player,
+                            adsActive, breathHeldNow);
+                    int cx = screenWidth / 2 + Math.round(scopeKickX)
+                            + (int) Math.round(offset[0] * pxPerDeg);
+                    int cy = screenHeight / 2 + Math.round(scopeKickY)
+                            + (int) Math.round(offset[1] * pxPerDeg);
                     for (int i = 0; i < 48; i++) {
                         double angle = Math.PI * 2 * i / 48;
                         int x = cx + (int) Math.round(Math.cos(angle) * radius);
@@ -582,6 +609,9 @@ public class ClientSetup {
             while (SCOPE_ZOOM_KEY.consumeClick()) {
                 // discard
             }
+            while (STACIA_KEY.consumeClick()) {
+                // discard
+            }
             adsActive = false;
             adsBlend = 0.0F;
             recoilKick = 0.0F;
@@ -602,6 +632,9 @@ public class ClientSetup {
         }
         while (ABILITY_KEY.consumeClick()) {
             ModNetwork.CHANNEL.sendToServer(new ModNetwork.AbilityKeyPacket());
+        }
+        while (STACIA_KEY.consumeClick()) {
+            ModNetwork.CHANNEL.sendToServer(new ModNetwork.OpenStaciaPacket());
         }
         while (RELOAD_KEY.consumeClick()) {
             if (holdingGunItem(mc)) {

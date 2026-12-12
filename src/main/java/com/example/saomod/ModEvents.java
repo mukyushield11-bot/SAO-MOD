@@ -75,6 +75,20 @@ public class ModEvents {
         }
     }
 
+    /** fix22: ステイシアの窓の保管アイテムは死亡後も保持する
+     *  (persistent data is not copied to the respawned player by
+     *  default, so copy the tag explicitly -- one copy, no dupe). */
+    @SubscribeEvent
+    public static void onPlayerClone(PlayerEvent.Clone event) {
+        var original = event.getOriginal().getPersistentData();
+        if (original.contains(com.example.saomod.menu.StaciaMenu.TAG)) {
+            event.getEntity().getPersistentData().put(
+                    com.example.saomod.menu.StaciaMenu.TAG,
+                    original.getCompound(
+                            com.example.saomod.menu.StaciaMenu.TAG).copy());
+        }
+    }
+
     /** fix12: per-player gun state must not leak across worlds/sessions. */
     @SubscribeEvent
     public static void onPlayerLogout(PlayerEvent.PlayerLoggedOutEvent event) {

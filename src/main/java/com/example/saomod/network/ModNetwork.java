@@ -20,9 +20,9 @@ import net.minecraftforge.network.simple.SimpleChannel;
  * All ability logic runs server-side; the client only reports the key press.
  */
 public class ModNetwork {
-    // fix21: FirePacket gained a boolean payload; bump so mismatched
-    // client/server versions are refused instead of failing to decode.
-    private static final String PROTOCOL_VERSION = "2";
+    // fix22: OpenStaciaPacket added; bump so mismatched client/server
+    // versions are refused instead of failing to decode.
+    private static final String PROTOCOL_VERSION = "3";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(SaoMod.MOD_ID, "main"),
             () -> PROTOCOL_VERSION,
@@ -46,6 +46,10 @@ public class ModNetwork {
         CHANNEL.registerMessage(nextId++, DualAttackPacket.class,
                 DualAttackPacket::encode, DualAttackPacket::decode,
                 DualAttackPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CHANNEL.registerMessage(nextId++, OpenStaciaPacket.class,
+                OpenStaciaPacket::encode, OpenStaciaPacket::decode,
+                OpenStaciaPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_SERVER));
         CHANNEL.registerMessage(nextId++, FrozenVisualPacket.class,
                 FrozenVisualPacket::encode, FrozenVisualPacket::decode,
@@ -159,6 +163,41 @@ public class ModNetwork {
                 ServerPlayer player = ctx.getSender();
                 if (player != null) {
                     AbilityManager.handleDualAttack(player, packet.targetId);
+                }
+            });
+            ctx.setPacketHandled(true);
+        }
+    }
+
+    /** fix22: open ステイシアの窓 (server creates the menu, loading the
+     *  stored item from the player's persistent data). No payload. */
+    public static class OpenStaciaPacket {
+        public OpenStaciaPacket() {}
+
+        public static void encode(OpenStaciaPacket packet, FriendlyByteBuf buf) {}
+
+        public static OpenStaciaPacket decode(FriendlyByteBuf buf) {
+            return new OpenStaciaPacket();
+        }
+
+        public static void handle(OpenStaciaPacket packet,
+                                  Supplier<NetworkEvent.Context> ctxSupplier) {
+            NetworkEvent.Context ctx = ctxSupplier.get();
+            ctx.enqueueWork(() -> {
+                ServerPlayer player = ctx.getSender();
+                if (player != null && player.isAlive()
+                        && !(player.containerMenu
+                                instanceof com.example.saomod.menu.StaciaMenu)) {
+                    // Close any other menu first so its removed() runs
+                    // before the stacia menu loads stored state.
+                    player.closeContainer();
+                    net.minecraftforge.network.NetworkHooks.openScreen(player,
+                            new net.minecraft.world.SimpleMenuProvider(
+                                    (windowId, inventory, p) ->
+                                            new com.example.saomod.menu.StaciaMenu(
+                                                    windowId, inventory, player),
+                                    net.minecraft.network.chat.Component
+                                            .translatable("screen.saomod.stacia")));
                 }
             });
             ctx.setPacketHandled(true);

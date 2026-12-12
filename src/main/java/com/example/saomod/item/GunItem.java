@@ -288,7 +288,8 @@ public class GunItem extends Item implements ChargeAbilityItem {
         if (usedTicks % 4 == 0) {
             ServerLevel serverLevel = player.serverLevel();
             Vec3 start = player.getEyePosition();
-            Vec3 dir = player.getLookAngle();
+            Vec3 dir = applyCircleOffset(player, player.getLookAngle(),
+                    true, false);
             for (double d = 2.0; d <= Math.min(range, 24.0); d += 2.0) {
                 Vec3 p = start.add(dir.scale(d));
                 serverLevel.sendParticles(PREDICTION_LINE, p.x, p.y, p.z,
@@ -417,16 +418,98 @@ public class GunItem extends Item implements ChargeAbilityItem {
 
     public float currentSpreadDeg(Player player, int usedTicks, boolean ads,
                                   boolean breathHeld) {
+        // fix22: guns are weakened through handling, not stats -- damage /
+        // range / interval are untouched, but moving (especially sprinting
+        // or airborne) blows the bullet circle up and stops it shrinking,
+        // while standing still / sneaking / ADS / breath-hold converge it.
         double speed = player.getDeltaMovement().horizontalDistance();
+        float moveAmp = movementAmp(player, ads, breathHeld);
+        float aimFloor = ads ? 0.12F : 0.25F;
+        // Moving keeps the circle from settling to its minimum.
+        aimFloor += Math.min(0.55F, moveAmp * 0.30F);
         float aimFactor = ads
-                ? Math.max(0.12F, 1.0F - usedTicks / 30.0F)
-                : Math.max(0.25F, 1.0F - usedTicks / 60.0F);
-        float moveFactor = 1.0F + (float) Math.min(2.0, speed * 6.0);
+                ? Math.max(aimFloor, 1.0F - usedTicks / 30.0F)
+                : Math.max(aimFloor, 1.0F - usedTicks / 60.0F);
+        float moveFactor = 1.0F + moveAmp * 1.5F;
+        if (player.isCrouching() && player.onGround()) {
+            moveFactor *= 0.55F; // sneaking: steadier than standing
+        }
         float factor = ads ? adsSpreadFactor() : 1.0F;
         if (ads && breathHeld && scopeType() != ScopeType.IRON) {
             factor *= 0.5F; // breath held: steadier shot
         }
         return spreadDeg * aimFactor * moveFactor * factor;
+    }
+
+    /** fix22 movement instability 0 (still) .. ~2.5 (sprint-jumping).
+     *  Shared by spread and circle-centre drift, client and server. */
+    private static float movementAmp(Player player, boolean ads,
+                                     boolean breathHeld) {
+        double speed = player.getDeltaMovement().horizontalDistance();
+        float amp = (float) Math.min(1.6, speed / 0.22); // walk ~= 1
+        if (player.isSprinting()) {
+            amp *= 1.35F;
+        }
+        if (!player.onGround()) {
+            amp += 0.9F; // jumping / falling: worst handling
+        }
+        if (player.isCrouching() && player.onGround()) {
+            amp *= 0.35F;
+        }
+        if (ads) {
+            amp *= 0.55F; // aiming braces the gun, but does not cancel it
+        }
+        if (breathHeld) {
+            amp *= 0.2F;
+        }
+        return amp;
+    }
+
+    /** fix22 bullet-circle centre drift in degrees {yaw, pitch} from the
+     *  crosshair while moving. The client draws the circle at this offset
+     *  and the server rotates the shot direction by the same offset, so
+     *  the circle honestly shows where shots can land (velocity/tick are
+     *  approximately synced, so this is a close prediction, not exact).
+     *  Still / sneaking / ADS / breath-hold converge it to ~0. */
+    public double[] circleOffsetDeg(Player player, boolean ads,
+                                    boolean breathHeld) {
+        float amp = movementAmp(player, ads, breathHeld);
+        if (amp < 0.03F) {
+            return new double[]{0.0, 0.0};
+        }
+        Vec3 vel = player.getDeltaMovement();
+        double yawRad = Math.toRadians(player.getYRot());
+        // Velocity in player-local space (right / forward).
+        double right = -vel.x * Math.cos(yawRad) - vel.z * Math.sin(yawRad);
+        double forward = -vel.x * Math.sin(yawRad) + vel.z * Math.cos(yawRad);
+        double t = player.tickCount;
+        double yawOff = -right * 16.0
+                + Math.sin(t * 0.35) * 1.1 * amp;
+        double pitchOff = forward * 9.0
+                + Math.cos(t * 0.42) * 0.8 * amp;
+        if (!player.onGround()) {
+            pitchOff += Math.max(-3.0, Math.min(3.0, -vel.y * 6.0));
+        }
+        yawOff = Math.max(-8.0, Math.min(8.0, yawOff));
+        pitchOff = Math.max(-8.0, Math.min(8.0, pitchOff));
+        return new double[]{yawOff, pitchOff};
+    }
+
+    /** Rotate a look direction by the circle-centre drift (server shot
+     *  direction and prediction line; yaw right / pitch down positive,
+     *  matching the overlay pixel offset). */
+    private Vec3 applyCircleOffset(Player player, Vec3 dir, boolean ads,
+                                   boolean breathHeld) {
+        double[] offset = circleOffsetDeg(player, ads, breathHeld);
+        if (offset[0] == 0.0 && offset[1] == 0.0) {
+            return dir;
+        }
+        Vec3 up = Math.abs(dir.y) > 0.9 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0);
+        Vec3 right = dir.cross(up).normalize();
+        Vec3 realUp = right.cross(dir).normalize();
+        return dir.add(right.scale(Math.tan(Math.toRadians(offset[0]))))
+                .add(realUp.scale(-Math.tan(Math.toRadians(offset[1]))))
+                .normalize();
     }
 
     private void fire(ServerPlayer player, int usedTicks, boolean ads,
@@ -437,8 +520,10 @@ public class GunItem extends Item implements ChargeAbilityItem {
         // same-tick repeat hurts were eaten by invulnerableTime, so a
         // shotgun blast only ever dealt one pellet of damage.
         Map<LivingEntity, Float> pelletDamage = new HashMap<>();
+        Vec3 baseDir = applyCircleOffset(player, player.getLookAngle(),
+                ads, breathHeld);
         for (int i = 0; i < pellets; i++) {
-            Vec3 dir = spreadDirection(player.getLookAngle(), spread, level);
+            Vec3 dir = spreadDirection(baseDir, spread, level);
             LivingEntity hit = hitscan(player, dir);
             if (hit != null) {
                 pelletDamage.merge(hit, damage, Float::sum);

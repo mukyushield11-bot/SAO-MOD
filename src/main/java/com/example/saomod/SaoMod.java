@@ -21,6 +21,7 @@ public class SaoMod {
         ModEntities.ENTITIES.register(modEventBus);
         ModBossItems.ITEMS.register(modEventBus);
         ModCreativeTabs.TABS.register(modEventBus);
+        ModMenus.MENUS.register(modEventBus);
         ModNetwork.register();
         LOGGER.info("SAO MOD phase 1 loaded");
     }
