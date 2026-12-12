@@ -147,7 +147,7 @@ public class ClientSetup {
         MinecraftForge.EVENT_BUS.addListener(ClientSetup::onInteractionKey);
         MinecraftForge.EVENT_BUS.addListener(ClientSetup::onRenderLevelStage);
         MinecraftForge.EVENT_BUS.addListener(
-                (ClientPlayerNetworkEvent.LoggingOut event) -> FROZEN_VISUAL.clear());
+                (ClientPlayerNetworkEvent.LoggingOut logoutEvent) -> FROZEN_VISUAL.clear());
     }
 
     @SubscribeEvent
