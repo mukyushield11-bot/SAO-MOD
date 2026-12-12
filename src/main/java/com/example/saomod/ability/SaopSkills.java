@@ -35,10 +35,11 @@ public class SaopSkills {
     }
 
     public static boolean trySwordSkill(ServerPlayer player, int now) {
-        // 二刀流 (fix13): any sword pair turns the sword skill into
-        // スターバーストストリーム. (handleChargeRelease already routes
-        // dual wield here first; kept for direct callers.)
-        if (DualWield.isDualWielding(player)) {
+        // スターバーストストリーム ONLY for エリュシデータ +
+        // ダークリパルサー (fix16). Other dual-wield pairs keep the
+        // main-hand category skill below. (handleChargeRelease already
+        // routes the pair first; kept for direct callers.)
+        if (DualWield.isStarburstPair(player)) {
             return AbilityManager.starburstStream(player, now);
         }
         if (player.getMainHandItem().getItem() instanceof GunItem gun

@@ -41,8 +41,8 @@ public class ReturningThrowingWeaponItem extends SwordItem
         return this;
     }
 
-    /** fix14: 雙翼刃 in a dual-wield pair charges スターバーストストリーム
-     *  on right-click instead of throwing (one blade per hand = the pair).
+    /** fix14: 雙翼刃 in a dual-wield pair charges its 武装完全支配術
+     *  on right-click instead of throwing (fix16: not スターバースト) (one blade per hand = the pair).
      *  Single 雙翼刃 (off-hand not a sword) throws as before; X arts are
      *  unchanged either way. チャクラム/ブーメラン always throw. */
     private boolean dualWieldCharge(Player player, InteractionHand hand) {

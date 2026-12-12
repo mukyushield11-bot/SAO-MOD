@@ -68,11 +68,12 @@ import net.minecraftforge.network.PacketDistributor;
  *  - ソードスキル lunges automatically toward the nearest targetable enemy
  *    (system assist); with no enemy in range it dashes forward instead.
  *  - 二刀流 (fix13): swords in both hands (see DualWield) — normal
- *    left-click entity attacks alternate main/off hand, and the charge
- *    sword skill becomes スターバーストストリーム for any sword pair.
- *    Dual wield takes precedence over 武装完全支配術 / category skills
- *    while both hands hold swords (unequip one to use those again);
- *    an already-active art still finishes / memory-releases via X.
+ *    left-click entity attacks alternate main/off hand.
+ *    スターバーストストリーム is ONLY for エリュシデータ +
+ *    ダークリパルサー (either hand, fix16); every other pair keeps
+ *    the main-hand weapon's normal 武装完全支配術 / ソードスキル
+ *    on right-click charge. An already-active art still finishes /
+ *    memory-releases via X.
  *  - Mutually exclusive per item. Unequipping during an art cancels
  *    everything for everyone. Creative mode: no cooldowns.
  *  - 心意： keyless; gauge after 2 min sustained combat, reset after 20 s
@@ -254,11 +255,11 @@ public class AbilityManager {
             return;
         }
         int now = player.server.getTickCount();
-        // 二刀流 (fix13): any sword pair -> スターバーストストリーム.
-        // Takes precedence over 武装完全支配術 / category sword skills
-        // while dual wielding; an already-active art is not interrupted
-        // (X still memory-releases it).
-        if (DualWield.isDualWielding(player)) {
+        // スターバーストストリーム ONLY for エリュシデータ +
+        // ダークリパルサー (fix16). Every other dual-wield pair falls
+        // through to the main-hand weapon's normal art / sword skill
+        // below; alternating normal attacks are unaffected.
+        if (DualWield.isStarburstPair(player)) {
             if (STATES.containsKey(player.getUUID())) {
                 // Art already active: charge does nothing (X = 記憶解放術);
                 // do not fall through to スターバースト / throw handling.
@@ -269,6 +270,17 @@ public class AbilityManager {
             return;
         }
         Weapon weapon = Weapon.fromHeld(player);
+        if (weapon == Weapon.TWIN_WING && DualWield.isDualWielding(player)) {
+            // 雙翼刃 dual wield: right-click charge is its normal
+            // 武装完全支配術 (not throwing, not スターバースト).
+            // Single 雙翼刃 never reaches here (right-click throws).
+            if (STATES.containsKey(player.getUUID())) {
+                message(player, "武装完全支配術 発動中（Xで記憶解放術）");
+                return;
+            }
+            tryStartFullControl(player, weapon, now);
+            return;
+        }
         if (weapon != null && weapon != Weapon.TWIN_WING) {
             if (STATES.containsKey(player.getUUID())) {
                 message(player, "武装完全支配術 発動中（Xで記憶解放術）");
@@ -440,7 +452,7 @@ public class AbilityManager {
             player.fallDistance = 0.0F;
             if (!player.getMainHandItem().is(pending.heldItem)
                     || (pending.requireDualWield
-                            && !DualWield.isDualWielding(player))) {
+                            && !DualWield.isStarburstPair(player))) {
                 PENDING_SKILLS.remove(playerId); // unequipped mid-lunge: cancel
                 continue;
             }
@@ -626,8 +638,9 @@ public class AbilityManager {
 
     /**
      * スターバーストストリーム: normal sword-skill lunge (system assist),
-     * then a 16-hit dual-wield combo on arrival. Any sword pair (fix13;
-     * originally エリュシデータ + ダークリパルサー only). Cooldown
+     * then a 16-hit dual-wield combo on arrival. ONLY エリュシデータ +
+     * ダークリパルサー (fix16; callers gate on DualWield.isStarburstPair).
+     * Cooldown
      * placeholder 12 s, creative = none (swordSkill handles both).
      */
     static boolean starburstStream(ServerPlayer player, int now) {

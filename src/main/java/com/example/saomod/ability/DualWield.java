@@ -29,8 +29,13 @@ import net.minecraft.world.item.SwordItem;
  *       swords.</li>
  *   <li>雙翼刃 counts as a sword (fix14: one blade per item, the pair is
  *       one in each hand). While dual wielding it, right-click charge =
- *       スターバーストストリーム instead of throwing; single 雙翼刃
+ *       its 武装完全支配術 instead of throwing; single 雙翼刃
  *       keeps right-click throw + X arts unchanged.</li>
+ *   <li>スターバーストストリーム is ONLY for エリュシデータ +
+ *       ダークリパルサー (either hand, fix16). Every other dual-wield
+ *       pair keeps the main-hand weapon's normal 武装完全支配術 /
+ *       ソードスキル on right-click charge; alternating normal attacks
+ *       apply to all pairs.</li>
  *   <li>Excluded even though they share the sword class internally:
  *       霜麟鞭 (whip), SAOP axes/hammers/lances/flag/scythe (category
  *       check), and other returning throwing weapons （チャクラム/
@@ -78,6 +83,18 @@ public final class DualWield {
     public static boolean isDualWielding(Player player) {
         return isSwordLike(player.getMainHandItem())
                 && isSwordLike(player.getOffhandItem());
+    }
+
+    /** fix16: スターバーストストリーム pair — エリュシデータ in one
+     *  hand and ダークリパルサー in the other (order does not matter).
+     *  No other pair may use it. */
+    public static boolean isStarburstPair(Player player) {
+        ItemStack main = player.getMainHandItem();
+        ItemStack off = player.getOffhandItem();
+        return (main.is(ModSaopItems.ELUCIDATOR.get())
+                        && off.is(ModSaopItems.DARK_REPULSER.get()))
+                || (main.is(ModSaopItems.DARK_REPULSER.get())
+                        && off.is(ModSaopItems.ELUCIDATOR.get()));
     }
 
     /**
