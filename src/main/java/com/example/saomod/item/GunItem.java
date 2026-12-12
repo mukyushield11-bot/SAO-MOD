@@ -107,6 +107,11 @@ public class GunItem extends Item implements ChargeAbilityItem {
         return gunClass;
     }
 
+    /** Registered damage (for LIGHTBLADE this is its melee damage, fix13). */
+    public float gunDamage() {
+        return damage;
+    }
+
     public int intervalTicks() {
         return intervalTicks;
     }

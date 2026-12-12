@@ -4,6 +4,7 @@ import com.example.saomod.ModEntities;
 import com.example.saomod.ModGunItems;
 import com.example.saomod.ModItems;
 import com.example.saomod.ability.AbilityManager;
+import com.example.saomod.ability.DualWield;
 import com.example.saomod.SaoMod;
 import com.example.saomod.entity.BossEntity;
 import com.example.saomod.item.GunItem;
@@ -25,6 +26,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
@@ -280,12 +282,26 @@ public class ClientSetup {
         }
     }
 
-    /** Left-click is fire while holding a gun: suppress vanilla swing/mine. */
+    /** Left-click is fire while holding a gun: suppress vanilla swing/mine.
+     *  While dual wielding （二刀流， fix13), a left-click on an entity is
+     *  routed to the server, which alternates main/off hand; clicks on
+     *  blocks (mining) and misses stay vanilla. */
     private static void onInteractionKey(InputEvent.InteractionKeyMappingTriggered event) {
         Minecraft mc = Minecraft.getInstance();
-        if (event.isAttack() && holdingGunItem(mc)) {
+        if (!event.isAttack()) {
+            return;
+        }
+        if (holdingGunItem(mc)) {
             event.setSwingHand(false);
             event.setCanceled(true);
+            return;
+        }
+        if (mc.player != null && DualWield.isDualWielding(mc.player)
+                && mc.hitResult instanceof EntityHitResult entityHit) {
+            event.setSwingHand(false);
+            event.setCanceled(true);
+            ModNetwork.CHANNEL.sendToServer(
+                    new ModNetwork.DualAttackPacket(entityHit.getEntity().getId()));
         }
     }
 

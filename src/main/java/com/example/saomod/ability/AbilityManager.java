@@ -37,6 +37,9 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.entity.boss.enderdragon.EnderDragonPart;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
@@ -64,6 +67,12 @@ import net.minecraftforge.network.PacketDistributor;
  *    フォトン・スラッシュ on right-click hold.
  *  - ソードスキル lunges automatically toward the nearest targetable enemy
  *    (system assist); with no enemy in range it dashes forward instead.
+ *  - 二刀流 (fix13): swords in both hands (see DualWield) — normal
+ *    left-click entity attacks alternate main/off hand, and the charge
+ *    sword skill becomes スターバーストストリーム for any sword pair.
+ *    Dual wield takes precedence over 武装完全支配術 / category skills
+ *    while both hands hold swords (unequip one to use those again);
+ *    an already-active art still finishes / memory-releases via X.
  *  - Mutually exclusive per item. Unequipping during an art cancels
  *    everything for everyone. Creative mode: no cooldowns.
  *  - 心意： keyless; gauge after 2 min sustained combat, reset after 20 s
@@ -180,19 +189,18 @@ public class AbilityManager {
             new DustParticleOptions(new Vector3f(1.0F, 0.9F, 0.35F), 1.2F);
     private static final DustParticleOptions GOLD_PETAL_PALE =
             new DustParticleOptions(new Vector3f(1.0F, 0.97F, 0.65F), 0.9F);
-    // 夜空の剣: purple/violet shades (fix8, was ink/star/smoke).
+    // 夜空の剣: black-leaning purple (fix13 user feedback: 黒よりの紫,
+    // minimal bright magenta). Near-black violet core, dark violet edges.
     private static final DustParticleOptions NIGHT_DEEP =
-            new DustParticleOptions(new Vector3f(0.28F, 0.06F, 0.55F), 1.6F);
+            new DustParticleOptions(new Vector3f(0.10F, 0.02F, 0.22F), 1.6F);
     private static final DustParticleOptions NIGHT_PURPLE =
-            new DustParticleOptions(new Vector3f(0.48F, 0.16F, 0.88F), 1.4F);
+            new DustParticleOptions(new Vector3f(0.22F, 0.05F, 0.42F), 1.4F);
     private static final DustParticleOptions NIGHT_VIOLET =
-            new DustParticleOptions(new Vector3f(0.72F, 0.42F, 1.0F), 1.1F);
-    // fix10: dragon-aura magenta / bright core (reference: glowing purple
-    // dragon erupting from the blade).
+            new DustParticleOptions(new Vector3f(0.38F, 0.14F, 0.62F), 1.1F);
     private static final DustParticleOptions NIGHT_MAGENTA =
-            new DustParticleOptions(new Vector3f(0.92F, 0.22F, 1.0F), 1.8F);
+            new DustParticleOptions(new Vector3f(0.45F, 0.10F, 0.65F), 1.5F);
     private static final DustParticleOptions NIGHT_CORE =
-            new DustParticleOptions(new Vector3f(1.0F, 0.72F, 1.0F), 1.0F);
+            new DustParticleOptions(new Vector3f(0.55F, 0.30F, 0.85F), 1.0F);
 
     private static final Map<UUID, State> STATES = new HashMap<>();
     private static final Map<UUID, Integer> COOLDOWN_END = new HashMap<>();
@@ -246,6 +254,15 @@ public class AbilityManager {
             return;
         }
         int now = player.server.getTickCount();
+        // 二刀流 (fix13): any sword pair -> スターバーストストリーム.
+        // Takes precedence over 武装完全支配術 / category sword skills
+        // while dual wielding; an already-active art is not interrupted
+        // (X still memory-releases it).
+        if (DualWield.isDualWielding(player)
+                && !STATES.containsKey(player.getUUID())) {
+            starburstStream(player, now);
+            return;
+        }
         Weapon weapon = Weapon.fromHeld(player);
         if (weapon != null && weapon != Weapon.TWIN_WING) {
             if (STATES.containsKey(player.getUUID())) {
@@ -284,14 +301,23 @@ public class AbilityManager {
         final int expireTick;
         /** fix12: lunge started here; dimension change cancels it. */
         final ServerLevel level;
+        /** fix13: スターバーストストリーム lunge also requires both
+         *  swords to stay equipped (off-hand swap cancels). */
+        final boolean requireDualWield;
 
         PendingSkill(UUID targetId, Item heldItem, SkillAction action, int expireTick,
                      ServerLevel level) {
+            this(targetId, heldItem, action, expireTick, level, false);
+        }
+
+        PendingSkill(UUID targetId, Item heldItem, SkillAction action, int expireTick,
+                     ServerLevel level, boolean requireDualWield) {
             this.targetId = targetId;
             this.heldItem = heldItem;
             this.action = action;
             this.expireTick = expireTick;
             this.level = level;
+            this.requireDualWield = requireDualWield;
         }
     }
 
@@ -312,6 +338,12 @@ public class AbilityManager {
      */
     static boolean swordSkill(ServerPlayer player, int now, int cooldownTicks,
                               String name, SkillAction action, boolean lunge) {
+        return swordSkill(player, now, cooldownTicks, name, action, lunge, false);
+    }
+
+    static boolean swordSkill(ServerPlayer player, int now, int cooldownTicks,
+                              String name, SkillAction action, boolean lunge,
+                              boolean requireDualWield) {
         int cooldownEnd = SWORD_SKILL_COOLDOWN_END.getOrDefault(player.getUUID(), 0);
         if (!player.isCreative() && now < cooldownEnd) {
             message(player, "ソードスキル クールダウン中（あと" + remainSec(cooldownEnd, now) + "秒）");
@@ -341,7 +373,7 @@ public class AbilityManager {
         player.fallDistance = 0.0F;
         PENDING_SKILLS.put(player.getUUID(), new PendingSkill(target.getUUID(),
                 player.getMainHandItem().getItem(), action, now + LUNGE_MAX_TICKS,
-                player.serverLevel()));
+                player.serverLevel(), requireDualWield));
         return true;
     }
 
@@ -401,7 +433,9 @@ public class AbilityManager {
                 continue;
             }
             player.fallDistance = 0.0F;
-            if (!player.getMainHandItem().is(pending.heldItem)) {
+            if (!player.getMainHandItem().is(pending.heldItem)
+                    || (pending.requireDualWield
+                            && !DualWield.isDualWielding(player))) {
                 PENDING_SKILLS.remove(playerId); // unequipped mid-lunge: cancel
                 continue;
             }
@@ -419,13 +453,145 @@ public class AbilityManager {
         }
     }
 
+    // ------------------------------------------------------- 二刀流 (fix13)
+
+    /** Next hand to swing per dual-wielding player (true = main hand). */
+    private static final Map<UUID, Boolean> DUAL_NEXT_MAIN = new HashMap<>();
+    /** Tick of the player's last dual-wield attack (attack-strength). */
+    private static final Map<UUID, Integer> DUAL_LAST_ATTACK_TICK = new HashMap<>();
+    /** Players currently dual wielding (for the one-time actionbar hint). */
+    private static final Set<UUID> DUAL_WIELDING = new HashSet<>();
+
+    /**
+     * Normal attack while dual wielding: the client cancels the vanilla
+     * (main-hand-only) entity attack and reports the target; here the
+     * server validates and swings the next hand in alternation.
+     *
+     * Damage = that hand's weapon damage (DualWield.weaponDamage) +
+     * enchantment bonus for the target type + strength effect, scaled by
+     * vanilla-style attack strength (0.2 + 0.8 * charge^2, charge from
+     * time since the last dual attack vs this weapon's attack speed, so
+     * spam-clicking alternates weak hits like vanilla). Crits, knockback
+     * (incl. Knockback enchantment), Fire Aspect, durability and swing
+     * animation/sound follow vanilla conventions. No sweep attack.
+     * Reach: eye-to-target-centre within 4.0 blocks (6.0 creative) —
+     * the client hit result is already within vanilla reach; this is
+     * the anti-cheat bound, no line-of-sight check (large bosses).
+     */
+    public static void handleDualAttack(ServerPlayer player, int targetId) {
+        if (!player.isAlive() || player.isSpectator() || player.isUsingItem()
+                || !DualWield.isDualWielding(player)) {
+            return;
+        }
+        Entity entity = player.serverLevel().getEntity(targetId);
+        LivingEntity target;
+        EnderDragonPart part = null;
+        if (entity instanceof EnderDragonPart dragonPart) {
+            part = dragonPart;
+            target = dragonPart.parentMob;
+        } else if (entity instanceof LivingEntity living) {
+            target = living;
+        } else {
+            return;
+        }
+        if (target == player || !target.isAlive()
+                || target.level() != player.level()) {
+            return;
+        }
+        double reach = player.isCreative() ? 6.0 : 4.0;
+        if (player.getEyePosition().distanceToSqr(target.getBoundingBox().getCenter())
+                > reach * reach) {
+            return;
+        }
+        int now = player.server.getTickCount();
+        boolean mainHand = DUAL_NEXT_MAIN.getOrDefault(player.getUUID(), true);
+        DUAL_NEXT_MAIN.put(player.getUUID(), !mainHand);
+        InteractionHand hand = mainHand
+                ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
+        ItemStack stack = player.getItemInHand(hand);
+
+        float periodTicks = 20.0F / DualWield.weaponAttackSpeed(stack);
+        int lastTick = DUAL_LAST_ATTACK_TICK.getOrDefault(player.getUUID(), now - 100);
+        DUAL_LAST_ATTACK_TICK.put(player.getUUID(), now);
+        float charge = Math.min(1.0F, (now - lastTick) / periodTicks);
+        float strengthScale = 0.2F + 0.8F * charge * charge;
+
+        float damage = DualWield.weaponDamage(stack)
+                + EnchantmentHelper.getDamageBonus(stack, target.getMobType());
+        if (player.hasEffect(MobEffects.DAMAGE_BOOST)) {
+            damage += 3.0F * (player.getEffect(MobEffects.DAMAGE_BOOST)
+                    .getAmplifier() + 1);
+        }
+        damage *= strengthScale;
+        boolean crit = charge > 0.9F && player.fallDistance > 0.0F
+                && !player.onGround() && !player.isInWater()
+                && !player.isSprinting();
+        if (crit) {
+            damage *= 1.5F;
+        }
+
+        player.swing(hand, true);
+        player.resetAttackStrengthTicker();
+        var source = player.serverLevel().damageSources().playerAttack(player);
+        boolean hurt = part != null
+                ? target instanceof EnderDragon dragon
+                        && dragon.hurt(part, source, damage)
+                : target.hurt(source, damage);
+        if (!hurt) {
+            sound(player, SoundEvents.PLAYER_ATTACK_NODAMAGE, 1.0F, 1.0F);
+            return;
+        }
+        int knockbackLevel = EnchantmentHelper.getItemEnchantmentLevel(
+                Enchantments.KNOCKBACK, stack);
+        double knockPower = 0.4 + knockbackLevel * 0.5
+                + (player.isSprinting() && charge > 0.9F ? 0.5 : 0.0);
+        knockback(target, player.position(), knockPower * strengthScale);
+        int fireAspect = EnchantmentHelper.getItemEnchantmentLevel(
+                Enchantments.FIRE_ASPECT, stack);
+        if (fireAspect > 0) {
+            target.setSecondsOnFire(fireAspect * 4);
+        }
+        if (crit) {
+            sound(player, SoundEvents.PLAYER_ATTACK_CRIT, 1.0F, 1.0F);
+            player.serverLevel().sendParticles(ParticleTypes.CRIT,
+                    target.getX(), target.getY() + target.getBbHeight() * 0.6,
+                    target.getZ(), 8, 0.3, 0.3, 0.3, 0.15);
+        } else if (charge > 0.9F) {
+            sound(player, SoundEvents.PLAYER_ATTACK_STRONG, 1.0F, 1.0F);
+        } else {
+            sound(player, SoundEvents.PLAYER_ATTACK_WEAK, 1.0F, 1.0F);
+        }
+        if (!player.isCreative()) {
+            stack.hurtAndBreak(1, player,
+                    p -> p.broadcastBreakEvent(hand));
+        }
+    }
+
+    /** One-time 「二刀流」 actionbar hint on entering dual wield. */
+    private static void tickDualWieldHint(
+            net.minecraft.server.MinecraftServer server) {
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            boolean dual = DualWield.isDualWielding(player);
+            if (dual && DUAL_WIELDING.add(player.getUUID())) {
+                message(player, "二刀流");
+            } else if (!dual) {
+                DUAL_WIELDING.remove(player.getUUID());
+                DUAL_NEXT_MAIN.remove(player.getUUID());
+            }
+        }
+    }
+
     // ------------------------------------------------- スターバーストストリーム
 
-    /** 二刀流 combo (fix11): 16 alternating hits over ~1.6 s. */
+    /** 二刀流 combo (fix11, generalised to any sword pair in fix13):
+     *  16 alternating hits over ~1.6 s. Per-hit damage scales with the
+     *  swinging weapon (placeholder: 25% of weapon damage, final hit
+     *  70%; エリュシデータ/ダークリパルサー at 9 damage gives roughly
+     *  the old fixed 2.0 / 6.0). */
     private static final int STARBURST_HITS = 16;
     private static final int STARBURST_HIT_INTERVAL_TICKS = 2;
-    private static final float STARBURST_HIT_DAMAGE = 2.0F;
-    private static final float STARBURST_FINAL_DAMAGE = 6.0F;
+    private static final float STARBURST_HIT_DAMAGE_RATIO = 0.25F;
+    private static final float STARBURST_FINAL_DAMAGE_RATIO = 0.7F;
     private static final DustParticleOptions STARBURST_TEAL =
             new DustParticleOptions(new Vector3f(0.20F, 0.90F, 0.75F), 1.2F);
     private static final DustParticleOptions STARBURST_DARK =
@@ -434,36 +600,30 @@ public class AbilityManager {
     private static class StarburstCombo {
         final ServerLevel level;
         final UUID targetId; // null = no enemy in reach, visual flurry only
+        /** fix13: the two swords the combo started with; swapping either
+         *  hand (even to another sword) cancels the combo. */
+        final Item mainItem;
+        final Item offItem;
         int hitsDone;
         int nextHitTick;
 
-        StarburstCombo(ServerLevel level, UUID targetId, int nextHitTick) {
+        StarburstCombo(ServerLevel level, UUID targetId, int nextHitTick,
+                       Item mainItem, Item offItem) {
             this.level = level;
             this.targetId = targetId;
             this.nextHitTick = nextHitTick;
+            this.mainItem = mainItem;
+            this.offItem = offItem;
         }
     }
 
     private static final Map<UUID, StarburstCombo> STARBURST_COMBOS = new HashMap<>();
 
     /**
-     * True while エリュシデータ and ダークリパルサー are held one in each
-     * hand. The user specified ダークリパルサー in the offhand; the reverse
-     * grip is accepted too since it costs nothing.
-     */
-    static boolean isStarburstPair(ServerPlayer player) {
-        Item main = player.getMainHandItem().getItem();
-        Item off = player.getOffhandItem().getItem();
-        return (main == ModSaopItems.ELUCIDATOR.get()
-                && off == ModSaopItems.DARK_REPULSER.get())
-                || (main == ModSaopItems.DARK_REPULSER.get()
-                && off == ModSaopItems.ELUCIDATOR.get());
-    }
-
-    /**
      * スターバーストストリーム: normal sword-skill lunge (system assist),
-     * then a 16-hit dual-wield combo on arrival. Cooldown placeholder 12 s
-     * (longer than a normal skill; total damage 15x2 + 6 = 36 placeholder).
+     * then a 16-hit dual-wield combo on arrival. Any sword pair (fix13;
+     * originally エリュシデータ + ダークリパルサー only). Cooldown
+     * placeholder 12 s, creative = none (swordSkill handles both).
      */
     static boolean starburstStream(ServerPlayer player, int now) {
         return swordSkill(player, now, 12 * 20, "スターバーストストリーム", p -> {
@@ -479,9 +639,24 @@ public class AbilityManager {
             STARBURST_COMBOS.put(p.getUUID(), new StarburstCombo(
                     p.serverLevel(),
                     nearest == null ? null : nearest.getUUID(),
-                    p.server.getTickCount()));
+                    p.server.getTickCount(),
+                    p.getMainHandItem().getItem(),
+                    p.getOffhandItem().getItem()));
             sound(p, SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 2.0F);
-        });
+        }, true, true);
+    }
+
+    /** Slash colour by weapon identity: ダークリパルサー teal,
+     *  エリュシデータ dark violet; other swords by hand. */
+    private static DustParticleOptions starburstParticle(
+            ItemStack stack, boolean mainHandSwing) {
+        if (stack.is(ModSaopItems.DARK_REPULSER.get())) {
+            return STARBURST_TEAL;
+        }
+        if (stack.is(ModSaopItems.ELUCIDATOR.get())) {
+            return STARBURST_DARK;
+        }
+        return mainHandSwing ? STARBURST_DARK : STARBURST_TEAL;
     }
 
     private static void tickStarburstCombos(
@@ -495,7 +670,9 @@ public class AbilityManager {
             // Cancel on logout/death/unequip of either blade/dimension change.
             if (player == null || !player.isAlive()
                     || player.level() != combo.level
-                    || !isStarburstPair(player)) {
+                    || !DualWield.isDualWielding(player)
+                    || player.getMainHandItem().getItem() != combo.mainItem
+                    || player.getOffhandItem().getItem() != combo.offItem) {
                 STARBURST_COMBOS.remove(playerId);
                 continue;
             }
@@ -522,14 +699,16 @@ public class AbilityManager {
                     ? target.position().add(0, target.getBbHeight() * 0.6, 0)
                     : player.position().add(player.getLookAngle().scale(2.0))
                             .add(0, 1.2, 0);
-            // Alternating slash arcs: teal （ダークリパルサー) / dark violet
-            // （エリュシデータ), offset to alternating sides.
+            // Alternating slash arcs, coloured by the swinging weapon,
+            // offset to alternating sides.
+            ItemStack swingStack = player.getItemInHand(mainHandSwing
+                    ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND);
             Vec3 side = player.getLookAngle().cross(new Vec3(0, 1, 0));
             if (side.lengthSqr() > 0.001) {
                 side = side.normalize().scale(mainHandSwing ? 0.5 : -0.5);
             }
             combo.level.sendParticles(
-                    mainHandSwing ? STARBURST_DARK : STARBURST_TEAL,
+                    starburstParticle(swingStack, mainHandSwing),
                     centre.x + side.x, centre.y, centre.z + side.z,
                     10, 0.35, 0.45, 0.35, 0.08);
             combo.level.sendParticles(ParticleTypes.SWEEP_ATTACK,
@@ -557,8 +736,10 @@ public class AbilityManager {
                 // Rapid hits must bypass the vanilla hurt-invulnerability
                 // window, otherwise most of the 16 hits would not land.
                 target.invulnerableTime = 0;
-                damage(player, target,
-                        finalHit ? STARBURST_FINAL_DAMAGE : STARBURST_HIT_DAMAGE);
+                float weaponDamage = DualWield.weaponDamage(swingStack);
+                damage(player, target, Math.max(1.0F, weaponDamage
+                        * (finalHit ? STARBURST_FINAL_DAMAGE_RATIO
+                                : STARBURST_HIT_DAMAGE_RATIO)));
                 if (finalHit) {
                     knockback(target, player.position(), 0.9);
                     sound(player, SoundEvents.PLAYER_ATTACK_CRIT, 1.0F, 1.2F);
@@ -647,9 +828,7 @@ public class AbilityManager {
                 // 夜空の領域 opening: purple dragon erupts + rings + flash.
                 dragonBurst(player);
                 ring(player, player.position(), 8.0, NIGHT_DEEP);
-                ring(player, player.position(), 12.0, NIGHT_VIOLET);
-                ring(player, player.position(), 16.0, NIGHT_PURPLE);
-                pillar(player, player.position(), NIGHT_VIOLET);
+                pillar(player, player.position(), NIGHT_DEEP);
                 player.serverLevel().sendParticles(ParticleTypes.FLASH,
                         player.getX(), player.getY() + 2.0, player.getZ(), 1, 0, 0, 0, 0);
                 sound(player, SoundEvents.ENDER_DRAGON_GROWL, 0.6F, 0.6F);
@@ -757,6 +936,7 @@ public class AbilityManager {
         }
         tickPendingSkills(event.getServer(), now);
         tickStarburstCombos(event.getServer(), now);
+        tickDualWieldHint(event.getServer());
         tickDelayedCuts(event.getServer(), now);
         Incarnation.tick(event.getServer(), now);
     }
@@ -852,7 +1032,6 @@ public class AbilityManager {
                         pillar(player, t.position(), NIGHT_DEEP);
                     }
                     ring(player, player.position(), 6.0, NIGHT_DEEP);
-                    ring(player, player.position(), 8.0, NIGHT_VIOLET);
                     sound(player, SoundEvents.BEACON_AMBIENT, 0.5F, 0.7F);
                 }
             }
@@ -1008,8 +1187,6 @@ public class AbilityManager {
                         effect(player, MobEffects.DAMAGE_BOOST, 40, 1);
                     }
                     ring(player, player.position(), 10.0, NIGHT_DEEP);
-                    ring(player, player.position(), 14.0, NIGHT_VIOLET);
-                    ring(player, player.position(), 18.0, NIGHT_PURPLE);
                     sound(player, SoundEvents.WARDEN_HEARTBEAT, 0.7F, 0.8F);
                 }
             }
@@ -1405,6 +1582,9 @@ public class AbilityManager {
         // cleared on server stop. The parked copy covers restarts.
         PENDING_SKILLS.remove(playerId);
         STARBURST_COMBOS.remove(playerId);
+        DUAL_NEXT_MAIN.remove(playerId);
+        DUAL_LAST_ATTACK_TICK.remove(playerId);
+        DUAL_WIELDING.remove(playerId);
         Incarnation.clear(playerId);
     }
 
@@ -1418,6 +1598,9 @@ public class AbilityManager {
         SWORD_SKILL_COOLDOWN_END.clear();
         PENDING_SKILLS.clear();
         STARBURST_COMBOS.clear();
+        DUAL_NEXT_MAIN.clear();
+        DUAL_LAST_ATTACK_TICK.clear();
+        DUAL_WIELDING.clear();
         DELAYED_CUTS.clear();
         FROZEN_REFCOUNT.clear();
         ROSE_FROZEN_REFCOUNT.clear();
@@ -1439,6 +1622,9 @@ public class AbilityManager {
             Incarnation.clear(player.getUUID());
             PENDING_SKILLS.remove(player.getUUID());
             STARBURST_COMBOS.remove(player.getUUID());
+            DUAL_NEXT_MAIN.remove(player.getUUID());
+            DUAL_LAST_ATTACK_TICK.remove(player.getUUID());
+            DUAL_WIELDING.remove(player.getUUID());
         }
     }
 
@@ -1705,12 +1891,11 @@ public class AbilityManager {
     }
 
     /**
-     * 夜空の剣 dragon aura (fix10, reference image): a huge glowing
-     * purple/magenta dragon of darkness erupting from the blade. A dense
-     * plume streams forward-up from the hand, widening like a dragon body,
-     * with tendril strands spiralling around a bright core, wing arcs
-     * sweeping behind the shoulders and violet flames licking upward.
-     * ~85 particles/tick (full control), ~150/tick (memory release).
+     * 夜空の剣 dragon aura (fix10 dragon, tightened in fix13 per user
+     * feedback もっと一直線・黒よりの紫): a straight, narrow stream of
+     * near-black violet streaming directly along the look direction from
+     * the blade, tendrils hugging the core line, small dark head at the
+     * tip. No wing arcs / diffuse cloud. Memory release = longer stream.
      */
     private static void dragonAura(ServerPlayer player, int now, boolean memory) {
         ServerLevel level = player.serverLevel();
@@ -1723,69 +1908,55 @@ public class AbilityManager {
         side = side.normalize();
         Vec3 up = side.cross(dir).normalize();
         double scale = memory ? 1.6 : 1.0;
-        int segments = memory ? 16 : 12;
-        int tendrils = memory ? 5 : 4;
-        // Dragon body plume: from the blade forward, widening then tapering.
+        int segments = memory ? 20 : 14;
+        int tendrils = memory ? 4 : 3;
+        // Straight stream along the look direction: narrow, near-constant
+        // radius, no upward arc (fix13: もっと一直線).
         for (int i = 0; i < segments; i++) {
             double t = (double) i / segments;
-            double dist = 0.6 + t * 7.0 * scale;
-            double radius = (0.25 + Math.sin(t * Math.PI) * 1.5) * scale;
-            Vec3 center = eye.add(dir.scale(dist))
-                    .add(up.scale(Math.sin(t * Math.PI) * 1.2 * scale - 0.3));
-            // Bright core + magenta body + deep violet shell.
+            double dist = 0.6 + t * 9.0 * scale;
+            double radius = (0.16 + Math.sin(t * Math.PI) * 0.30) * scale;
+            Vec3 center = eye.add(dir.scale(dist)).add(up.scale(-0.25));
+            // Dark core line + near-black shell hugging it.
             level.sendParticles(NIGHT_CORE, center.x, center.y, center.z,
-                    2, radius * 0.25, radius * 0.25, radius * 0.25, 0.01);
-            level.sendParticles(NIGHT_MAGENTA, center.x, center.y, center.z,
-                    3, radius * 0.55, radius * 0.55, radius * 0.55, 0.02);
+                    1, radius * 0.2, radius * 0.2, radius * 0.2, 0.0);
+            level.sendParticles(NIGHT_PURPLE, center.x, center.y, center.z,
+                    2, radius * 0.5, radius * 0.5, radius * 0.5, 0.01);
             level.sendParticles(NIGHT_DEEP, center.x, center.y, center.z,
-                    2, radius, radius, radius, 0.02);
-            if (i % 2 == 0) {
+                    2, radius, radius, radius, 0.01);
+            if (i % 3 == 0) {
                 level.sendParticles(ParticleTypes.DRAGON_BREATH,
                         center.x, center.y, center.z, 1,
-                        radius * 0.7, radius * 0.7, radius * 0.7, 0.01);
+                        radius * 0.5, radius * 0.5, radius * 0.5, 0.0);
             }
-            // Tendrils spiralling around the body, flowing forward.
+            // Tendrils spiralling tight around the core line.
             for (int s = 0; s < tendrils; s++) {
                 double angle = now * 0.55 + s * (Math.PI * 2 / tendrils) - i * 0.65;
-                Vec3 p = center.add(side.scale(Math.cos(angle) * radius * 1.15))
-                        .add(up.scale(Math.sin(angle) * radius * 1.15));
-                Vec3 vel = dir.scale(0.22)
-                        .add(side.scale(-Math.sin(angle) * 0.10))
-                        .add(up.scale(Math.cos(angle) * 0.10 + 0.03));
+                Vec3 p = center.add(side.scale(Math.cos(angle) * radius * 1.3))
+                        .add(up.scale(Math.sin(angle) * radius * 1.3));
+                Vec3 vel = dir.scale(0.25);
                 level.sendParticles(s % 2 == 0 ? NIGHT_VIOLET : NIGHT_PURPLE,
                         p.x, p.y, p.z, 0, vel.x, vel.y, vel.z, 1.0);
             }
         }
-        // Dragon head suggestion at the plume tip: bright maw + horns.
-        double tipDist = 0.6 + 7.0 * scale;
-        Vec3 head = eye.add(dir.scale(tipDist)).add(up.scale(-0.3));
+        // Small dark head at the stream tip: maw + short horns.
+        double tipDist = 0.6 + 9.0 * scale;
+        Vec3 head = eye.add(dir.scale(tipDist)).add(up.scale(-0.25));
         level.sendParticles(NIGHT_CORE, head.x, head.y, head.z,
-                6, 0.45 * scale, 0.35 * scale, 0.45 * scale, 0.03);
+                4, 0.25 * scale, 0.2 * scale, 0.25 * scale, 0.02);
+        level.sendParticles(NIGHT_DEEP, head.x, head.y, head.z,
+                6, 0.4 * scale, 0.3 * scale, 0.4 * scale, 0.02);
         for (int horn = -1; horn <= 1; horn += 2) {
-            for (int j = 1; j <= 4; j++) {
-                Vec3 p = head.add(side.scale(horn * j * 0.28 * scale))
-                        .add(up.scale(j * 0.22 * scale))
-                        .add(dir.scale(-j * 0.30 * scale));
-                level.sendParticles(NIGHT_MAGENTA, p.x, p.y, p.z, 1, 0.05, 0.05, 0.05, 0.0);
+            for (int j = 1; j <= 3; j++) {
+                Vec3 p = head.add(side.scale(horn * j * 0.16 * scale))
+                        .add(up.scale(j * 0.13 * scale))
+                        .add(dir.scale(-j * 0.18 * scale));
+                level.sendParticles(NIGHT_DEEP, p.x, p.y, p.z, 1, 0.03, 0.03, 0.03, 0.0);
             }
         }
-        // Wing arcs sweeping behind the shoulders, flapping slowly.
-        double flap = Math.sin(now * 0.18) * 0.5;
-        for (int wing = -1; wing <= 1; wing += 2) {
-            int points = memory ? 12 : 9;
-            for (int j = 0; j < points; j++) {
-                double t = (double) j / points;
-                Vec3 p = player.position().add(0, 1.5, 0)
-                        .add(side.scale(wing * (0.4 + t * 3.4 * scale)))
-                        .add(dir.scale(-0.4 - t * 1.6 * scale))
-                        .add(up.scale(0.4 + Math.sin(t * Math.PI) * (1.4 + flap) * scale));
-                level.sendParticles(j % 3 == 0 ? NIGHT_MAGENTA : NIGHT_DEEP,
-                        p.x, p.y, p.z, 1, 0.08, 0.08, 0.08, 0.01);
-            }
-        }
-        // Violet flames licking up around the feet (domain floor in memory).
-        int flames = memory ? 18 : 8;
-        double flameRadius = memory ? 7.0 : 2.6;
+        // Dark flames at the feet, kept close (domain floor in memory).
+        int flames = memory ? 10 : 5;
+        double flameRadius = memory ? 4.0 : 1.8;
         for (int i = 0; i < flames; i++) {
             double angle = now * 0.35 + i * 2.39996;
             double r = flameRadius * (0.35 + 0.65 * ((i * 37 % 10) / 10.0));
@@ -1794,7 +1965,7 @@ public class AbilityManager {
             level.sendParticles(ParticleTypes.DRAGON_BREATH,
                     x, player.getY() + 0.2, z, 0, 0, 0.16, 0, 1.0);
             if (i % 2 == 0) {
-                level.sendParticles(NIGHT_MAGENTA,
+                level.sendParticles(NIGHT_DEEP,
                         x, player.getY() + 0.5, z, 0, 0, 0.12, 0, 1.0);
             }
         }
@@ -1807,13 +1978,13 @@ public class AbilityManager {
         Vec3 dir = player.getLookAngle();
         for (int i = 0; i < 90; i++) {
             double angle = i * 2.39996;
-            double spread = 0.25 + (i % 7) * 0.09;
-            Vec3 vel = dir.scale(0.55 + (i % 5) * 0.12)
-                    .add(Math.cos(angle) * spread, Math.sin(angle) * spread + 0.12,
+            double spread = 0.04 + (i % 7) * 0.02; // straight line (fix13)
+            Vec3 vel = dir.scale(0.7 + (i % 5) * 0.14)
+                    .add(Math.cos(angle) * spread, Math.sin(angle) * spread,
                             Math.sin(angle * 1.7) * spread);
             ParticleOptions p = switch (i % 4) {
                 case 0 -> NIGHT_CORE;
-                case 1 -> NIGHT_MAGENTA;
+                case 1 -> NIGHT_DEEP;
                 case 2 -> ParticleTypes.DRAGON_BREATH;
                 default -> NIGHT_PURPLE;
             };
@@ -1822,7 +1993,7 @@ public class AbilityManager {
         sound(player, SoundEvents.ENDER_DRAGON_GROWL, 0.9F, 0.75F);
     }
 
-    /** 夜空の剣： thick purple dragon-breath stream (damage as before). */
+    /** 夜空の剣： straight narrow black-violet stream (fix13; damage as before). */
     private static void nightSkyBeam(ServerPlayer player) {
         ServerLevel level = player.serverLevel();
         Vec3 start = player.getEyePosition();
@@ -1833,36 +2004,34 @@ public class AbilityManager {
         }
         side = side.normalize();
         Vec3 up = side.cross(dir).normalize();
-        for (double d = 0.5; d <= 24.0; d += 0.5) {
+        for (double d = 0.5; d <= 24.0; d += 0.4) {
             Vec3 p = start.add(dir.scale(d));
-            // Dragon-breath cone: narrow at the blade, huge at the head.
-            double radius = 0.25 + d * 0.09;
+            // Straight beam: near-constant narrow radius to the tip.
+            double radius = 0.16 + d * 0.018;
             level.sendParticles(NIGHT_CORE, p.x, p.y, p.z,
-                    2, radius * 0.3, radius * 0.3, radius * 0.3, 0.01);
-            level.sendParticles(NIGHT_MAGENTA, p.x, p.y, p.z,
-                    4, radius * 0.65, radius * 0.65, radius * 0.65, 0.02);
+                    1, radius * 0.25, radius * 0.25, radius * 0.25, 0.0);
+            level.sendParticles(NIGHT_PURPLE, p.x, p.y, p.z,
+                    2, radius * 0.55, radius * 0.55, radius * 0.55, 0.01);
             level.sendParticles(NIGHT_DEEP, p.x, p.y, p.z,
-                    3, radius, radius, radius, 0.02);
-            if ((int) (d * 2) % 2 == 0) {
+                    3, radius, radius, radius, 0.01);
+            if ((int) (d * 2.5) % 3 == 0) {
                 level.sendParticles(ParticleTypes.DRAGON_BREATH, p.x, p.y, p.z,
-                        2, radius * 0.8, radius * 0.8, radius * 0.8, 0.01);
+                        1, radius * 0.5, radius * 0.5, radius * 0.5, 0.0);
             }
-            // Four tendrils spiralling around the stream.
-            for (int s = 0; s < 4; s++) {
-                double spiral = d * 1.4 + s * (Math.PI / 2);
-                Vec3 offset = side.scale(Math.cos(spiral) * radius * 1.2)
-                        .add(up.scale(Math.sin(spiral) * radius * 1.2));
+            // Three tendrils spiralling tight around the beam.
+            for (int s = 0; s < 3; s++) {
+                double spiral = d * 1.4 + s * (Math.PI * 2 / 3);
+                Vec3 offset = side.scale(Math.cos(spiral) * radius * 1.4)
+                        .add(up.scale(Math.sin(spiral) * radius * 1.4));
                 level.sendParticles(s % 2 == 0 ? NIGHT_VIOLET : NIGHT_PURPLE,
                         p.x + offset.x, p.y + offset.y, p.z + offset.z,
-                        1, 0.05, 0.05, 0.05, 0.0);
+                        1, 0.02, 0.02, 0.02, 0.0);
             }
         }
-        // Dragon head at the stream tip.
+        // Small dark head at the beam tip.
         Vec3 head = start.add(dir.scale(24.0));
-        level.sendParticles(NIGHT_CORE, head.x, head.y, head.z, 10, 0.8, 0.6, 0.8, 0.04);
-        level.sendParticles(NIGHT_MAGENTA, head.x, head.y, head.z, 14, 1.4, 1.0, 1.4, 0.04);
-        ring(player, player.position(), 4.0, NIGHT_DEEP);
-        ring(player, player.position(), 6.0, NIGHT_VIOLET);
+        level.sendParticles(NIGHT_CORE, head.x, head.y, head.z, 6, 0.35, 0.3, 0.35, 0.02);
+        level.sendParticles(NIGHT_DEEP, head.x, head.y, head.z, 10, 0.6, 0.5, 0.6, 0.02);
         level.sendParticles(ParticleTypes.FLASH,
                 start.x + dir.x * 2, start.y + dir.y * 2, start.z + dir.z * 2, 1, 0, 0, 0, 0);
         float healed = 0.0F;

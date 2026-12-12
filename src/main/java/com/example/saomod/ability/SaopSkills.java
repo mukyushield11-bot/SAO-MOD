@@ -35,6 +35,12 @@ public class SaopSkills {
     }
 
     public static boolean trySwordSkill(ServerPlayer player, int now) {
+        // 二刀流 (fix13): any sword pair turns the sword skill into
+        // スターバーストストリーム. (handleChargeRelease already routes
+        // dual wield here first; kept for direct callers.)
+        if (DualWield.isDualWielding(player)) {
+            return AbilityManager.starburstStream(player, now);
+        }
         if (player.getMainHandItem().getItem() instanceof GunItem gun
                 && gun.gunClass() == GunItem.GunClass.LIGHTBLADE) {
             return AbilityManager.swordSkill(player, now, 6 * 20, "フォトン・スラッシュ", p -> {
@@ -42,11 +48,6 @@ public class SaopSkills {
                 AbilityManager.coneDamage(p, 7.0, 0.7, 14.0F, ParticleTypes.END_ROD);
                 AbilityManager.sound(p, SoundEvents.BEACON_AMBIENT, 0.8F, 2.0F);
             });
-        }
-        // 二刀流: エリュシデータ + ダークリパルサー (either hand) turns the
-        // sword skill into スターバーストストリーム (fix11).
-        if (AbilityManager.isStarburstPair(player)) {
-            return AbilityManager.starburstStream(player, now);
         }
         ResourceLocation id = BuiltInRegistries.ITEM.getKey(player.getMainHandItem().getItem());
         if (id == null) {

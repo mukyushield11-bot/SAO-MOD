@@ -41,6 +41,10 @@ public class ModNetwork {
         CHANNEL.registerMessage(nextId++, ReloadPacket.class,
                 ReloadPacket::encode, ReloadPacket::decode, ReloadPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CHANNEL.registerMessage(nextId++, DualAttackPacket.class,
+                DualAttackPacket::encode, DualAttackPacket::decode,
+                DualAttackPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
         CHANNEL.registerMessage(nextId++, FrozenVisualPacket.class,
                 FrozenVisualPacket::encode, FrozenVisualPacket::decode,
                 FrozenVisualPacket::handle,
@@ -112,6 +116,39 @@ public class ModNetwork {
                 if (player != null
                         && player.getMainHandItem().getItem() instanceof GunItem gun) {
                     gun.tryReload(player);
+                }
+            });
+            ctx.setPacketHandled(true);
+        }
+    }
+
+    /** Left-click entity attack while dual wielding （二刀流， fix13).
+     *  Vanilla only attacks with the main hand, so the client cancels the
+     *  vanilla attack and reports the target; the server validates both
+     *  swords / reach / target and alternates main/off hand. Block
+     *  breaking never sends this (client only intercepts entity hits). */
+    public static class DualAttackPacket {
+        private final int targetId;
+
+        public DualAttackPacket(int targetId) {
+            this.targetId = targetId;
+        }
+
+        public static void encode(DualAttackPacket packet, FriendlyByteBuf buf) {
+            buf.writeVarInt(packet.targetId);
+        }
+
+        public static DualAttackPacket decode(FriendlyByteBuf buf) {
+            return new DualAttackPacket(buf.readVarInt());
+        }
+
+        public static void handle(DualAttackPacket packet,
+                                  Supplier<NetworkEvent.Context> ctxSupplier) {
+            NetworkEvent.Context ctx = ctxSupplier.get();
+            ctx.enqueueWork(() -> {
+                ServerPlayer player = ctx.getSender();
+                if (player != null) {
+                    AbilityManager.handleDualAttack(player, packet.targetId);
                 }
             });
             ctx.setPacketHandled(true);
