@@ -43,6 +43,11 @@ public class SaopSkills {
                 AbilityManager.sound(p, SoundEvents.BEACON_AMBIENT, 0.8F, 2.0F);
             });
         }
+        // 二刀流: エリュシデータ + ダークリパルサー (either hand) turns the
+        // sword skill into スターバーストストリーム (fix11).
+        if (AbilityManager.isStarburstPair(player)) {
+            return AbilityManager.starburstStream(player, now);
+        }
         ResourceLocation id = BuiltInRegistries.ITEM.getKey(player.getMainHandItem().getItem());
         if (id == null) {
             return false;

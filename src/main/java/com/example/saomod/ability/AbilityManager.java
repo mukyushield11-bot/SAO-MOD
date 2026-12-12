@@ -1,6 +1,7 @@
 package com.example.saomod.ability;
 
 import com.example.saomod.ModItems;
+import com.example.saomod.ModSaopItems;
 import com.example.saomod.entity.ThrownWeaponEntity;
 import com.example.saomod.network.ModNetwork;
 import com.example.saomod.SaoMod;
@@ -31,6 +32,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -389,6 +391,157 @@ public class AbilityManager {
         }
     }
 
+    // ------------------------------------------------- スターバーストストリーム
+
+    /** 二刀流 combo (fix11): 16 alternating hits over ~1.6 s. */
+    private static final int STARBURST_HITS = 16;
+    private static final int STARBURST_HIT_INTERVAL_TICKS = 2;
+    private static final float STARBURST_HIT_DAMAGE = 2.0F;
+    private static final float STARBURST_FINAL_DAMAGE = 6.0F;
+    private static final DustParticleOptions STARBURST_TEAL =
+            new DustParticleOptions(new Vector3f(0.20F, 0.90F, 0.75F), 1.2F);
+    private static final DustParticleOptions STARBURST_DARK =
+            new DustParticleOptions(new Vector3f(0.35F, 0.10F, 0.60F), 1.2F);
+
+    private static class StarburstCombo {
+        final ServerLevel level;
+        final UUID targetId; // null = no enemy in reach, visual flurry only
+        int hitsDone;
+        int nextHitTick;
+
+        StarburstCombo(ServerLevel level, UUID targetId, int nextHitTick) {
+            this.level = level;
+            this.targetId = targetId;
+            this.nextHitTick = nextHitTick;
+        }
+    }
+
+    private static final Map<UUID, StarburstCombo> STARBURST_COMBOS = new HashMap<>();
+
+    /**
+     * True while エリュシデータ and ダークリパルサー are held one in each
+     * hand. The user specified ダークリパルサー in the offhand; the reverse
+     * grip is accepted too since it costs nothing.
+     */
+    static boolean isStarburstPair(ServerPlayer player) {
+        Item main = player.getMainHandItem().getItem();
+        Item off = player.getOffhandItem().getItem();
+        return (main == ModSaopItems.ELUCIDATOR.get()
+                && off == ModSaopItems.DARK_REPULSER.get())
+                || (main == ModSaopItems.DARK_REPULSER.get()
+                && off == ModSaopItems.ELUCIDATOR.get());
+    }
+
+    /**
+     * スターバーストストリーム: normal sword-skill lunge (system assist),
+     * then a 16-hit dual-wield combo on arrival. Cooldown placeholder 12 s
+     * (longer than a normal skill; total damage 15x2 + 6 = 36 placeholder).
+     */
+    static boolean starburstStream(ServerPlayer player, int now) {
+        return swordSkill(player, now, 12 * 20, "スターバーストストリーム", p -> {
+            LivingEntity nearest = null;
+            double best = Double.MAX_VALUE;
+            for (LivingEntity e : enemies(p, 4.5, true)) {
+                double d = e.distanceToSqr(p);
+                if (d < best) {
+                    best = d;
+                    nearest = e;
+                }
+            }
+            STARBURST_COMBOS.put(p.getUUID(), new StarburstCombo(
+                    p.serverLevel(),
+                    nearest == null ? null : nearest.getUUID(),
+                    p.server.getTickCount()));
+            sound(p, SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 2.0F);
+        });
+    }
+
+    private static void tickStarburstCombos(
+            net.minecraft.server.MinecraftServer server, int now) {
+        if (STARBURST_COMBOS.isEmpty()) {
+            return;
+        }
+        for (UUID playerId : new ArrayList<>(STARBURST_COMBOS.keySet())) {
+            StarburstCombo combo = STARBURST_COMBOS.get(playerId);
+            ServerPlayer player = server.getPlayerList().getPlayer(playerId);
+            // Cancel on logout/death/unequip of either blade/dimension change.
+            if (player == null || !player.isAlive()
+                    || player.level() != combo.level
+                    || !isStarburstPair(player)) {
+                STARBURST_COMBOS.remove(playerId);
+                continue;
+            }
+            LivingEntity target = null;
+            if (combo.targetId != null) {
+                Entity e = combo.level.getEntity(combo.targetId);
+                if (!(e instanceof LivingEntity living) || !living.isAlive()) {
+                    STARBURST_COMBOS.remove(playerId); // target died mid-combo
+                    continue;
+                }
+                target = living;
+            }
+            player.fallDistance = 0.0F;
+            if (now < combo.nextHitTick) {
+                continue;
+            }
+            combo.nextHitTick = now + STARBURST_HIT_INTERVAL_TICKS;
+            combo.hitsDone++;
+            boolean finalHit = combo.hitsDone >= STARBURST_HITS;
+            boolean mainHandSwing = combo.hitsDone % 2 == 1;
+            player.swing(mainHandSwing
+                    ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND, true);
+            Vec3 centre = target != null
+                    ? target.position().add(0, target.getBbHeight() * 0.6, 0)
+                    : player.position().add(player.getLookAngle().scale(2.0))
+                            .add(0, 1.2, 0);
+            // Alternating slash arcs: teal （ダークリパルサー) / dark violet
+            // （エリュシデータ), offset to alternating sides.
+            Vec3 side = player.getLookAngle().cross(new Vec3(0, 1, 0));
+            if (side.lengthSqr() > 0.001) {
+                side = side.normalize().scale(mainHandSwing ? 0.5 : -0.5);
+            }
+            combo.level.sendParticles(
+                    mainHandSwing ? STARBURST_DARK : STARBURST_TEAL,
+                    centre.x + side.x, centre.y, centre.z + side.z,
+                    10, 0.35, 0.45, 0.35, 0.08);
+            combo.level.sendParticles(ParticleTypes.SWEEP_ATTACK,
+                    centre.x, centre.y, centre.z, 1, 0, 0, 0, 0.0);
+            combo.level.sendParticles(ParticleTypes.CRIT,
+                    centre.x, centre.y, centre.z, 4, 0.3, 0.4, 0.3, 0.15);
+            sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 0.9F,
+                    1.4F + combo.hitsDone * 0.05F);
+            if (target != null) {
+                faceTarget(player, target);
+                // Target locked-ish: held in place, player stays in range.
+                target.setDeltaMovement(Vec3.ZERO);
+                target.hurtMarked = true;
+                if (player.distanceToSqr(target) > 3.2 * 3.2) {
+                    Vec3 to = target.position().subtract(player.position());
+                    Vec3 dir = new Vec3(to.x, 0, to.z);
+                    if (dir.lengthSqr() > 0.001) {
+                        dir = dir.normalize().scale(0.9);
+                        player.setDeltaMovement(dir.x, 0.1, dir.z);
+                        player.hurtMarked = true;
+                    }
+                } else {
+                    player.setDeltaMovement(player.getDeltaMovement().scale(0.4));
+                }
+                // Rapid hits must bypass the vanilla hurt-invulnerability
+                // window, otherwise most of the 16 hits would not land.
+                target.invulnerableTime = 0;
+                damage(player, target,
+                        finalHit ? STARBURST_FINAL_DAMAGE : STARBURST_HIT_DAMAGE);
+                if (finalHit) {
+                    knockback(target, player.position(), 0.9);
+                    sound(player, SoundEvents.PLAYER_ATTACK_CRIT, 1.0F, 1.2F);
+                }
+            }
+            if (finalHit) {
+                STARBURST_COMBOS.remove(playerId);
+            }
+        }
+    }
+
     private static int remainSec(int end, int now) {
         return (end - now + 19) / 20;
     }
@@ -575,6 +728,7 @@ public class AbilityManager {
             tickState(player, state, now);
         }
         tickPendingSkills(event.getServer(), now);
+        tickStarburstCombos(event.getServer(), now);
         tickDelayedCuts(event.getServer(), now);
         Incarnation.tick(event.getServer(), now);
     }
@@ -1137,6 +1291,7 @@ public class AbilityManager {
         COOLDOWN_END.remove(event.getEntity().getUUID());
         SWORD_SKILL_COOLDOWN_END.remove(event.getEntity().getUUID());
         PENDING_SKILLS.remove(event.getEntity().getUUID());
+        STARBURST_COMBOS.remove(event.getEntity().getUUID());
         Incarnation.clear(event.getEntity().getUUID());
     }
 
@@ -1150,6 +1305,7 @@ public class AbilityManager {
             }
             Incarnation.clear(player.getUUID());
             PENDING_SKILLS.remove(player.getUUID());
+            STARBURST_COMBOS.remove(player.getUUID());
         }
     }
 

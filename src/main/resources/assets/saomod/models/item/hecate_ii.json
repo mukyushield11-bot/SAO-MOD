@@ -1,5 +1,5 @@
 {
-  "parent": "minecraft:item/bow",
+  "parent": "minecraft:item/handheld",
   "textures": {
     "layer0": "saomod:item/hecate_ii"
   },

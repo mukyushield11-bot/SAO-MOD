@@ -3,12 +3,12 @@ package com.example.saomod;
 import com.example.saomod.item.AbilityBowItem;
 import com.example.saomod.item.AbilitySwordItem;
 import com.example.saomod.item.BlueRoseSwordItem;
+import com.example.saomod.item.GunItem;
 import com.example.saomod.item.RedRoseSwordItem;
 import com.example.saomod.item.ReturningThrowingWeaponItem;
 import com.example.saomod.item.ThrowingWeaponItem;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Tier;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -76,8 +76,14 @@ public class ModItems {
 
     // ---- Base weapons (acquisition TBD; creative only in phase 1) ----
     public static final RegistryObject<Item> LAMBENT_LIGHT = sword("lambent_light", 4.0F, -1.8F);
+    // ヘカートⅡ: anti-materiel rifle. Must be a GunItem (not the old bow
+    // placeholder) so ADS / bullet circle / prediction line / magazine /
+    // reload / 3D held model all apply like the other GGO guns (fix11).
+    // Stats match the other ANTIMATERIEL guns (placeholder), .50 BMG ammo.
     public static final RegistryObject<Item> HECATE_II = ITEMS.register("hecate_ii",
-            () -> new BowItem(new Item.Properties().durability(1024)));
+            () -> new GunItem(new Item.Properties().durability(1024),
+                    GunItem.GunClass.ANTIMATERIEL, 36.0F, 45, 0.4F, 1, 160.0,
+                    "ammo_50bmg"));
     public static final RegistryObject<Item> SWEEP_SABER = sword("sweep_saber", 4.0F, -2.0F);
 
     // ---- Materials ----
