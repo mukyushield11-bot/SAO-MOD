@@ -39,7 +39,9 @@ import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
+import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraftforge.client.event.InputEvent;
+import net.minecraftforge.client.event.ModelEvent;
 import net.minecraftforge.client.event.RenderGuiEvent;
 import net.minecraftforge.client.event.RenderHandEvent;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
@@ -148,6 +150,14 @@ public class ClientSetup {
     private static float scopeKickY;
 
     @SubscribeEvent
+    public static void onRegisterAdditionalModels(
+            ModelEvent.RegisterAdditional event) {
+        // fix23: thrown 雙翼刃 renders this model directly.
+        event.register(new ModelResourceLocation(SaoMod.MOD_ID,
+                "twin_wing_blade_held", "inventory"));
+    }
+
+    @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
         event.enqueueWork(() -> {
             // fix22: ステイシアの窓 screen (code-drawn SAO menu style).
@@ -188,7 +198,7 @@ public class ClientSetup {
                     ModItems.HEAVEN_PIERCING_SWORD, ModItems.BLACK_LILY_SWORD,
                     ModItems.RADIANT_LIGHT, ModItems.VERDURAS_ANIMA,
                     ModItems.SILVARY_ETERNITY, ModItems.LAMBENT_LIGHT,
-                    ModItems.SWEEP_SABER)) {
+                    ModItems.SWEEP_SABER, ModItems.TWIN_WING_BLADE)) {
                 ItemProperties.register(sword.get(), held,
                         ClientSetup::heldPredicate);
             }

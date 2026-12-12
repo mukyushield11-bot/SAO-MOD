@@ -1,10 +1,14 @@
 package com.example.saomod.client;
 
+import com.example.saomod.ModItems;
+import com.example.saomod.SaoMod;
 import com.example.saomod.entity.ThrownWeaponEntity;
 import com.example.saomod.item.ThrowingWeaponItem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -57,8 +61,21 @@ public class ThrownWeaponRenderer extends EntityRenderer<ThrownWeaponEntity> {
             poseStack.mulPose(Axis.ZP.rotationDegrees(spin));
         }
         poseStack.scale(scale, scale, scale);
-        itemRenderer.renderStatic(stack, ItemDisplayContext.FIXED, packedLight,
-                OverlayTexture.NO_OVERLAY, poseStack, buffer, entity.level(), entity.getId());
+        if (stack.is(ModItems.TWIN_WING_BLADE.get())) {
+            // fix23: thrown 雙翼刃 uses the same extruded 3D held model
+            // (the held predicate is 0 for an entity stack, so fetch the
+            // override model directly). Spin handling above is unchanged.
+            BakedModel model = Minecraft.getInstance().getModelManager()
+                    .getModel(new net.minecraft.client.resources.model
+                            .ModelResourceLocation(SaoMod.MOD_ID,
+                                    "twin_wing_blade_held", "inventory"));
+            itemRenderer.render(stack, ItemDisplayContext.FIXED, false,
+                    poseStack, buffer, packedLight, OverlayTexture.NO_OVERLAY,
+                    model);
+        } else {
+            itemRenderer.renderStatic(stack, ItemDisplayContext.FIXED, packedLight,
+                    OverlayTexture.NO_OVERLAY, poseStack, buffer, entity.level(), entity.getId());
+        }
         poseStack.popPose();
         super.render(entity, entityYaw, partialTick, poseStack, buffer, packedLight);
     }
