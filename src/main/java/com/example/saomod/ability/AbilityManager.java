@@ -173,6 +173,8 @@ public class AbilityManager {
         int prevSharpness = -1;
         int prevUnbreaking = -1;
         int prevInfinity = -1;
+        /** fix43: 雙翼刃 funnel blade entities (memory release only). */
+        final FunnelBlade[] funnelBlades = new FunnelBlade[2];
 
         State(Weapon weapon, Phase phase, int endTick, ServerLevel level, int startTick) {
             this.weapon = weapon;
@@ -184,6 +186,19 @@ public class AbilityManager {
     }
 
     private record PosSample(int tick, Vec3 pos) {}
+
+    /** fix43: one floating 雙翼刃 funnel blade. The entity is a visual
+     *  copy of the held blade; {@code queue} holds the enemies this blade
+     *  still has to dash out and slash in the current 0.5 s cycle. */
+    private static class FunnelBlade {
+        final int side; // -1 = left of the player, +1 = right
+        UUID entityId;
+        final Deque<UUID> queue = new ArrayDeque<>();
+
+        FunnelBlade(int side) {
+            this.side = side;
+        }
+    }
 
     /** 時穿剣： a cut whose damage lands 5 seconds later. */
     private record DelayedCut(UUID playerId, ServerLevel level, UUID targetId,
@@ -1023,8 +1038,11 @@ public class AbilityManager {
                 effect(player, MobEffects.MOVEMENT_SPEED, MEMORY_RELEASE_TICKS, 1);
                 effect(player, MobEffects.DAMAGE_BOOST, MEMORY_RELEASE_TICKS, 1);
             }
-            case TWIN_WING -> message(player,
-                    "ファンネル展開（HPが3秒に1削れる）");
+            case TWIN_WING -> {
+                // 両刃が空中に浮かび、敵を斬りに行くファンネル。
+                spawnFunnelBlades(player, state);
+                message(player, "ファンネル展開（HPが3秒に1削れる）");
+            }
             case FROST_WHIP -> { /* X単独で開始済み（tryStartFrostMemory） */ }
             default -> { }
         }
@@ -1104,7 +1122,8 @@ public class AbilityManager {
     private static boolean twinBladeInFlight(ServerPlayer player) {
         return !player.serverLevel().getEntitiesOfClass(ThrownWeaponEntity.class,
                 player.getBoundingBox().inflate(80.0),
-                e -> e.getItemStack().is(ModItems.TWIN_WING_BLADE.get())
+                e -> !e.isFunnel()
+                        && e.getItemStack().is(ModItems.TWIN_WING_BLADE.get())
                         && e.getOwner() != null
                         && e.getOwner().getUUID().equals(player.getUUID())).isEmpty();
     }
@@ -1309,19 +1328,9 @@ public class AbilityManager {
                 }
             }
             case TWIN_WING -> {
-                // ファンネル: 両刃が周囲の敵を自動攻撃、HP 3秒に1。
-                funnelVisual(player, now);
-                if (now % 10 == 0) {
-                    int hit = 0;
-                    for (LivingEntity target : enemies(player, 16.0, true)) {
-                        if (hit++ >= 4) break;
-                        target.invulnerableTime = 0;
-                        damage(player, target, 4.0F);
-                        state.level.sendParticles(ParticleTypes.SWEEP_ATTACK,
-                                target.getX(), target.getY() + 1.0, target.getZ(),
-                                2, 0.2, 0.2, 0.2, 0.0);
-                    }
-                }
+                // ファンネル: 浮遊する両刃が敵へ飛んで斬って戻る。
+                // 仕様は従来通り 16m・最大4体・4ダメージ/0.5秒、HP 3秒に1。
+                tickFunnel(player, state, now);
                 if (now % 60 == 0 && player.getHealth() > 1.0F) {
                     player.setHealth(Math.max(1.0F, player.getHealth() - 1.0F));
                 }
@@ -1351,6 +1360,7 @@ public class AbilityManager {
         if (player != null && state.weapon == Weapon.HEAVEN_PIERCING) {
             setHeavenBeamFlag(player, false);
         }
+        discardFunnelBlades(state);
         restoreTempEnchantments(state);
         if (player != null) {
             player.setTicksFrozen(0);
@@ -2498,15 +2508,167 @@ public class AbilityManager {
         sound(player, SoundEvents.BEACON_AMBIENT, 0.5F, 1.8F);
     }
 
-    private static void funnelVisual(ServerPlayer player, int now) {
-        ServerLevel level = player.serverLevel();
-        for (int blade = 0; blade < 2; blade++) {
-            double angle = now * 0.35 + blade * Math.PI;
-            double x = player.getX() + Math.cos(angle) * 2.2;
-            double z = player.getZ() + Math.sin(angle) * 2.2;
-            double y = player.getY() + 1.4 + Math.sin(now * 0.2 + blade) * 0.4;
-            level.sendParticles(ParticleTypes.SWEEP_ATTACK, x, y, z, 1, 0, 0, 0, 0);
-            level.sendParticles(ParticleTypes.CLOUD, x, y, z, 2, 0.1, 0.1, 0.1, 0.01);
+    // ---- 雙翼刃ファンネル (fix43) ----
+    // 竜巻状の粒子ではなく、雙翼刃そのものが空中に浮かび、敵へ飛んで
+    // 斬って戻ってくる。実体は ThrownWeaponEntity の funnel コピーで、
+    // マルチでも他プレイヤーから見える。ダメージ仕様は fix41 と同じ:
+    // 16m 以内・最大4体・4ダメージ/0.5秒（HP 3秒に1は呼び出し側）。
+
+    private static void spawnFunnelBlades(ServerPlayer player, State state) {
+        discardFunnelBlades(state);
+        for (int i = 0; i < 2; i++) {
+            FunnelBlade blade = new FunnelBlade(i == 0 ? 1 : -1);
+            state.funnelBlades[i] = blade;
+            spawnFunnelBlade(player, state, blade, i == 0);
+        }
+        sound(player, SoundEvents.TRIDENT_RETURN, 0.8F, 1.3F);
+    }
+
+    private static void spawnFunnelBlade(ServerPlayer player, State state,
+                                         FunnelBlade blade, boolean mainHand) {
+        ItemStack copy = (mainHand ? player.getMainHandItem()
+                : player.getOffhandItem()).copy();
+        copy.setCount(1);
+        // creativeCopy=true: never given back or dropped on removal.
+        ThrownWeaponEntity entity = new ThrownWeaponEntity(
+                state.level, player, copy, 0.0F, true, false, mainHand);
+        entity.setFunnel(true);
+        Vec3 hover = funnelHoverPos(player, blade.side, player.server.getTickCount());
+        entity.setPos(hover.x, hover.y, hover.z);
+        entity.setYRot(player.getYRot());
+        if (state.level.addFreshEntity(entity)) {
+            blade.entityId = entity.getUUID();
+        } else {
+            blade.entityId = null; // retried next tick
+        }
+    }
+
+    private static void discardFunnelBlades(State state) {
+        for (int i = 0; i < state.funnelBlades.length; i++) {
+            FunnelBlade blade = state.funnelBlades[i];
+            if (blade != null && blade.entityId != null) {
+                Entity e = state.level.getEntity(blade.entityId);
+                if (e != null) {
+                    e.discard();
+                }
+            }
+            state.funnelBlades[i] = null;
+        }
+    }
+
+    /** Hover point beside the player's shoulder, gently bobbing. */
+    private static Vec3 funnelHoverPos(ServerPlayer player, int side, int now) {
+        double yaw = Math.toRadians(player.getYRot());
+        // Right vector of the player's facing.
+        double rx = Math.cos(yaw), rz = Math.sin(yaw);
+        double bob = Math.sin(now * 0.12 + side * 1.7) * 0.12;
+        return new Vec3(player.getX() + rx * 1.1 * side,
+                player.getY() + 1.7 + bob,
+                player.getZ() + rz * 1.1 * side);
+    }
+
+    private static void tickFunnel(ServerPlayer player, State state, int now) {
+        if (state.funnelBlades[0] == null) {
+            spawnFunnelBlades(player, state); // e.g. state restored oddly
+        }
+        // 0.5秒ごとに最大4体を両刃へ振り分ける（単体相手では左右交互）。
+        if (now % 10 == 0) {
+            List<LivingEntity> targets = enemies(player, 16.0, true);
+            targets.sort(java.util.Comparator.comparingDouble(
+                    t -> t.distanceToSqr(player)));
+            int offset = (now / 10) % 2;
+            // Codex fix43: never reserve the same enemy on both blades,
+            // and cap total pending slashes at 4 so delayed arrivals
+            // cannot burst past the 4-per-0.5s spec.
+            int pending = 0;
+            for (FunnelBlade b : state.funnelBlades) {
+                if (b != null) pending += b.queue.size();
+            }
+            int assigned = 0;
+            for (LivingEntity target : targets) {
+                if (assigned >= 4 || pending + assigned >= 4) break;
+                boolean reserved = false;
+                for (FunnelBlade b : state.funnelBlades) {
+                    if (b != null && b.queue.contains(target.getUUID())) {
+                        reserved = true;
+                        break;
+                    }
+                }
+                if (!reserved) {
+                    state.funnelBlades[(assigned + offset) % 2]
+                            .queue.add(target.getUUID());
+                    assigned++;
+                }
+            }
+        }
+        for (FunnelBlade blade : state.funnelBlades) {
+            if (blade != null) {
+                tickFunnelBlade(player, state, blade, now);
+            }
+        }
+    }
+
+    private static void tickFunnelBlade(ServerPlayer player, State state,
+                                        FunnelBlade blade, int now) {
+        Entity found = blade.entityId != null
+                ? state.level.getEntity(blade.entityId) : null;
+        if (!(found instanceof ThrownWeaponEntity entity) || entity.isRemoved()) {
+            // Lost (spawn failure / failsafe): re-form beside the player.
+            blade.queue.clear();
+            spawnFunnelBlade(player, state, blade, blade.side > 0);
+            return;
+        }
+        // Drop dead / escaped targets from the queue.
+        while (!blade.queue.isEmpty()) {
+            Entity t = state.level.getEntity(blade.queue.peek());
+            if (t instanceof LivingEntity living && living.isAlive()
+                    && living.distanceToSqr(player) <= 24.0 * 24.0) {
+                break;
+            }
+            blade.queue.poll();
+        }
+        Vec3 pos = entity.position();
+        Vec3 dest;
+        double speed;
+        LivingEntity target = null;
+        if (!blade.queue.isEmpty()) {
+            target = (LivingEntity) state.level.getEntity(blade.queue.peek());
+            dest = target.position().add(0, target.getBbHeight() * 0.6, 0);
+            speed = 2.8; // dash out and slash
+        } else {
+            dest = funnelHoverPos(player, blade.side, now);
+            // Glide back / keep up with a moving player without snapping.
+            speed = Math.max(0.55, pos.distanceTo(dest) * 0.4);
+        }
+        Vec3 to = dest.subtract(pos);
+        double dist = to.length();
+        if (target != null && dist <= Math.max(1.4, speed)) {
+            // Slash on arrival, then head for the next target / hover.
+            blade.queue.poll();
+            target.invulnerableTime = 0;
+            damage(player, target, 4.0F);
+            state.level.sendParticles(ParticleTypes.SWEEP_ATTACK,
+                    target.getX(), target.getY() + target.getBbHeight() * 0.6,
+                    target.getZ(), 2, 0.2, 0.2, 0.2, 0.0);
+            sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 0.7F, 1.5F);
+            entity.setPos(dest.x, dest.y, dest.z);
+            return;
+        }
+        if (dist > 1.0E-4) {
+            Vec3 step = to.normalize().scale(Math.min(dist, speed));
+            Vec3 next = pos.add(step);
+            entity.setPos(next.x, next.y, next.z);
+            entity.setDeltaMovement(step);
+            // Face the travel direction (renderer stands the blade up).
+            entity.setYRot((float) (Math.atan2(-step.x, step.z)
+                    * (180.0 / Math.PI)));
+            if (target != null && now % 2 == 0) {
+                // Thin trail only - no tornado cloud.
+                state.level.sendParticles(ParticleTypes.END_ROD,
+                        next.x, next.y, next.z, 1, 0.02, 0.02, 0.02, 0.0);
+            }
+        } else if (target == null) {
+            entity.setYRot(player.getYRot()); // idle: face where player faces
         }
     }
 

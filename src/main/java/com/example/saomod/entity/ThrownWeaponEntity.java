@@ -74,6 +74,12 @@ public class ThrownWeaponEntity extends Projectile implements IEntityAdditionalS
             SynchedEntityData.defineId(ThrownWeaponEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> DATA_STUCK =
             SynchedEntityData.defineId(ThrownWeaponEntity.class, EntityDataSerializers.BOOLEAN);
+    /** fix43: 雙翼刃 memory-release funnel blade. A visual copy of the
+     *  held blade that hovers beside the owner and dashes out to slash
+     *  enemies (movement/damage driven server-side by AbilityManager).
+     *  Never picked up, given, dropped or saved. */
+    private static final EntityDataAccessor<Boolean> DATA_FUNNEL =
+            SynchedEntityData.defineId(ThrownWeaponEntity.class, EntityDataSerializers.BOOLEAN);
 
     private static final double MAX_RETURN_RANGE_SQR = 48.0 * 48.0;
     private static final int MAX_RETURN_TICKS = 200;
@@ -119,6 +125,7 @@ public class ThrownWeaponEntity extends Projectile implements IEntityAdditionalS
         entityData.define(DATA_ITEM, ItemStack.EMPTY);
         entityData.define(DATA_RETURNING, false);
         entityData.define(DATA_STUCK, false);
+        entityData.define(DATA_FUNNEL, false);
     }
 
     public ItemStack getItemStack() {
@@ -137,6 +144,24 @@ public class ThrownWeaponEntity extends Projectile implements IEntityAdditionalS
         return entityData.get(DATA_STUCK);
     }
 
+    public boolean isFunnel() {
+        return entityData.get(DATA_FUNNEL);
+    }
+
+    public void setFunnel(boolean funnel) {
+        entityData.set(DATA_FUNNEL, funnel);
+        if (funnel) {
+            noPhysics = true;
+            setDeltaMovement(Vec3.ZERO);
+        }
+    }
+
+    /** Funnel blades are transient visual copies: never persist them. */
+    @Override
+    public boolean shouldBeSaved() {
+        return !isFunnel() && super.shouldBeSaved();
+    }
+
     private ThrowStats stats() {
         if (getItemStack().getItem() instanceof ThrowingWeaponItem weapon) {
             return weapon.throwStats();
@@ -153,7 +178,7 @@ public class ThrownWeaponEntity extends Projectile implements IEntityAdditionalS
 
     @Override
     protected boolean canHitEntity(Entity entity) {
-        return super.canHitEntity(entity)
+        return !isFunnel() && super.canHitEntity(entity)
                 && entity instanceof LivingEntity
                 && entity != getOwner()
                 && !hitEntities.contains(entity.getUUID());
@@ -170,6 +195,15 @@ public class ThrownWeaponEntity extends Projectile implements IEntityAdditionalS
                 setOwner(owner);
                 pendingOwnerId = -1;
             }
+        }
+        if (isFunnel()) {
+            // Movement is driven by AbilityManager (server); clients only
+            // interpolate the tracked position. Failsafe lifetime so a
+            // leaked funnel blade can never hover forever.
+            if (!level().isClientSide && tickCount > 25 * 20) {
+                discard();
+            }
+            return;
         }
         if (isStuck()) {
             if (!level().isClientSide) {
@@ -327,6 +361,13 @@ public class ThrownWeaponEntity extends Projectile implements IEntityAdditionalS
             }
             ItemStack copy = getItemStack().copy();
             player.getInventory().add(copy);
+            if (!copy.isEmpty()) {
+                // Partially stored: shrink the entity stack to the
+                // remainder so items cannot duplicate (Codex fix43).
+                ItemStack rest = getItemStack().copy();
+                rest.setCount(copy.getCount());
+                setItemStack(rest);
+            }
             if (copy.isEmpty()) {
                 playSound(SoundEvents.ITEM_PICKUP, 0.5F, 1.4F);
                 discard();
@@ -524,6 +565,7 @@ public class ThrownWeaponEntity extends Projectile implements IEntityAdditionalS
         tag.putBoolean("PreferMainHand", preferMainHand);
         tag.putBoolean("Returning", isReturning());
         tag.putBoolean("Stuck", isStuck());
+        tag.putBoolean("Funnel", isFunnel());
         tag.putInt("FlightTicks", flightTicks);
         tag.putInt("PickupDelay", pickupDelay);
         // fix12: full flight state, so a chunk reload does not reset
@@ -558,6 +600,7 @@ public class ThrownWeaponEntity extends Projectile implements IEntityAdditionalS
         preferMainHand = !tag.contains("PreferMainHand") || tag.getBoolean("PreferMainHand");
         entityData.set(DATA_RETURNING, tag.getBoolean("Returning"));
         entityData.set(DATA_STUCK, tag.getBoolean("Stuck"));
+        setFunnel(tag.getBoolean("Funnel"));
         if (isReturning()) {
             noPhysics = true;
         }

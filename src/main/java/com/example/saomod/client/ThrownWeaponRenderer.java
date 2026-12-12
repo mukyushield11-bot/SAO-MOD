@@ -47,7 +47,15 @@ public class ThrownWeaponRenderer extends EntityRenderer<ThrownWeaponEntity> {
         float scale = stats != null ? stats.renderScale() : 0.7F;
 
         poseStack.pushPose();
-        if (entity.isStuck()) {
+        if (entity.isFunnel()) {
+            // fix43: funnel blade hovers upright like a held blade and
+            // faces its travel direction (server sets yRot) - no flat
+            // disc spin / tornado look. Slight roll sway while floating.
+            poseStack.mulPose(Axis.YP.rotationDegrees(-entity.getYRot()));
+            poseStack.mulPose(Axis.ZP.rotationDegrees(
+                    (float) Math.sin((entity.tickCount + partialTick) * 0.15F) * 8.0F));
+            scale = Math.max(scale, 1.0F);
+        } else if (entity.isStuck()) {
             // Stuck blade: fixed tilt, no spin.
             poseStack.mulPose(Axis.YP.rotationDegrees(-entity.getYRot()));
             poseStack.mulPose(Axis.ZP.rotationDegrees(45.0F));
