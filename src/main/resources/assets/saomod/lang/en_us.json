@@ -196,5 +196,6 @@
   "item.saomod.sword_golem_crystal": "Sword Golem Summon Crystal",
   "item.saomod.revival_crystal": "Divine Stone of Returning Soul",
   "entity.saomod.thrown_weapon": "Thrown Weapon",
-  "key.saomod.reload": "Reload (gun)"
+  "key.saomod.reload": "Reload (gun)",
+  "key.saomod.scope_zoom": "Scope zoom toggle (gun)"
 }

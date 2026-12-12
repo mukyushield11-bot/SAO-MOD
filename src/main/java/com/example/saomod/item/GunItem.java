@@ -56,6 +56,31 @@ public class GunItem extends Item implements ChargeAbilityItem {
         SHOTGUN, LMG, GRENADE_LAUNCHER, LIGHTBLADE
     }
 
+    /** fix21 scope fitted by class （ドルフロMOD/ゲリラMOD style):
+     *  HIGH = circular scope overlay + mil-dot reticle + 2-stage zoom
+     *  (sniper / anti-materiel incl. ヘカートⅡ), DOT = low-power dot
+     *  sight (AR / battle rifle), IRON = iron sights, light vignette
+     *  only (everything else). Overlay/sway/breath rendering is client
+     *  side (ClientSetup); the spread factor below is the server part. */
+    public enum ScopeType { HIGH, DOT, IRON }
+
+    public ScopeType scopeType() {
+        return switch (gunClass) {
+            case SNIPER, ANTIMATERIEL -> ScopeType.HIGH;
+            case ASSAULT_RIFLE, BATTLE_RIFLE -> ScopeType.DOT;
+            default -> ScopeType.IRON;
+        };
+    }
+
+    /** ADS spread multiplier by scope (was a flat x0.35 for all guns). */
+    public float adsSpreadFactor() {
+        return switch (scopeType()) {
+            case HIGH -> 0.18F;
+            case DOT -> 0.28F;
+            case IRON -> 0.35F;
+        };
+    }
+
     private final GunClass gunClass;
     private final float damage;
     private final int intervalTicks;
@@ -65,6 +90,36 @@ public class GunItem extends Item implements ChargeAbilityItem {
     private final String ammoId;
 
     private static final Map<UUID, Long> LAST_SHOT = new ConcurrentHashMap<>();
+
+    /** fix21 server-side breath-hold cap: the client reports breathHeld,
+     *  but the benefit window is enforced here -- at most ~100 ticks
+     *  (5 s) of steadied shots, then an ~80 tick recovery before the
+     *  next window. Values: {windowStartTick, readyTick}. */
+    private static final Map<UUID, long[]> BREATH = new ConcurrentHashMap<>();
+
+    private static boolean breathBenefit(ServerPlayer player, boolean reported) {
+        long now = player.serverLevel().getGameTime();
+        long[] state = BREATH.get(player.getUUID());
+        if (!reported) {
+            if (state != null && now - state[0] > 20) {
+                BREATH.remove(player.getUUID()); // released: reset window
+            }
+            return false;
+        }
+        if (state == null) {
+            BREATH.put(player.getUUID(), new long[]{now, 0L});
+            return true;
+        }
+        if (now < state[1]) {
+            return false; // still recovering
+        }
+        if (now - state[0] > 100) {
+            state[1] = now + 80;
+            state[0] = state[1];
+            return false;
+        }
+        return true;
+    }
 
     /** fix12: a reload belongs to one specific stack in one slot.
      *  Switching/dropping that gun cancels it instead of completing the
@@ -78,12 +133,14 @@ public class GunItem extends Item implements ChargeAbilityItem {
     public static void clearPlayer(UUID playerId) {
         LAST_SHOT.remove(playerId);
         RELOADS.remove(playerId);
+        BREATH.remove(playerId);
     }
 
     /** fix12: forget all gun state (server stop). */
     public static void clearAll() {
         LAST_SHOT.clear();
         RELOADS.clear();
+        BREATH.clear();
     }
 
     /** 弾道予測線 colour: teal between green and cyan, matches the
@@ -182,7 +239,10 @@ public class GunItem extends Item implements ChargeAbilityItem {
         if (gunClass != GunClass.LIGHTBLADE) {
             tooltip.add(Component.literal(
                     "弾倉: " + magazineOf(stack) + " / " + magazineSize()
-                            + "（右クリック長押し=ADS / 左クリック=射撃 / R=リロード）"));
+                            + "（右クリック長押し=ADS / 左クリック=射撃 / R=リロード"
+                            + (scopeType() == ScopeType.HIGH
+                                    ? " / ホイール・Z=倍率切替 / Shift=息止め" : "")
+                            + "）"));
         }
     }
 
@@ -237,8 +297,12 @@ public class GunItem extends Item implements ChargeAbilityItem {
         }
     }
 
-    /** Left-click fire request (server): interval, reload, magazine. */
-    public void tryFire(ServerPlayer player) {
+    /** Left-click fire request (server): interval, reload, magazine.
+     *  {@code breathHeld} is the client's scope breath-hold report; the
+     *  server only honours it while actually ADS with a scope fitted,
+     *  and only as a spread reduction (stamina itself is client-side,
+     *  placeholder). */
+    public void tryFire(ServerPlayer player, boolean breathHeld) {
         if (gunClass == GunClass.LIGHTBLADE
                 || player.getMainHandItem().getItem() != this) {
             return;
@@ -266,7 +330,9 @@ public class GunItem extends Item implements ChargeAbilityItem {
         }
         boolean ads = player.isUsingItem() && player.getUseItem() == stack;
         int aimTicks = ads ? player.getTicksUsingItem() : 0;
-        fire(player, aimTicks, ads);
+        fire(player, aimTicks, ads, ads
+                && scopeType() != ScopeType.IRON
+                && breathBenefit(player, breathHeld));
         stack.hurtAndBreak(1, player, p -> p.broadcastBreakEvent(InteractionHand.MAIN_HAND));
     }
 
@@ -341,19 +407,32 @@ public class GunItem extends Item implements ChargeAbilityItem {
         return currentSpreadDeg(player, usedTicks, player.isUsingItem());
     }
 
-    /** As above; ADS shrinks the circle faster and cuts spread to 35%. */
+    /** As above; ADS shrinks the circle faster and cuts spread by the
+     *  fitted scope's factor (fix21: HIGH x0.18 / DOT x0.28 / IRON x0.35).
+     *  The client bullet circle uses this same method, so the circle the
+     *  player sees inside the scope matches the server spread. */
     public float currentSpreadDeg(Player player, int usedTicks, boolean ads) {
+        return currentSpreadDeg(player, usedTicks, ads, false);
+    }
+
+    public float currentSpreadDeg(Player player, int usedTicks, boolean ads,
+                                  boolean breathHeld) {
         double speed = player.getDeltaMovement().horizontalDistance();
         float aimFactor = ads
                 ? Math.max(0.12F, 1.0F - usedTicks / 30.0F)
                 : Math.max(0.25F, 1.0F - usedTicks / 60.0F);
         float moveFactor = 1.0F + (float) Math.min(2.0, speed * 6.0);
-        return spreadDeg * aimFactor * moveFactor * (ads ? 0.35F : 1.0F);
+        float factor = ads ? adsSpreadFactor() : 1.0F;
+        if (ads && breathHeld && scopeType() != ScopeType.IRON) {
+            factor *= 0.5F; // breath held: steadier shot
+        }
+        return spreadDeg * aimFactor * moveFactor * factor;
     }
 
-    private void fire(ServerPlayer player, int usedTicks, boolean ads) {
+    private void fire(ServerPlayer player, int usedTicks, boolean ads,
+                      boolean breathHeld) {
         ServerLevel level = player.serverLevel();
-        float spread = currentSpreadDeg(player, usedTicks, ads);
+        float spread = currentSpreadDeg(player, usedTicks, ads, breathHeld);
         // fix12: aggregate pellets per target into one hurt() per shot;
         // same-tick repeat hurts were eaten by invulnerableTime, so a
         // shotgun blast only ever dealt one pellet of damage.

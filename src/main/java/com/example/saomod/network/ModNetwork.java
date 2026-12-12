@@ -20,7 +20,9 @@ import net.minecraftforge.network.simple.SimpleChannel;
  * All ability logic runs server-side; the client only reports the key press.
  */
 public class ModNetwork {
-    private static final String PROTOCOL_VERSION = "1";
+    // fix21: FirePacket gained a boolean payload; bump so mismatched
+    // client/server versions are refused instead of failing to decode.
+    private static final String PROTOCOL_VERSION = "2";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(SaoMod.MOD_ID, "main"),
             () -> PROTOCOL_VERSION,
@@ -76,14 +78,22 @@ public class ModNetwork {
     }
 
     /** Left-click hold while holding a gun (Flan's-style fire). Sent every
-     *  client tick; server enforces interval/magazine/reload. */
+     *  client tick; server enforces interval/magazine/reload.
+     *  fix21: carries the scope breath-hold state so the server can apply
+     *  the steadier spread; GunItem validates it against ADS + scope. */
     public static class FirePacket {
-        public FirePacket() {}
+        private final boolean breathHeld;
 
-        public static void encode(FirePacket packet, FriendlyByteBuf buf) {}
+        public FirePacket(boolean breathHeld) {
+            this.breathHeld = breathHeld;
+        }
+
+        public static void encode(FirePacket packet, FriendlyByteBuf buf) {
+            buf.writeBoolean(packet.breathHeld);
+        }
 
         public static FirePacket decode(FriendlyByteBuf buf) {
-            return new FirePacket();
+            return new FirePacket(buf.readBoolean());
         }
 
         public static void handle(FirePacket packet, Supplier<NetworkEvent.Context> ctxSupplier) {
@@ -92,7 +102,7 @@ public class ModNetwork {
                 ServerPlayer player = ctx.getSender();
                 if (player != null
                         && player.getMainHandItem().getItem() instanceof GunItem gun) {
-                    gun.tryFire(player);
+                    gun.tryFire(player, packet.breathHeld);
                 }
             });
             ctx.setPacketHandled(true);

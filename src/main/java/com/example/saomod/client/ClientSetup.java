@@ -17,6 +17,7 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -64,6 +65,9 @@ import org.lwjgl.glfw.GLFW;
  * model centred; bullet circle shrinks, spread x0.35), <b>left-click
  * (hold) = fire</b> (hip-fire allowed, wider circle), <b>R = reload</b>
  * magazine. Recoil kicks the camera up per shot with partial recovery.
+ * fix21 scopes: HIGH (sniper/anti-materiel) circular overlay + mil-dot
+ * + 2-stage zoom (wheel/Z) + breath hold (Shift) + sway + scope jump;
+ * DOT (AR/battle) dot sight; IRON (rest) light vignette only.
  */
 @Mod.EventBusSubscriber(modid = SaoMod.MOD_ID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
 public class ClientSetup {
@@ -78,6 +82,13 @@ public class ClientSetup {
             "key.saomod.reload",
             InputConstants.Type.KEYSYM,
             GLFW.GLFW_KEY_R,
+            "key.categories.saomod");
+
+    /** fix21: scope zoom stage toggle (high-power scopes; wheel works too). */
+    public static final KeyMapping SCOPE_ZOOM_KEY = new KeyMapping(
+            "key.saomod.scope_zoom",
+            InputConstants.Type.KEYSYM,
+            GLFW.GLFW_KEY_Z,
             "key.categories.saomod");
 
     /** Bullet circle / prediction line colour: teal between green and cyan. */
@@ -116,6 +127,18 @@ public class ClientSetup {
     private static float adsBlend; // 0 = hip, 1 = fully aimed (smoothed)
     private static float recoilKick; // decaying hand/camera kick 0..~2
     private static float recoilRecover; // pitch degrees left to recover
+
+    // ---- fix21 scope state (all client-side; only breathHeld is
+    // reported to the server, inside FirePacket, for spread) ----
+    private static int scopeZoomStage; // HIGH scopes: 0 = low, 1 = high
+    private static boolean breathHeldNow;
+    private static float breathStamina = 100.0F; // placeholder: ~5 s hold
+    private static boolean breathExhausted;
+    private static double swayPhase;
+    private static float swayPitchApplied; // sway offset currently on camera
+    private static float swayYawApplied;
+    private static float scopeKickX; // scope jump on shot (overlay px)
+    private static float scopeKickY;
 
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
@@ -225,6 +248,7 @@ public class ClientSetup {
     public static void onRegisterKeyMappings(RegisterKeyMappingsEvent event) {
         event.register(ABILITY_KEY);
         event.register(RELOAD_KEY);
+        event.register(SCOPE_ZOOM_KEY);
         MinecraftForge.EVENT_BUS.addListener(ClientSetup::onClientTick);
         MinecraftForge.EVENT_BUS.addListener(ClientSetup::onComputeFov);
         MinecraftForge.EVENT_BUS.addListener(ClientSetup::onRenderHand);
@@ -233,12 +257,23 @@ public class ClientSetup {
         MinecraftForge.EVENT_BUS.addListener(
                 (RenderGuiEvent.Post guiEvent) -> renderingGui = false);
         MinecraftForge.EVENT_BUS.addListener(ClientSetup::onInteractionKey);
+        MinecraftForge.EVENT_BUS.addListener(ClientSetup::onMouseScroll);
         MinecraftForge.EVENT_BUS.addListener(ClientSetup::onRenderLevelStage);
         MinecraftForge.EVENT_BUS.addListener(
                 (ClientPlayerNetworkEvent.LoggingOut logoutEvent) -> {
                     FROZEN_VISUAL.clear();
                     lastRecoilTick = -1000000L;
                     lastClientLevel = null;
+                    adsActive = false;
+                    adsBlend = 0.0F;
+                    breathHeldNow = false;
+                    breathStamina = 100.0F;
+                    breathExhausted = false;
+                    swayPitchApplied = 0.0F;
+                    swayYawApplied = 0.0F;
+                    scopeKickX = 0.0F;
+                    scopeKickY = 0.0F;
+                    scopeZoomStage = 0;
                 });
     }
 
@@ -270,7 +305,13 @@ public class ClientSetup {
 
     @SubscribeEvent
     public static void onRegisterOverlays(RegisterGuiOverlaysEvent event) {
-        event.registerAbove(VanillaGuiOverlay.CROSSHAIR.id(), "bullet_circle",
+        // fix21 scope overlay registered first so the teal bullet circle
+        // (registered next, same layer) draws inside/on top of the scope.
+        event.registerAbove(VanillaGuiOverlay.CROSSHAIR.id(), "gun_scope",
+                (gui, guiGraphics, partialTick, screenWidth, screenHeight) ->
+                        drawScopeOverlay(guiGraphics, screenWidth, screenHeight));
+        event.registerAbove(new ResourceLocation(SaoMod.MOD_ID, "gun_scope"),
+                "bullet_circle",
                 (gui, guiGraphics, partialTick, screenWidth, screenHeight) -> {
                     Minecraft mc = Minecraft.getInstance();
                     if (mc.player == null) {
@@ -285,18 +326,20 @@ public class ClientSetup {
                         return; // circle shows while ADS or hip-firing
                     }
                     int usedTicks = adsActive ? mc.player.getTicksUsingItem() : 0;
-                    float spread = gun.currentSpreadDeg(mc.player, usedTicks, adsActive);
-                    int radius = Math.max(4, (int) (spread * 6));
-                    int cx = screenWidth / 2;
-                    int cy = screenHeight / 2;
+                    float spread = gun.currentSpreadDeg(mc.player, usedTicks,
+                            adsActive, breathHeldNow);
+                    int radius = Math.max(3, (int) (spread * 6));
+                    int cx = screenWidth / 2 + Math.round(scopeKickX);
+                    int cy = screenHeight / 2 + Math.round(scopeKickY);
                     for (int i = 0; i < 48; i++) {
                         double angle = Math.PI * 2 * i / 48;
                         int x = cx + (int) Math.round(Math.cos(angle) * radius);
                         int y = cy + (int) Math.round(Math.sin(angle) * radius);
                         guiGraphics.fill(x, y, x + 2, y + 2, BULLET_CIRCLE_COLOR);
                     }
-                    // Centre dot while ADS.
-                    if (adsActive) {
+                    // Centre dot while ADS (iron sights only; scope/dot
+                    // reticles already draw their own centre mark).
+                    if (adsActive && gun.scopeType() == GunItem.ScopeType.IRON) {
                         guiGraphics.fill(cx - 1, cy - 1, cx + 1, cy + 1,
                                 BULLET_CIRCLE_COLOR);
                     }
@@ -313,25 +356,159 @@ public class ClientSetup {
                 || item == ModItems.HECATE_II.get();
     }
 
+    private static GunItem heldGun(Minecraft mc) {
+        if (mc.player != null
+                && mc.player.getMainHandItem().getItem() instanceof GunItem gun
+                && gun.gunClass() != GunItem.GunClass.LIGHTBLADE) {
+            return gun;
+        }
+        return null;
+    }
+
+    /** FOV multiplier while ADS (lower = more zoom), by fitted scope.
+     *  HIGH scopes have two stages (wheel / Z while aiming). */
     private static float adsZoomFactor(Minecraft mc) {
-        Item item = mc.player.getMainHandItem().getItem();
-        if (item == ModItems.HECATE_II.get()) {
-            return 0.35F;
+        GunItem gun = heldGun(mc);
+        if (gun == null) {
+            return 1.0F;
         }
-        if (item instanceof GunItem gun) {
-            return switch (gun.gunClass()) {
-                case SNIPER, ANTIMATERIEL -> 0.35F;
-                case BATTLE_RIFLE -> 0.55F;
-                case HANDGUN -> 0.8F;
-                default -> 0.7F;
-            };
+        return switch (gun.scopeType()) {
+            case HIGH -> gun.gunClass() == GunItem.GunClass.ANTIMATERIEL
+                    ? (scopeZoomStage == 0 ? 0.30F : 0.15F)
+                    : (scopeZoomStage == 0 ? 0.35F : 0.18F);
+            case DOT -> gun.gunClass() == GunItem.GunClass.BATTLE_RIFLE
+                    ? 0.55F : 0.62F;
+            case IRON -> gun.gunClass() == GunItem.GunClass.HANDGUN
+                    ? 0.8F : 0.7F;
+        };
+    }
+
+    /** fix21 scope overlay, drawn entirely in code (no texture):
+     *  HIGH = black mask outside a circular field + mil-dot reticle;
+     *  DOT = dimmed surround + small ring + red dot; IRON = light
+     *  vignette only. Fades in with adsBlend; centre follows the scope
+     *  jump after a shot, same offset as the bullet circle. */
+    private static void drawScopeOverlay(GuiGraphics g, int w, int h) {
+        Minecraft mc = Minecraft.getInstance();
+        GunItem gun = heldGun(mc);
+        if (gun == null || adsBlend < 0.05F || mc.options.getCameraType()
+                != net.minecraft.client.CameraType.FIRST_PERSON) {
+            return;
         }
-        return 1.0F;
+        int cx = w / 2 + Math.round(scopeKickX);
+        int cy = h / 2 + Math.round(scopeKickY);
+        float a = Math.min(1.0F, adsBlend);
+        switch (gun.scopeType()) {
+            case HIGH -> {
+                int r = (int) (Math.min(w, h) * 0.46F);
+                int mask = ((int) (255 * a) << 24);
+                for (int y = 0; y < h; y++) {
+                    int dy = y - cy;
+                    if (Math.abs(dy) >= r) {
+                        g.fill(0, y, w, y + 1, mask);
+                    } else {
+                        int half = (int) Math.sqrt((double) r * r - dy * dy);
+                        g.fill(0, y, cx - half, y + 1, mask);
+                        g.fill(cx + half, y, w, y + 1, mask);
+                    }
+                }
+                // Scope rim.
+                for (int i = 0; i < 96; i++) {
+                    double ang = Math.PI * 2 * i / 96;
+                    int x = cx + (int) Math.round(Math.cos(ang) * r);
+                    int y = cy + (int) Math.round(Math.sin(ang) * r);
+                    g.fill(x - 1, y - 1, x + 2, y + 2, 0xFF101010);
+                }
+                // Mil-dot reticle: cross with centre gap + dots.
+                int ret = ((int) (235 * a) << 24);
+                int gap = Math.max(6, r / 14);
+                g.fill(cx - r, cy, cx - gap, cy + 1, ret);
+                g.fill(cx + gap, cy, cx + r, cy + 1, ret);
+                g.fill(cx, cy - r, cx + 1, cy - gap, ret);
+                g.fill(cx, cy + gap, cx + 1, cy + r, ret);
+                for (int i = 1; i <= 4; i++) {
+                    int d = gap + i * r / 6;
+                    if (d >= r) break;
+                    g.fill(cx + d - 1, cy - 1, cx + d + 2, cy + 2, ret);
+                    g.fill(cx - d - 1, cy - 1, cx - d + 2, cy + 2, ret);
+                    g.fill(cx - 1, cy + d - 1, cx + 2, cy + d + 2, ret);
+                    g.fill(cx - 1, cy - d - 1, cx + 2, cy - d + 2, ret);
+                }
+                // Teal centre dot matches bullet circle / prediction line.
+                g.fill(cx - 1, cy - 1, cx + 2, cy + 2, BULLET_CIRCLE_COLOR);
+                drawBreathBar(g, cx, cy + r / 2);
+            }
+            case DOT -> {
+                int r = (int) (Math.min(w, h) * 0.34F);
+                int dim = ((int) (110 * a) << 24);
+                for (int y = 0; y < h; y += 2) {
+                    int dy = y - cy;
+                    if (Math.abs(dy) >= r) {
+                        g.fill(0, y, w, y + 2, dim);
+                    } else {
+                        int half = (int) Math.sqrt((double) r * r - dy * dy);
+                        g.fill(0, y, cx - half, y + 2, dim);
+                        g.fill(cx + half, y, w, y + 2, dim);
+                    }
+                }
+                for (int i = 0; i < 72; i++) {
+                    double ang = Math.PI * 2 * i / 72;
+                    int x = cx + (int) Math.round(Math.cos(ang) * r);
+                    int y = cy + (int) Math.round(Math.sin(ang) * r);
+                    g.fill(x, y, x + 2, y + 2, 0xCC101010);
+                }
+                // Red dot + faint post below it.
+                g.fill(cx - 1, cy - 1, cx + 2, cy + 2, 0xFFFF2222);
+                g.fill(cx, cy + 4, cx + 1, cy + r / 3,
+                        ((int) (120 * a) << 24) | 0x101010);
+                drawBreathBar(g, cx, cy + r / 2);
+            }
+            case IRON -> {
+                // Light vignette: darkened screen edges only.
+                int edge = Math.max(8, Math.min(w, h) / 10);
+                for (int i = 0; i < edge; i++) {
+                    int alpha = (int) (90 * a * (1.0F - (float) i / edge));
+                    int col = (alpha << 24);
+                    g.fill(0, i, w, i + 1, col);
+                    g.fill(0, h - i - 1, w, h - i, col);
+                    g.fill(i, 0, i + 1, h, col);
+                    g.fill(w - i - 1, 0, w - i, h, col);
+                }
+            }
+        }
+    }
+
+    /** Breath-hold stamina bar under the reticle (scoped guns only). */
+    private static void drawBreathBar(GuiGraphics g, int cx, int y) {
+        if (breathStamina >= 99.5F && !breathHeldNow) {
+            return;
+        }
+        int bw = 60;
+        g.fill(cx - bw / 2, y, cx + bw / 2, y + 3, 0xAA000000);
+        int filled = (int) (bw * Math.max(0.0F, breathStamina) / 100.0F);
+        g.fill(cx - bw / 2, y, cx - bw / 2 + filled, y + 3,
+                breathExhausted ? 0xCCFF5544 : 0xCC2EE6C8);
+    }
+
+    /** Wheel while aiming a HIGH scope switches zoom stage instead of
+     *  changing the hotbar slot. */
+    private static void onMouseScroll(InputEvent.MouseScrollingEvent event) {
+        Minecraft mc = Minecraft.getInstance();
+        GunItem gun = heldGun(mc);
+        if (!adsActive || gun == null
+                || gun.scopeType() != GunItem.ScopeType.HIGH
+                || event.getScrollDelta() == 0) {
+            return;
+        }
+        scopeZoomStage = event.getScrollDelta() > 0 ? 1 : 0;
+        event.setCanceled(true);
     }
 
     private static void onComputeFov(ViewportEvent.ComputeFov event) {
         Minecraft mc = Minecraft.getInstance();
-        if (adsBlend > 0.01F && holdingGun(mc)) {
+        if (adsBlend > 0.01F && holdingGun(mc)
+                && mc.options.getCameraType()
+                        == net.minecraft.client.CameraType.FIRST_PERSON) {
             float zoom = 1.0F - (1.0F - adsZoomFactor(mc)) * adsBlend;
             event.setFOV(event.getFOV() * zoom);
         }
@@ -339,6 +516,17 @@ public class ClientSetup {
 
     private static void onRenderHand(RenderHandEvent event) {
         Minecraft mc = Minecraft.getInstance();
+        GunItem gun = heldGun(mc);
+        // fix21: looking through a high-power scope hides the gun model;
+        // dot/iron sights keep it centred as before.
+        if (gun != null && gun.scopeType() == GunItem.ScopeType.HIGH
+                && event.getHand() == InteractionHand.MAIN_HAND
+                && adsBlend > 0.6F
+                && mc.options.getCameraType()
+                        == net.minecraft.client.CameraType.FIRST_PERSON) {
+            event.setCanceled(true);
+            return;
+        }
         if (adsBlend > 0.01F && event.getHand() == InteractionHand.MAIN_HAND
                 && holdingGun(mc)) {
             // Move the gun toward screen centre while aiming.
@@ -391,10 +579,25 @@ public class ClientSetup {
             while (RELOAD_KEY.consumeClick()) {
                 // discard
             }
+            while (SCOPE_ZOOM_KEY.consumeClick()) {
+                // discard
+            }
             adsActive = false;
             adsBlend = 0.0F;
             recoilKick = 0.0F;
             recoilRecover = 0.0F;
+            breathHeldNow = false;
+            // Unwind any sway offset still on the camera before dropping
+            // the record, so opening a screen mid-ADS leaves no residue.
+            if (mc.player != null) {
+                mc.player.setXRot(mc.player.getXRot() - swayPitchApplied);
+                mc.player.setYRot(mc.player.getYRot() - swayYawApplied);
+            }
+            swayPitchApplied = 0.0F;
+            swayYawApplied = 0.0F;
+            scopeKickX = 0.0F;
+            scopeKickY = 0.0F;
+            scopeZoomStage = 0;
             return;
         }
         while (ABILITY_KEY.consumeClick()) {
@@ -412,11 +615,25 @@ public class ClientSetup {
         if (adsBlend < 0.01F) {
             adsBlend = 0.0F;
         }
+        if (!adsActive) {
+            scopeZoomStage = 0; // each ADS starts at low magnification
+        }
+        while (SCOPE_ZOOM_KEY.consumeClick()) {
+            GunItem gun = heldGun(mc);
+            if (adsActive && gun != null
+                    && gun.scopeType() == GunItem.ScopeType.HIGH) {
+                scopeZoomStage = scopeZoomStage == 0 ? 1 : 0;
+            }
+        }
+        updateScopeState(mc);
         // Fire = left-click hold; server enforces interval/magazine/reload.
         if (holdingGunItem(mc) && mc.options.keyAttack.isDown()) {
-            ModNetwork.CHANNEL.sendToServer(new ModNetwork.FirePacket());
+            ModNetwork.CHANNEL.sendToServer(
+                    new ModNetwork.FirePacket(breathHeldNow));
             applyRecoil(mc);
         }
+        scopeKickX *= 0.70F;
+        scopeKickY *= 0.70F;
         // Recoil recovery: give back most of the pitch kick smoothly.
         if (recoilRecover > 0.01F) {
             float give = recoilRecover * 0.18F;
@@ -447,6 +664,70 @@ public class ClientSetup {
                 + (mc.level.random.nextFloat() - 0.5F) * kick * 0.35F);
         recoilRecover += kick * 0.65F;
         recoilKick = Math.min(2.0F, recoilKick + kick * 0.55F);
+        // fix21: scope jump -- overlay/reticle/bullet circle kick up and
+        // settle back (scopeKick decays in the client tick).
+        if (adsActive && gun.scopeType() != GunItem.ScopeType.IRON) {
+            scopeKickY -= kick * 4.0F;
+            scopeKickX += (mc.level.random.nextFloat() - 0.5F) * kick * 2.0F;
+        }
+    }
+
+    /** fix21 breath hold + scope sway (client-side feel; the only server
+     *  effect is the breath flag in FirePacket). Shift while ADS with a
+     *  scope fitted freezes sway until stamina runs out (~5 s, then a
+     *  short exhausted lockout). Sway is applied to the camera as a
+     *  delta each tick so the reticle honestly tracks the aim point;
+     *  moving makes it larger/faster. Leaving ADS removes the offset. */
+    private static void updateScopeState(Minecraft mc) {
+        GunItem gun = heldGun(mc);
+        boolean scoped = adsActive && gun != null
+                && gun.scopeType() != GunItem.ScopeType.IRON
+                && mc.options.getCameraType()
+                        == net.minecraft.client.CameraType.FIRST_PERSON;
+        boolean wantBreath = scoped && mc.options.keyShift.isDown()
+                && !breathExhausted;
+        breathHeldNow = wantBreath && breathStamina > 0.0F;
+        if (breathHeldNow) {
+            breathStamina -= 1.0F;
+            if (breathStamina <= 0.0F) {
+                breathStamina = 0.0F;
+                breathExhausted = true;
+                breathHeldNow = false;
+            }
+        } else {
+            breathStamina = Math.min(100.0F, breathStamina + 1.2F);
+            if (breathExhausted && breathStamina > 35.0F) {
+                breathExhausted = false;
+            }
+        }
+        float targetPitch = 0.0F;
+        float targetYaw = 0.0F;
+        if (scoped && !breathHeldNow) {
+            double speed = mc.player.getDeltaMovement().horizontalDistance();
+            double move = Math.min(2.5, speed * 8.0);
+            swayPhase += 0.045 + move * 0.05;
+            float amp = (gun.scopeType() == GunItem.ScopeType.HIGH
+                    ? 0.35F : 0.15F) * (1.0F + (float) move);
+            targetPitch = (float) Math.sin(swayPhase) * amp;
+            targetYaw = (float) Math.cos(swayPhase * 0.83) * amp;
+        }
+        // Ease toward the target (also unwinds sway on breath/ADS end).
+        float newPitch = swayPitchApplied
+                + (targetPitch - swayPitchApplied) * 0.5F;
+        float newYaw = swayYawApplied
+                + (targetYaw - swayYawApplied) * 0.5F;
+        float desiredPitch = Math.max(-90.0F, Math.min(90.0F,
+                mc.player.getXRot() + (newPitch - swayPitchApplied)));
+        // Record only the pitch actually applied (clamp-safe unwind).
+        swayPitchApplied += desiredPitch - mc.player.getXRot();
+        mc.player.setXRot(desiredPitch);
+        mc.player.setYRot(mc.player.getYRot() + (newYaw - swayYawApplied));
+        swayYawApplied = newYaw;
+        if (!adsActive && Math.abs(swayPitchApplied) < 0.001F
+                && Math.abs(swayYawApplied) < 0.001F) {
+            swayPitchApplied = 0.0F;
+            swayYawApplied = 0.0F;
+        }
     }
 
     // ------------------------------------------------- rose freeze visual
