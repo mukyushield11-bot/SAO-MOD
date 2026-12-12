@@ -72,5 +72,13 @@
         1.35
       ]
     }
-  }
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "saomod:held": 1
+      },
+      "model": "saomod:item/frost_scale_whip_held"
+    }
+  ]
 }

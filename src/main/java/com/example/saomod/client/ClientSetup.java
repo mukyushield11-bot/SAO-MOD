@@ -198,7 +198,9 @@ public class ClientSetup {
                     ModItems.HEAVEN_PIERCING_SWORD, ModItems.BLACK_LILY_SWORD,
                     ModItems.RADIANT_LIGHT, ModItems.VERDURAS_ANIMA,
                     ModItems.SILVARY_ETERNITY, ModItems.LAMBENT_LIGHT,
-                    ModItems.SWEEP_SABER, ModItems.TWIN_WING_BLADE)) {
+                    ModItems.SWEEP_SABER, ModItems.TWIN_WING_BLADE,
+                    // fix31: frost scale whip held = 2048 full-view art
+                    ModItems.FROST_SCALE_WHIP)) {
                 ItemProperties.register(sword.get(), held,
                         ClientSetup::heldPredicate);
             }
