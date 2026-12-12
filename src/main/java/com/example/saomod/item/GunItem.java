@@ -303,21 +303,33 @@ public class GunItem extends Item implements ChargeAbilityItem {
      *  server only honours it while actually ADS with a scope fitted,
      *  and only as a spread reduction (stamina itself is client-side,
      *  placeholder). */
+    /** fix41: アニヒレート・レイ transformed by 心意 (ソルス): infinite
+     *  ammo, no interval cooldown, damage 50. Tag set by AbilityManager. */
+    public static final String SOLUS_TAG = "saomod_solus_hecate";
+
+    public static boolean isSolus(ItemStack stack) {
+        return stack.hasTag() && stack.getTag().getBoolean(SOLUS_TAG);
+    }
+
     public void tryFire(ServerPlayer player, boolean breathHeld) {
         if (gunClass == GunClass.LIGHTBLADE
                 || player.getMainHandItem().getItem() != this) {
             return;
         }
-        long now = player.serverLevel().getGameTime();
-        if (now - LAST_SHOT.getOrDefault(player.getUUID(), -1000L) < intervalTicks) {
-            return;
-        }
-        if (isReloading(player)) {
-            return;
-        }
         ItemStack stack = player.getMainHandItem();
+        boolean solus = isSolus(stack);
+        long now = player.serverLevel().getGameTime();
+        // Solus: no cooldown per spec, but a 2-tick server floor stops
+        // packet-spam from firing many 50-damage shots in one tick.
+        if (now - LAST_SHOT.getOrDefault(player.getUUID(), -1000L)
+                < (solus ? 2 : intervalTicks)) {
+            return;
+        }
+        if (!solus && isReloading(player)) {
+            return;
+        }
         int mag = magazineOf(stack);
-        if (mag <= 0 && !player.isCreative()) {
+        if (mag <= 0 && !player.isCreative() && !solus) {
             LAST_SHOT.put(player.getUUID(), now);
             player.serverLevel().playSound(null, player.blockPosition(),
                     SoundEvents.DISPENSER_FAIL, SoundSource.PLAYERS, 0.5F, 1.6F);
@@ -326,7 +338,7 @@ public class GunItem extends Item implements ChargeAbilityItem {
             return;
         }
         LAST_SHOT.put(player.getUUID(), now);
-        if (!player.isCreative()) {
+        if (!player.isCreative() && !solus) {
             setMagazine(stack, mag - 1);
         }
         boolean ads = player.isUsingItem() && player.getUseItem() == stack;
@@ -334,7 +346,9 @@ public class GunItem extends Item implements ChargeAbilityItem {
         fire(player, aimTicks, ads, ads
                 && scopeType() != ScopeType.IRON
                 && breathBenefit(player, breathHeld));
-        stack.hurtAndBreak(1, player, p -> p.broadcastBreakEvent(InteractionHand.MAIN_HAND));
+        if (!solus) {
+            stack.hurtAndBreak(1, player, p -> p.broadcastBreakEvent(InteractionHand.MAIN_HAND));
+        }
     }
 
     /** R reload request (server): timed, then ammo items -> magazine. */
@@ -526,7 +540,8 @@ public class GunItem extends Item implements ChargeAbilityItem {
             Vec3 dir = spreadDirection(baseDir, spread, level);
             LivingEntity hit = hitscan(player, dir);
             if (hit != null) {
-                pelletDamage.merge(hit, damage, Float::sum);
+                float dmg = isSolus(player.getMainHandItem()) ? 50.0F : damage;
+                pelletDamage.merge(hit, dmg, Float::sum);
             }
         }
         for (Map.Entry<LivingEntity, Float> entry : pelletDamage.entrySet()) {

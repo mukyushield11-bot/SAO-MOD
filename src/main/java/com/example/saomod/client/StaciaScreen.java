@@ -169,10 +169,26 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
                     "移動中はバレットサークルがずれ・拡がります。"
                             + "静止・しゃがみ・ADS・息止めで収束。"));
         } else if (stack.getItem() instanceof AbilitySwordItem
-                || stack.getItem() instanceof AbilityBowItem) {
-            lines.add(Component.literal(
-                    "概念装備: 右長押し=武装完全支配術、"
-                            + "発動中にX=記憶解放術"));
+                || stack.getItem() instanceof AbilityBowItem
+                || stack.is(ModItems.SCORCHING_FLAME_BOW.get())
+                || stack.is(ModItems.TWIN_WING_BLADE.get())) {
+            String desc = id == null ? "" : switch (id.getPath()) {
+                case "night_sky_sword" -> "右長押し=武装完全支配術（鋭さ/耐久エンチャント+黒枝拘束）、発動中X=記憶解放術（拘束強化）";
+                case "blue_rose_sword", "red_rose_sword" -> "右長押し=武装完全支配術（薔薇の枝で氷結拘束、青→赤に変化）、発動中X=記憶解放術";
+                case "time_piercing_sword" -> "右長押し=武装完全支配術「斬撃が残る/未来を斬る」、発動中X=記憶解放術「過去を斬る」（周囲5m）";
+                case "heaven_piercing_sword" -> "右長押し=武装完全支配術（左クリック即着弾光線）、発動中X=記憶解放術（不動で無造作光線、自傷あり）";
+                case "scorching_flame_bow" -> "常時フレイムの弓。X=武装完全支配術（無限+フレイム、射撃で火矢9本アローレイン+1本ホーミング）。記憶解放術なし";
+                case "fragrant_olive_sword" -> "X=武装完全支配術（ホーミング花弁、通常攻撃不可）。右クリック=花の盾。記憶解放術なし";
+                case "black_lily_sword" -> "右長押し=武装完全支配術（攻撃↑・敵ウィザー・自分再生）、発動中X=記憶解放術（再生なし・防御無視・素早さ↑）";
+                case "twin_wing_blade" -> "両手必須。X=武装完全支配術（攻撃↑）、発動中X=記憶解放術（ファンネル、HP3秒に1）";
+                case "frost_scale_whip" -> "右長押し=長リーチ攻撃。X=記憶解放術「本来の蛇の呼び覚まし」（自動追尾で標的・ドロップを引き寄せる）";
+                case "radiant_light" -> "右長押し=マザーズロザリオ+バフ30秒。X=スーパーアカウント001:ステイシア（範囲選択してY上下）";
+                case "annihilate_ray" -> "通常攻撃不可。持つとチャージ、完了後右長押し=スーパーアカウント002:ソルス。心意中X=ヘカートⅡ化（無限・威力50）";
+                case "verduras_anima" -> "右長押し=スーパーアカウント003:テラリア（再生・攻撃↑・空きオフハンドにトーテム）";
+                case "silvary_eternity" -> "X=形状変化（剣/刀/レイピア/杖）。右長押し=形態別ソードスキル";
+                default -> "概念装備: 右長押し=武装完全支配術、発動中にX=記憶解放術";
+            };
+            lines.add(Component.literal("神器: " + desc));
             lines.add(Component.literal(
                     "クールタイム: 武装完全支配術60秒 / 記憶解放術5分"
                             + "（クリエイティブは無し）"));
@@ -186,13 +202,17 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
         if (stack.getItem() instanceof SilvaryEternityItem) {
             SilvaryEternityItem.Form form = SilvaryEternityItem.formOf(stack);
             lines.add(Component.literal("形態: " + form.label
-                    + "（Cキーで剣→刀→槍→鎌を切替）"));
+                    + "（Xキーで剣→刀→レイピア→杖を切替）"));
             lines.add(Component.literal("形態補正: 攻撃"
                     + String.format("%+.1f", form.damageDelta)
                     + " / 速度" + String.format("%.1f", 4.0F + form.speedModifier)
                     + " / リーチ+" + String.format("%.1f", form.reachBonus)
-                    + (form == SilvaryEternityItem.Form.SCYTHE
-                            ? " / 鎌は周囲にも半分ダメージ" : "")));
+                    + switch (form) {
+                        case SWORD -> " / バーチカルスクエア";
+                        case KATANA -> " / 絶空";
+                        case RAPIER -> " / スター・スプラッシュ8連撃";
+                        case STAFF -> " / ソードゴーレム召喚";
+                    }));
         }
         if (stack.is(ModItems.BLUE_ROSE_SWORD.get())) {
             lines.add(Component.literal("赤薔薇化まで: "

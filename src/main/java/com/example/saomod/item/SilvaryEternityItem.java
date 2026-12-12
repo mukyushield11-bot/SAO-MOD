@@ -26,12 +26,14 @@ import net.minecraftforge.common.ForgeMod;
 
 /**
  * シルヴァリー・エタニティ (神器シリーズ, fix40): one item, four forms
- * -- 剣 (default) / 刀 / 槍 / 鎌 -- cycled with the form key (default C,
+ * -- 剣 (default) / 刀 / レイピア / 杖 -- cycled with X (fix41; C also works,
  * client -> FormSwitchPacket -> {@link #cycleForm}). Form lives in stack
  * NBT ({@link #TAG_FORM}), so it syncs in multiplayer like any item tag
  * and drives the {@code saomod:form} model predicate (held model only;
- * inventory icon unchanged). 武装完全支配術 / 記憶解放術 are unchanged
- * in every form (right-click hold charge + X, via AbilitySwordItem).
+ * inventory icon unchanged). No 武装完全支配術 / 記憶解放術: right-click hold fires the form's
+ * sword skill (バーチカルスクエア / 絶空 / スター・スプラッシュ /
+ * ソードゴーレム召喚). レイピア/杖 reuse the old 槍/鎌 held models
+ * until new art arrives.
  *
  * <p>Placeholder per-form stats (damage/speed deltas on the sword base,
  * entity-reach bonus, scythe sweep): tune after test play.
@@ -42,9 +44,10 @@ public class SilvaryEternityItem extends AbilitySwordItem {
 
     public enum Form {
         SWORD("剣", 0.0F, -2.4F, 0.0F),
-        KATANA("刀", -1.0F, -1.8F, 0.5F),
-        SPEAR("槍", -0.5F, -2.8F, 2.0F),
-        SCYTHE("鎌", 2.0F, -3.0F, 1.0F);
+        KATANA("刀", 2.0F, -2.0F, 0.5F),
+        // fix41: 槍->レイピア, 鎌->杖 (held models temporarily reused).
+        RAPIER("レイピア", -2.0F, -1.2F, 1.0F),
+        STAFF("杖", -4.0F, -2.6F, 0.5F);
 
         public final String label;
         /** Attack-damage modifier delta vs the sword form. */
@@ -65,10 +68,6 @@ public class SilvaryEternityItem extends AbilitySwordItem {
 
     private static final UUID REACH_UUID =
             UUID.fromString("8f3a1c2e-6b4d-4a7f-9e1b-2c5d8a0f4e61");
-    /** Scythe sweep: radius around the hit target / damage ratio. */
-    private static final double SCYTHE_SWEEP_RADIUS = 2.5;
-    private static final float SCYTHE_SWEEP_RATIO = 0.5F;
-
     public SilvaryEternityItem(Tier tier, int damage, float speed,
                                Properties properties) {
         super(tier, damage, speed, properties);
@@ -142,37 +141,12 @@ public class SilvaryEternityItem extends AbilitySwordItem {
         return builder.build();
     }
 
-    /** Scythe form sweeps: nearby enemies take half damage. */
-    @Override
-    public boolean hurtEnemy(ItemStack stack, LivingEntity target,
-                             LivingEntity attacker) {
-        boolean result = super.hurtEnemy(stack, target, attacker);
-        if (formOf(stack) == Form.SCYTHE
-                && attacker instanceof Player player
-                && !attacker.level().isClientSide) {
-            float sweep = (1.0F + getDamage() + Form.SCYTHE.damageDelta)
-                    * SCYTHE_SWEEP_RATIO;
-            AABB box = target.getBoundingBox().inflate(SCYTHE_SWEEP_RADIUS);
-            for (LivingEntity other : attacker.level()
-                    .getEntitiesOfClass(LivingEntity.class, box)) {
-                if (other != target && other != attacker && other.isAlive()
-                        && !player.isAlliedTo(other)
-                        && other.distanceToSqr(target)
-                                <= SCYTHE_SWEEP_RADIUS * SCYTHE_SWEEP_RADIUS) {
-                    other.hurt(attacker.damageSources().playerAttack(player),
-                            sweep);
-                }
-            }
-        }
-        return result;
-    }
-
     @Override
     public void appendHoverText(ItemStack stack, @Nullable Level level,
                                 List<Component> tooltip, TooltipFlag flag) {
         Form form = formOf(stack);
         tooltip.add(Component.literal("形態: " + form.label
-                        + "（Cキーで剣→刀→槍→鎌）")
+                        + "（Xキーで剣→刀→レイピア→杖）")
                 .withStyle(ChatFormatting.AQUA));
         super.appendHoverText(stack, level, tooltip, flag);
     }

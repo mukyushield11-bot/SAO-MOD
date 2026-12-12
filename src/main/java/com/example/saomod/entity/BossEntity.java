@@ -66,6 +66,19 @@ public class BossEntity extends Monster {
 
     private final Kind kind;
     private final ServerBossEvent bossEvent;
+    /** fix41: シルヴァリー杖形態で召喚された味方ソードゴーレムの所有者。
+     *  Persistent data so it survives reload; allied golems target hostile
+     *  mobs, never players, drop nothing and show no boss bar. */
+    public static final String ALLY_OWNER_TAG = "saomod_ally_owner";
+    public static final String ALLY_EXPIRY_TAG = "saomod_ally_expiry";
+
+    public boolean isAlliedSummon() {
+        return getPersistentData().hasUUID(ALLY_OWNER_TAG);
+    }
+
+    public java.util.UUID allyOwner() {
+        return isAlliedSummon() ? getPersistentData().getUUID(ALLY_OWNER_TAG) : null;
+    }
     private int specialCooldown = 100;
     private int summonStage = 0;
     private boolean revived = false;
@@ -194,19 +207,31 @@ public class BossEntity extends Monster {
         this.goalSelector.addGoal(1, new MeleeAttackGoal(this, 1.0, true));
         this.goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 16.0F));
         this.goalSelector.addGoal(8, new RandomLookAroundGoal(this));
-        this.targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Player.class, true));
+        this.targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(
+                this, Player.class, 10, true, false,
+                target -> !isAlliedSummon()));
     }
 
     @Override
     public void startSeenByPlayer(ServerPlayer player) {
         super.startSeenByPlayer(player);
-        bossEvent.addPlayer(player);
+        if (!isAlliedSummon()) {
+            bossEvent.addPlayer(player);
+        }
     }
 
     @Override
     public void stopSeenByPlayer(ServerPlayer player) {
         super.stopSeenByPlayer(player);
         bossEvent.removePlayer(player);
+    }
+
+    @Override
+    public boolean canAttack(LivingEntity target) {
+        if (isAlliedSummon() && target instanceof Player) {
+            return false;
+        }
+        return super.canAttack(target);
     }
 
     @Override
@@ -257,6 +282,28 @@ public class BossEntity extends Monster {
             entityData.set(DATA_ATTACK_TICKS, getAttackTicks() - 1);
         }
         bossEvent.setProgress(Math.max(0.0F, this.getHealth() / this.getMaxHealth()));
+        if (isAlliedSummon()) {
+            long expiry = getPersistentData().getLong(ALLY_EXPIRY_TAG);
+            if (expiry > 0 && level().getGameTime() > expiry) {
+                discard();
+                return;
+            }
+            // Retarget hostile mobs; never the owner or other players.
+            LivingEntity current = getTarget();
+            if (current == null || !current.isAlive()
+                    || current instanceof Player) {
+                LivingEntity best = null;
+                double bestDist = 32.0 * 32.0;
+                for (LivingEntity e : level().getEntitiesOfClass(
+                        LivingEntity.class, getBoundingBox().inflate(32.0),
+                        e -> e.isAlive() && e instanceof Monster
+                                && !(e instanceof BossEntity b && b.isAlliedSummon()))) {
+                    double d = distanceToSqr(e);
+                    if (d < bestDist) { bestDist = d; best = e; }
+                }
+                setTarget(best);
+            }
+        }
         LivingEntity target = this.getTarget();
         if (isFlying() && target != null) {
             Vec3 dest = target.position().add(0, 3.0, 0);
@@ -362,6 +409,19 @@ public class BossEntity extends Monster {
     private void areaEffect(LivingEntity center, double radius, float damage,
                             net.minecraft.world.effect.MobEffect effect, int ticks, int amp) {
         ServerLevel level = (ServerLevel) level();
+        if (isAlliedSummon()) {
+            // Allied golem spin: hostile mobs only, players untouched.
+            for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class,
+                    new AABB(center.position(), center.position()).inflate(radius),
+                    e -> e.isAlive() && e instanceof Monster && e != this
+                            && !(e instanceof BossEntity b && b.isAlliedSummon()))) {
+                e.hurt(level.damageSources().mobAttack(this), damage);
+                if (effect != null) {
+                    e.addEffect(new MobEffectInstance(effect, ticks, amp));
+                }
+            }
+            return;
+        }
         for (Player p : level.players()) {
             if (p.distanceToSqr(center) <= radius * radius && !p.isCreative()) {
                 p.hurt(level.damageSources().mobAttack(this), damage);
@@ -386,6 +446,9 @@ public class BossEntity extends Monster {
     @Override
     protected void dropCustomDeathLoot(DamageSource source, int looting, boolean recentlyHit) {
         super.dropCustomDeathLoot(source, looting, recentlyHit);
+        if (isAlliedSummon()) {
+            return; // summoned ally: no シルヴァリー duplicate drop
+        }
         ItemStack drop = switch (kind) {
             case XRPHAN -> new ItemStack(ModItems.CRYSTALLITE_INGOT.get(), 2);
             case SWORD_GOLEM -> new ItemStack(ModItems.SILVARY_ETERNITY.get());

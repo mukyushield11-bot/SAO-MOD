@@ -24,7 +24,8 @@ public class ModNetwork {
     // fix22: OpenStaciaPacket added; fix40: FormSwitchPacket added.
     // Bump so mismatched client/server versions are refused instead of
     // failing to decode.
-    private static final String PROTOCOL_VERSION = "4";
+    // fix41: 神器能力大変更 (same jar required on client and server).
+    private static final String PROTOCOL_VERSION = "5";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(SaoMod.MOD_ID, "main"),
             () -> PROTOCOL_VERSION,
@@ -110,9 +111,14 @@ public class ModNetwork {
             NetworkEvent.Context ctx = ctxSupplier.get();
             ctx.enqueueWork(() -> {
                 ServerPlayer player = ctx.getSender();
-                if (player != null
-                        && player.getMainHandItem().getItem() instanceof GunItem gun) {
+                if (player == null) {
+                    return;
+                }
+                if (player.getMainHandItem().getItem() instanceof GunItem gun) {
                     gun.tryFire(player, packet.breathHeld);
+                } else {
+                    // fix41: 天穿剣 武装中 left-click = instant light beam.
+                    AbilityManager.handleHeavenBeam(player);
                 }
             });
             ctx.setPacketHandled(true);

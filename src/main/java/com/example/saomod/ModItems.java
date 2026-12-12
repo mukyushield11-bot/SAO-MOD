@@ -3,6 +3,8 @@ package com.example.saomod;
 import com.example.saomod.item.AbilityBowItem;
 import com.example.saomod.item.AbilitySwordItem;
 import com.example.saomod.item.BlueRoseSwordItem;
+import com.example.saomod.item.FlameBowItem;
+import com.example.saomod.item.OliveSwordItem;
 import com.example.saomod.item.GunItem;
 import com.example.saomod.item.RedRoseSwordItem;
 import com.example.saomod.item.SilvaryEternityItem;
@@ -47,13 +49,16 @@ public class ModItems {
     public static final RegistryObject<Item> RED_ROSE_SWORD = ITEMS.register("red_rose_sword",
             () -> new RedRoseSwordItem(tier(2031, 9.0F, 7.0F, 15), 3, -2.2F,
                     new Item.Properties().fireResistant()));
-    public static final RegistryObject<Item> FRAGRANT_OLIVE_SWORD = sword("fragrant_olive_sword", 5.0F, -2.2F);
+    public static final RegistryObject<Item> FRAGRANT_OLIVE_SWORD = ITEMS.register(
+            "fragrant_olive_sword",
+            () -> new OliveSwordItem(tier(2031, 9.0F, 5.0F, 15), 3, -2.2F,
+                    new Item.Properties().fireResistant()));
     public static final RegistryObject<Item> TIME_PIERCING_SWORD = sword("time_piercing_sword", 4.0F, -1.9F);
     public static final RegistryObject<Item> HEAVEN_PIERCING_SWORD = sword("heaven_piercing_sword", 4.0F, -1.9F);
-    // Bow-shaped concept weapons charge 武装完全支配術 on right-click hold
-    // instead of shooting arrows (old bow behaviour was a placeholder).
+    // 熾焔弓 (fix41): real flame bow; X = 武装完全支配術 (Infinity +
+    // arrow rain), no 記憶解放術.
     public static final RegistryObject<Item> SCORCHING_FLAME_BOW = ITEMS.register("scorching_flame_bow",
-            () -> new AbilityBowItem(new Item.Properties().durability(2031).fireResistant()));
+            () -> new FlameBowItem(new Item.Properties().durability(2031).fireResistant()));
     public static final RegistryObject<Item> BLACK_LILY_SWORD = sword("black_lily_sword", 4.0F, -1.6F);
     // 雙翼刃: concept weapon exception (right-click hold = throw, so
     // X = 武装完全支配術, X again while active = 記憶解放術) that is also a
@@ -73,7 +78,7 @@ public class ModItems {
     public static final RegistryObject<Item> ANNIHILATE_RAY = ITEMS.register("annihilate_ray",
             () -> new AbilityBowItem(new Item.Properties().durability(2031).fireResistant()));
     public static final RegistryObject<Item> VERDURAS_ANIMA = sword("verduras_anima", 6.0F, -2.0F);
-    // シルヴァリー・エタニティ: 4形態 (剣/刀/槍/鎌, Cキーで切替, fix40).
+    // シルヴァリー・エタニティ: 4形態 (剣/刀/レイピア/杖, Xキーで切替, fix41).
     public static final RegistryObject<Item> SILVARY_ETERNITY = ITEMS.register(
             "silvary_eternity",
             () -> new SilvaryEternityItem(tier(2031, 9.0F, 8.0F, 15), 3, -2.4F,

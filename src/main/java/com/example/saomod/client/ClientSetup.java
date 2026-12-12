@@ -101,7 +101,8 @@ public class ClientSetup {
             GLFW.GLFW_KEY_V,
             "key.categories.saomod");
 
-    /** fix40: cycle シルヴァリー・エタニティ form (剣/刀/槍/鎌). */
+    /** fix40/41: cycle シルヴァリー・エタニティ form (剣/刀/レイピア/杖;
+     *  X is primary since fix41, C kept as an alternate). */
     public static final KeyMapping FORM_KEY = new KeyMapping(
             "key.saomod.form_switch",
             InputConstants.Type.KEYSYM,
@@ -212,7 +213,7 @@ public class ClientSetup {
                 ItemProperties.register(sword.get(), held,
                         ClientSetup::heldPredicate);
             }
-            // fix40: silvary eternity form (0=剣 1=刀 2=槍 3=鎌, NBT).
+            // fix40/41: silvary eternity form (0=剣 1=刀 2=レイピア 3=杖, NBT).
             // Base-model overrides combine held+form; icon unchanged.
             ItemProperties.register(ModItems.SILVARY_ETERNITY.get(),
                     new ResourceLocation(SaoMod.MOD_ID, "form"),
@@ -603,6 +604,25 @@ public class ClientSetup {
         if (holdingGunItem(mc)) {
             event.setSwingHand(false);
             event.setCanceled(true);
+            return;
+        }
+        // fix41: アニヒレート・レイ cannot normal-attack; 天穿剣 while its
+        // 武装完全支配術 flag is on the stack fires an instant beam via
+        // FirePacket instead of a melee swing.
+        if (mc.player != null && mc.player.getMainHandItem()
+                .is(com.example.saomod.ModItems.ANNIHILATE_RAY.get())) {
+            event.setSwingHand(false);
+            event.setCanceled(true);
+            return;
+        }
+        if (mc.player != null && mc.player.getMainHandItem()
+                .is(com.example.saomod.ModItems.HEAVEN_PIERCING_SWORD.get())
+                && mc.player.getMainHandItem().hasTag()
+                && mc.player.getMainHandItem().getTag()
+                        .getBoolean("saomod_heaven_beam")) {
+            event.setSwingHand(false);
+            event.setCanceled(true);
+            ModNetwork.CHANNEL.sendToServer(new ModNetwork.FirePacket(false));
             return;
         }
         if (mc.player != null && DualWield.isDualWielding(mc.player)

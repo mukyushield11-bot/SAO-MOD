@@ -1,6 +1,10 @@
 package com.example.saomod.ability;
 
+import com.example.saomod.ModEntities;
 import com.example.saomod.ModItems;
+import com.example.saomod.entity.BossEntity;
+import com.example.saomod.item.GunItem;
+import com.example.saomod.item.SilvaryEternityItem;
 import com.example.saomod.ModSaopItems;
 import com.example.saomod.entity.ThrownWeaponEntity;
 import com.example.saomod.network.ModNetwork;
@@ -34,7 +38,17 @@ import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.entity.ExperienceOrb;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Arrow;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
@@ -45,6 +59,9 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.event.entity.player.ArrowLooseEvent;
+import net.minecraftforge.event.entity.player.AttackEntityEvent;
+import net.minecraftforge.event.entity.ProjectileImpactEvent;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
@@ -150,6 +167,12 @@ public class AbilityManager {
         /** fix12: the player's own position history, so the past-slash
          *  compares enemy-then against player-then, not player-now. */
         final Deque<PosSample> playerHistory = new ArrayDeque<>();
+        /** fix41: temporary enchantments applied by the art, restored on
+         *  end only if untouched since (previous level kept here). */
+        ItemStack enchantedStack;
+        int prevSharpness = -1;
+        int prevUnbreaking = -1;
+        int prevInfinity = -1;
 
         State(Weapon weapon, Phase phase, int endTick, ServerLevel level, int startTick) {
             this.weapon = weapon;
@@ -212,6 +235,55 @@ public class AbilityManager {
     private static final Map<UUID, Integer> ROSE_FROZEN_REFCOUNT = new HashMap<>();
     private static final Map<UUID, Boolean> ORIGINAL_NO_AI = new HashMap<>();
 
+    // ---- fix41 神器能力大変更 ----
+    public static final String HEAVEN_BEAM_TAG = "saomod_heaven_beam";
+    public static final String ANNIHILATE_CHARGE_TAG = "saomod_solus_charge";
+    public static final int ANNIHILATE_CHARGE_TICKS = 200; // 10 s held
+    private static final String SOLUS_ORIGINAL_TAG = "saomod_solus_original";
+    private static final String TOTEM_TAG = "saomod_teraria_totem";
+    private static final Map<UUID, Integer> SUPER_COOLDOWN_END = new HashMap<>();
+    private static final Map<UUID, Integer> HEAVEN_BEAM_LAST = new HashMap<>();
+    private static final Map<UUID, Integer> TOTEM_EXPIRY = new HashMap<>();
+
+    private static class Combo {
+        final UUID targetId; final ServerLevel level; final Item held;
+        int hitsLeft; final float damage; int nextTick; final int interval;
+        Combo(UUID targetId, ServerLevel level, Item held, int hits,
+              float damage, int nextTick, int interval) {
+            this.targetId = targetId; this.level = level; this.held = held;
+            this.hitsLeft = hits; this.damage = damage;
+            this.nextTick = nextTick; this.interval = interval;
+        }
+    }
+    private static final Map<UUID, Combo> COMBOS = new HashMap<>();
+
+    /** Simulated homing arrow (visual particles + server damage on
+     *  arrival; no entity spam for ソルス / アローレイン). */
+    private static class HomingArrow {
+        final UUID ownerId; final ServerLevel level; final UUID targetId;
+        Vec3 pos; final float damage; final boolean fire;
+        final boolean solus; int life = 200;
+        HomingArrow(UUID ownerId, ServerLevel level, UUID targetId, Vec3 pos,
+                    float damage, boolean fire, boolean solus) {
+            this.ownerId = ownerId; this.level = level; this.targetId = targetId;
+            this.pos = pos; this.damage = damage; this.fire = fire;
+            this.solus = solus;
+        }
+    }
+    private static final List<HomingArrow> HOMING_ARROWS = new ArrayList<>();
+    /** ソルス: owner -> (target -> damage dealt so far, cap 50). */
+    private static final Map<UUID, Map<UUID, Float>> SOLUS_TARGETS = new HashMap<>();
+    private static final Map<UUID, ServerLevel> SOLUS_LEVELS = new HashMap<>();
+    /** Initial ソルス arrow entity id -> owner, until it impacts. */
+    private static final Map<Integer, UUID> SOLUS_SHOTS = new HashMap<>();
+
+    private static class TerrainSelection {
+        BlockPos corner1; BlockPos corner2; int expireTick; int lastMoveTick;
+    }
+    private static final Map<UUID, TerrainSelection> TERRAIN = new HashMap<>();
+    private static final int TERRAIN_MAX_DIM = 16;
+    private static final int TERRAIN_MAX_VOLUME = 4096;
+
     // ------------------------------------------------------------------ input
 
     /**
@@ -226,21 +298,58 @@ public class AbilityManager {
         Weapon weapon = Weapon.fromHeld(player);
         if (weapon == null && state != null && state.weapon == Weapon.TWIN_WING
                 && twinBladeInFlight(player)) {
-            // 雙翼刃 thrown and still in flight: X still advances its art
-            // （武装完全支配術 -> 記憶解放術） even though the hand is empty.
             weapon = Weapon.TWIN_WING;
+        }
+        // fix41 weapon-specific X routing.
+        if (weapon == Weapon.SILVARY_ETERNITY) {
+            SilvaryEternityItem.cycleForm(player); // X = 形状変化
+            return;
+        }
+        if (weapon == Weapon.RADIANT_LIGHT) {
+            handleStaciaTerrain(player, now); // X = スーパーアカウント001
+            return;
+        }
+        if (weapon == Weapon.ANNIHILATE_RAY) {
+            handleSolusTransform(player); // X = 心意中ヘカートⅡ化
+            return;
+        }
+        if (weapon == Weapon.FROST_WHIP) {
+            // X単独 = 記憶解放術（本来の蛇の呼び覚まし）。右長押しは
+            // 長リーチ攻撃（武装完全支配術の発動形）。
+            if (state == null) {
+                tryStartFrostMemory(player, now);
+            } else {
+                message(player, "記憶解放術 発動中");
+            }
+            return;
+        }
+        if (weapon == Weapon.SCORCHING_FLAME || weapon == Weapon.FRAGRANT_OLIVE) {
+            // X = 武装完全支配術、記憶解放術なし。
+            if (state == null) {
+                tryStartFullControl(player, weapon, now);
+            } else {
+                message(player, "武装完全支配術 発動中（記憶解放術なし）");
+            }
+            return;
+        }
+        if (weapon == Weapon.TWIN_WING) {
+            if (!player.getOffhandItem().is(ModItems.TWIN_WING_BLADE.get())) {
+                message(player, "雙翼刃は両手に装備しないと使えない");
+                return;
+            }
+            if (state == null) {
+                tryStartFullControl(player, weapon, now);
+            } else if (state.phase == Phase.FULL_CONTROL) {
+                startMemoryRelease(player, state, now);
+            }
+            return;
         }
         if (state != null && state.phase == Phase.FULL_CONTROL
                 && weapon == state.weapon) {
             startMemoryRelease(player, state, now);
             return;
         }
-        if (weapon == Weapon.TWIN_WING && state == null) {
-            tryStartFullControl(player, weapon, now);
-            return;
-        }
         if (state == null) {
-            // Throwing weapons keep シングルシュート on X (right-click throws).
             SaopSkills.tryThrowingSwordSkill(player, now);
         }
     }
@@ -270,7 +379,34 @@ public class AbilityManager {
             return;
         }
         Weapon weapon = Weapon.fromHeld(player);
+        if (weapon == Weapon.FROST_WHIP) {
+            frostWhipAttack(player, now); // 右長押し = 長リーチ攻撃
+            return;
+        }
+        if (weapon == Weapon.RADIANT_LIGHT) {
+            mothersRosario(player, now);
+            return;
+        }
+        if (weapon == Weapon.VERDURAS_ANIMA) {
+            teraria(player, now);
+            return;
+        }
+        if (weapon == Weapon.ANNIHILATE_RAY) {
+            solusShot(player, now);
+            return;
+        }
+        if (weapon == Weapon.SILVARY_ETERNITY) {
+            silvarySkill(player, now);
+            return;
+        }
+        if (weapon == Weapon.FRAGRANT_OLIVE || weapon == Weapon.SCORCHING_FLAME) {
+            return; // shield / bow: right-click is not an art charge
+        }
         if (weapon == Weapon.TWIN_WING && DualWield.isDualWielding(player)) {
+            if (!player.getOffhandItem().is(ModItems.TWIN_WING_BLADE.get())) {
+                message(player, "雙翼刃は両手に装備しないと使えない");
+                return;
+            }
             // 雙翼刃 dual wield: right-click charge is its normal
             // 武装完全支配術 (not throwing, not スターバースト).
             // Single 雙翼刃 never reaches here (right-click throws).
@@ -804,32 +940,43 @@ public class AbilityManager {
                     state.frozenMobs.add(t.getUUID());
                 }
             }
-            case NIGHT_SKY -> nightSkyBeam(player);
-            case HEAVEN_PIERCING -> beam(player, 32.0, 1.5, 12.0F, ParticleTypes.END_ROD, false);
-            case ANNIHILATE_RAY -> beam(player, 32.0, 2.5, 10.0F, ParticleTypes.END_ROD, false);
-            case TWIN_WING -> {
-                dash(player, 1.2, 0.35);
-                coneDamage(player, 14.0, 0.7, 10.0F, ParticleTypes.CLOUD);
+            case NIGHT_SKY -> {
+                // ギガスシダーの硬さ・鋭さ・重さ: 一時エンチャント +
+                // 黒い枝で雁字搦めに拘束。
+                applyTempEnchantments(player, state);
+                effect(player, MobEffects.DAMAGE_BOOST, FULL_CONTROL_TICKS, 1);
+                effect(player, MobEffects.DAMAGE_RESISTANCE, FULL_CONTROL_TICKS, 0);
+                bindWithBranches(player, state, 16.0);
             }
-            case FROST_WHIP -> {
-                for (LivingEntity t : enemies(player, 20.0, false)) {
-                    pullToward(t, player.position(), 0.9);
-                    effect(t, MobEffects.MOVEMENT_SLOWDOWN, 100, 2);
-                }
+            case HEAVEN_PIERCING -> {
+                effect(player, MobEffects.DAMAGE_BOOST, FULL_CONTROL_TICKS, 1);
+                setHeavenBeamFlag(player, true);
+                message(player, "左クリックで即着弾の光線");
             }
+            case TWIN_WING -> effect(player, MobEffects.DAMAGE_BOOST,
+                    FULL_CONTROL_TICKS, 1);
             case SCORCHING_FLAME -> {
                 effect(player, MobEffects.FIRE_RESISTANCE, FULL_CONTROL_TICKS, 0);
-                for (LivingEntity t : enemies(player, 16.0, true)) {
-                    t.setSecondsOnFire(4);
-                }
+                applyTempEnchantments(player, state); // 無限+フレイム
+                message(player, "弓を撃つと火の矢のアローレイン");
             }
-            case TIME_PIERCING -> message(player, "斬撃は5秒後に届く");
-            case RADIANT_LIGHT, VERDURAS_ANIMA -> healAllies(player, 16.0, 6.0F);
+            case FRAGRANT_OLIVE -> message(player,
+                    "花弁展開: ホーミング攻撃（通常攻撃不可）");
+            case BLACK_LILY -> {
+                effect(player, MobEffects.DAMAGE_BOOST, FULL_CONTROL_TICKS, 1);
+                effect(player, MobEffects.REGENERATION, FULL_CONTROL_TICKS, 1);
+            }
+            case TIME_PIERCING -> message(player, "斬撃が残る――5秒後に未来を斬る");
             default -> { /* aura handled in tick */ }
         }
     }
 
     private static void startMemoryRelease(ServerPlayer player, State state, int now) {
+        if (state.weapon == Weapon.SCORCHING_FLAME
+                || state.weapon == Weapon.FRAGRANT_OLIVE) {
+            message(player, "記憶解放術なし");
+            return;
+        }
         state.phase = Phase.MEMORY_RELEASE;
         state.endTick = now + MEMORY_RELEASE_TICKS;
         message(player, state.weapon.jp + " 記憶解放術 発動");
@@ -848,7 +995,8 @@ public class AbilityManager {
                 }
             }
             case NIGHT_SKY -> {
-                // 夜空の領域 opening: purple dragon erupts + rings + flash.
+                // 拘束強化: wider branch binding + 夜空の領域.
+                bindWithBranches(player, state, 24.0);
                 dragonBurst(player);
                 ring(player, player.position(), 8.0, NIGHT_DEEP);
                 pillar(player, player.position(), NIGHT_DEEP);
@@ -857,80 +1005,28 @@ public class AbilityManager {
                 sound(player, SoundEvents.ENDER_DRAGON_GROWL, 0.6F, 0.6F);
                 sound(player, SoundEvents.BEACON_POWER_SELECT, 1.0F, 0.5F);
             }
-            case FRAGRANT_OLIVE -> state.endTick = now + 10 * 20;
             case TIME_PIERCING -> {
                 // 過去を斬る: strike where enemies were 5 seconds ago.
                 timePastSlash(player, state, now);
                 instant = true;
             }
             case HEAVEN_PIERCING -> {
-                // Omnidirectional light; canonically also harms the user.
-                for (LivingEntity t : enemies(player, 20.0, true)) {
-                    damage(player, t, 24.0F);
-                    pillar(player, t.position(), ParticleTypes.END_ROD);
-                }
-                if (player.getHealth() > 5.0F) {
-                    player.setHealth(player.getHealth() - 4.0F);
-                }
-                instant = true;
-            }
-            case SCORCHING_FLAME -> {
-                Vec3 target = lookTarget(player, 32.0);
-                areaDamage(player, target, 8.0, 30.0F, true);
-                ring(player, target, 8.0, ParticleTypes.FLAME);
-                sound(player, SoundEvents.GENERIC_EXPLODE, 1.0F, 0.7F);
-                instant = true;
+                // 剣を天に掲げ不動、光線を無造作に放つ（自分にも当たる）。
+                state.lockPos = player.position();
+                state.endTick = now + 10 * 20;
+                setHeavenBeamFlag(player, false);
+                pillar(player, player.position(), ParticleTypes.END_ROD);
             }
             case BLACK_LILY -> {
-                coneDamage(player, 18.0, 0.8, 34.0F, ParticleTypes.SQUID_INK);
-                instant = true;
+                // 再生が消え、防御無視 + 素早さ。
+                player.removeEffect(MobEffects.REGENERATION);
+                effect(player, MobEffects.MOVEMENT_SPEED, MEMORY_RELEASE_TICKS, 1);
+                effect(player, MobEffects.DAMAGE_BOOST, MEMORY_RELEASE_TICKS, 1);
             }
-            case TWIN_WING -> {
-                beam(player, 40.0, 3.0, 30.0F, ParticleTypes.CLOUD, false);
-                instant = true;
-            }
-            case FROST_WHIP -> {
-                state.endTick = now + 5 * 20;
-                dash(player, 1.6, 0.2);
-                for (LivingEntity t : enemies(player, 10.0, false)) {
-                    freezeMob(t, false); // 霜麟鞭: no rose ice visual
-                    state.frozenMobs.add(t.getUUID());
-                    damage(player, t, 16.0F);
-                }
-            }
-            case RADIANT_LIGHT -> {
-                healAllies(player, 24.0, 40.0F);
-                for (LivingEntity t : enemies(player, 20.0, true)) {
-                    damage(player, t, 22.0F);
-                    effect(t, MobEffects.BLINDNESS, 100, 0);
-                }
-                ring(player, player.position(), 10.0, ParticleTypes.END_ROD);
-                instant = true;
-            }
-            case ANNIHILATE_RAY -> {
-                coneDamage(player, 36.0, 0.55, 36.0F, ParticleTypes.END_ROD);
-                sound(player, SoundEvents.BEACON_DEACTIVATE, 1.0F, 1.6F);
-                instant = true;
-            }
-            case VERDURAS_ANIMA -> {
-                for (ServerPlayer ally : allies(player, 24.0)) {
-                    ally.heal(40.0F);
-                    ally.removeAllEffects();
-                    effect(ally, MobEffects.DAMAGE_RESISTANCE, 600, 1);
-                    effect(ally, MobEffects.ABSORPTION, 600, 2);
-                }
-                ring(player, player.position(), 10.0, ParticleTypes.HAPPY_VILLAGER);
-                instant = true;
-            }
-            case SILVARY_ETERNITY -> {
-                for (LivingEntity t : enemies(player, 20.0, true)) {
-                    damage(player, t, 26.0F);
-                    effect(t, MobEffects.MOVEMENT_SLOWDOWN, 120, 2);
-                    pillar(player, t.position(), ParticleTypes.ELECTRIC_SPARK);
-                }
-                sound(player, SoundEvents.LIGHTNING_BOLT_THUNDER, 0.7F, 1.2F);
-                instant = true;
-            }
+            case TWIN_WING -> message(player,
+                    "ファンネル展開（HPが3秒に1削れる）");
+            case FROST_WHIP -> { /* X単独で開始済み（tryStartFrostMemory） */ }
+            default -> { }
         }
         if (instant) {
             endState(player.getUUID(), state, player, true);
@@ -962,6 +1058,11 @@ public class AbilityManager {
         tickDualWieldHint(event.getServer());
         tickDelayedCuts(event.getServer(), now);
         Incarnation.tick(event.getServer(), now);
+        tickCombos(event.getServer(), now);
+        tickHomingArrows(event.getServer(), now);
+        tickSolus(event.getServer(), now);
+        tickAnnihilateCharge(event.getServer(), now);
+        tickTerariaTotems(event.getServer(), now);
     }
 
     private static void tickState(ServerPlayer player, State state, int now) {
@@ -973,7 +1074,10 @@ public class AbilityManager {
                 && !player.getMainHandItem().is(state.weapon.item.get())
                 && player.level() == state.level
                 && twinBladeInFlight(player);
+        boolean twinOffhandMissing = state.weapon == Weapon.TWIN_WING
+                && !player.getOffhandItem().is(ModItems.TWIN_WING_BLADE.get());
         if ((!player.getMainHandItem().is(state.weapon.item.get()) && !twinBladeThrown)
+                || twinOffhandMissing
                 || player.level() != state.level) {
             boolean memory = state.phase == Phase.MEMORY_RELEASE;
             endState(player.getUUID(), state, player, memory);
@@ -1022,6 +1126,19 @@ public class AbilityManager {
             }
             living.setDeltaMovement(Vec3.ZERO);
             living.fallDistance = 0.0F;
+            if (state.weapon == Weapon.NIGHT_SKY && now % 5 == 0) {
+                branchParticles(state.level, living, NIGHT_DEEP);
+            }
+            if (isRose(state.weapon) && now % 5 == 0) {
+                // 青薔薇の枝が時間経過でどんどん赤くなる。
+                float frac = state.weapon == Weapon.RED_ROSE ? 1.0F
+                        : Math.min(1.0F, (now - state.startTick)
+                                / (float) Math.max(1, state.endTick - state.startTick));
+                DustParticleOptions branch = new DustParticleOptions(
+                        new Vector3f(0.25F + 0.75F * frac, 0.45F - 0.35F * frac,
+                                1.0F - 0.85F * frac), 1.3F);
+                branchParticles(state.level, living, branch);
+            }
             if (state.weapon == Weapon.BLUE_ROSE || state.weapon == Weapon.RED_ROSE
                     || state.weapon == Weapon.FROST_WHIP) {
                 living.setTicksFrozen(FROZEN_TICKS_VISUAL);
@@ -1048,14 +1165,8 @@ public class AbilityManager {
             case NIGHT_SKY -> {
                 dragonAura(player, now, false);
                 if (now % 20 == 0) {
-                    for (LivingEntity t : enemies(player, 16.0, true)) {
-                        effect(t, MobEffects.BLINDNESS, 40, 0);
-                        effect(t, MobEffects.WEAKNESS, 40, 0);
-                        damage(player, t, 2.0F);
-                        pillar(player, t.position(), NIGHT_DEEP);
-                    }
+                    bindWithBranches(player, state, 16.0);
                     ring(player, player.position(), 6.0, NIGHT_DEEP);
-                    sound(player, SoundEvents.BEACON_AMBIENT, 0.5F, 0.7F);
                 }
             }
             case RED_ROSE -> {
@@ -1075,9 +1186,14 @@ public class AbilityManager {
             }
             case FRAGRANT_OLIVE -> {
                 petalSwirl(player, now, 6.0, 14);
+                // 幾千の花びらがホーミングして広範囲を一斉攻撃。
                 if (now % 10 == 0) {
-                    for (LivingEntity t : enemies(player, 9.0, true)) {
-                        damage(player, t, 3.0F);
+                    int launched = 0;
+                    for (LivingEntity target : enemies(player, 24.0, true)) {
+                        if (launched++ >= 6) break;
+                        HOMING_ARROWS.add(new HomingArrow(player.getUUID(),
+                                state.level, target.getUUID(),
+                                player.position().add(0, 1.6, 0), 3.0F, false, false));
                     }
                 }
             }
@@ -1086,67 +1202,25 @@ public class AbilityManager {
                     ring(player, player.position(), 3.0, ParticleTypes.ENCHANT);
                 }
             }
-            case HEAVEN_PIERCING, ANNIHILATE_RAY -> {
-                if (now % 20 == 0) {
-                    beam(player, 32.0, 1.5, 7.0F, ParticleTypes.END_ROD, false);
-                }
-            }
             case SCORCHING_FLAME -> {
-                if (now % 20 == 0) {
-                    for (LivingEntity t : enemies(player, 12.0, true)) {
-                        t.setSecondsOnFire(3);
-                    }
-                    ring(player, player.position(), 5.0, ParticleTypes.FLAME);
+                if (now % 10 == 0) {
+                    ring(player, player.position(), 3.0, ParticleTypes.FLAME);
                 }
             }
             case BLACK_LILY -> {
                 if (now % 20 == 0) {
-                    for (LivingEntity t : enemies(player, 14.0, false)) {
-                        effect(t, MobEffects.MOVEMENT_SLOWDOWN, 40, 4);
-                        effect(t, MobEffects.POISON, 40, 0);
-                    }
+                    effect(player, MobEffects.REGENERATION, 40, 1);
+                    effect(player, MobEffects.DAMAGE_BOOST, 40, 1);
                 }
             }
             case TWIN_WING -> {
-                effect(player, MobEffects.MOVEMENT_SPEED, 30, 1);
-                effect(player, MobEffects.JUMP, 30, 1);
-                effect(player, MobEffects.SLOW_FALLING, 30, 0);
-                if (now % 10 == 0) {
-                    for (LivingEntity t : enemies(player, 6.0, true)) {
-                        damage(player, t, 2.0F);
-                    }
-                }
-            }
-            case FROST_WHIP -> {
                 if (now % 20 == 0) {
-                    for (LivingEntity t : enemies(player, 14.0, false)) {
-                        effect(t, MobEffects.MOVEMENT_SLOWDOWN, 40, 2);
-                    }
+                    effect(player, MobEffects.DAMAGE_BOOST, 40, 1);
                 }
             }
-            case RADIANT_LIGHT -> {
+            case HEAVEN_PIERCING -> {
                 if (now % 20 == 0) {
-                    healAllies(player, 16.0, 1.0F);
-                    for (ServerPlayer ally : allies(player, 16.0)) {
-                        effect(ally, MobEffects.DAMAGE_RESISTANCE, 40, 0);
-                    }
-                }
-            }
-            case VERDURAS_ANIMA -> {
-                if (now % 20 == 0) {
-                    healAllies(player, 16.0, 1.0F);
-                    for (LivingEntity t : enemies(player, 14.0, true)) {
-                        effect(t, MobEffects.WEAKNESS, 40, 1);
-                    }
-                }
-            }
-            case SILVARY_ETERNITY -> {
-                effect(player, MobEffects.DAMAGE_RESISTANCE, 30, 0);
-                if (now % 10 == 0) {
-                    for (LivingEntity t : enemies(player, 7.0, true)) {
-                        damage(player, t, 3.0F);
-                    }
-                    ring(player, player.position(), 4.0, ParticleTypes.ELECTRIC_SPARK);
+                    effect(player, MobEffects.DAMAGE_BOOST, 40, 1);
                 }
             }
             default -> { }
@@ -1198,30 +1272,61 @@ public class AbilityManager {
             case NIGHT_SKY -> {
                 dragonAura(player, now, true);
                 if (now % 20 == 0) {
+                    bindWithBranches(player, state, 24.0);
                     float absorbed = 0.0F;
-                    for (LivingEntity t : enemies(player, 24.0, true)) {
-                        effect(t, MobEffects.BLINDNESS, 40, 0);
-                        effect(t, MobEffects.WEAKNESS, 40, 1);
-                        damage(player, t, 3.0F);
+                    for (LivingEntity target : enemies(player, 24.0, true)) {
+                        effect(target, MobEffects.BLINDNESS, 40, 0);
+                        effect(target, MobEffects.WEAKNESS, 40, 1);
+                        damage(player, target, 3.0F);
                         absorbed += 1.0F;
                     }
                     if (absorbed > 0) {
                         player.heal(Math.min(absorbed, 4.0F));
-                        effect(player, MobEffects.DAMAGE_BOOST, 40, 1);
                     }
                     ring(player, player.position(), 10.0, NIGHT_DEEP);
-                    sound(player, SoundEvents.WARDEN_HEARTBEAT, 0.7F, 0.8F);
                 }
             }
-            case FRAGRANT_OLIVE -> {
-                petalSwirl(player, now, 11.0, 30);
+            case HEAVEN_PIERCING -> {
+                // 不動 + 無造作な光線（自分にも当たる）。
+                player.setDeltaMovement(Vec3.ZERO);
+                player.fallDistance = 0.0F;
+                if (state.lockPos != null
+                        && player.position().distanceToSqr(state.lockPos) > 0.0001) {
+                    player.teleportTo(state.level, state.lockPos.x, state.lockPos.y,
+                            state.lockPos.z, player.getYRot(), player.getXRot());
+                }
+                if (now % 5 == 0) {
+                    heavenRandomBeam(player);
+                }
+                if (now % 4 == 0) {
+                    pillar(player, player.position(), ParticleTypes.END_ROD);
+                }
+            }
+            case BLACK_LILY -> {
+                if (now % 20 == 0) {
+                    effect(player, MobEffects.MOVEMENT_SPEED, 40, 1);
+                    effect(player, MobEffects.DAMAGE_BOOST, 40, 1);
+                }
+            }
+            case TWIN_WING -> {
+                // ファンネル: 両刃が周囲の敵を自動攻撃、HP 3秒に1。
+                funnelVisual(player, now);
                 if (now % 10 == 0) {
-                    for (LivingEntity t : enemies(player, 16.0, true)) {
-                        damage(player, t, 6.0F);
-                        t.setDeltaMovement(t.getDeltaMovement().add(0, 0.25, 0));
+                    int hit = 0;
+                    for (LivingEntity target : enemies(player, 16.0, true)) {
+                        if (hit++ >= 4) break;
+                        target.invulnerableTime = 0;
+                        damage(player, target, 4.0F);
+                        state.level.sendParticles(ParticleTypes.SWEEP_ATTACK,
+                                target.getX(), target.getY() + 1.0, target.getZ(),
+                                2, 0.2, 0.2, 0.2, 0.0);
                     }
                 }
+                if (now % 60 == 0 && player.getHealth() > 1.0F) {
+                    player.setHealth(Math.max(1.0F, player.getHealth() - 1.0F));
+                }
             }
+            case FROST_WHIP -> frostSnakeTick(player, state, now);
             default -> { }
         }
     }
@@ -1243,6 +1348,10 @@ public class AbilityManager {
         if (player != null && state.weapon == Weapon.FRAGRANT_OLIVE) {
             setPetalsOut(player, false);
         }
+        if (player != null && state.weapon == Weapon.HEAVEN_PIERCING) {
+            setHeavenBeamFlag(player, false);
+        }
+        restoreTempEnchantments(state);
         if (player != null) {
             player.setTicksFrozen(0);
             int now = player.server.getTickCount();
@@ -1282,6 +1391,9 @@ public class AbilityManager {
      *  so it was silently immune to every art/skill; hard-CC callers pass
      *  includeBosses=false, which still excludes it (and other bosses). */
     static boolean isHostile(LivingEntity e) {
+        if (e instanceof BossEntity boss && boss.isAlliedSummon()) {
+            return false; // allied sword golem is never an enemy
+        }
         return e instanceof Monster || e instanceof EnderDragon;
     }
 
@@ -1567,6 +1679,19 @@ public class AbilityManager {
             }
             data.remove(COOLDOWN_REMAINING_TAG);
             data.remove(SWORD_COOLDOWN_REMAINING_TAG);
+            // Stale solus original with no transformed gun held: the gun
+            // already reverted elsewhere; drop the record (no duplicate).
+            boolean hasSolus = false;
+            for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+                if (GunItem.isSolus(player.getInventory().getItem(i))) {
+                    hasSolus = true;
+                }
+            }
+            if (!hasSolus) {
+                data.remove(SOLUS_ORIGINAL_TAG);
+            } else {
+                restoreSolusHecateIfNeeded(player);
+            }
         }
     }
 
@@ -1605,10 +1730,15 @@ public class AbilityManager {
         // cleared on server stop. The parked copy covers restarts.
         PENDING_SKILLS.remove(playerId);
         STARBURST_COMBOS.remove(playerId);
+        COMBOS.remove(playerId);
+        TERRAIN.remove(playerId);
         DUAL_NEXT_MAIN.remove(playerId);
         DUAL_LAST_ATTACK_TICK.remove(playerId);
         DUAL_WIELDING.remove(playerId);
         Incarnation.clear(playerId);
+        if (event.getEntity() instanceof ServerPlayer p2) {
+            restoreSolusHecateIfNeeded(p2);
+        }
     }
 
     /** fix12: tick-based deadlines/state must not leak into the next
@@ -1625,6 +1755,14 @@ public class AbilityManager {
         DUAL_LAST_ATTACK_TICK.clear();
         DUAL_WIELDING.clear();
         DELAYED_CUTS.clear();
+        COMBOS.clear();
+        HOMING_ARROWS.clear();
+        SOLUS_TARGETS.clear();
+        SOLUS_LEVELS.clear();
+        SOLUS_SHOTS.clear();
+        TERRAIN.clear();
+        SUPER_COOLDOWN_END.clear();
+        TOTEM_EXPIRY.clear();
         FROZEN_REFCOUNT.clear();
         ROSE_FROZEN_REFCOUNT.clear();
         ORIGINAL_NO_AI.clear();
@@ -1643,6 +1781,9 @@ public class AbilityManager {
                         state.phase == Phase.MEMORY_RELEASE);
             }
             Incarnation.clear(player.getUUID());
+            restoreSolusHecateIfNeeded(player);
+            COMBOS.remove(player.getUUID());
+            TERRAIN.remove(player.getUUID());
             PENDING_SKILLS.remove(player.getUUID());
             STARBURST_COMBOS.remove(player.getUUID());
             DUAL_NEXT_MAIN.remove(player.getUUID());
@@ -1652,11 +1793,134 @@ public class AbilityManager {
     }
 
     @SubscribeEvent
+    public static void onAttackEntity(AttackEntityEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) {
+            return;
+        }
+        // アニヒレート・レイ通常攻撃不可 / 金木犀武装中・花盾中は攻撃不可。
+        State state = STATES.get(player.getUUID());
+        if (player.getMainHandItem().is(ModItems.ANNIHILATE_RAY.get())
+                || (state != null && state.weapon == Weapon.FRAGRANT_OLIVE)
+                || (player.isUsingItem() && player.getUseItem()
+                        .is(ModItems.FRAGRANT_OLIVE_SWORD.get()))) {
+            event.setCanceled(true);
+        }
+    }
+
+    private static boolean applyingArmorIgnore = false;
+
+    @SubscribeEvent
     public static void onLivingHurt(LivingHurtEvent event) {
+        // 金木犀の花盾: damage reduction while shielding.
+        if (event.getEntity() instanceof ServerPlayer shielded
+                && shielded.isUsingItem()
+                && shielded.getUseItem().is(ModItems.FRAGRANT_OLIVE_SWORD.get())
+                && event.getAmount() > 0) {
+            event.setAmount(event.getAmount() * 0.2F);
+            shielded.serverLevel().sendParticles(ParticleTypes.WAX_ON,
+                    shielded.getX(), shielded.getY() + 1.2, shielded.getZ(),
+                    10, 0.5, 0.6, 0.5, 0.02);
+        }
+        if (event.getSource().getEntity() instanceof ServerPlayer attacker
+                && event.getSource().getDirectEntity() == attacker) {
+            State state = STATES.get(attacker.getUUID());
+            if (attacker.getMainHandItem().is(ModItems.ANNIHILATE_RAY.get())
+                    || (state != null && state.weapon == Weapon.FRAGRANT_OLIVE)) {
+                event.setCanceled(true);
+                return;
+            }
+            if (state != null && state.weapon == Weapon.BLACK_LILY
+                    && isHostile(event.getEntity())) {
+                if (state.phase == Phase.FULL_CONTROL) {
+                    effect(event.getEntity(), MobEffects.WITHER, 100, 1);
+                } else if (!applyingArmorIgnore && event.getAmount() > 0) {
+                    // 防御無視: re-apply as magic (bypasses armor).
+                    float amount = event.getAmount();
+                    event.setCanceled(true);
+                    applyingArmorIgnore = true;
+                    try {
+                        event.getEntity().invulnerableTime = 0;
+                        event.getEntity().hurt(
+                                attacker.serverLevel().damageSources().magic(), amount);
+                    } finally {
+                        applyingArmorIgnore = false;
+                    }
+                    Incarnation.onHurt(event);
+                    return;
+                }
+            }
+        }
         if (tryQueueDelayedCut(event)) {
             return; // cut lands in 5 s; 心意 registers when it lands
         }
         Incarnation.onHurt(event);
+    }
+
+    /** 熾焔弓 武装中: each shot rains 9 fire arrows (1 homing). */
+    @SubscribeEvent
+    public static void onArrowLoose(ArrowLooseEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)
+                || !event.getBow().is(ModItems.SCORCHING_FLAME_BOW.get())) {
+            return;
+        }
+        State state = STATES.get(player.getUUID());
+        if (state == null || state.weapon != Weapon.SCORCHING_FLAME
+                || event.getCharge() < 10 || !event.hasAmmo()) {
+            return;
+        }
+        Vec3 center = lookTarget(player, 32.0);
+        ServerLevel level = player.serverLevel();
+        for (int i = 0; i < 8; i++) {
+            double ox = (level.random.nextDouble() - 0.5) * 8.0;
+            double oz = (level.random.nextDouble() - 0.5) * 8.0;
+            Arrow arrow = new Arrow(level, player);
+            arrow.setPos(center.x + ox, center.y + 14.0, center.z + oz);
+            arrow.setDeltaMovement(0, -1.2, 0);
+            arrow.setSecondsOnFire(100);
+            arrow.setBaseDamage(6.0);
+            arrow.pickup = Arrow.Pickup.CREATIVE_ONLY;
+            level.addFreshEntity(arrow);
+        }
+        LivingEntity nearest = null;
+        double best = 32.0 * 32.0;
+        for (LivingEntity e : enemies(player, 32.0, true)) {
+            double d = e.distanceToSqr(center.x, center.y, center.z);
+            if (d < best) { best = d; nearest = e; }
+        }
+        if (nearest != null) {
+            HOMING_ARROWS.add(new HomingArrow(player.getUUID(), level,
+                    nearest.getUUID(), center.add(0, 14.0, 0), 8.0F, true, false));
+        }
+        sound(player, SoundEvents.BLAZE_SHOOT, 0.8F, 1.2F);
+    }
+
+    /** ソルス initial arrow impact starts the homing barrage. */
+    @SubscribeEvent
+    public static void onProjectileImpact(ProjectileImpactEvent event) {
+        if (event.getProjectile().level().isClientSide) {
+            return;
+        }
+        UUID ownerId = SOLUS_SHOTS.remove(event.getProjectile().getId());
+        if (ownerId == null) {
+            return;
+        }
+        ServerLevel level = (ServerLevel) event.getProjectile().level();
+        Vec3 center = event.getRayTraceResult().getLocation();
+        Map<UUID, Float> targets = new HashMap<>();
+        AABB box = new AABB(center, center).inflate(100.0);
+        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, box,
+                e -> e.isAlive() && isHostile(e)
+                        && e.distanceToSqr(center.x, center.y, center.z) <= 100.0 * 100.0)) {
+            targets.put(e.getUUID(), 0.0F);
+        }
+        SOLUS_TARGETS.put(ownerId, targets);
+        SOLUS_LEVELS.put(ownerId, level);
+        level.sendParticles(ParticleTypes.END_ROD, center.x, center.y + 1, center.z,
+                60, 2.0, 2.0, 2.0, 0.05);
+        ServerPlayer owner = level.getServer().getPlayerList().getPlayer(ownerId);
+        if (owner != null) {
+            message(owner, "スーパーアカウント002:ソルス 対象" + targets.size() + "体");
+        }
     }
 
     /**
@@ -1753,7 +2017,7 @@ public class AbilityManager {
     }
 
     /**
-     * 時穿剣 記憶解放術「過去を斬る」: every enemy that was within 16 m of
+     * 時穿剣 記憶解放術「過去を斬る」: every enemy that was within 5 m of
      * the player 5 seconds ago is cut now, even if it has since fled
      * (enemies that only just arrived are not hit). If the art was released
      * before 5 s of history exists, the oldest sample is used instead.
@@ -1793,7 +2057,7 @@ public class AbilityManager {
                 past = entry.getValue().peekFirst();
             }
             // fix12: enemy-then vs player-then (was player-now).
-            if (past == null || past.pos().distanceToSqr(playerPast) > 16.0 * 16.0) {
+            if (past == null || past.pos().distanceToSqr(playerPast) > 5.0 * 5.0) {
                 continue;
             }
             Entity e = state.level.getEntity(entry.getKey());
@@ -1812,7 +2076,7 @@ public class AbilityManager {
             damage(player, target, 24.0F);
             hits++;
         }
-        ring(player, player.position(), 16.0, ParticleTypes.ENCHANT);
+        ring(player, player.position(), 5.0, ParticleTypes.ENCHANT);
         ring(player, player.position(), 10.0, ParticleTypes.END_ROD);
         sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 0.7F);
         sound(player, SoundEvents.BEACON_DEACTIVATE, 0.8F, 1.9F);
@@ -2089,6 +2353,784 @@ public class AbilityManager {
      * with damage dealt/taken. 20 s with neither resets everything.
      * Tiers: 33% strength I, 66% +speed I, 100% strength II + speed I + glow.
      */
+
+    // ------------------------------------------------------------ fix41 神器
+
+    private static void branchParticles(ServerLevel level, LivingEntity target,
+                                        ParticleOptions particle) {
+        for (int i = 0; i < 6; i++) {
+            double angle = i * Math.PI / 3.0;
+            double x = target.getX() + Math.cos(angle) * 0.7;
+            double z = target.getZ() + Math.sin(angle) * 0.7;
+            level.sendParticles(particle, x, target.getY() + 0.3, z,
+                    1, -Math.cos(angle) * 0.05, 0.12, -Math.sin(angle) * 0.05, 1.0);
+        }
+    }
+
+    /** 黒い枝で雁字搦め: hard-bind non-boss enemies in radius. */
+    private static void bindWithBranches(ServerPlayer player, State state, double radius) {
+        int bound = 0;
+        for (LivingEntity t : enemies(player, radius, false)) {
+            if (state.frozenMobs.add(t.getUUID())) {
+                freezeMob(t, false);
+                bound++;
+            }
+            branchParticles(state.level, t, NIGHT_DEEP);
+        }
+        if (bound > 0) {
+            message(player, bound + "体を黒い枝で拘束");
+        }
+    }
+
+    private static void applyTempEnchantments(ServerPlayer player, State state) {
+        ItemStack stack = player.getMainHandItem();
+        state.enchantedStack = stack;
+        if (state.weapon == Weapon.NIGHT_SKY) {
+            state.prevSharpness = EnchantmentHelper.getItemEnchantmentLevel(
+                    Enchantments.SHARPNESS, stack);
+            state.prevUnbreaking = EnchantmentHelper.getItemEnchantmentLevel(
+                    Enchantments.UNBREAKING, stack);
+            setEnchantLevel(stack, Enchantments.SHARPNESS,
+                    Math.max(5, state.prevSharpness));
+            setEnchantLevel(stack, Enchantments.UNBREAKING,
+                    Math.max(3, state.prevUnbreaking));
+        } else if (state.weapon == Weapon.SCORCHING_FLAME) {
+            state.prevInfinity = EnchantmentHelper.getItemEnchantmentLevel(
+                    Enchantments.INFINITY_ARROWS, stack);
+            setEnchantLevel(stack, Enchantments.INFINITY_ARROWS, 1);
+            if (EnchantmentHelper.getItemEnchantmentLevel(
+                    Enchantments.FLAMING_ARROWS, stack) < 1) {
+                stack.enchant(Enchantments.FLAMING_ARROWS, 1);
+            }
+        }
+    }
+
+    private static void setEnchantLevel(ItemStack stack,
+                                        net.minecraft.world.item.enchantment.Enchantment ench,
+                                        int level) {
+        Map<net.minecraft.world.item.enchantment.Enchantment, Integer> map =
+                new HashMap<>(EnchantmentHelper.getEnchantments(stack));
+        if (level <= 0) {
+            map.remove(ench);
+        } else {
+            map.put(ench, level);
+        }
+        EnchantmentHelper.setEnchantments(map, stack);
+    }
+
+    /** Restore only if the level is still exactly what the art applied
+     *  (a grindstone/anvil change during the art is respected). */
+    private static void restoreTempEnchantments(State state) {
+        ItemStack stack = state.enchantedStack;
+        if (stack == null || stack.isEmpty()) {
+            return;
+        }
+        if (state.prevSharpness >= 0 && EnchantmentHelper.getItemEnchantmentLevel(
+                Enchantments.SHARPNESS, stack) == Math.max(5, state.prevSharpness)) {
+            setEnchantLevel(stack, Enchantments.SHARPNESS, state.prevSharpness);
+        }
+        if (state.prevUnbreaking >= 0 && EnchantmentHelper.getItemEnchantmentLevel(
+                Enchantments.UNBREAKING, stack) == Math.max(3, state.prevUnbreaking)) {
+            setEnchantLevel(stack, Enchantments.UNBREAKING, state.prevUnbreaking);
+        }
+        if (state.prevInfinity >= 0 && EnchantmentHelper.getItemEnchantmentLevel(
+                Enchantments.INFINITY_ARROWS, stack) == 1) {
+            setEnchantLevel(stack, Enchantments.INFINITY_ARROWS, state.prevInfinity);
+        }
+        state.enchantedStack = null;
+    }
+
+    private static void setHeavenBeamFlag(ServerPlayer player, boolean on) {
+        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+            ItemStack stack = player.getInventory().getItem(i);
+            if (!stack.is(ModItems.HEAVEN_PIERCING_SWORD.get())) {
+                continue;
+            }
+            if (on && stack == player.getMainHandItem()) {
+                stack.getOrCreateTag().putBoolean(HEAVEN_BEAM_TAG, true);
+            } else if (stack.hasTag()) {
+                stack.getTag().remove(HEAVEN_BEAM_TAG);
+            }
+        }
+    }
+
+    /** 天穿剣 武装中 left-click: instant-hit light beam (gun-like). */
+    public static void handleHeavenBeam(ServerPlayer player) {
+        State state = STATES.get(player.getUUID());
+        if (state == null || state.weapon != Weapon.HEAVEN_PIERCING
+                || state.phase != Phase.FULL_CONTROL
+                || !player.getMainHandItem().is(ModItems.HEAVEN_PIERCING_SWORD.get())) {
+            return;
+        }
+        int now = player.server.getTickCount();
+        if (now - HEAVEN_BEAM_LAST.getOrDefault(player.getUUID(), -100) < 10) {
+            return;
+        }
+        HEAVEN_BEAM_LAST.put(player.getUUID(), now);
+        beam(player, 32.0, 1.2, 8.0F, ParticleTypes.END_ROD, false);
+        sound(player, SoundEvents.BEACON_POWER_SELECT, 0.6F, 1.9F);
+    }
+
+    private static void heavenRandomBeam(ServerPlayer player) {
+        ServerLevel level = player.serverLevel();
+        Vec3 start = player.getEyePosition().add(0, 1.5, 0);
+        double yaw = level.random.nextDouble() * Math.PI * 2;
+        double pitch = (level.random.nextDouble() - 0.3) * 1.2;
+        Vec3 dir = new Vec3(Math.cos(yaw) * Math.cos(pitch), Math.sin(pitch),
+                Math.sin(yaw) * Math.cos(pitch)).normalize();
+        for (double d = 1; d <= 24; d += 1.5) {
+            Vec3 p = start.add(dir.scale(d));
+            level.sendParticles(ParticleTypes.END_ROD, p.x, p.y, p.z,
+                    2, 0.05, 0.05, 0.05, 0.0);
+        }
+        for (LivingEntity t : enemies(player, 24.0, true)) {
+            Vec3 to = t.getEyePosition().subtract(start);
+            double along = to.dot(dir);
+            if (along > 0 && along <= 24
+                    && to.lengthSqr() - along * along <= 2.25) {
+                damage(player, t, 6.0F);
+            }
+        }
+        if (level.random.nextFloat() < 0.2F && player.getHealth() > 1.0F) {
+            player.setHealth(Math.max(1.0F, player.getHealth() - 2.0F));
+            message(player, "光線が自分にも当たった");
+        }
+        sound(player, SoundEvents.BEACON_AMBIENT, 0.5F, 1.8F);
+    }
+
+    private static void funnelVisual(ServerPlayer player, int now) {
+        ServerLevel level = player.serverLevel();
+        for (int blade = 0; blade < 2; blade++) {
+            double angle = now * 0.35 + blade * Math.PI;
+            double x = player.getX() + Math.cos(angle) * 2.2;
+            double z = player.getZ() + Math.sin(angle) * 2.2;
+            double y = player.getY() + 1.4 + Math.sin(now * 0.2 + blade) * 0.4;
+            level.sendParticles(ParticleTypes.SWEEP_ATTACK, x, y, z, 1, 0, 0, 0, 0);
+            level.sendParticles(ParticleTypes.CLOUD, x, y, z, 2, 0.1, 0.1, 0.1, 0.01);
+        }
+    }
+
+    // ---- 霜鱗鞭 ----
+
+    private static void frostWhipAttack(ServerPlayer player, int now) {
+        // 右長押し溜め = 長リーチ攻撃（武装完全支配術の発動形、CD 3秒）。
+        if (!player.isCreative() && now < SWORD_SKILL_COOLDOWN_END
+                .getOrDefault(player.getUUID(), 0)) {
+            message(player, "クールダウン中");
+            return;
+        }
+        SWORD_SKILL_COOLDOWN_END.put(player.getUUID(), now + 3 * 20);
+        coneDamage(player, 12.0, 0.85, 10.0F, ParticleTypes.SNOWFLAKE);
+        Vec3 start = player.getEyePosition();
+        Vec3 dir = player.getLookAngle();
+        for (double d = 1; d <= 12; d += 0.8) {
+            Vec3 p = start.add(dir.scale(d))
+                    .add(0, Math.sin(d * 1.5) * 0.3, 0);
+            player.serverLevel().sendParticles(ParticleTypes.SNOWFLAKE,
+                    p.x, p.y, p.z, 2, 0.1, 0.1, 0.1, 0.01);
+        }
+        sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 0.8F);
+        message(player, "霜鱗鞭 武装完全支配術: 長リーチ攻撃");
+    }
+
+    private static void tryStartFrostMemory(ServerPlayer player, int now) {
+        int cooldownEnd = COOLDOWN_END.getOrDefault(player.getUUID(), 0);
+        if (!player.isCreative() && now < cooldownEnd) {
+            message(player, "クールダウン中（あと" + remainSec(cooldownEnd, now) + "秒）");
+            return;
+        }
+        State state = new State(Weapon.FROST_WHIP, Phase.MEMORY_RELEASE,
+                now + MEMORY_RELEASE_TICKS, player.serverLevel(), now);
+        STATES.put(player.getUUID(), state);
+        message(player, "霜鱗鞭 記憶解放術: 本来の蛇を呼び覚ます");
+        sound(player, SoundEvents.ENDER_DRAGON_GROWL, 0.7F, 1.4F);
+        ring(player, player.position(), 6.0, ParticleTypes.SNOWFLAKE);
+        pillar(player, player.position(), ParticleTypes.SNOWFLAKE);
+    }
+
+    private static void frostSnakeTick(ServerPlayer player, State state, int now) {
+        ServerLevel level = state.level;
+        // 蛇の姿: spiral of ice scales around the user.
+        for (int i = 0; i < 10; i++) {
+            double t = i / 10.0;
+            double angle = now * 0.25 - t * Math.PI * 3;
+            double r = 1.5 + t * 3.5;
+            level.sendParticles(i % 3 == 0 ? ParticleTypes.END_ROD
+                            : ParticleTypes.SNOWFLAKE,
+                    player.getX() + Math.cos(angle) * r,
+                    player.getY() + 0.5 + t * 3.0,
+                    player.getZ() + Math.sin(angle) * r, 1, 0, 0.02, 0, 0.01);
+        }
+        if (now % 10 != 0) {
+            return;
+        }
+        // 死詛蟲の自動追尾: 標的を引き寄せる。
+        for (LivingEntity t : enemies(player, 24.0, false)) {
+            pullToward(t, player.position(), 0.55);
+            effect(t, MobEffects.MOVEMENT_SLOWDOWN, 30, 2);
+            if (t.distanceToSqr(player) < 16.0) {
+                damage(player, t, 2.0F);
+            }
+        }
+        // 効果（ドロップ・経験値）も自身へ引き寄せる。
+        AABB box = player.getBoundingBox().inflate(16.0);
+        for (ItemEntity item : level.getEntitiesOfClass(ItemEntity.class, box)) {
+            Vec3 dir = player.position().add(0, 1, 0).subtract(item.position());
+            if (dir.lengthSqr() > 1.0) {
+                item.setDeltaMovement(dir.normalize().scale(0.45));
+            }
+        }
+        for (ExperienceOrb orb : level.getEntitiesOfClass(ExperienceOrb.class, box)) {
+            Vec3 dir = player.position().add(0, 1, 0).subtract(orb.position());
+            if (dir.lengthSqr() > 1.0) {
+                orb.setDeltaMovement(dir.normalize().scale(0.45));
+            }
+        }
+    }
+
+    // ---- 金木犀 shield ----
+
+    public static void onOliveShieldTick(ServerPlayer player) {
+        setPetalsOut(player, true);
+    }
+
+    public static void onOliveShieldEnd(ServerPlayer player) {
+        State state = STATES.get(player.getUUID());
+        if (state == null || state.weapon != Weapon.FRAGRANT_OLIVE) {
+            setPetalsOut(player, false);
+        }
+    }
+
+    // ---- combos (マザーズロザリオ / シルヴァリー形態スキル) ----
+
+    private static boolean startCombo(ServerPlayer player, int now, int cooldownTicks,
+                                      String name, int hits, float damagePerHit,
+                                      int interval) {
+        if (!player.isCreative() && now < SWORD_SKILL_COOLDOWN_END
+                .getOrDefault(player.getUUID(), 0)) {
+            message(player, "クールダウン中（あと" + remainSec(
+                    SWORD_SKILL_COOLDOWN_END.get(player.getUUID()), now) + "秒）");
+            return false;
+        }
+        LivingEntity target = lungeTarget(player);
+        SWORD_SKILL_COOLDOWN_END.put(player.getUUID(), now + cooldownTicks);
+        message(player, name);
+        sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 1.4F);
+        if (target == null) {
+            dash(player, 1.2, 0.2);
+            coneDamage(player, 6.0, 0.8, damagePerHit * 2, ParticleTypes.CRIT);
+            return true;
+        }
+        faceTarget(player, target);
+        dash(player, 1.4, 0.25);
+        COMBOS.put(player.getUUID(), new Combo(target.getUUID(),
+                player.serverLevel(), player.getMainHandItem().getItem(),
+                hits, damagePerHit, now + 6, interval));
+        return true;
+    }
+
+    private static void tickCombos(net.minecraft.server.MinecraftServer server, int now) {
+        for (UUID id : new ArrayList<>(COMBOS.keySet())) {
+            Combo combo = COMBOS.get(id);
+            ServerPlayer player = server.getPlayerList().getPlayer(id);
+            Entity e = combo.level.getEntity(combo.targetId);
+            if (player == null || !(e instanceof LivingEntity target)
+                    || !target.isAlive()
+                    || !player.getMainHandItem().is(combo.held)) {
+                COMBOS.remove(id);
+                continue;
+            }
+            if (now < combo.nextTick) {
+                continue;
+            }
+            combo.nextTick = now + combo.interval;
+            combo.hitsLeft--;
+            faceTarget(player, target);
+            if (target.distanceToSqr(player) > 36.0) {
+                dash(player, 1.2, 0.2);
+            }
+            target.invulnerableTime = 0;
+            damage(player, target, combo.damage);
+            combo.level.sendParticles(ParticleTypes.SWEEP_ATTACK,
+                    target.getX(), target.getY() + 1.0, target.getZ(),
+                    2, 0.3, 0.3, 0.3, 0.0);
+            sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 0.7F,
+                    1.2F + (combo.hitsLeft % 5) * 0.1F);
+            if (combo.hitsLeft <= 0) {
+                COMBOS.remove(id);
+            }
+        }
+    }
+
+    private static void mothersRosario(ServerPlayer player, int now) {
+        if (startCombo(player, now, 30 * 20, "マザーズロザリオ", 11, 4.0F, 4)) {
+            effect(player, MobEffects.MOVEMENT_SPEED, 30 * 20, 1);
+            effect(player, MobEffects.DAMAGE_BOOST, 30 * 20, 1);
+            effect(player, MobEffects.REGENERATION, 30 * 20, 1);
+        }
+    }
+
+    private static void silvarySkill(ServerPlayer player, int now) {
+        SilvaryEternityItem.Form form =
+                SilvaryEternityItem.formOf(player.getMainHandItem());
+        switch (form) {
+            case SWORD -> {
+                if (startCombo(player, now, 10 * 20, "バーチカルスクエア",
+                        4, 7.0F, 5)) {
+                    effect(player, MobEffects.DAMAGE_BOOST, 30 * 20, 1);
+                    effect(player, MobEffects.REGENERATION, 30 * 20, 1);
+                }
+            }
+            case KATANA -> {
+                if (startCombo(player, now, 12 * 20, "絶空", 1, 34.0F, 5)) {
+                    effect(player, MobEffects.DAMAGE_BOOST, 30 * 20, 3);
+                    effect(player, MobEffects.MOVEMENT_SPEED, 30 * 20, 1);
+                }
+            }
+            case RAPIER -> startCombo(player, now, 10 * 20,
+                    "スター・スプラッシュ", 8, 4.5F, 3);
+            case STAFF -> summonSwordGolem(player, now);
+        }
+    }
+
+    private static void summonSwordGolem(ServerPlayer player, int now) {
+        if (!player.isCreative() && now < SUPER_COOLDOWN_END
+                .getOrDefault(player.getUUID(), 0)) {
+            message(player, "クールダウン中（あと" + remainSec(
+                    SUPER_COOLDOWN_END.get(player.getUUID()), now) + "秒）");
+            return;
+        }
+        SUPER_COOLDOWN_END.put(player.getUUID(), now + 120 * 20);
+        ServerLevel level = player.serverLevel();
+        BossEntity golem = ModEntities.SWORD_GOLEM.get().create(level);
+        if (golem == null) {
+            return;
+        }
+        Vec3 pos = player.position().add(player.getLookAngle().scale(3.0));
+        golem.moveTo(pos.x, player.getY(), pos.z, player.getYRot(), 0);
+        golem.getPersistentData().putUUID(BossEntity.ALLY_OWNER_TAG, player.getUUID());
+        golem.getPersistentData().putLong(BossEntity.ALLY_EXPIRY_TAG,
+                level.getGameTime() + 120 * 20L);
+        golem.setCustomName(Component.literal("ソードゴーレム（味方）"));
+        level.addFreshEntity(golem);
+        ring(player, pos, 4.0, ParticleTypes.ELECTRIC_SPARK);
+        sound(player, SoundEvents.ANVIL_LAND, 0.8F, 0.8F);
+        message(player, "ソードゴーレム召喚（120秒）");
+    }
+
+    // ---- スーパーアカウント003:テラリア ----
+
+    private static void teraria(ServerPlayer player, int now) {
+        if (!player.isCreative() && now < SUPER_COOLDOWN_END
+                .getOrDefault(player.getUUID(), 0)) {
+            message(player, "クールダウン中（あと" + remainSec(
+                    SUPER_COOLDOWN_END.get(player.getUUID()), now) + "秒）");
+            return;
+        }
+        SUPER_COOLDOWN_END.put(player.getUUID(), now + 60 * 20);
+        message(player, "スーパーアカウント003:テラリア 発動");
+        effect(player, MobEffects.REGENERATION, 30 * 20, 2);
+        effect(player, MobEffects.DAMAGE_BOOST, 30 * 20, 1);
+        if (player.getOffhandItem().isEmpty()) {
+            ItemStack totem = new ItemStack(Items.TOTEM_OF_UNDYING);
+            totem.getOrCreateTag().putBoolean(TOTEM_TAG, true);
+            totem.getTag().putLong(TOTEM_TAG + "_expiry",
+                    player.serverLevel().getGameTime() + 30 * 20L);
+            player.setItemInHand(InteractionHand.OFF_HAND, totem);
+            TOTEM_EXPIRY.put(player.getUUID(), now + 30 * 20);
+            message(player, "不死のトーテムをオフハンドに付与（30秒）");
+        }
+        ring(player, player.position(), 5.0, ParticleTypes.HAPPY_VILLAGER);
+        sound(player, SoundEvents.BEACON_ACTIVATE, 1.0F, 1.0F);
+    }
+
+    private static void tickTerariaTotems(net.minecraft.server.MinecraftServer server,
+                                          int now) {
+        if (now % 20 == 0) {
+            for (ServerLevel level : server.getAllLevels()) {
+                for (Entity entity : level.getAllEntities()) {
+                    if (entity instanceof ItemEntity item
+                            && item.getItem().is(Items.TOTEM_OF_UNDYING)
+                            && item.getItem().hasTag()
+                            && item.getItem().getTag().getBoolean(TOTEM_TAG)
+                            && level.getGameTime() > item.getItem().getTag()
+                                    .getLong(TOTEM_TAG + "_expiry")) {
+                        item.discard();
+                    }
+                }
+            }
+        }
+        for (UUID id : new ArrayList<>(TOTEM_EXPIRY.keySet())) {
+            if (now < TOTEM_EXPIRY.get(id)) {
+                continue;
+            }
+            TOTEM_EXPIRY.remove(id);
+            ServerPlayer player = server.getPlayerList().getPlayer(id);
+            if (player == null) {
+                continue;
+            }
+            for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+                ItemStack stack = player.getInventory().getItem(i);
+                if (stack.is(Items.TOTEM_OF_UNDYING) && stack.hasTag()
+                        && stack.getTag().getBoolean(TOTEM_TAG)) {
+                    player.getInventory().setItem(i, ItemStack.EMPTY);
+                }
+            }
+            if (player.getOffhandItem().is(Items.TOTEM_OF_UNDYING)
+                    && player.getOffhandItem().hasTag()
+                    && player.getOffhandItem().getTag().getBoolean(TOTEM_TAG)) {
+                player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+            }
+        }
+    }
+
+    // ---- スーパーアカウント001:ステイシア（地形操作） ----
+
+    private static void handleStaciaTerrain(ServerPlayer player, int now) {
+        if (player.isSpectator() || !player.getAbilities().mayBuild) {
+            message(player, "地形操作は建築可能なモードでのみ使える");
+            return;
+        }
+        TerrainSelection sel = TERRAIN.get(player.getUUID());
+        if (sel != null && now > sel.expireTick) {
+            TERRAIN.remove(player.getUUID());
+            sel = null;
+        }
+        if (sel != null && sel.corner1 != null && sel.corner2 != null) {
+            if (player.isShiftKeyDown()) {
+                moveTerrain(player, sel, -1, now);
+            } else {
+                moveTerrain(player, sel, 1, now);
+            }
+            sel.expireTick = now + 60 * 20;
+            return;
+        }
+        HitResult hit = player.pick(32.0, 0.0F, false);
+        if (!(hit instanceof BlockHitResult blockHit)
+                || hit.getType() != HitResult.Type.BLOCK) {
+            message(player, "スーパーアカウント001:ステイシア――ブロックを見てXで範囲選択");
+            return;
+        }
+        if (sel == null) {
+            sel = new TerrainSelection();
+            TERRAIN.put(player.getUUID(), sel);
+        }
+        if (sel.corner1 == null) {
+            sel.corner1 = blockHit.getBlockPos();
+            message(player, "ステイシア: 始点 " + sel.corner1.toShortString()
+                    + "（もう一度Xで終点）");
+        } else {
+            sel.corner2 = blockHit.getBlockPos();
+            message(player, "ステイシア: 範囲選択完了（X=Y+1 / Shift+X=Y-1）");
+        }
+        sel.expireTick = now + 60 * 20;
+        sound(player, SoundEvents.BEACON_POWER_SELECT, 0.7F, 1.5F);
+    }
+
+    private static void moveTerrain(ServerPlayer player, TerrainSelection sel,
+                                    int dy, int now) {
+        if (!player.isCreative() && now - sel.lastMoveTick < 5 * 20) {
+            message(player, "ステイシア クールダウン中");
+            return;
+        }
+        ServerLevel level = player.serverLevel();
+        BlockPos min = new BlockPos(
+                Math.min(sel.corner1.getX(), sel.corner2.getX()),
+                Math.min(sel.corner1.getY(), sel.corner2.getY()),
+                Math.min(sel.corner1.getZ(), sel.corner2.getZ()));
+        BlockPos max = new BlockPos(
+                Math.max(sel.corner1.getX(), sel.corner2.getX()),
+                Math.max(sel.corner1.getY(), sel.corner2.getY()),
+                Math.max(sel.corner1.getZ(), sel.corner2.getZ()));
+        int dx = max.getX() - min.getX() + 1;
+        int dyy = max.getY() - min.getY() + 1;
+        int dz = max.getZ() - min.getZ() + 1;
+        if (dx > TERRAIN_MAX_DIM || dyy > TERRAIN_MAX_DIM || dz > TERRAIN_MAX_DIM
+                || dx * dyy * dz > TERRAIN_MAX_VOLUME) {
+            message(player, "範囲が大きすぎる（各辺16・体積4096まで）");
+            TERRAIN.remove(player.getUUID());
+            return;
+        }
+        if (player.blockPosition().distSqr(min) > 48.0 * 48.0
+                || player.blockPosition().distSqr(max) > 48.0 * 48.0) {
+            message(player, "範囲が遠すぎる");
+            return;
+        }
+        Map<BlockPos, BlockState> blocks = new HashMap<>();
+        for (BlockPos pos : BlockPos.betweenClosed(min, max)) {
+            if (!level.hasChunkAt(pos) || !level.mayInteract(player, pos)) {
+                message(player, "操作できない場所が含まれている");
+                return;
+            }
+            BlockState state = level.getBlockState(pos);
+            if (state.isAir()) {
+                continue;
+            }
+            if (level.getBlockEntity(pos) != null
+                    || state.is(Blocks.BEDROCK) || state.is(Blocks.BARRIER)
+                    || state.getDestroySpeed(level, pos) < 0
+                    || !state.getFluidState().isEmpty()) {
+                message(player, "移動できないブロックが含まれている（ブロックエンティティ等）");
+                return;
+            }
+            blocks.put(pos.immutable(), state);
+        }
+        // Respect protection mods listening to block-break events.
+        for (BlockPos pos : blocks.keySet()) {
+            var breakEvent = new net.minecraftforge.event.level.BlockEvent.BreakEvent(
+                    level, pos, level.getBlockState(pos), player);
+            if (net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(breakEvent)) {
+                message(player, "保護された場所は操作できない");
+                return;
+            }
+        }
+        for (BlockPos pos : blocks.keySet()) {
+            BlockPos dest = pos.offset(0, dy, 0);
+            if (!level.hasChunkAt(dest) || !level.mayInteract(player, dest)
+                    || dest.getY() < level.getMinBuildHeight()
+                    || dest.getY() >= level.getMaxBuildHeight()) {
+                message(player, "移動先が範囲外");
+                return;
+            }
+            BlockState destState = level.getBlockState(dest);
+            boolean inside = dest.getX() >= min.getX() && dest.getX() <= max.getX()
+                    && dest.getY() >= min.getY() && dest.getY() <= max.getY()
+                    && dest.getZ() >= min.getZ() && dest.getZ() <= max.getZ();
+            if (!inside && !destState.isAir()
+                    && !destState.canBeReplaced()) {
+                message(player, "移動先が塞がれている");
+                return;
+            }
+        }
+        sel.lastMoveTick = now;
+        for (BlockPos pos : blocks.keySet()) {
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
+        }
+        for (Map.Entry<BlockPos, BlockState> entry : blocks.entrySet()) {
+            level.setBlock(entry.getKey().offset(0, dy, 0), entry.getValue(), 2);
+        }
+        sel.corner1 = sel.corner1.offset(0, dy, 0);
+        sel.corner2 = sel.corner2.offset(0, dy, 0);
+        ring(player, Vec3.atCenterOf(min.offset(dx / 2, dyy / 2, dz / 2)),
+                Math.max(dx, dz) / 2.0, ParticleTypes.END_ROD);
+        sound(player, SoundEvents.BEACON_POWER_SELECT, 0.8F, 1.2F);
+        message(player, "ステイシア: " + blocks.size() + "ブロックをY"
+                + (dy > 0 ? "+1" : "-1"));
+    }
+
+    // ---- アニヒレート・レイ / ソルス ----
+
+    private static void tickAnnihilateCharge(net.minecraft.server.MinecraftServer server,
+                                             int now) {
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            restoreSolusHecateIfNeeded(player);
+            ItemStack held = player.getMainHandItem();
+            if (!held.is(ModItems.ANNIHILATE_RAY.get())) {
+                continue;
+            }
+            int charge = held.hasTag()
+                    ? held.getTag().getInt(ANNIHILATE_CHARGE_TAG) : 0;
+            if (charge < ANNIHILATE_CHARGE_TICKS) {
+                charge++;
+                held.getOrCreateTag().putInt(ANNIHILATE_CHARGE_TAG, charge);
+                if (charge == ANNIHILATE_CHARGE_TICKS) {
+                    message(player, "アニヒレート・レイ チャージ完了（右長押しでソルス）");
+                    sound(player, SoundEvents.BEACON_ACTIVATE, 0.8F, 1.6F);
+                }
+            }
+            if (now % 4 == 0) {
+                // 力が集まるエフェクト: particles converge on the bow.
+                ServerLevel level = player.serverLevel();
+                for (int i = 0; i < 4; i++) {
+                    double angle = level.random.nextDouble() * Math.PI * 2;
+                    double r = 1.6;
+                    level.sendParticles(ParticleTypes.END_ROD,
+                            player.getX() + Math.cos(angle) * r,
+                            player.getY() + 1.2 + level.random.nextDouble(),
+                            player.getZ() + Math.sin(angle) * r,
+                            0, -Math.cos(angle) * 0.12, -0.03,
+                            -Math.sin(angle) * 0.12, 1.0);
+                }
+            }
+        }
+        // Dropped transformed hecate: revert once 心意 is over.
+        if (now % 20 == 0) {
+            for (ServerLevel level : server.getAllLevels()) {
+                for (Entity entity : level.getAllEntities()) {
+                    if (entity instanceof ItemEntity item
+                            && GunItem.isSolus(item.getItem())) {
+                        if (item.getItem().hasTag()
+                                && item.getItem().getTag().hasUUID("saomod_solus_owner")) {
+                            ServerPlayer owner = server.getPlayerList().getPlayer(
+                                    item.getItem().getTag().getUUID("saomod_solus_owner"));
+                            if (owner != null && Incarnation.isActive(owner.getUUID())) {
+                                continue;
+                            }
+                            if (owner != null) {
+                                owner.getPersistentData().remove(SOLUS_ORIGINAL_TAG);
+                            }
+                        }
+                        item.setItem(new ItemStack(ModItems.ANNIHILATE_RAY.get()));
+                    }
+                }
+            }
+        }
+    }
+
+    private static void solusShot(ServerPlayer player, int now) {
+        ItemStack held = player.getMainHandItem();
+        int charge = held.hasTag() ? held.getTag().getInt(ANNIHILATE_CHARGE_TAG) : 0;
+        if (charge < ANNIHILATE_CHARGE_TICKS && !player.isCreative()) {
+            message(player, "チャージ中（" + charge * 100 / ANNIHILATE_CHARGE_TICKS
+                    + "%、持っていると溜まる）");
+            return;
+        }
+        held.getOrCreateTag().putInt(ANNIHILATE_CHARGE_TAG, 0);
+        ServerLevel level = player.serverLevel();
+        Arrow arrow = new Arrow(level, player);
+        arrow.setPos(player.getEyePosition());
+        arrow.shootFromRotation(player, player.getXRot(), player.getYRot(),
+                0.0F, 3.0F, 0.0F);
+        arrow.setBaseDamage(1.0);
+        arrow.pickup = Arrow.Pickup.CREATIVE_ONLY;
+        level.addFreshEntity(arrow);
+        SOLUS_SHOTS.put(arrow.getId(), player.getUUID());
+        message(player, "スーパーアカウント002:ソルス 発動");
+        sound(player, SoundEvents.BEACON_DEACTIVATE, 0.9F, 1.4F);
+    }
+
+    private static void tickSolus(net.minecraft.server.MinecraftServer server, int now) {
+        if (now % 10 != 0) {
+            return;
+        }
+        for (UUID ownerId : new ArrayList<>(SOLUS_TARGETS.keySet())) {
+            Map<UUID, Float> targets = SOLUS_TARGETS.get(ownerId);
+            ServerLevel level = SOLUS_LEVELS.get(ownerId);
+            if (level == null || targets.isEmpty()) {
+                SOLUS_TARGETS.remove(ownerId);
+                SOLUS_LEVELS.remove(ownerId);
+                continue;
+            }
+            for (UUID targetId : new ArrayList<>(targets.keySet())) {
+                Entity e = level.getEntity(targetId);
+                if (!(e instanceof LivingEntity target) || !target.isAlive()
+                        || targets.get(targetId) >= 50.0F) {
+                    targets.remove(targetId);
+                    continue;
+                }
+                if (HOMING_ARROWS.size() < 300) {
+                    HOMING_ARROWS.add(new HomingArrow(ownerId, level, targetId,
+                            target.position().add(0, 12.0, 0), 1.0F, false, true));
+                }
+            }
+        }
+    }
+
+    private static void tickHomingArrows(net.minecraft.server.MinecraftServer server,
+                                         int now) {
+        for (HomingArrow arrow : new ArrayList<>(HOMING_ARROWS)) {
+            Entity e = arrow.level.getEntity(arrow.targetId);
+            if (!(e instanceof LivingEntity target) || !target.isAlive()
+                    || --arrow.life <= 0) {
+                HOMING_ARROWS.remove(arrow);
+                continue;
+            }
+            Vec3 dest = target.position().add(0, target.getBbHeight() * 0.6, 0);
+            Vec3 dir = dest.subtract(arrow.pos);
+            double dist = dir.length();
+            if (dist < 0.8) {
+                HOMING_ARROWS.remove(arrow);
+                ServerPlayer owner = server.getPlayerList().getPlayer(arrow.ownerId);
+                target.invulnerableTime = 0;
+                if (owner != null && owner.level() == arrow.level) {
+                    damage(owner, target, arrow.damage);
+                } else {
+                    target.hurt(arrow.level.damageSources().magic(), arrow.damage);
+                }
+                if (arrow.fire) {
+                    target.setSecondsOnFire(4);
+                }
+                if (arrow.solus) {
+                    Map<UUID, Float> targets = SOLUS_TARGETS.get(arrow.ownerId);
+                    if (targets != null && targets.containsKey(arrow.targetId)) {
+                        targets.merge(arrow.targetId, arrow.damage, Float::sum);
+                    }
+                }
+                continue;
+            }
+            arrow.pos = arrow.pos.add(dir.normalize().scale(Math.min(1.1, dist)));
+            arrow.level.sendParticles(arrow.fire ? ParticleTypes.FLAME
+                            : ParticleTypes.END_ROD,
+                    arrow.pos.x, arrow.pos.y, arrow.pos.z, 2, 0.05, 0.05, 0.05, 0.0);
+        }
+    }
+
+    private static void handleSolusTransform(ServerPlayer player) {
+        if (!Incarnation.isActive(player.getUUID())) {
+            message(player, "心意発動中のみヘカートⅡに変わる");
+            return;
+        }
+        ItemStack original = player.getMainHandItem().copy();
+        player.getPersistentData().put(SOLUS_ORIGINAL_TAG, original.save(new CompoundTag()));
+        ItemStack hecate = new ItemStack(ModItems.HECATE_II.get());
+        hecate.getOrCreateTag().putBoolean(GunItem.SOLUS_TAG, true);
+        hecate.getTag().putUUID("saomod_solus_owner", player.getUUID());
+        player.setItemInHand(InteractionHand.MAIN_HAND, hecate);
+        message(player, "アニヒレート・レイがヘカートⅡに変わった（心意が切れるまで、無限・威力50）");
+        sound(player, SoundEvents.BEACON_POWER_SELECT, 0.9F, 1.3F);
+    }
+
+    private static void restoreSolusHecateIfNeeded(ServerPlayer player) {
+        if (Incarnation.isActive(player.getUUID())) {
+            return;
+        }
+        boolean found = false;
+        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+            if (GunItem.isSolus(player.getInventory().getItem(i))) {
+                found = true;
+                break;
+            }
+        }
+        if (!found && !GunItem.isSolus(player.getOffhandItem())) {
+            return;
+        }
+        ItemStack original = ItemStack.EMPTY;
+        if (player.getPersistentData().contains(SOLUS_ORIGINAL_TAG)) {
+            original = ItemStack.of(player.getPersistentData()
+                    .getCompound(SOLUS_ORIGINAL_TAG));
+            player.getPersistentData().remove(SOLUS_ORIGINAL_TAG);
+        }
+        if (original.isEmpty()) {
+            original = new ItemStack(ModItems.ANNIHILATE_RAY.get());
+        }
+        boolean placed = false;
+        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+            ItemStack stack = player.getInventory().getItem(i);
+            if (GunItem.isSolus(stack)) {
+                boolean mine = !stack.hasTag() || !stack.getTag().hasUUID("saomod_solus_owner")
+                        || stack.getTag().getUUID("saomod_solus_owner")
+                                .equals(player.getUUID());
+                // Transferred transformed gun reverts to a plain bow;
+                // only the owner gets their original stack back (no dupe).
+                player.getInventory().setItem(i, !mine
+                        ? new ItemStack(ModItems.ANNIHILATE_RAY.get())
+                        : placed ? ItemStack.EMPTY : original);
+                if (mine) placed = true;
+            }
+        }
+        if (GunItem.isSolus(player.getOffhandItem())) {
+            ItemStack stack = player.getOffhandItem();
+            boolean mine = !stack.hasTag() || !stack.getTag().hasUUID("saomod_solus_owner")
+                    || stack.getTag().getUUID("saomod_solus_owner")
+                            .equals(player.getUUID());
+            player.setItemInHand(InteractionHand.OFF_HAND, !mine
+                    ? new ItemStack(ModItems.ANNIHILATE_RAY.get())
+                    : placed ? ItemStack.EMPTY : original);
+        }
+        message(player, "ヘカートⅡがアニヒレート・レイに戻った");
+    }
+
+
     static class Incarnation {
         private static final int COMBAT_REQUIRED_TICKS = 2 * 60 * 20;
         private static final int RESET_GAP_TICKS = 20 * 20;
@@ -2102,6 +3144,11 @@ public class AbilityManager {
         }
 
         static final Map<UUID, Data> DATA = new HashMap<>();
+
+        static boolean isActive(UUID id) {
+            Data data = DATA.get(id);
+            return data != null && data.tier >= 1;
+        }
 
         static void clear(UUID id) {
             DATA.remove(id);
