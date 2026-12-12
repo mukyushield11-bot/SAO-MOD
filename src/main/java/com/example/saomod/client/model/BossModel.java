@@ -44,11 +44,11 @@ public class BossModel extends EntityModel<BossEntity> {
             "arm_r", "arm_l", "leg_r", "leg_l", "wing_r", "wing_l",
             "fin_r", "fin_l", "tail1", "tail2", "tail3",
             "leg_fr", "leg_fl", "leg_br", "leg_bl",
-            "seg1", "seg2", "seg3", "seg4",
-            "leg_r1", "leg_r2", "leg_r3", "leg_r4",
-            "leg_l1", "leg_l2", "leg_l3", "leg_l4",
+            "seg1", "seg2", "seg3", "seg4", "seg5", "seg6",
+            "leg_r1", "leg_r2", "leg_r3", "leg_r4", "leg_r5", "leg_r6",
+            "leg_l1", "leg_l2", "leg_l3", "leg_l4", "leg_l5", "leg_l6",
             "app1", "app2", "app3", "app4", "app5", "app6",
-            "tent1", "tent2", "tent3", "tent4", "tent5", "tent6"
+            "tent1", "tent2", "tent3", "tent4", "tent5", "tent6", "tent7", "tent8"
     };
 
     private final BossEntity.Kind kind;
@@ -100,6 +100,16 @@ public class BossModel extends EntityModel<BossEntity> {
             part.xRot = 0.0F;
             part.yRot = 0.0F;
             part.zRot = 0.0F;
+            part.xScale = 1.0F;
+            part.yScale = 1.0F;
+            part.zScale = 1.0F;
+        }
+        // Idle breathing: subtle body scale pulse for every boss.
+        ModelPart bodyPart = p("body");
+        if (bodyPart != null) {
+            float breathe = 1.0F + Mth.sin(ageInTicks * 0.12F) * 0.02F;
+            bodyPart.xScale = breathe;
+            bodyPart.zScale = breathe;
         }
 
         float age = ageInTicks;
@@ -121,10 +131,11 @@ public class BossModel extends EntityModel<BossEntity> {
 
         switch (kind) {
             case XRPHAN -> {
-                float flap = Mth.sin(age * 0.35F) * (0.35F + 0.35F * amt);
+                float flap = Mth.sin(age * 0.4F) * (0.55F + 0.45F * amt);
                 rot("wing_r", 0.0F, -0.5F * swing, -0.1F - flap);
                 rot("wing_l", 0.0F, 0.5F * swing, 0.1F + flap);
-                rot("neck", -0.15F + 0.35F * swing, headY * 0.5F, 0.0F);
+                rot("neck", -0.3F + 0.45F * swing + Mth.sin(age * 0.1F) * 0.08F,
+                        headY * 0.5F + Mth.sin(age * 0.07F) * 0.1F, 0.0F);
                 rot("head", headX + 0.3F * swing, headY * 0.6F, 0.0F);
                 rot("jaw", 0.15F + 0.65F * swing, 0.0F, 0.0F);
                 for (int i = 1; i <= 3; i++) {
@@ -148,12 +159,14 @@ public class BossModel extends EntityModel<BossEntity> {
                 rot("jaw", 0.1F + 0.4F * swing, 0.0F, 0.0F);
                 rot("tail1", 0.5F, Mth.sin(age * 0.12F) * 0.3F, 0.0F);
                 rot("tail2", 0.4F, Mth.sin(age * 0.12F - 0.8F) * 0.4F, 0.0F);
-                rot("body", 0.12F + 0.25F * swing, 0.0F, 0.0F);
+                rot("body", 0.12F + 0.25F * swing, 0.0F,
+                        Mth.sin(walk * 0.6662F) * 0.08F * amt);
+                root.y = -Mth.abs(Mth.cos(walk * 0.6662F)) * 1.2F * amt;
             }
             case FATAL_SCYTHE -> {
                 root.y = -1.0F + Mth.sin(age * 0.1F) * 1.6F;
                 rot("body", 0.08F, 0.0F, Mth.sin(age * 0.07F) * 0.06F);
-                rot("arm_r", -0.7F + 0.5F * swing, -0.55F * swing,
+                rot("arm_r", -0.7F + 0.5F * swing, -1.1F * swing,
                         0.35F);
                 rot("arm_l", -0.3F + Mth.sin(age * 0.09F) * 0.15F, 0.0F, -0.45F);
                 rot("head", headX + 0.2F * swing, headY, 0.0F);
@@ -176,7 +189,7 @@ public class BossModel extends EntityModel<BossEntity> {
                 rot("body", 0.15F * swing, 0.0F, 0.0F);
             }
             case SKULL_REAPER -> {
-                for (int i = 1; i <= 4; i++) {
+                for (int i = 1; i <= 6; i++) {
                     rot("seg" + i, 0.0F,
                             Mth.sin(walk * 0.5F - i * 0.8F) * 0.22F * amt
                                     + Mth.sin(age * 0.1F - i) * 0.05F, 0.0F);
@@ -212,8 +225,10 @@ public class BossModel extends EntityModel<BossEntity> {
             case NICHOLAS -> {
                 rot("leg_r", legSwing * 0.8F, 0.0F, 0.05F);
                 rot("leg_l", -legSwing * 0.8F, 0.0F, -0.05F);
-                rot("arm_r", armSwing - 2.6F * swing, 0.0F, 0.35F);
-                rot("arm_l", -0.9F - armSwing * 0.3F, 0.0F, -0.5F);
+                rot("arm_r", armSwing * 0.5F - 2.6F * swing, 0.0F,
+                        0.25F + Mth.sin(age * 0.09F + 1.0F) * 0.1F);
+                rot("arm_l", -0.2F - armSwing * 0.5F - 1.8F * swing, 0.0F,
+                        -0.25F + Mth.sin(age * 0.09F) * 0.1F);
                 rot("head", headX + 0.25F * swing, headY,
                         Mth.sin(age * 0.06F) * 0.08F);
                 rot("body", 0.08F + 0.35F * swing, 0.0F,
@@ -226,8 +241,6 @@ public class BossModel extends EntityModel<BossEntity> {
                         -1.2F * swing, 0.25F);
                 rot("arm_l", -armSwing - 0.5F - (hp < 0.25F ? 1.2F * swing : 0.0F),
                         0.0F, -0.3F);
-                rot("snake", -0.4F - 1.3F * swing,
-                        Mth.sin(age * 0.2F) * 0.25F, 0.0F);
                 rot("head", headX + 0.15F * swing, headY, 0.0F);
                 rot("body", 0.12F + 0.2F * swing, -0.5F * swing, 0.0F);
             }
@@ -240,7 +253,7 @@ public class BossModel extends EntityModel<BossEntity> {
                         -0.2F - Mth.sin(age * 0.22F) * 0.4F);
                 rot("fin_l", 0.0F, 0.0F,
                         0.2F + Mth.sin(age * 0.22F) * 0.4F);
-                for (int i = 1; i <= 6; i++) {
+                for (int i = 1; i <= 8; i++) {
                     rot("tent" + i,
                             Mth.sin(age * 0.18F + i * 1.3F) * 0.35F - 0.4F * swing,
                             0.0F,
@@ -258,7 +271,8 @@ public class BossModel extends EntityModel<BossEntity> {
                 rot("head", headX - raise * 0.4F, headY * 0.6F, 0.0F);
                 // Spinning slash: full turn over the attack window.
                 root.yRot = atk * (float) Math.PI * 2.0F;
-                rot("body", 0.1F * swing, 0.0F, 0.0F);
+                rot("body", 0.1F * swing, 0.0F, Mth.sin(age * 0.08F) * 0.04F);
+                root.y = -Mth.abs(Mth.cos(walk * 0.6662F)) * 0.8F * amt;
             }
         }
     }
@@ -308,6 +322,9 @@ public class BossModel extends EntityModel<BossEntity> {
         part(root, "body", 0, 6, 0,
                 c(PRI, -7, -5, -16, 14, 10, 32),          // torso
                 c(SEC, -5, 3, -14, 10, 3, 28),            // belly
+                c(LIGHT, -4, 4, -16, 8, 3, 4),            // chest plates
+                c(LIGHT, -4, 4, -11, 8, 3, 4),
+                c(LIGHT, -4, 4, -6, 8, 3, 4),
                 c(LIGHT, -2, -10, -12, 4, 6, 3),          // back crystals
                 c(LIGHT, -2, -12, -4, 4, 8, 3),
                 c(LIGHT, -2, -10, 4, 4, 6, 3),
@@ -330,19 +347,21 @@ public class BossModel extends EntityModel<BossEntity> {
                 c(MET, -3, -2, -10, 1, 2, 1),
                 c(MET, 2, -2, -10, 1, 2, 1));
         part(root, "wing_r", 7, -2, -6,
-                c(PRI, 0, -1, -2, 26, 2, 4),              // wing arm
-                c(SEC, 2, 0, 1, 26, 1, 11),               // membrane
-                c(SEC, 14, 0, 8, 14, 1, 7),
+                c(PRI, 0, -2, -2, 34, 3, 4),              // wing arm
+                c(SEC, 2, 0, 1, 32, 1, 13),               // membrane
+                c(SEC, 18, 0, 10, 16, 1, 8),
+                c(LIGHT, 6, 1, 4, 10, 1, 8),              // pale membrane patch
                 c(DARK, 8, -1, 0, 2, 2, 12),              // finger struts
                 c(DARK, 18, -1, 0, 2, 2, 12),
-                c(LIGHT, 24, -3, -3, 3, 4, 3));           // wing claw
+                c(LIGHT, 32, -4, -3, 3, 5, 3));           // wing claw
         part(root, "wing_l", -7, -2, -6,
-                c(PRI, -26, -1, -2, 26, 2, 4),
-                c(SEC, -28, 0, 1, 26, 1, 11),
-                c(SEC, -28, 0, 8, 14, 1, 7),
+                c(PRI, -34, -2, -2, 34, 3, 4),
+                c(SEC, -34, 0, 1, 32, 1, 13),
+                c(SEC, -34, 0, 10, 16, 1, 8),
+                c(LIGHT, -16, 1, 4, 10, 1, 8),
                 c(DARK, -10, -1, 0, 2, 2, 12),
                 c(DARK, -20, -1, 0, 2, 2, 12),
-                c(LIGHT, -27, -3, -3, 3, 4, 3));
+                c(LIGHT, -35, -4, -3, 3, 5, 3));
         part(root, "tail1", 0, 6, 18,
                 c(PRI, -5, -4, -2, 10, 8, 12),
                 c(LIGHT, -2, -8, 2, 4, 5, 3));
@@ -377,15 +396,24 @@ public class BossModel extends EntityModel<BossEntity> {
     // イルファング: bulky red kobold, bone axe + leather shield, nodachi.
     private static void buildIllfang(PartDefinition root) {
         part(root, "body", 0, 10, 0,
-                c(PRI, -7, -12, -4, 14, 13, 8),           // torso
-                c(SEC, -5, -10, -5, 10, 9, 1),            // belly plate
-                c(DARK, -7, -1, -4, 14, 3, 8),            // belt
+                c(PRI, -8, -12, -5, 16, 13, 10),          // fat torso
+                c(PRI, -7, -8, -7, 14, 9, 3),             // round belly
+                c(LIGHT, -1, -10, -8, 2, 2, 1),           // belly diamond
+                c(LIGHT, -3, -8, -8, 6, 2, 1),
+                c(LIGHT, -5, -6, -8, 10, 2, 1),
+                c(LIGHT, -3, -4, -8, 6, 2, 1),
+                c(LIGHT, -1, -2, -8, 2, 2, 1),
+                c(SEC, -8, -14, -6, 16, 4, 12),           // green collar
+                c(DARK, -8, -1, -5, 16, 3, 10),           // purple sash
+                c(DARK, -3, 2, -6, 6, 8, 1),              // loincloth front
                 c(MET, 3, -13, 5, 2, 16, 1),              // nodachi on back
                 c(DARK, 3, -16, 5, 2, 4, 1));
         part(root, "head", 0, -2, 0,
                 c(PRI, -5, -9, -5, 10, 9, 10),            // skull
-                c(SEC, -3, -4, -11, 6, 4, 6),             // snout
+                c(PRI, -3, -4, -11, 6, 4, 6),             // snout
                 c(DARK, -2, -4, -13, 4, 2, 2),            // nose
+                c(MET, -6, -11, -6, 12, 4, 12),           // helmet
+                c(MET, -1, -14, -3, 2, 4, 6),
                 c(PRI, -6, -14, -2, 3, 6, 2),             // ears
                 c(PRI, 3, -14, -2, 3, 6, 2),
                 c(ACC, -4, -6, -6, 2, 2, 1),              // eyes
@@ -393,19 +421,19 @@ public class BossModel extends EntityModel<BossEntity> {
                 c(MET, -3, 0, -11, 1, 3, 1),              // fangs
                 c(MET, 2, 0, -11, 1, 3, 1));
         part(root, "jaw", 0, 1, -2,
-                c(SEC, -3, 0, -9, 6, 2, 9));
+                c(PRI, -3, 0, -9, 6, 2, 9));
         part(root, "arm_r", 9, -8, 0,
                 c(PRI, -3, 0, -3, 6, 14, 6),              // arm
                 c(DARK, -3, 12, -3, 6, 3, 6),             // bracer
                 c(DARK, -1, 8, -1, 2, 18, 2),            // axe handle
-                c(MET, 1, 20, -4, 2, 8, 8),               // axe head
+                c(MET, 1, 19, -5, 2, 10, 10),             // axe head
                 c(MET, -4, 21, -3, 2, 6, 6));
         part(root, "arm_l", -9, -8, 0,
                 c(PRI, -3, 0, -3, 6, 14, 6),
                 c(DARK, -3, 12, -3, 6, 3, 6),
-                c(SEC, -7, 2, -6, 12, 16, 2),             // leather shield
-                c(DARK, -7, 2, -7, 12, 2, 1),
-                c(ACC, -2, 8, -7, 3, 3, 1));              // shield emblem
+                c(DARK, -1, 13, -1, 2, 4, 2),             // short sword grip
+                c(MET, -2, 17, -2, 4, 2, 4),
+                c(MET, -2, 19, -1, 3, 12, 1));            // short sword blade
         part(root, "leg_r", 4, 12, 0,
                 c(PRI, -3, 0, -3, 6, 8, 6),               // thigh
                 c(DARK, -2, 8, -2, 5, 4, 5),              // shin wrap
@@ -431,7 +459,10 @@ public class BossModel extends EntityModel<BossEntity> {
                 c(DARK, -10, 18, -7, 6, 6, 14),           // tattered hem
                 c(DARK, -3, 18, -7, 6, 4, 14),
                 c(DARK, 4, 18, -7, 6, 7, 14),
-                c(SEC, -2, 2, -7, 4, 16, 1));             // front red strip
+                c(SEC, -2, 2, -7, 4, 16, 1),              // front red strip
+                c(LIGHT, -1, 16, -3, 3, 3, 3),            // spine tail
+                c(LIGHT, -1, 19, -3, 3, 3, 3),
+                c(LIGHT, -1, 22, -3, 2, 4, 2));
         part(root, "head", 0, -8, 0,
                 c(DARK, -6, -9, -6, 12, 12, 12),          // hood
                 c(DARK, -4, -12, -4, 8, 4, 8),            // hood peak
@@ -450,10 +481,11 @@ public class BossModel extends EntityModel<BossEntity> {
                 c(PRI, -3, 0, -3, 6, 9, 6),               // sleeve
                 c(LIGHT, -1, 9, -1, 3, 8, 3),             // bone arm
                 c(LIGHT, -2, 16, -2, 4, 3, 4),            // claw hand
-                c(DARK, 0, -14, 0, 2, 42, 2),             // scythe shaft
-                c(MET, 2, -16, -2, 17, 3, 1),            // scythe blade (fix8 bigger)
-                c(MET, 16, -14, -2, 5, 8, 1),
-                c(MET, 19, -7, -2, 3, 10, 1),
+                c(SEC, 0, -16, 0, 2, 46, 2),              // scythe shaft (copper)
+                c(MET, 2, -18, -2, 16, 4, 1),             // curved blade segments
+                c(MET, 15, -16, -2, 6, 9, 1),
+                c(MET, 19, -9, -2, 4, 12, 1),
+                c(MET, 21, 1, -2, 3, 9, 1),
                 c(ACC, 0, -17, -1, 3, 3, 3));            // scythe gem
         part(root, "arm_l", -8, -6, 0,
                 c(PRI, -3, 0, -3, 6, 9, 6),
@@ -488,7 +520,14 @@ public class BossModel extends EntityModel<BossEntity> {
                 c(ACC, 1, -4, -5, 2, 2, 1),
                 c(MET, -4, -11, -2, 2, 3, 2),             // crown spikes
                 c(MET, -1, -13, -2, 2, 5, 2),
-                c(MET, 2, -11, -2, 2, 3, 2));
+                c(MET, 2, -11, -2, 2, 3, 2),
+                c(SEC, -11, -10, 1, 7, 3, 3),             // hair fan spikes
+                c(SEC, 4, -10, 1, 7, 3, 3),
+                c(SEC, -13, -6, 1, 8, 3, 3),
+                c(SEC, 5, -6, 1, 8, 3, 3),
+                c(ACC, -2, -15, -2, 4, 4, 4),             // top red orb
+                c(ACC, -6, -7, -5, 2, 2, 1),              // extra eyes
+                c(ACC, 4, -7, -5, 2, 2, 1));
         part(root, "halo", 0, -22, 0,
                 c(MET, -6, 0, -1, 12, 1, 2),
                 c(MET, -1, 0, -6, 2, 1, 12),
@@ -510,7 +549,7 @@ public class BossModel extends EntityModel<BossEntity> {
             float y = -6.0F + (i - 1) / 2 * 6.0F;
             part(root, "app" + i, side * 6.0F, y, 5,
                     c(MET, side > 0 ? 0 : -18, -1, 0, 18, 2, 1),
-                    c(ACC, side > 0 ? 8 : -11, -2, -1, 3, 4, 3),
+                    c(ACC, side > 0 ? 7 : -12, -3, -2, 5, 6, 5),
                     c(PRI, side > 0 ? 16 : -19, -1, 0, 3, 2, 1));
         }
     }
@@ -520,8 +559,10 @@ public class BossModel extends EntityModel<BossEntity> {
         part(root, "head", 0, 8, -24,
                 c(LIGHT, -4, -4, -8, 8, 8, 14),           // elongated skull
                 c(LIGHT, -3, -2, -16, 6, 5, 8),           // snout
-                c(ACC, -4, -2, -9, 1, 3, 3),              // glowing eyes
+                c(ACC, -4, -2, -9, 1, 3, 3),              // glowing eyes x4
                 c(ACC, 3, -2, -9, 1, 3, 3),
+                c(ACC, -4, 2, -9, 1, 2, 3),
+                c(ACC, 3, 2, -9, 1, 2, 3),
                 c(MET, -3, 3, -15, 1, 3, 1),              // teeth
                 c(MET, 2, 3, -15, 1, 3, 1),
                 c(MET, -1, 3, -11, 1, 3, 1));
@@ -531,15 +572,15 @@ public class BossModel extends EntityModel<BossEntity> {
                 c(LIGHT, -2, 0, -2, 4, 10, 4),            // bone arm
                 c(MET, 0, 8, -14, 2, 3, 14),              // scythe blade
                 c(MET, 0, 10, -18, 2, 6, 5),
-                c(MET, 0, 15, -19, 2, 6, 3));
+                c(MET, 0, 15, -20, 2, 9, 4));
         part(root, "arm_l", -6, 10, -20,
                 c(LIGHT, -2, 0, -2, 4, 10, 4),
                 c(MET, -2, 8, -14, 2, 3, 14),
                 c(MET, -2, 10, -18, 2, 6, 5),
-                c(MET, -2, 15, -19, 2, 6, 3));
-        for (int i = 1; i <= 4; i++) {
+                c(MET, -2, 15, -20, 2, 9, 4));
+        for (int i = 1; i <= 6; i++) {
             float z = -14.0F + (i - 1) * 11.0F;
-            float w = 9.0F - i;                            // tapering ribs
+            float w = 9.5F - i * 0.7F;                    // tapering ribs
             part(root, "seg" + i, 0, 12, z,
                     c(LIGHT, -2, -4, -5, 4, 4, 10),        // spine
                     c(SEC, -w, -2, -1, w * 2, 2, 2),      // rib bar
@@ -553,7 +594,7 @@ public class BossModel extends EntityModel<BossEntity> {
                     c(SEC, -7, 0, -1, 7, 2, 2),
                     c(SEC, -8, 0, -1, 2, 9, 2));
         }
-        part(root, "tail1", 0, 12, 32,
+        part(root, "tail1", 0, 12, 54,
                 c(LIGHT, -2, -3, -2, 4, 4, 10),
                 c(MET, -1, -6, 6, 2, 8, 3));              // tail scythe
     }
@@ -569,10 +610,14 @@ public class BossModel extends EntityModel<BossEntity> {
                 c(PRI, -4, -8, -4, 8, 8, 8),              // skull
                 c(SEC, -3, -3, -12, 6, 5, 8),             // long muzzle
                 c(DARK, -2, -3, -14, 4, 2, 2),            // nose
-                c(LIGHT, -7, -13, 0, 3, 6, 3),            // horns (stepped)
-                c(LIGHT, -8, -10, 3, 3, 5, 3),
-                c(LIGHT, 4, -13, 0, 3, 6, 3),
-                c(LIGHT, 5, -10, 3, 3, 5, 3),
+                c(LIGHT, -8, -12, -1, 4, 4, 4),           // ram horns (arc)
+                c(LIGHT, -10, -9, 1, 4, 5, 4),
+                c(LIGHT, -9, -5, 3, 4, 4, 3),
+                c(LIGHT, -7, -3, 4, 3, 3, 3),
+                c(LIGHT, 4, -12, -1, 4, 4, 4),
+                c(LIGHT, 6, -9, 1, 4, 5, 4),
+                c(LIGHT, 5, -5, 3, 4, 4, 3),
+                c(LIGHT, 4, -3, 4, 3, 3, 3),
                 c(PRI, -7, -6, -1, 3, 2, 4),              // ears
                 c(PRI, 4, -6, -1, 3, 2, 4),
                 c(ACC, -4, -6, -5, 2, 2, 1),              // eyes
@@ -584,12 +629,15 @@ public class BossModel extends EntityModel<BossEntity> {
                 c(MET, 2, -2, -8, 1, 2, 1));
         part(root, "arm_r", 10, -10, 0,
                 c(PRI, -3, 0, -3, 7, 15, 7),              // arm
+                c(LIGHT, -4, 3, -4, 9, 3, 9),             // gold armband
                 c(DARK, -3, 13, -3, 7, 3, 7),             // fur cuff
                 c(DARK, -1, 14, -1, 2, 6, 2),             // zanbato grip
                 c(MET, -2, 19, -2, 5, 2, 4),              // guard
-                c(MET, -1, 21, -1, 3, 16, 1));            // huge blade
+                c(MET, -2, 21, -1, 6, 20, 1),             // huge cleaver
+                c(LIGHT, 3, 21, -1, 1, 20, 1));          // pale edge
         part(root, "arm_l", -10, -10, 0,
                 c(PRI, -4, 0, -3, 7, 15, 7),
+                c(LIGHT, -5, 3, -4, 9, 3, 9),
                 c(DARK, -4, 13, -3, 7, 3, 7),
                 c(MET, -4, 16, -4, 1, 5, 1),              // claws
                 c(MET, -1, 16, -4, 1, 5, 1),
@@ -623,7 +671,7 @@ public class BossModel extends EntityModel<BossEntity> {
                 c(LIGHT, -8, 0, -5, 16, 2, 10));          // coat hem fur
         part(root, "head", 0, -2, 0,
                 c(LIGHT, -4, -8, -4, 8, 8, 8),            // pale face
-                c(LIGHT, -5, -2, -6, 10, 12, 3),          // huge beard
+                c(LIGHT, -5, -2, -6, 10, 17, 3),          // huge beard
                 c(LIGHT, -5, -4, -6, 10, 3, 2),           // moustache
                 c(ACC, -3, -6, -5, 2, 2, 1),              // red eyes
                 c(ACC, 1, -6, -5, 2, 2, 1),
@@ -632,41 +680,39 @@ public class BossModel extends EntityModel<BossEntity> {
                 c(PRI, -3, -17, -3, 6, 4, 6),
                 c(PRI, 2, -19, -2, 4, 4, 4),              // floppy tip
                 c(LIGHT, 5, -16, -1, 3, 3, 3));           // pom-pom
-        part(root, "arm_r", 9, -9, 0,
-                c(PRI, -3, 0, -3, 6, 13, 6),              // sleeve
-                c(LIGHT, -3, 11, -3, 6, 3, 6),            // fur cuff
-                c(DARK, -1, 6, -1, 2, 22, 2),             // axe handle
-                c(MET, 1, 22, -5, 2, 9, 10),              // axe head
-                c(MET, -4, 23, -4, 2, 7, 8));
-        part(root, "arm_l", -9, -9, 0,
-                c(PRI, -3, 0, -3, 6, 13, 6),
-                c(LIGHT, -3, 11, -3, 6, 3, 6),
-                c(SEC, -8, -6, 2, 11, 14, 9),             // gift sack
-                c(SEC, -6, -10, 3, 7, 5, 7),
-                c(ACC, -5, 4, -2, 5, 5, 5));              // gift box
+        part(root, "arm_r", 10, -9, 0,
+                c(SEC, -4, -2, -4, 8, 6, 8),              // green mantle shoulder
+                c(MET, -2, 2, -2, 4, 16, 4),              // long pale arm
+                c(LIGHT, -4, 16, -4, 8, 4, 8),            // fur cuff
+                c(PRI, -5, 20, -5, 10, 11, 10));          // huge mitten fist
+        part(root, "arm_l", -10, -9, 0,
+                c(SEC, -4, -2, -4, 8, 6, 8),
+                c(MET, -2, 2, -2, 4, 16, 4),
+                c(LIGHT, -4, 16, -4, 8, 4, 8),
+                c(PRI, -5, 20, -5, 10, 11, 10));
         part(root, "leg_r", 4, 13, 0,
-                c(DARK, -3, 0, -3, 6, 8, 6),              // trousers
-                c(DARK, -3, 8, -5, 6, 3, 9));             // boot
+                c(PRI, -3, 0, -3, 7, 8, 7),               // red trousers
+                c(DARK, -3, 8, -5, 7, 3, 10));            // boot
         part(root, "leg_l", -4, 13, 0,
-                c(DARK, -3, 0, -3, 6, 8, 6),
-                c(DARK, -3, 8, -5, 6, 3, 9));
+                c(PRI, -4, 0, -3, 7, 8, 7),
+                c(DARK, -4, 8, -5, 7, 3, 10));
     }
 
     // カガチ: samurai lord, black plate armour, sode, oni face, white snake.
     private static void buildKagachi(PartDefinition root) {
         part(root, "body", 0, 10, 0,
                 c(PRI, -7, -13, -4, 14, 13, 8),           // cuirass
-                c(SEC, -7, -9, -5, 14, 3, 1),             // plate bands
-                c(SEC, -7, -5, -5, 14, 3, 1),
+                c(DARK, -7, -9, -5, 14, 3, 1),            // plate bands
+                c(DARK, -7, -5, -5, 14, 3, 1),
                 c(ACC, -2, -12, -5, 4, 4, 1),             // crest
                 c(DARK, -7, -1, -4, 14, 3, 8),            // sash
                 c(MET, -5, -14, 5, 2, 15, 1));            // spare katana back
         part(root, "head", 0, -3, 0,
-                c(SEC, -4, -8, -4, 8, 8, 8),              // red oni face
+                c(ACC, -4, -8, -4, 8, 8, 8),              // red oni face
                 c(DARK, -4, -10, -4, 8, 3, 8),            // hair
                 c(DARK, -1, -13, -1, 3, 4, 3),            // topknot
-                c(MET, -6, -12, -2, 2, 6, 2),             // horns
-                c(MET, 4, -12, -2, 2, 6, 2),
+                c(MET, -5, -18, -2, 2, 11, 2),            // long twin horns
+                c(MET, 3, -18, -2, 2, 11, 2),
                 c(ACC, -3, -5, -5, 2, 2, 1),              // glowing eyes
                 c(ACC, 1, -5, -5, 2, 2, 1),
                 c(ACC, -1, -1, -9, 1, 1, 5),              // forked tongue
@@ -674,41 +720,41 @@ public class BossModel extends EntityModel<BossEntity> {
                 c(MET, -3, 0, -5, 1, 3, 1),               // fangs
                 c(MET, 2, 0, -5, 1, 3, 1));
         part(root, "arm_r", 9, -10, 0,
-                c(PRI, -2, -4, -6, 8, 10, 12),            // sode shoulder guard
-                c(SEC, -2, 5, -6, 8, 2, 12),
+                c(PRI, -2, -6, -7, 10, 5, 14),            // layered sode
+                c(PRI, -1, -1, -7, 9, 4, 14),
+                c(PRI, 0, 3, -6, 8, 4, 12),
+                c(ACC, -1, 6, -6, 8, 2, 12),              // red sode trim
                 c(DARK, -3, 2, -3, 6, 11, 6),             // arm
                 c(DARK, -1, 11, -1, 2, 5, 2),             // nodachi grip
                 c(MET, -1, 16, -1, 2, 18, 1));            // nodachi blade
         part(root, "arm_l", -9, -10, 0,
-                c(PRI, -6, -4, -6, 8, 10, 12),
-                c(SEC, -6, 5, -6, 8, 2, 12),
+                c(PRI, -8, -6, -7, 10, 5, 14),
+                c(PRI, -8, -1, -7, 9, 4, 14),
+                c(PRI, -8, 3, -6, 8, 4, 12),
+                c(ACC, -7, 6, -6, 8, 2, 12),
                 c(DARK, -3, 2, -3, 6, 11, 6),
                 c(DARK, -1, 11, -1, 2, 5, 2),             // second katana
                 c(MET, -1, 16, -1, 2, 18, 1));
-        part(root, "snake", -9, 2, -4,
-                c(LIGHT, -2, -2, 0, 4, 4, 8),             // white snake body
-                c(LIGHT, -2, -3, -6, 4, 4, 7),
-                c(LIGHT, -2, -3, -11, 5, 4, 6),           // snake head
-                c(ACC, -2, -2, -12, 1, 1, 1),
-                c(ACC, 2, -2, -12, 1, 1, 1),
-                c(ACC, 0, -1, -15, 1, 1, 4));             // tongue
         part(root, "leg_r", 4, 12, 0,
-                c(SEC, -4, 0, -4, 8, 9, 8),               // hakama leg
+                c(SEC, -5, 0, -5, 10, 9, 10),             // beige hakama leg
+                c(PRI, -5, 3, -6, 4, 4, 1),               // blue pattern
                 c(DARK, -3, 9, -4, 6, 3, 8));             // sandal foot
         part(root, "leg_l", -4, 12, 0,
-                c(SEC, -4, 0, -4, 8, 9, 8),
+                c(SEC, -5, 0, -5, 10, 9, 10),
+                c(PRI, 1, 3, -6, 4, 4, 1),
                 c(DARK, -3, 9, -4, 6, 3, 8));
     }
 
     // アビッサルホラー: void/aquatic horror, maw, many eyes, tentacles.
     private static void buildAbyssalHorror(PartDefinition root) {
         part(root, "body", 0, 4, 0,
-                c(PRI, -10, -10, -12, 20, 20, 24),        // bulbous body
+                c(PRI, -11, -11, -11, 22, 22, 22),        // round body
+                c(SEC, -9, -13, -9, 18, 4, 18),           // pale top
                 c(SEC, -8, 6, -10, 16, 5, 20),            // underbelly
                 c(DARK, -7, -6, -14, 14, 9, 3),           // maw cavity
-                c(LIGHT, -6, -7, -14, 2, 4, 1),           // upper teeth
-                c(LIGHT, -2, -7, -14, 2, 4, 1),
-                c(LIGHT, 2, -7, -14, 2, 4, 1),
+                c(MET, -6, -7, -14, 2, 4, 1),             // blue upper teeth
+                c(MET, -2, -7, -14, 2, 4, 1),
+                c(MET, 2, -7, -14, 2, 4, 1),
                 c(ACC, -8, -12, -11, 3, 3, 2),            // eyes (many)
                 c(ACC, 5, -12, -11, 3, 3, 2),
                 c(ACC, -3, -14, -9, 2, 2, 2),
@@ -723,8 +769,8 @@ public class BossModel extends EntityModel<BossEntity> {
                 c(DARK, 10, -14, -8, 3, 8, 3),
                 c(ACC, -9, -5, -14, 2, 2, 1),            // extra glowing eyes
                 c(ACC, 7, -5, -14, 2, 2, 1),
-                c(LIGHT, -8, -3, -14, 2, 6, 1),          // longer fangs
-                c(LIGHT, 6, -3, -14, 2, 6, 1),
+                c(MET, -8, -3, -14, 2, 6, 1),            // longer blue fangs
+                c(MET, 6, -3, -14, 2, 6, 1),
                 c(ACC, -2, -1, -14, 4, 4, 1));           // maw glow
         part(root, "jaw", 0, 8, -10,
                 c(SEC, -7, 0, -5, 14, 4, 8),              // lower jaw
@@ -738,15 +784,17 @@ public class BossModel extends EntityModel<BossEntity> {
                 c(SEC, -16, -1, -6, 16, 1, 12),
                 c(DARK, -6, -2, -2, 2, 2, 10));
         float[][] tentPos = {
-                {8, 12, -8}, {-8, 12, -8}, {10, 12, 2},
-                {-10, 12, 2}, {6, 12, 10}, {-6, 12, 10}};
-        for (int i = 1; i <= 6; i++) {
+                {8, 10, -8}, {-8, 10, -8}, {11, 8, 0},
+                {-11, 8, 0}, {8, 12, 8}, {-8, 12, 8},
+                {5, 13, -2}, {-5, 13, -2}};
+        for (int i = 1; i <= 8; i++) {
             float[] pos = tentPos[i - 1];
             float out = pos[0] > 0 ? 1.0F : -1.0F;
             part(root, "tent" + i, pos[0], pos[1], pos[2],
-                    c(PRI, -2, 0, -2, 5, 7, 5),
-                    c(SEC, out > 0 ? 1 : -5, 6, -2, 4, 6, 4),
-                    c(ACC, out > 0 ? 3 : -6, 11, -1, 3, 3, 3));
+                    c(PRI, -2, 0, -2, 5, 8, 5),
+                    c(SEC, out > 0 ? 1 : -5, 7, -2, 4, 7, 4),
+                    c(DARK, out > 0 ? 3 : -7, 13, -2, 4, 4, 4), // mouth tip
+                    c(LIGHT, out > 0 ? 3 : -7, 13, -3, 4, 1, 1)); // teeth
         }
     }
 
@@ -758,30 +806,37 @@ public class BossModel extends EntityModel<BossEntity> {
                 c(PRI, -13, -13, -1, 26, 2, 1),           // rib swords
                 c(PRI, -12, -9, -1, 24, 2, 1),
                 c(PRI, -11, -5, -1, 22, 2, 1),
-                c(ACC, -3, -11, -4, 6, 6, 3),             // purple core
-                c(PRI, -8, -17, -3, 5, 4, 6),             // shoulder guards
-                c(PRI, 3, -17, -3, 5, 4, 6));
+                c(ACC, -2, -14, -4, 4, 13, 2),            // vertical purple core
+                c(SEC, -12, -18, -5, 9, 8, 10),           // white shoulder orbs
+                c(SEC, 3, -18, -5, 9, 8, 10),
+                c(PRI, -10, -16, -6, 5, 5, 2),           // gold orb centres
+                c(PRI, 5, -16, -6, 5, 5, 2));
         part(root, "head", 0, -6, 0,
-                c(MET, -1, -18, -1, 3, 18, 1),            // vertical sword
+                c(PRI, -4, -20, -1, 3, 16, 3),            // twin crown prongs
+                c(PRI, 1, -20, -1, 3, 16, 3),
+                c(ACC, -2, -9, -3, 4, 6, 2),              // forehead gem
                 c(PRI, -7, -4, -2, 14, 3, 4),             // crossguard
                 c(ACC, -5, -3, -3, 2, 2, 1),              // gem eyes
                 c(ACC, 3, -3, -3, 2, 2, 1),
                 c(DARK, -1, -1, -1, 3, 5, 3));            // grip / neck
         part(root, "arm_r", 10, -4, 0,
                 c(PRI, -4, -2, -4, 8, 5, 8),              // shoulder bundle
-                c(MET, -4, 3, -3, 2, 20, 1),              // three sword blades
-                c(MET, -1, 3, -1, 2, 22, 1),
-                c(MET, 2, 3, 1, 2, 20, 1),
+                c(PRI, -2, 3, -3, 5, 12, 2),              // huge curved blade arm
+                c(PRI, 1, 13, -3, 5, 12, 2),
+                c(SEC, 5, 13, -3, 2, 12, 2),              // pale blade edge
+                c(PRI, 4, 23, -3, 4, 8, 2),
                 c(ACC, -2, 1, -2, 4, 3, 4));              // gem knuckle
         part(root, "arm_l", -10, -4, 0,
                 c(PRI, -4, -2, -4, 8, 5, 8),
-                c(MET, -4, 3, 1, 2, 20, 1),
-                c(MET, -1, 3, -1, 2, 22, 1),
-                c(MET, 2, 3, -3, 2, 20, 1),
+                c(PRI, -3, 3, -3, 5, 12, 2),
+                c(PRI, -6, 13, -3, 5, 12, 2),
+                c(SEC, -7, 13, -3, 2, 12, 2),
+                c(PRI, -8, 23, -3, 4, 8, 2),
                 c(ACC, -2, 1, -2, 4, 3, 4));
         part(root, "leg_fr", 6, 12, -5,
                 c(PRI, -3, 0, -3, 6, 4, 6),
-                c(MET, -2, 4, -1, 4, 8, 1));              // blade leg
+                c(PRI, -2, 4, -2, 5, 5, 2),               // zigzag blade leg
+                c(SEC, 2, 8, -2, 2, 5, 2));
         part(root, "leg_fl", -6, 12, -5,
                 c(PRI, -3, 0, -3, 6, 4, 6),
                 c(MET, -2, 4, -1, 4, 8, 1));
