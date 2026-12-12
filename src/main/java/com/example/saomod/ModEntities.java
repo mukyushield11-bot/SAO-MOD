@@ -102,8 +102,12 @@ public class ModEntities {
                 SpawnPlacements.Type.ON_GROUND);
         placement(event, KAGACHI_SAMURAI_LORD, BossEntity.Kind.KAGACHI,
                 SpawnPlacements.Type.ON_GROUND);
+        // fix12: OCEAN_FLOOR heightmap, not MOTION_BLOCKING_NO_LEAVES.
+        // The latter tops out at the water surface, so the candidate
+        // was above water (y>=63, not in fluid) and the natural-spawn
+        // gate could never pass. Ocean floor puts it underwater.
         placement(event, ABYSSAL_HORROR, BossEntity.Kind.ABYSSAL_HORROR,
-                SpawnPlacements.Type.IN_WATER);
+                SpawnPlacements.Type.IN_WATER, Heightmap.Types.OCEAN_FLOOR);
         placement(event, SWORD_GOLEM, BossEntity.Kind.SWORD_GOLEM,
                 SpawnPlacements.Type.ON_GROUND);
     }
@@ -111,8 +115,14 @@ public class ModEntities {
     private static void placement(SpawnPlacementRegisterEvent event,
             RegistryObject<EntityType<BossEntity>> type, BossEntity.Kind kind,
             SpawnPlacements.Type placementType) {
-        event.register(type.get(), placementType,
-                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+        placement(event, type, kind, placementType,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES);
+    }
+
+    private static void placement(SpawnPlacementRegisterEvent event,
+            RegistryObject<EntityType<BossEntity>> type, BossEntity.Kind kind,
+            SpawnPlacements.Type placementType, Heightmap.Types heightmap) {
+        event.register(type.get(), placementType, heightmap,
                 (entityType, level, spawnType, pos, random) ->
                         BossEntity.checkNaturalSpawn(kind, entityType, level,
                                 spawnType, pos, random),

@@ -1,6 +1,7 @@
 package com.example.saomod;
 
 import com.example.saomod.item.BlueRoseSwordItem;
+import com.example.saomod.item.GunItem;
 import com.example.saomod.item.RedRoseSwordItem;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -12,6 +13,8 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraftforge.event.AnvilUpdateEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -70,6 +73,17 @@ public class ModEvents {
                 return;
             }
         }
+    }
+
+    /** fix12: per-player gun state must not leak across worlds/sessions. */
+    @SubscribeEvent
+    public static void onPlayerLogout(PlayerEvent.PlayerLoggedOutEvent event) {
+        GunItem.clearPlayer(event.getEntity().getUUID());
+    }
+
+    @SubscribeEvent
+    public static void onServerStopped(ServerStoppedEvent event) {
+        GunItem.clearAll();
     }
 
     /**

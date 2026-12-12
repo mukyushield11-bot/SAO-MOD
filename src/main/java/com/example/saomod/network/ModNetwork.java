@@ -3,12 +3,14 @@ package com.example.saomod.network;
 import com.example.saomod.SaoMod;
 import com.example.saomod.ability.AbilityManager;
 import com.example.saomod.item.GunItem;
+import java.util.Optional;
 import java.util.function.Supplier;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.fml.DistExecutor;
+import net.minecraftforge.network.NetworkDirection;
 import net.minecraftforge.network.NetworkEvent;
 import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.simple.SimpleChannel;
@@ -28,15 +30,21 @@ public class ModNetwork {
     private static int nextId = 0;
 
     public static void register() {
+        // fix12: restrict directions so a client cannot spoof the
+        // server->client freeze visual (or vice versa).
         CHANNEL.registerMessage(nextId++, AbilityKeyPacket.class,
-                AbilityKeyPacket::encode, AbilityKeyPacket::decode, AbilityKeyPacket::handle);
+                AbilityKeyPacket::encode, AbilityKeyPacket::decode, AbilityKeyPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
         CHANNEL.registerMessage(nextId++, FirePacket.class,
-                FirePacket::encode, FirePacket::decode, FirePacket::handle);
+                FirePacket::encode, FirePacket::decode, FirePacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
         CHANNEL.registerMessage(nextId++, ReloadPacket.class,
-                ReloadPacket::encode, ReloadPacket::decode, ReloadPacket::handle);
+                ReloadPacket::encode, ReloadPacket::decode, ReloadPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
         CHANNEL.registerMessage(nextId++, FrozenVisualPacket.class,
                 FrozenVisualPacket::encode, FrozenVisualPacket::decode,
-                FrozenVisualPacket::handle);
+                FrozenVisualPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     }
 
     /** Sent when the player presses the ability key (default X = 記憶解放術

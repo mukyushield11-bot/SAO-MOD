@@ -30,6 +30,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.InteractionHand;
@@ -41,7 +42,9 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.network.PacketDistributor;
@@ -128,17 +131,22 @@ public class AbilityManager {
         final Weapon weapon;
         Phase phase;
         int endTick;
+        final int startTick;
         final ServerLevel level;
         final Set<UUID> frozenMobs = new HashSet<>();
         Vec3 lockPos;
         /** 時穿剣： enemy position history (tick, pos), sampled every 5 ticks. */
         final Map<UUID, Deque<PosSample>> posHistory = new HashMap<>();
+        /** fix12: the player's own position history, so the past-slash
+         *  compares enemy-then against player-then, not player-now. */
+        final Deque<PosSample> playerHistory = new ArrayDeque<>();
 
-        State(Weapon weapon, Phase phase, int endTick, ServerLevel level) {
+        State(Weapon weapon, Phase phase, int endTick, ServerLevel level, int startTick) {
             this.weapon = weapon;
             this.phase = phase;
             this.endTick = endTick;
             this.level = level;
+            this.startTick = startTick;
         }
     }
 
@@ -155,6 +163,17 @@ public class AbilityManager {
     /** NBT flag on the held 金木犀の剣 while its petals are out (blade
      *  transparent). Synced with the equipment, so other players see it. */
     public static final String PETALS_OUT_TAG = "saomod_petals_out";
+    /** fix12: game-time expiry for the flag above (dropped/given swords). */
+    public static final String PETALS_OUT_EXPIRY_TAG = "saomod_petals_out_expiry";
+    /** fix12: on a frozen mob's persistent data, so chunk unload/reload
+     *  can restore its original NoAI instead of leaving it AI-less. */
+    private static final String FROZEN_TAG = "saomod_frozen";
+    private static final String FROZEN_ORIGINAL_NO_AI_TAG = "saomod_frozen_original_no_ai";
+    /** fix12: remaining cooldown ticks parked in player persistent data
+     *  across logout, so relogging does not bypass cooldowns. */
+    private static final String COOLDOWN_REMAINING_TAG = "saomod_cooldown_remaining";
+    private static final String SWORD_COOLDOWN_REMAINING_TAG =
+            "saomod_sword_cooldown_remaining";
     private static final DustParticleOptions GOLD_PETAL =
             new DustParticleOptions(new Vector3f(1.0F, 0.78F, 0.15F), 1.6F);
     private static final DustParticleOptions GOLD_PETAL_BRIGHT =
@@ -263,12 +282,16 @@ public class AbilityManager {
         final Item heldItem;
         final SkillAction action;
         final int expireTick;
+        /** fix12: lunge started here; dimension change cancels it. */
+        final ServerLevel level;
 
-        PendingSkill(UUID targetId, Item heldItem, SkillAction action, int expireTick) {
+        PendingSkill(UUID targetId, Item heldItem, SkillAction action, int expireTick,
+                     ServerLevel level) {
             this.targetId = targetId;
             this.heldItem = heldItem;
             this.action = action;
             this.expireTick = expireTick;
+            this.level = level;
         }
     }
 
@@ -317,7 +340,8 @@ public class AbilityManager {
         player.hurtMarked = true;
         player.fallDistance = 0.0F;
         PENDING_SKILLS.put(player.getUUID(), new PendingSkill(target.getUUID(),
-                player.getMainHandItem().getItem(), action, now + LUNGE_MAX_TICKS));
+                player.getMainHandItem().getItem(), action, now + LUNGE_MAX_TICKS,
+                player.serverLevel()));
         return true;
     }
 
@@ -370,6 +394,10 @@ public class AbilityManager {
             ServerPlayer player = server.getPlayerList().getPlayer(playerId);
             if (player == null) {
                 PENDING_SKILLS.remove(playerId);
+                continue;
+            }
+            if (!player.isAlive() || player.level() != pending.level) {
+                PENDING_SKILLS.remove(playerId); // died / changed dimension
                 continue;
             }
             player.fallDistance = 0.0F;
@@ -550,7 +578,7 @@ public class AbilityManager {
 
     private static void startFullControl(ServerPlayer player, Weapon weapon, int now) {
         ServerLevel level = player.serverLevel();
-        State state = new State(weapon, Phase.FULL_CONTROL, now + FULL_CONTROL_TICKS, level);
+        State state = new State(weapon, Phase.FULL_CONTROL, now + FULL_CONTROL_TICKS, level, now);
         STATES.put(player.getUUID(), state);
         if (weapon == Weapon.FRAGRANT_OLIVE) {
             setPetalsOut(player, true);
@@ -778,6 +806,13 @@ public class AbilityManager {
         List<UUID> gone = new ArrayList<>();
         for (UUID id : state.frozenMobs) {
             Entity e = state.level.getEntity(id);
+            if (e == null) {
+                // fix12: chunk unloaded (or entity removed). Keep the
+                // freeze registered; do not drop the refcount as if it
+                // died. If the art ends while unloaded, the persistent
+                // tag restores NoAI when the mob next loads.
+                continue;
+            }
             if (!(e instanceof LivingEntity living) || !living.isAlive()) {
                 gone.add(id);
                 continue;
@@ -1043,12 +1078,19 @@ public class AbilityManager {
                 || type == EntityType.WARDEN || e.getMaxHealth() >= BOSS_MAX_HEALTH;
     }
 
-    /** Enemies = hostile Monster mobs only. Allies are never included. */
+    /** fix12: hostile for damage purposes. EnderDragon is not a Monster,
+     *  so it was silently immune to every art/skill; hard-CC callers pass
+     *  includeBosses=false, which still excludes it (and other bosses). */
+    static boolean isHostile(LivingEntity e) {
+        return e instanceof Monster || e instanceof EnderDragon;
+    }
+
+    /** Enemies = hostile mobs only. Allies are never included. */
     static List<LivingEntity> enemies(ServerPlayer player, double radius, boolean includeBosses) {
         ServerLevel level = player.serverLevel();
         AABB box = player.getBoundingBox().inflate(radius);
         return level.getEntitiesOfClass(LivingEntity.class, box, e ->
-                e != player && e.isAlive() && e instanceof Monster
+                e != player && e.isAlive() && isHostile(e)
                         && !(e instanceof TamableAnimal tamable && tamable.isOwnedBy(player))
                         && (includeBosses || !isBoss(e))
                         && e.distanceToSqr(player) <= radius * radius);
@@ -1071,7 +1113,14 @@ public class AbilityManager {
     }
 
     static void damage(ServerPlayer player, LivingEntity target, float amount) {
-        target.hurt(player.serverLevel().damageSources().playerAttack(player), amount);
+        var source = player.serverLevel().damageSources().playerAttack(player);
+        if (target instanceof EnderDragon dragon) {
+            // EnderDragon.hurt(source, amount) always returns false;
+            // damage must go through a body part (head = full damage).
+            dragon.hurt(dragon.head, source, amount);
+        } else {
+            target.hurt(source, amount);
+        }
     }
 
     static void effect(LivingEntity e, net.minecraft.world.effect.MobEffect effect,
@@ -1162,7 +1211,7 @@ public class AbilityManager {
                                    float dmg, boolean ignite) {
         AABB box = new AABB(center, center).inflate(radius);
         for (LivingEntity t : player.serverLevel().getEntitiesOfClass(LivingEntity.class, box,
-                e -> e.isAlive() && e instanceof Monster
+                e -> e.isAlive() && isHostile(e)
                         && e.position().distanceToSqr(center) <= radius * radius)) {
             damage(player, t, dmg);
             if (ignite) {
@@ -1205,6 +1254,11 @@ public class AbilityManager {
         int count = FROZEN_REFCOUNT.merge(id, 1, Integer::sum);
         if (count == 1 && e instanceof Mob mob) {
             ORIGINAL_NO_AI.put(id, mob.isNoAi());
+            // fix12: persist on the entity itself. NoAI is saved to NBT,
+            // so without this a chunk unload/reload left the mob AI-less
+            // forever once the in-memory refcount was gone.
+            mob.getPersistentData().putBoolean(FROZEN_TAG, true);
+            mob.getPersistentData().putBoolean(FROZEN_ORIGINAL_NO_AI_TAG, mob.isNoAi());
             mob.setNoAi(true);
         }
         e.setDeltaMovement(Vec3.ZERO);
@@ -1224,13 +1278,34 @@ public class AbilityManager {
         if (count <= 0) {
             FROZEN_REFCOUNT.remove(id);
             if (e instanceof Mob mob) {
-                mob.setNoAi(ORIGINAL_NO_AI.getOrDefault(id, false));
+                mob.setNoAi(mob.getPersistentData().contains(FROZEN_ORIGINAL_NO_AI_TAG)
+                        ? mob.getPersistentData().getBoolean(FROZEN_ORIGINAL_NO_AI_TAG)
+                        : ORIGINAL_NO_AI.getOrDefault(id, false));
+                mob.getPersistentData().remove(FROZEN_TAG);
+                mob.getPersistentData().remove(FROZEN_ORIGINAL_NO_AI_TAG);
             }
             ORIGINAL_NO_AI.remove(id);
             e.setTicksFrozen(0);
         } else {
             FROZEN_REFCOUNT.put(id, count);
         }
+    }
+
+    /** fix12: a mob that was frozen when its chunk unloaded (and whose
+     *  freeze has since ended) gets its original NoAI back on load. If a
+     *  freeze is still registered for it, it stays frozen. */
+    @SubscribeEvent
+    public static void onEntityJoinLevel(EntityJoinLevelEvent event) {
+        if (event.getLevel().isClientSide()
+                || !(event.getEntity() instanceof Mob mob)
+                || !mob.getPersistentData().getBoolean(FROZEN_TAG)
+                || FROZEN_REFCOUNT.containsKey(mob.getUUID())) {
+            return;
+        }
+        mob.setNoAi(mob.getPersistentData().getBoolean(FROZEN_ORIGINAL_NO_AI_TAG));
+        mob.getPersistentData().remove(FROZEN_TAG);
+        mob.getPersistentData().remove(FROZEN_ORIGINAL_NO_AI_TAG);
+        mob.setTicksFrozen(0);
     }
 
     private static void decrementFrozenRef(UUID id, boolean roseFreeze) {
@@ -1276,23 +1351,78 @@ public class AbilityManager {
     public static void onPlayerLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             setPetalsOut(player, false); // stale transparent-blade flag
+            // fix12: restore cooldowns parked at logout (remaining ticks;
+            // offline time does not tick them down, so no relog bypass).
+            int now = player.server.getTickCount();
+            var data = player.getPersistentData();
+            int cooldown = data.getInt(COOLDOWN_REMAINING_TAG);
+            if (cooldown > 0
+                    && COOLDOWN_END.getOrDefault(player.getUUID(), 0) <= now) {
+                COOLDOWN_END.put(player.getUUID(), now + cooldown);
+            }
+            int swordCooldown = data.getInt(SWORD_COOLDOWN_REMAINING_TAG);
+            if (swordCooldown > 0 && SWORD_SKILL_COOLDOWN_END
+                    .getOrDefault(player.getUUID(), 0) <= now) {
+                SWORD_SKILL_COOLDOWN_END.put(player.getUUID(), now + swordCooldown);
+            }
+            data.remove(COOLDOWN_REMAINING_TAG);
+            data.remove(SWORD_COOLDOWN_REMAINING_TAG);
         }
     }
 
     @SubscribeEvent
     public static void onPlayerLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-        State state = STATES.get(event.getEntity().getUUID());
+        UUID playerId = event.getEntity().getUUID();
+        State state = STATES.get(playerId);
         if (event.getEntity() instanceof ServerPlayer player) {
             setPetalsOut(player, false);
+            if (state != null) {
+                // fix12: same end rules as a normal finish (cooldown
+                // included), not a free reset via relog.
+                endState(playerId, state, player,
+                        state.phase == Phase.MEMORY_RELEASE);
+            }
+            int now = player.server.getTickCount();
+            var data = player.getPersistentData();
+            int cooldown = COOLDOWN_END.getOrDefault(playerId, 0) - now;
+            if (cooldown > 0) {
+                data.putInt(COOLDOWN_REMAINING_TAG, cooldown);
+            } else {
+                data.remove(COOLDOWN_REMAINING_TAG);
+            }
+            int swordCooldown = SWORD_SKILL_COOLDOWN_END.getOrDefault(playerId, 0) - now;
+            if (swordCooldown > 0) {
+                data.putInt(SWORD_COOLDOWN_REMAINING_TAG, swordCooldown);
+            } else {
+                data.remove(SWORD_COOLDOWN_REMAINING_TAG);
+            }
+        } else if (state != null) {
+            endState(playerId, state, null, false);
         }
-        if (state != null) {
-            endState(event.getEntity().getUUID(), state, null, false);
-        }
-        COOLDOWN_END.remove(event.getEntity().getUUID());
-        SWORD_SKILL_COOLDOWN_END.remove(event.getEntity().getUUID());
-        PENDING_SKILLS.remove(event.getEntity().getUUID());
-        STARBURST_COMBOS.remove(event.getEntity().getUUID());
-        Incarnation.clear(event.getEntity().getUUID());
+        // Cooldown deadlines stay in the maps for a same-session relog
+        // (playerdata may already be saved when this event fires, so the
+        // parked persistent-data copy alone is not reliable); they are
+        // cleared on server stop. The parked copy covers restarts.
+        PENDING_SKILLS.remove(playerId);
+        STARBURST_COMBOS.remove(playerId);
+        Incarnation.clear(playerId);
+    }
+
+    /** fix12: tick-based deadlines/state must not leak into the next
+     *  world in the same JVM (integrated server restart). Frozen mobs
+     *  keep their persistent tag and are restored on next load. */
+    @SubscribeEvent
+    public static void onServerStopped(ServerStoppedEvent event) {
+        STATES.clear();
+        COOLDOWN_END.clear();
+        SWORD_SKILL_COOLDOWN_END.clear();
+        PENDING_SKILLS.clear();
+        STARBURST_COMBOS.clear();
+        DELAYED_CUTS.clear();
+        FROZEN_REFCOUNT.clear();
+        ROSE_FROZEN_REFCOUNT.clear();
+        ORIGINAL_NO_AI.clear();
+        Incarnation.DATA.clear();
     }
 
     @SubscribeEvent
@@ -1301,7 +1431,10 @@ public class AbilityManager {
             State state = STATES.get(player.getUUID());
             setPetalsOut(player, false);
             if (state != null) {
-                endState(player.getUUID(), state, null, false);
+                // fix12: death ends the art with the normal cooldown,
+                // same as expiry/unequip.
+                endState(player.getUUID(), state, player,
+                        state.phase == Phase.MEMORY_RELEASE);
             }
             Incarnation.clear(player.getUUID());
             PENDING_SKILLS.remove(player.getUUID());
@@ -1328,7 +1461,7 @@ public class AbilityManager {
         LivingEntity target = event.getEntity();
         if (!(event.getSource().getEntity() instanceof ServerPlayer player)
                 || event.getSource().getDirectEntity() != player
-                || !(target instanceof Monster)) {
+                || !isHostile(target)) {
             return false;
         }
         State state = STATES.get(player.getUUID());
@@ -1392,6 +1525,11 @@ public class AbilityManager {
 
     /** 時穿剣： record nearby enemy positions for the past-slash. */
     private static void samplePositions(ServerPlayer player, State state, int now) {
+        state.playerHistory.addLast(new PosSample(now, player.position()));
+        while (!state.playerHistory.isEmpty()
+                && now - state.playerHistory.peekFirst().tick() > TIME_DELAY_TICKS + 20) {
+            state.playerHistory.pollFirst();
+        }
         for (LivingEntity t : enemies(player, 40.0, true)) {
             Deque<PosSample> history =
                     state.posHistory.computeIfAbsent(t.getUUID(), id -> new ArrayDeque<>());
@@ -1413,6 +1551,25 @@ public class AbilityManager {
      */
     private static void timePastSlash(ServerPlayer player, State state, int now) {
         int pastTick = now - TIME_DELAY_TICKS;
+        // fix12: only fall back to the oldest sample when the art itself
+        // has not been running for 5 s yet; an enemy that merely arrived
+        // recently must not be hit via its oldest (recent) sample.
+        boolean shortHistory = now - state.startTick < TIME_DELAY_TICKS;
+        Vec3 playerPast = null;
+        for (PosSample sample : state.playerHistory) {
+            if (sample.tick() <= pastTick) {
+                playerPast = sample.pos();
+            } else {
+                break;
+            }
+        }
+        if (playerPast == null) {
+            if (!shortHistory || state.playerHistory.isEmpty()) {
+                message(player, "5秒前の敵 0体を斬った");
+                return;
+            }
+            playerPast = state.playerHistory.peekFirst().pos();
+        }
         int hits = 0;
         for (Map.Entry<UUID, Deque<PosSample>> entry : state.posHistory.entrySet()) {
             PosSample past = null;
@@ -1423,10 +1580,11 @@ public class AbilityManager {
                     break;
                 }
             }
-            if (past == null) {
+            if (past == null && shortHistory) {
                 past = entry.getValue().peekFirst();
             }
-            if (past == null || past.pos().distanceToSqr(player.position()) > 16.0 * 16.0) {
+            // fix12: enemy-then vs player-then (was player-now).
+            if (past == null || past.pos().distanceToSqr(playerPast) > 16.0 * 16.0) {
                 continue;
             }
             Entity e = state.level.getEntity(entry.getKey());
@@ -1452,16 +1610,26 @@ public class AbilityManager {
         message(player, "5秒前の敵 " + hits + "体を斬った");
     }
 
-    /** 金木犀の剣： toggle the transparent-blade flag on every copy held. */
+    /** 金木犀の剣： transparent-blade flag on the active (held) stack only
+     *  (fix12: was every copy in the inventory, and a dropped/given copy
+     *  stayed transparent). An expiry is stamped so even a copy that
+     *  leaves the inventory mid-art turns opaque again on its own;
+     *  clearing still sweeps the whole inventory. */
     private static void setPetalsOut(ServerPlayer player, boolean out) {
+        ItemStack held = player.getMainHandItem();
         for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
             ItemStack stack = player.getInventory().getItem(i);
-            if (stack.is(ModItems.FRAGRANT_OLIVE_SWORD.get())) {
-                if (out) {
-                    stack.getOrCreateTag().putBoolean(PETALS_OUT_TAG, true);
-                } else if (stack.hasTag()) {
-                    stack.getTag().remove(PETALS_OUT_TAG);
-                }
+            if (!stack.is(ModItems.FRAGRANT_OLIVE_SWORD.get())) {
+                continue;
+            }
+            if (out && stack == held) {
+                stack.getOrCreateTag().putBoolean(PETALS_OUT_TAG, true);
+                // Full control 20 s + memory release 10 s + margin.
+                stack.getTag().putLong(PETALS_OUT_EXPIRY_TAG,
+                        player.level().getGameTime() + (20 + 10 + 2) * 20L);
+            } else if (stack.hasTag()) {
+                stack.getTag().remove(PETALS_OUT_TAG);
+                stack.getTag().remove(PETALS_OUT_EXPIRY_TAG);
             }
         }
     }
@@ -1741,7 +1909,7 @@ public class AbilityManager {
             int tier = 0;
         }
 
-        private static final Map<UUID, Data> DATA = new HashMap<>();
+        static final Map<UUID, Data> DATA = new HashMap<>();
 
         static void clear(UUID id) {
             DATA.remove(id);

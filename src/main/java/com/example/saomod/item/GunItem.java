@@ -1,6 +1,7 @@
 package com.example.saomod.item;
 
 import com.example.saomod.SaoMod;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Optional;
 import java.util.Map;
@@ -18,6 +19,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -63,7 +65,26 @@ public class GunItem extends Item implements ChargeAbilityItem {
     private final String ammoId;
 
     private static final Map<UUID, Long> LAST_SHOT = new ConcurrentHashMap<>();
-    private static final Map<UUID, Long> RELOAD_DONE = new ConcurrentHashMap<>();
+
+    /** fix12: a reload belongs to one specific stack in one slot.
+     *  Switching/dropping that gun cancels it instead of completing the
+     *  reload (with the wrong ammo) on whatever gun is held later. */
+    private record ReloadState(long doneTick, int slot, ItemStack stack) {}
+
+    private static final Map<UUID, ReloadState> RELOADS = new ConcurrentHashMap<>();
+
+    /** fix12: forget per-player gun state (logout). Game-time stamps from
+     *  one world must not block shooting/reloading in the next. */
+    public static void clearPlayer(UUID playerId) {
+        LAST_SHOT.remove(playerId);
+        RELOADS.remove(playerId);
+    }
+
+    /** fix12: forget all gun state (server stop). */
+    public static void clearAll() {
+        LAST_SHOT.clear();
+        RELOADS.clear();
+    }
 
     /** 弾道予測線 colour: teal between green and cyan, matches the
      *  バレットサークル overlay (0xCC2EE6C8). */
@@ -260,28 +281,46 @@ public class GunItem extends Item implements ChargeAbilityItem {
             player.displayClientMessage(Component.literal("弾薬がない"), true);
             return;
         }
-        RELOAD_DONE.put(player.getUUID(),
-                player.serverLevel().getGameTime() + reloadTicks());
+        RELOADS.put(player.getUUID(), new ReloadState(
+                player.serverLevel().getGameTime() + reloadTicks(),
+                player.getInventory().selected, stack));
         player.serverLevel().playSound(null, player.blockPosition(),
                 SoundEvents.CROSSBOW_LOADING_MIDDLE, SoundSource.PLAYERS, 0.7F, 1.1F);
         player.displayClientMessage(Component.literal("リロード中…"), true);
     }
 
     private boolean isReloading(ServerPlayer player) {
-        Long done = RELOAD_DONE.get(player.getUUID());
-        return done != null && player.serverLevel().getGameTime() < done;
+        ReloadState reload = RELOADS.get(player.getUUID());
+        if (reload == null) {
+            return false;
+        }
+        if (player.getMainHandItem() != reload.stack()
+                || player.getInventory().selected != reload.slot()
+                || player.getInventory().getItem(reload.slot()) != reload.stack()) {
+            RELOADS.remove(player.getUUID()); // switched/dropped: cancel
+            return false;
+        }
+        return player.serverLevel().getGameTime() < reload.doneTick();
     }
 
     @Override
     public void inventoryTick(ItemStack stack, Level level, Entity entity,
                               int slotId, boolean isSelected) {
-        if (level.isClientSide || !(entity instanceof ServerPlayer player)
-                || player.getMainHandItem() != stack) {
+        if (level.isClientSide || !(entity instanceof ServerPlayer player)) {
             return;
         }
-        Long done = RELOAD_DONE.get(player.getUUID());
-        if (done != null && level.getGameTime() >= done) {
-            RELOAD_DONE.remove(player.getUUID());
+        ReloadState reload = RELOADS.get(player.getUUID());
+        if (reload == null || reload.stack() != stack) {
+            return;
+        }
+        if (player.getMainHandItem() != stack
+                || player.getInventory().selected != reload.slot()
+                || slotId != reload.slot()) {
+            RELOADS.remove(player.getUUID()); // switched away: cancel
+            return;
+        }
+        if (level.getGameTime() >= reload.doneTick()) {
+            RELOADS.remove(player.getUUID());
             int need = magazineSize() - magazineOf(stack);
             int loaded = player.isCreative() ? need : consumeAmmo(player, need);
             setMagazine(stack, magazineOf(stack) + loaded);
@@ -310,9 +349,19 @@ public class GunItem extends Item implements ChargeAbilityItem {
     private void fire(ServerPlayer player, int usedTicks, boolean ads) {
         ServerLevel level = player.serverLevel();
         float spread = currentSpreadDeg(player, usedTicks, ads);
+        // fix12: aggregate pellets per target into one hurt() per shot;
+        // same-tick repeat hurts were eaten by invulnerableTime, so a
+        // shotgun blast only ever dealt one pellet of damage.
+        Map<LivingEntity, Float> pelletDamage = new HashMap<>();
         for (int i = 0; i < pellets; i++) {
             Vec3 dir = spreadDirection(player.getLookAngle(), spread, level);
-            hitscan(player, dir);
+            LivingEntity hit = hitscan(player, dir);
+            if (hit != null) {
+                pelletDamage.merge(hit, damage, Float::sum);
+            }
+        }
+        for (Map.Entry<LivingEntity, Float> entry : pelletDamage.entrySet()) {
+            hurtTarget(player, entry.getKey(), entry.getValue());
         }
         level.playSound(null, player.blockPosition(), SoundEvents.GENERIC_EXPLODE,
                 SoundSource.PLAYERS, 0.35F, 1.8F);
@@ -336,7 +385,8 @@ public class GunItem extends Item implements ChargeAbilityItem {
                 .add(realUp.scale(Math.sin(theta) * Math.tan(r))).normalize();
     }
 
-    private void hitscan(ServerPlayer player, Vec3 dir) {
+    /** @return entity hit (damage applied by caller, aggregated), or null. */
+    private LivingEntity hitscan(ServerPlayer player, Vec3 dir) {
         ServerLevel level = player.serverLevel();
         Vec3 start = player.getEyePosition();
         Vec3 end = start.add(dir.scale(range));
@@ -370,14 +420,25 @@ public class GunItem extends Item implements ChargeAbilityItem {
             for (LivingEntity t : level.getEntitiesOfClass(LivingEntity.class,
                     new AABB(hitPoint, hitPoint).inflate(4.0),
                     e -> e.isAlive() && e != player)) {
-                t.hurt(level.damageSources().playerAttack(player), damage);
+                hurtTarget(player, t, damage);
             }
             level.sendParticles(ParticleTypes.EXPLOSION, hitPoint.x, hitPoint.y, hitPoint.z,
                     3, 0.5, 0.5, 0.5, 0.0);
             level.playSound(null, hitPoint.x, hitPoint.y, hitPoint.z,
                     SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 1.0F, 0.8F);
-        } else if (best != null) {
-            best.hurt(level.damageSources().playerAttack(player), damage);
+            return null;
+        }
+        return best;
+    }
+
+    /** fix12: EnderDragon.hurt(source, amount) always returns false; the
+     *  damage must go through a body part (head = full damage). */
+    private static void hurtTarget(ServerPlayer player, LivingEntity target, float amount) {
+        var source = player.serverLevel().damageSources().playerAttack(player);
+        if (target instanceof EnderDragon dragon) {
+            dragon.hurt(dragon.head, source, amount);
+        } else {
+            target.hurt(source, amount);
         }
     }
 

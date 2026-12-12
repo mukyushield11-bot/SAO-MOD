@@ -84,6 +84,18 @@ public class ClientSetup {
      *  ~2 s after refreshes stop (release/death/logout), so ice never
      *  lingers. Ice encases the feet/lower body. */
     private static final Map<Integer, Long> FROZEN_VISUAL = new HashMap<>();
+    /** fix12: last seen client level; entity ids / game time are only
+     *  meaningful within one level, so per-level state resets on change. */
+    private static Object lastClientLevel;
+
+    private static void checkLevelChange(Minecraft mc) {
+        if (mc.level != lastClientLevel) {
+            lastClientLevel = mc.level;
+            FROZEN_VISUAL.clear();
+            lastRecoilTick = -1000000L; // first shot in a new world recoils
+        }
+    }
+
     private static final ResourceLocation ICE_TEXTURE =
             new ResourceLocation("minecraft", "textures/block/ice.png");
 
@@ -111,6 +123,13 @@ public class ClientSetup {
                     new ResourceLocation(SaoMod.MOD_ID, "petals_out"),
                     (stack, level, entity, seed) -> stack.hasTag()
                             && stack.getTag().getBoolean(AbilityManager.PETALS_OUT_TAG)
+                            // fix12: expiry so a dropped/given sword does
+                            // not stay transparent forever.
+                            && (level == null || !stack.getTag().contains(
+                                    AbilityManager.PETALS_OUT_EXPIRY_TAG)
+                                    || stack.getTag().getLong(
+                                            AbilityManager.PETALS_OUT_EXPIRY_TAG)
+                                            > level.getGameTime())
                             ? 1.0F : 0.0F);
             // saomod:held = 1 while the stack is in a hand. Guns swap their
             // flat icon for the 3D model; 青薔薇/夜空 swap the clean thin
@@ -147,7 +166,11 @@ public class ClientSetup {
         MinecraftForge.EVENT_BUS.addListener(ClientSetup::onInteractionKey);
         MinecraftForge.EVENT_BUS.addListener(ClientSetup::onRenderLevelStage);
         MinecraftForge.EVENT_BUS.addListener(
-                (ClientPlayerNetworkEvent.LoggingOut logoutEvent) -> FROZEN_VISUAL.clear());
+                (ClientPlayerNetworkEvent.LoggingOut logoutEvent) -> {
+                    FROZEN_VISUAL.clear();
+                    lastRecoilTick = -1000000L;
+                    lastClientLevel = null;
+                });
     }
 
     @SubscribeEvent
@@ -277,6 +300,7 @@ public class ClientSetup {
             return;
         }
         Minecraft mc = Minecraft.getInstance();
+        checkLevelChange(mc);
         if (mc.player == null || mc.screen != null) {
             while (ABILITY_KEY.consumeClick()) {
                 // discard
@@ -321,7 +345,7 @@ public class ClientSetup {
         recoilKick *= 0.72F;
     }
 
-    private static long lastRecoilTick;
+    private static long lastRecoilTick = -1000000L;
 
     private static void applyRecoil(Minecraft mc) {
         GunItem gun = (GunItem) mc.player.getMainHandItem().getItem();
@@ -354,6 +378,7 @@ public class ClientSetup {
             return;
         }
         Minecraft mc = Minecraft.getInstance();
+        checkLevelChange(mc);
         if (mc.level == null) {
             FROZEN_VISUAL.clear();
             return;

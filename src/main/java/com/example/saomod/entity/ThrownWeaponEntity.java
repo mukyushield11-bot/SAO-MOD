@@ -3,7 +3,10 @@ package com.example.saomod.entity;
 import com.example.saomod.ModEntities;
 import com.example.saomod.item.ThrowingWeaponItem;
 import com.example.saomod.item.ThrowingWeaponItem.ThrowStats;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
@@ -90,6 +93,9 @@ public class ThrownWeaponEntity extends Projectile implements IEntityAdditionalS
     private int returnGraceTicks;
     private BlockPos stuckBlockPos;
     private final Set<UUID> hitEntities = new HashSet<>();
+    /** fix12: client owner entity id from spawn data, kept until the
+     *  owner entity actually exists on the client. */
+    private int pendingOwnerId = -1;
 
     public ThrownWeaponEntity(EntityType<? extends ThrownWeaponEntity> type, Level level) {
         super(type, level);
@@ -157,6 +163,13 @@ public class ThrownWeaponEntity extends Projectile implements IEntityAdditionalS
     @Override
     public void tick() {
         super.tick();
+        if (pendingOwnerId >= 0 && getOwner() == null) {
+            Entity owner = level().getEntity(pendingOwnerId);
+            if (owner != null) {
+                setOwner(owner);
+                pendingOwnerId = -1;
+            }
+        }
         if (isStuck()) {
             if (!level().isClientSide) {
                 tickStuck();
@@ -221,17 +234,9 @@ public class ThrownWeaponEntity extends Projectile implements IEntityAdditionalS
                 giveToOwner(player); // failsafe: hand it back directly
                 return;
             }
-            if (returnGraceTicks > 0) {
-                returnGraceTicks--; // no instant re-hit on the turn-around target
-            } else {
-                damageOnReturnPath(player);
-            }
-            if (isRemoved()) {
-                return;
-            }
         }
         if (owner == null) {
-            return; // client without a resolved owner: wait for server sync
+            return; // client without a resolved owner: wait for sync
         }
         Vec3 target = owner.getEyePosition().subtract(0.0, 0.2, 0.0);
         Vec3 to = target.subtract(position());
@@ -244,19 +249,40 @@ public class ThrownWeaponEntity extends Projectile implements IEntityAdditionalS
         }
         if (dist > 1.0E-4) {
             Vec3 step = to.normalize().scale(Math.min(dist, returnSpeed));
+            if (!level().isClientSide && owner instanceof Player player) {
+                if (returnGraceTicks > 0) {
+                    returnGraceTicks--; // no instant re-hit on turn-around
+                } else {
+                    // fix12: swept segment check (was only the small
+                    // pre-move AABB, so up to 2.2 blocks/tick could
+                    // skip straight past an enemy).
+                    damageOnReturnPath(player, position(), position().add(step));
+                    if (isRemoved()) {
+                        return;
+                    }
+                }
+            }
             setDeltaMovement(step);
             setPos(position().add(step));
             updateRotation(step);
         }
     }
 
-    private void damageOnReturnPath(Player owner) {
+    private void damageOnReturnPath(Player owner, Vec3 from, Vec3 to) {
         if (returnHits >= stats().pierce()) {
             return;
         }
-        for (LivingEntity target : level().getEntitiesOfClass(LivingEntity.class,
-                getBoundingBox().inflate(0.4),
-                e -> e.isAlive() && e != owner && !hitEntities.contains(e.getUUID()))) {
+        AABB swept = new AABB(from, to).inflate(0.4);
+        List<LivingEntity> candidates = new ArrayList<>(
+                level().getEntitiesOfClass(LivingEntity.class, swept,
+                        e -> e.isAlive() && e != owner
+                                && !hitEntities.contains(e.getUUID())
+                                && (e.getBoundingBox().inflate(0.4).contains(from)
+                                        || e.getBoundingBox().inflate(0.4)
+                                                .clip(from, to).isPresent())));
+        candidates.sort(Comparator.comparingDouble(
+                e -> e.distanceToSqr(from.x, from.y, from.z)));
+        for (LivingEntity target : candidates) {
             hitEntities.add(target.getUUID());
             returnHits++;
             applyDamage(target);
@@ -474,6 +500,11 @@ public class ThrownWeaponEntity extends Projectile implements IEntityAdditionalS
             Entity owner = level().getEntity(ownerId);
             if (owner != null) {
                 setOwner(owner);
+            } else {
+                // fix12: owner not tracked on the client yet; keep the id
+                // and resolve it in tick() instead of discarding it
+                // (return homing never mirrored otherwise).
+                pendingOwnerId = ownerId;
             }
         }
     }
@@ -494,6 +525,21 @@ public class ThrownWeaponEntity extends Projectile implements IEntityAdditionalS
         tag.putBoolean("Stuck", isStuck());
         tag.putInt("FlightTicks", flightTicks);
         tag.putInt("PickupDelay", pickupDelay);
+        // fix12: full flight state, so a chunk reload does not reset
+        // timers/pierce counts or allow re-hitting the same entity.
+        tag.putInt("ReturnTicks", returnTicks);
+        tag.putInt("StuckTicks", stuckTicks);
+        tag.putInt("OutboundHits", outboundHits);
+        tag.putInt("ReturnHits", returnHits);
+        tag.putInt("ReturnGraceTicks", returnGraceTicks);
+        tag.putDouble("ReturnSpeed", returnSpeed);
+        long[] hitIds = new long[hitEntities.size() * 2];
+        int i = 0;
+        for (UUID id : hitEntities) {
+            hitIds[i++] = id.getMostSignificantBits();
+            hitIds[i++] = id.getLeastSignificantBits();
+        }
+        tag.putLongArray("HitEntities", hitIds);
         if (stuckBlockPos != null) {
             tag.putLong("StuckBlockPos", stuckBlockPos.asLong());
         }
@@ -516,6 +562,19 @@ public class ThrownWeaponEntity extends Projectile implements IEntityAdditionalS
         }
         flightTicks = tag.getInt("FlightTicks");
         pickupDelay = tag.getInt("PickupDelay");
+        returnTicks = tag.getInt("ReturnTicks");
+        stuckTicks = tag.getInt("StuckTicks");
+        outboundHits = tag.getInt("OutboundHits");
+        returnHits = tag.getInt("ReturnHits");
+        returnGraceTicks = tag.getInt("ReturnGraceTicks");
+        if (tag.contains("ReturnSpeed")) {
+            returnSpeed = tag.getDouble("ReturnSpeed");
+        }
+        hitEntities.clear();
+        long[] hitIds = tag.getLongArray("HitEntities");
+        for (int i = 0; i + 1 < hitIds.length; i += 2) {
+            hitEntities.add(new UUID(hitIds[i], hitIds[i + 1]));
+        }
         stuckBlockPos = tag.contains("StuckBlockPos")
                 ? BlockPos.of(tag.getLong("StuckBlockPos")) : null;
     }

@@ -212,8 +212,14 @@ public class BossEntity extends Monster {
     @Override
     public boolean hurt(DamageSource source, float amount) {
         // Sword Golem revives once at half health (canon regeneration).
+        // fix12: server-only, and only for damage that would actually be
+        // accepted and lethal after armor/magic/absorption - an
+        // invulnerable, resisted or i-frame-blocked hit must not consume
+        // the revive, and the client must not mutate revived/HP.
         if (kind == Kind.SWORD_GOLEM && !revived
-                && this.getHealth() - amount <= 0) {
+                && !level().isClientSide && amount > 0 && isAlive()
+                && !isInvulnerableTo(source)
+                && isLethalAfterMitigation(source, amount)) {
             revived = true;
             entityData.set(DATA_REVIVED, true);
             this.setHealth(this.getMaxHealth() * 0.5F);
@@ -224,6 +230,21 @@ public class BossEntity extends Monster {
             return false;
         }
         return super.hurt(source, amount);
+    }
+
+    /** Would super.hurt() accept this hit and would it kill? Mirrors the
+     *  vanilla checks (i-frame window, armor, magic absorb, absorption)
+     *  without applying anything. */
+    private boolean isLethalAfterMitigation(DamageSource source, float amount) {
+        float effective = getDamageAfterMagicAbsorb(source,
+                getDamageAfterArmorAbsorb(source, amount));
+        if (effective <= 0) {
+            return false;
+        }
+        if (invulnerableTime > 10 && effective <= lastHurt) {
+            return false; // inside i-frames and not stronger: rejected
+        }
+        return effective >= getHealth() + getAbsorptionAmount();
     }
 
     @Override
