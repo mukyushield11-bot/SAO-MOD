@@ -3,6 +3,7 @@ package com.example.saomod.network;
 import com.example.saomod.SaoMod;
 import com.example.saomod.ability.AbilityManager;
 import com.example.saomod.item.GunItem;
+import com.example.saomod.item.SilvaryEternityItem;
 import java.util.Optional;
 import java.util.function.Supplier;
 import net.minecraft.network.FriendlyByteBuf;
@@ -20,9 +21,10 @@ import net.minecraftforge.network.simple.SimpleChannel;
  * All ability logic runs server-side; the client only reports the key press.
  */
 public class ModNetwork {
-    // fix22: OpenStaciaPacket added; bump so mismatched client/server
-    // versions are refused instead of failing to decode.
-    private static final String PROTOCOL_VERSION = "3";
+    // fix22: OpenStaciaPacket added; fix40: FormSwitchPacket added.
+    // Bump so mismatched client/server versions are refused instead of
+    // failing to decode.
+    private static final String PROTOCOL_VERSION = "4";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(SaoMod.MOD_ID, "main"),
             () -> PROTOCOL_VERSION,
@@ -50,6 +52,10 @@ public class ModNetwork {
         CHANNEL.registerMessage(nextId++, OpenStaciaPacket.class,
                 OpenStaciaPacket::encode, OpenStaciaPacket::decode,
                 OpenStaciaPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CHANNEL.registerMessage(nextId++, FormSwitchPacket.class,
+                FormSwitchPacket::encode, FormSwitchPacket::decode,
+                FormSwitchPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_SERVER));
         CHANNEL.registerMessage(nextId++, FrozenVisualPacket.class,
                 FrozenVisualPacket::encode, FrozenVisualPacket::decode,
@@ -208,6 +214,30 @@ public class ModNetwork {
      *  (ice encasing the feet/lower body). Re-sent periodically while the
      *  freeze lasts; the client entry expires on its own if refreshes stop
      *  (release / death / logout), so no stale ice can linger. */
+    /** fix40: form key (default C) cycles シルヴァリー・エタニティ
+     *  剣->刀->槍->鎌. No payload; server validates the held item. */
+    public static class FormSwitchPacket {
+        public FormSwitchPacket() {}
+
+        public static void encode(FormSwitchPacket packet, FriendlyByteBuf buf) {}
+
+        public static FormSwitchPacket decode(FriendlyByteBuf buf) {
+            return new FormSwitchPacket();
+        }
+
+        public static void handle(FormSwitchPacket packet,
+                                  Supplier<NetworkEvent.Context> ctxSupplier) {
+            NetworkEvent.Context ctx = ctxSupplier.get();
+            ctx.enqueueWork(() -> {
+                ServerPlayer player = ctx.getSender();
+                if (player != null) {
+                    SilvaryEternityItem.cycleForm(player);
+                }
+            });
+            ctx.setPacketHandled(true);
+        }
+    }
+
     public static class FrozenVisualPacket {
         private final int entityId;
         private final boolean frozen;

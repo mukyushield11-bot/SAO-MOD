@@ -515,7 +515,12 @@ public class AbilityManager {
                 || target.level() != player.level()) {
             return;
         }
-        double reach = player.isCreative() ? 6.0 : 4.0;
+        // fix40: silvary spear/scythe/katana forms reach further.
+        double reach = (player.isCreative() ? 6.0 : 4.0)
+                + Math.max(com.example.saomod.item.SilvaryEternityItem
+                                .reachBonusOf(player.getMainHandItem()),
+                        com.example.saomod.item.SilvaryEternityItem
+                                .reachBonusOf(player.getOffhandItem()));
         if (player.getEyePosition().distanceToSqr(target.getBoundingBox().getCenter())
                 > reach * reach) {
             return;

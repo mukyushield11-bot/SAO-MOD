@@ -76,9 +76,31 @@
   "overrides": [
     {
       "predicate": {
-        "saomod:held": 1
+        "saomod:held": 1,
+        "saomod:form": 0
       },
       "model": "saomod:item/silvary_eternity_held"
+    },
+    {
+      "predicate": {
+        "saomod:held": 1,
+        "saomod:form": 1
+      },
+      "model": "saomod:item/silvary_eternity_katana_held"
+    },
+    {
+      "predicate": {
+        "saomod:held": 1,
+        "saomod:form": 2
+      },
+      "model": "saomod:item/silvary_eternity_spear_held"
+    },
+    {
+      "predicate": {
+        "saomod:held": 1,
+        "saomod:form": 3
+      },
+      "model": "saomod:item/silvary_eternity_scythe_held"
     }
   ]
 }

@@ -5,6 +5,7 @@ import com.example.saomod.item.AbilitySwordItem;
 import com.example.saomod.item.BlueRoseSwordItem;
 import com.example.saomod.item.GunItem;
 import com.example.saomod.item.RedRoseSwordItem;
+import com.example.saomod.item.SilvaryEternityItem;
 import com.example.saomod.item.ReturningThrowingWeaponItem;
 import com.example.saomod.item.ThrowingWeaponItem;
 import net.minecraft.tags.BlockTags;
@@ -72,7 +73,11 @@ public class ModItems {
     public static final RegistryObject<Item> ANNIHILATE_RAY = ITEMS.register("annihilate_ray",
             () -> new AbilityBowItem(new Item.Properties().durability(2031).fireResistant()));
     public static final RegistryObject<Item> VERDURAS_ANIMA = sword("verduras_anima", 6.0F, -2.0F);
-    public static final RegistryObject<Item> SILVARY_ETERNITY = sword("silvary_eternity", 8.0F, -2.4F);
+    // シルヴァリー・エタニティ: 4形態 (剣/刀/槍/鎌, Cキーで切替, fix40).
+    public static final RegistryObject<Item> SILVARY_ETERNITY = ITEMS.register(
+            "silvary_eternity",
+            () -> new SilvaryEternityItem(tier(2031, 9.0F, 8.0F, 15), 3, -2.4F,
+                    new Item.Properties().fireResistant()));
 
     // ---- Base weapons (acquisition TBD; creative only in phase 1) ----
     public static final RegistryObject<Item> LAMBENT_LIGHT = sword("lambent_light", 4.0F, -1.8F);

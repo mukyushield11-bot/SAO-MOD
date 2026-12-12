@@ -9,6 +9,7 @@ import com.example.saomod.ability.DualWield;
 import com.example.saomod.SaoMod;
 import com.example.saomod.entity.BossEntity;
 import com.example.saomod.item.GunItem;
+import com.example.saomod.item.SilvaryEternityItem;
 import com.example.saomod.network.ModNetwork;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -98,6 +99,13 @@ public class ClientSetup {
             "key.saomod.stacia",
             InputConstants.Type.KEYSYM,
             GLFW.GLFW_KEY_V,
+            "key.categories.saomod");
+
+    /** fix40: cycle シルヴァリー・エタニティ form (剣/刀/槍/鎌). */
+    public static final KeyMapping FORM_KEY = new KeyMapping(
+            "key.saomod.form_switch",
+            InputConstants.Type.KEYSYM,
+            GLFW.GLFW_KEY_C,
             "key.categories.saomod");
 
     /** Bullet circle / prediction line colour: teal between green and cyan. */
@@ -204,6 +212,12 @@ public class ClientSetup {
                 ItemProperties.register(sword.get(), held,
                         ClientSetup::heldPredicate);
             }
+            // fix40: silvary eternity form (0=剣 1=刀 2=槍 3=鎌, NBT).
+            // Base-model overrides combine held+form; icon unchanged.
+            ItemProperties.register(ModItems.SILVARY_ETERNITY.get(),
+                    new ResourceLocation(SaoMod.MOD_ID, "form"),
+                    (stack, level, entity, seed) ->
+                            SilvaryEternityItem.formOf(stack).ordinal());
             // fix18: SAOP sword-like categories (fix17 large-display set),
             // plus guilty_thorn. Elucidator/dark_repulser are SWORD here.
             java.util.Set<String> heldCats = java.util.Set.of(
@@ -273,6 +287,7 @@ public class ClientSetup {
         event.register(RELOAD_KEY);
         event.register(SCOPE_ZOOM_KEY);
         event.register(STACIA_KEY);
+        event.register(FORM_KEY);
         MinecraftForge.EVENT_BUS.addListener(ClientSetup::onClientTick);
         MinecraftForge.EVENT_BUS.addListener(ClientSetup::onComputeFov);
         MinecraftForge.EVENT_BUS.addListener(ClientSetup::onRenderHand);
@@ -624,6 +639,9 @@ public class ClientSetup {
             while (STACIA_KEY.consumeClick()) {
                 // discard
             }
+            while (FORM_KEY.consumeClick()) {
+                // discard
+            }
             adsActive = false;
             adsBlend = 0.0F;
             recoilKick = 0.0F;
@@ -647,6 +665,13 @@ public class ClientSetup {
         }
         while (STACIA_KEY.consumeClick()) {
             ModNetwork.CHANNEL.sendToServer(new ModNetwork.OpenStaciaPacket());
+        }
+        while (FORM_KEY.consumeClick()) {
+            if (mc.player.getMainHandItem().getItem()
+                    instanceof SilvaryEternityItem) {
+                ModNetwork.CHANNEL.sendToServer(
+                        new ModNetwork.FormSwitchPacket());
+            }
         }
         while (RELOAD_KEY.consumeClick()) {
             if (holdingGunItem(mc)) {

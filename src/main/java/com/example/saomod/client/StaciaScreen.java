@@ -7,6 +7,7 @@ import com.example.saomod.item.AbilitySwordItem;
 import com.example.saomod.item.BlueRoseSwordItem;
 import com.example.saomod.item.GunItem;
 import com.example.saomod.item.RedRoseSwordItem;
+import com.example.saomod.item.SilvaryEternityItem;
 import com.example.saomod.menu.StaciaMenu;
 import java.util.ArrayList;
 import java.util.List;
@@ -181,6 +182,17 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
                     + ModSaopItems.CATEGORY.get(id.getPath())));
             lines.add(Component.literal(
                     "右長押し=ソードスキル（近くの敵へ自動で飛びかかる）"));
+        }
+        if (stack.getItem() instanceof SilvaryEternityItem) {
+            SilvaryEternityItem.Form form = SilvaryEternityItem.formOf(stack);
+            lines.add(Component.literal("形態: " + form.label
+                    + "（Cキーで剣→刀→槍→鎌を切替）"));
+            lines.add(Component.literal("形態補正: 攻撃"
+                    + String.format("%+.1f", form.damageDelta)
+                    + " / 速度" + String.format("%.1f", 4.0F + form.speedModifier)
+                    + " / リーチ+" + String.format("%.1f", form.reachBonus)
+                    + (form == SilvaryEternityItem.Form.SCYTHE
+                            ? " / 鎌は周囲にも半分ダメージ" : "")));
         }
         if (stack.is(ModItems.BLUE_ROSE_SWORD.get())) {
             lines.add(Component.literal("赤薔薇化まで: "
