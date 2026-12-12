@@ -27,9 +27,13 @@ import net.minecraft.world.item.SwordItem;
  *       ライト, スウィープセイバー, and vanilla swords too.</li>
  *   <li>Light blades (GunItem LIGHTBLADE: ムラマサF9, ノサダN2) count as
  *       swords.</li>
+ *   <li>雙翼刃 counts as a sword (fix14: one blade per item, the pair is
+ *       one in each hand). While dual wielding it, right-click charge =
+ *       スターバーストストリーム instead of throwing; single 雙翼刃
+ *       keeps right-click throw + X arts unchanged.</li>
  *   <li>Excluded even though they share the sword class internally:
  *       霜麟鞭 (whip), SAOP axes/hammers/lances/flag/scythe (category
- *       check), and returning throwing weapons （雙翼刃/チャクラム/
+ *       check), and other returning throwing weapons （チャクラム/
  *       ブーメラン — right-click throw takes precedence).</li>
  *   <li>Guns, bows （熾焔弓/アニヒレート・レイ), consumable throwers and
  *       everything else never count.</li>
@@ -45,6 +49,9 @@ public final class DualWield {
         }
         if (stack.getItem() instanceof GunItem gun) {
             return gun.gunClass() == GunItem.GunClass.LIGHTBLADE;
+        }
+        if (stack.is(ModItems.TWIN_WING_BLADE.get())) {
+            return true; // fix14: dual-wieldable sword (see class doc)
         }
         if (!(stack.getItem() instanceof SwordItem)
                 || stack.getItem() instanceof ReturningThrowingWeaponItem) {

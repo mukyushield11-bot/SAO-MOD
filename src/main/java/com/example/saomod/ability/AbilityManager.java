@@ -258,8 +258,13 @@ public class AbilityManager {
         // Takes precedence over 武装完全支配術 / category sword skills
         // while dual wielding; an already-active art is not interrupted
         // (X still memory-releases it).
-        if (DualWield.isDualWielding(player)
-                && !STATES.containsKey(player.getUUID())) {
+        if (DualWield.isDualWielding(player)) {
+            if (STATES.containsKey(player.getUUID())) {
+                // Art already active: charge does nothing (X = 記憶解放術);
+                // do not fall through to スターバースト / throw handling.
+                message(player, "武装完全支配術 発動中（Xで記憶解放術）");
+                return;
+            }
             starburstStream(player, now);
             return;
         }

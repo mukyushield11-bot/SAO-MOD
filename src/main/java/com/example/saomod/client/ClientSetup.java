@@ -38,6 +38,7 @@ import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.event.InputEvent;
+import net.minecraftforge.client.event.RenderGuiEvent;
 import net.minecraftforge.client.event.RenderHandEvent;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.client.event.ViewportEvent;
@@ -54,7 +55,7 @@ import org.lwjgl.glfw.GLFW;
  * Client-only: keybindings (X = 記憶解放術 etc., R = reload), boss
  * renderers, the バレットサークル overlay, ADS zoom / hand centering /
  * recoil, and the {@code saomod:held} item-model predicate that swaps flat
- * inventory icons for the 3D gun model / thick sword art while held.
+ * inventory icons for the 3D gun model / slim 3D sword model while held (fix14).
  * Registered with Dist.CLIENT so a dedicated server never loads this class.
  *
  * <p>Gun controls follow Flan's Mod / ドルフロMOD / ゲリラMOD conventions
@@ -149,9 +150,20 @@ public class ClientSetup {
         });
     }
 
+    /** fix14: true while the HUD (hotbar etc.) is rendering. The held
+     *  predicate must be 0 there -- and in any open screen -- so the
+     *  selected hotbar slot / inventory always shows the clean flat icon
+     *  at normal size, while first/third-person hands (rendered with the
+     *  level, before the GUI) show the 3D held model. ItemProperties
+     *  predicates cannot see ItemDisplayContext, hence this flag. */
+    private static boolean renderingGui;
+
     private static float heldPredicate(ItemStack stack,
                                        net.minecraft.client.multiplayer.ClientLevel level,
                                        LivingEntity entity, int seed) {
+        if (renderingGui || Minecraft.getInstance().screen != null) {
+            return 0.0F;
+        }
         return entity != null
                 && (entity.getMainHandItem() == stack
                         || entity.getOffhandItem() == stack)
@@ -165,6 +177,10 @@ public class ClientSetup {
         MinecraftForge.EVENT_BUS.addListener(ClientSetup::onClientTick);
         MinecraftForge.EVENT_BUS.addListener(ClientSetup::onComputeFov);
         MinecraftForge.EVENT_BUS.addListener(ClientSetup::onRenderHand);
+        MinecraftForge.EVENT_BUS.addListener(
+                (RenderGuiEvent.Pre guiEvent) -> renderingGui = true);
+        MinecraftForge.EVENT_BUS.addListener(
+                (RenderGuiEvent.Post guiEvent) -> renderingGui = false);
         MinecraftForge.EVENT_BUS.addListener(ClientSetup::onInteractionKey);
         MinecraftForge.EVENT_BUS.addListener(ClientSetup::onRenderLevelStage);
         MinecraftForge.EVENT_BUS.addListener(
@@ -277,7 +293,7 @@ public class ClientSetup {
             // Move the gun toward screen centre while aiming.
             // Placeholder offsets, tune after test play.
             event.getPoseStack().translate(
-                    -0.52 * adsBlend, 0.14 * adsBlend,
+                    -0.56 * adsBlend, 0.10 * adsBlend,
                     -0.08 * adsBlend + recoilKick * 0.06F);
         }
     }

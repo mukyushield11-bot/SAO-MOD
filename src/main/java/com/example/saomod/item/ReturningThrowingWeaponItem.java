@@ -1,5 +1,8 @@
 package com.example.saomod.item;
 
+import com.example.saomod.ability.DualWield;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.LivingEntity;
@@ -17,7 +20,8 @@ import net.minecraft.world.level.Level;
  * trident, release to throw, it pierces and homes back to the owner.
  * See {@link ThrowingWeaponItem} for the shared rules.
  */
-public class ReturningThrowingWeaponItem extends SwordItem implements ThrowingWeaponItem {
+public class ReturningThrowingWeaponItem extends SwordItem
+        implements ThrowingWeaponItem, ChargeAbilityItem {
 
     private final ThrowStats stats;
 
@@ -37,15 +41,43 @@ public class ReturningThrowingWeaponItem extends SwordItem implements ThrowingWe
         return this;
     }
 
+    /** fix14: 雙翼刃 in a dual-wield pair charges スターバーストストリーム
+     *  on right-click instead of throwing (one blade per hand = the pair).
+     *  Single 雙翼刃 (off-hand not a sword) throws as before; X arts are
+     *  unchanged either way. チャクラム/ブーメラン always throw. */
+    private boolean dualWieldCharge(Player player, InteractionHand hand) {
+        ResourceLocation id = BuiltInRegistries.ITEM.getKey(this);
+        return hand == InteractionHand.MAIN_HAND
+                && id != null && "twin_wing_blade".equals(id.getPath())
+                && DualWield.isDualWielding(player);
+    }
+
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player,
                                                   InteractionHand hand) {
+        if (dualWieldCharge(player, hand)) {
+            return chargeUse(level, player, hand);
+        }
         return throwUse(level, player, hand);
     }
 
     @Override
     public void releaseUsing(ItemStack stack, Level level, LivingEntity entity, int timeLeft) {
+        if (entity instanceof Player player
+                && dualWieldCharge(player, player.getUsedItemHand())) {
+            chargeReleaseUsing(stack, level, entity, timeLeft);
+            return;
+        }
         throwReleaseUsing(stack, level, entity, timeLeft, getUseDuration(stack));
+    }
+
+    @Override
+    public void onUseTick(Level level, LivingEntity entity, ItemStack stack,
+                          int remainingTicks) {
+        if (entity instanceof Player player
+                && dualWieldCharge(player, player.getUsedItemHand())) {
+            chargeOnUseTick(level, entity, stack, remainingTicks);
+        }
     }
 
     @Override
@@ -57,4 +89,7 @@ public class ReturningThrowingWeaponItem extends SwordItem implements ThrowingWe
     public UseAnim getUseAnimation(ItemStack stack) {
         return throwUseAnimation();
     }
+
+    /** Charge pose while dual wielding 雙翼刃 is handled by the bow-pose
+     *  charge input; the spear pose still reads fine, so keep one anim. */
 }
