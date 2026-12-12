@@ -3,6 +3,7 @@ package com.example.saomod.client;
 import com.example.saomod.ModEntities;
 import com.example.saomod.ModGunItems;
 import com.example.saomod.ModItems;
+import com.example.saomod.ModSaopItems;
 import com.example.saomod.ability.AbilityManager;
 import com.example.saomod.ability.DualWield;
 import com.example.saomod.SaoMod;
@@ -135,18 +136,41 @@ public class ClientSetup {
                                             > level.getGameTime())
                             ? 1.0F : 0.0F);
             // saomod:held = 1 while the stack is in a hand. Guns swap their
-            // flat icon for the 3D model; 青薔薇/夜空 swap the clean thin
-            // icon for the thick held art. Inventory/ground stay flat/clean.
+            // flat icon for the 3D model; swords (fix18) swap the 64x64
+            // inventory icon for the 512px hires held texture, same design.
+            // Inventory/ground/slots stay on the current icon (heldPredicate
+            // returns 0 during HUD/screen rendering).
             ResourceLocation held = new ResourceLocation(SaoMod.MOD_ID, "held");
             for (RegistryObject<Item> gun : ModGunItems.ALL_GUNS) {
                 ItemProperties.register(gun.get(), held, ClientSetup::heldPredicate);
             }
             ItemProperties.register(ModItems.HECATE_II.get(), held,
                     ClientSetup::heldPredicate);
-            ItemProperties.register(ModItems.BLUE_ROSE_SWORD.get(), held,
-                    ClientSetup::heldPredicate);
-            ItemProperties.register(ModItems.NIGHT_SKY_SWORD.get(), held,
-                    ClientSetup::heldPredicate);
+            // fix18: concept/base swords held in ModItems.
+            for (RegistryObject<Item> sword : java.util.List.of(
+                    ModItems.NIGHT_SKY_SWORD, ModItems.BLUE_ROSE_SWORD,
+                    ModItems.RED_ROSE_SWORD, ModItems.FRAGRANT_OLIVE_SWORD,
+                    ModItems.TIME_PIERCING_SWORD,
+                    ModItems.HEAVEN_PIERCING_SWORD, ModItems.BLACK_LILY_SWORD,
+                    ModItems.RADIANT_LIGHT, ModItems.VERDURAS_ANIMA,
+                    ModItems.SILVARY_ETERNITY, ModItems.LAMBENT_LIGHT,
+                    ModItems.SWEEP_SABER)) {
+                ItemProperties.register(sword.get(), held,
+                        ClientSetup::heldPredicate);
+            }
+            // fix18: SAOP sword-like categories (fix17 large-display set),
+            // plus guilty_thorn. Elucidator/dark_repulser are SWORD here.
+            java.util.Set<String> heldCats = java.util.Set.of(
+                    "SWORD", "RAPIER", "DAGGER", "CURVED", "KATANA", "KNIFE",
+                    "GREATSWORD");
+            for (RegistryObject<Item> weapon : ModSaopItems.ALL) {
+                String id = weapon.getId().getPath();
+                if (heldCats.contains(ModSaopItems.CATEGORY.get(id))
+                        || id.equals("guilty_thorn")) {
+                    ItemProperties.register(weapon.get(), held,
+                            ClientSetup::heldPredicate);
+                }
+            }
             // fix15: bow concept weapons （アニヒレート・レイ/熾焔弓） held =
             // large vertical 3D bow; charging swaps to drawn-string +
             // light-arrow models. Vanilla registers pulling/pull only for

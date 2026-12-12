@@ -72,5 +72,13 @@
         1.6
       ]
     }
-  }
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "saomod:held": 1
+      },
+      "model": "saomod:item/nodachi_held"
+    }
+  ]
 }

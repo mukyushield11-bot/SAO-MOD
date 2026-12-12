@@ -79,6 +79,19 @@
         "saomod:petals_out": 1
       },
       "model": "saomod:item/fragrant_olive_sword_transparent"
+    },
+    {
+      "predicate": {
+        "saomod:held": 1
+      },
+      "model": "saomod:item/fragrant_olive_sword_held"
+    },
+    {
+      "predicate": {
+        "saomod:petals_out": 1,
+        "saomod:held": 1
+      },
+      "model": "saomod:item/fragrant_olive_sword_transparent_held"
     }
   ]
 }
