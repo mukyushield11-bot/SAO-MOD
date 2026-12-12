@@ -6,12 +6,20 @@
   "overrides": [
     {
       "predicate": {
+        "saomod:held": 1
+      },
+      "model": "saomod:item/scorching_flame_bow_held"
+    },
+    {
+      "predicate": {
+        "saomod:held": 1,
         "pulling": 1
       },
       "model": "saomod:item/scorching_flame_bow_pulling_0"
     },
     {
       "predicate": {
+        "saomod:held": 1,
         "pulling": 1,
         "pull": 0.65
       },
@@ -19,10 +27,81 @@
     },
     {
       "predicate": {
+        "saomod:held": 1,
         "pulling": 1,
         "pull": 0.9
       },
       "model": "saomod:item/scorching_flame_bow_pulling_2"
     }
-  ]
+  ],
+  "display": {
+    "thirdperson_righthand": {
+      "rotation": [
+        0,
+        -90,
+        55
+      ],
+      "translation": [
+        0,
+        4,
+        0.5
+      ],
+      "scale": [
+        1.35,
+        1.35,
+        1.35
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        0,
+        90,
+        -55
+      ],
+      "translation": [
+        0,
+        4,
+        0.5
+      ],
+      "scale": [
+        1.35,
+        1.35,
+        1.35
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        0,
+        -90,
+        25
+      ],
+      "translation": [
+        1.13,
+        3.2,
+        1.13
+      ],
+      "scale": [
+        1.35,
+        1.35,
+        1.35
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        0,
+        90,
+        -25
+      ],
+      "translation": [
+        1.13,
+        3.2,
+        1.13
+      ],
+      "scale": [
+        1.35,
+        1.35,
+        1.35
+      ]
+    }
+  }
 }

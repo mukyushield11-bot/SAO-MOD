@@ -147,6 +147,33 @@ public class ClientSetup {
                     ClientSetup::heldPredicate);
             ItemProperties.register(ModItems.NIGHT_SKY_SWORD.get(), held,
                     ClientSetup::heldPredicate);
+            // fix15: bow concept weapons （アニヒレート・レイ/熾焔弓） held =
+            // large vertical 3D bow; charging swaps to drawn-string +
+            // light-arrow models. Vanilla registers pulling/pull only for
+            // minecraft:bow, so register the same predicates here (pull
+            // reaches 0.65/0.9 at 13/18 ticks, just after the 12-tick
+            // charge threshold). Overrides also require saomod:held=1, so
+            // the hotbar slot keeps the flat icon while charging.
+            for (RegistryObject<Item> bow : java.util.List.of(
+                    ModItems.ANNIHILATE_RAY, ModItems.SCORCHING_FLAME_BOW)) {
+                ItemProperties.register(bow.get(), held,
+                        ClientSetup::heldPredicate);
+                ItemProperties.register(bow.get(),
+                        new ResourceLocation("pulling"),
+                        (stack, level, entity, seed) -> entity != null
+                                && entity.isUsingItem()
+                                && entity.getUseItem() == stack ? 1.0F : 0.0F);
+                ItemProperties.register(bow.get(),
+                        new ResourceLocation("pull"),
+                        (stack, level, entity, seed) -> {
+                            if (entity == null || entity.getUseItem() != stack) {
+                                return 0.0F;
+                            }
+                            float used = stack.getUseDuration()
+                                    - entity.getUseItemRemainingTicks();
+                            return Math.min(1.0F, used / 20.0F);
+                        });
+            }
         });
     }
 

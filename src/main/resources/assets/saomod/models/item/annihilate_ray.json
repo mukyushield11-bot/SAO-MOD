@@ -6,12 +6,20 @@
   "overrides": [
     {
       "predicate": {
+        "saomod:held": 1
+      },
+      "model": "saomod:item/annihilate_ray_held"
+    },
+    {
+      "predicate": {
+        "saomod:held": 1,
         "pulling": 1
       },
       "model": "saomod:item/annihilate_ray_pulling_0"
     },
     {
       "predicate": {
+        "saomod:held": 1,
         "pulling": 1,
         "pull": 0.65
       },
@@ -19,6 +27,7 @@
     },
     {
       "predicate": {
+        "saomod:held": 1,
         "pulling": 1,
         "pull": 0.9
       },
