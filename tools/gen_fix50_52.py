@@ -4,8 +4,9 @@
 User decisions: Fatal eye variant B (red dot glow, no black pupil);
 scythe shape/grip stay current (no v3 oversized scythe, no new bone
 arms) -- the whole rig incl. scythe scales uniformly so the grip is
-unchanged relative to the body. Teeth irregular/sharp/chipped with a
-dark open jaw. Other bosses get the fix50 faces; Sword Golem purple
+unchanged relative to the body. Mouth (fix53): even skull dentition
+in an eerie grin, corners up (Minecraft skull painting reference).
+Other bosses get the fix50 faces; Sword Golem purple
 diamond eyes. Kagachi and Abyssal Horror rigs untouched.
 Idempotent: reads originals from tools/rig_fix49/ (backed up on
 first run), writes to the rig resource dir. Added plates are
@@ -317,43 +318,47 @@ def fatal_clean():
               2.50, BONE_DK, thick=0.10)
     plate(head, [(cx, 8.38), (cx - 0.13, 8.08), (cx - 0.07, 7.94),
                  (cx + 0.07, 7.94), (cx + 0.14, 8.10)], 2.54, SOCKET, thick=0.08)
-    # open jaw: dark mouth cavity + gum shadow, lower jaw dropped
-    plate(head, [(cx - 0.48, 7.98), (cx + 0.50, 7.98), (cx + 0.42, 7.34),
-                 (cx - 0.40, 7.34)], 2.50, GUM, thick=0.10)
-    plate(head, [(cx - 0.44, 7.86), (cx + 0.46, 7.86), (cx + 0.38, 7.42),
-                 (cx - 0.36, 7.42)], 2.53, (5, 4, 9), thick=0.06)
-    # upper teeth: irregular lengths, pointed, some chipped/missing
-    upper = [0.30, 0.16, 0.38, 0.22, 0.44, 0.12, 0.34, 0.26,
-             0.46, 0.18, 0.36, 0.14, 0.28]  # length per tooth (0.12=chipped)
-    for i, ln in enumerate(upper):
-        tx = cx - 0.42 + i * 0.068
-        tipx = tx + 0.028 + (0.012 if i % 3 == 0 else -0.008 if i % 3 == 1 else 0.0)
-        if ln < 0.15:  # chipped stub, jagged flat bottom
-            pts = [(tx, 7.92), (tx + 0.056, 7.92), (tx + 0.050, 7.92 - ln),
-                   (tx + 0.030, 7.92 - ln + 0.035), (tx + 0.006, 7.92 - ln)]
-        else:
-            pts = [(tx, 7.92), (tx + 0.056, 7.92), (tipx, 7.92 - ln)]
-        plate(head, pts, 2.56, TEETH if i % 2 == 0 else TEETH_SH, thick=0.10)
-    # long side fangs
+    # fix53 mouth: even skull dentition in an eerie grin (Minecraft
+    # skull painting reference). No irregular/chipped teeth, no fangs:
+    # two neat rows meeting on a smile arc, corners pulled up, dark
+    # gaps between teeth, wide cheek-to-cheek mouth.
+    def grin_y(dx):  # smile arc: centre low, corners rise
+        return 7.62 + 0.30 * (dx / 0.58) ** 2
+    # dark mouth cavity shaped as the grin band (behind the teeth)
+    # band in vertical slices so depth sorting stays local to each tooth
+    dxs = [-0.60 + 0.10 * i for i in range(13)]
+    for a, b in zip(dxs, dxs[1:]):
+        plate(head, [(cx + a, grin_y(a) + 0.30), (cx + b, grin_y(b) + 0.30),
+                     (cx + b, grin_y(b) - 0.30), (cx + a, grin_y(a) - 0.30)],
+              2.66, GUM, thick=0.10)
+        plate(head, [(cx + a, grin_y(a) + 0.27), (cx + b, grin_y(b) + 0.27),
+                     (cx + b, grin_y(b) - 0.27), (cx + a, grin_y(a) - 0.27)],
+              2.68, (5, 4, 9), thick=0.06)
+    # corner creases running up from the mouth corners (the grin pull)
     for s in (-1, 1):
-        fx = cx + s * 0.47
-        plate(head, [(fx - 0.045, 7.94), (fx + 0.045, 7.94),
-                     (fx + s * 0.02, 7.38)], 2.56, TEETH, thick=0.12)
-    # lower teeth: up-pointing, irregular, jaw shadow beneath
-    lower = [0.20, 0.34, 0.13, 0.28, 0.40, 0.17, 0.31, 0.12, 0.36, 0.22, 0.26]
-    for i, ln in enumerate(lower):
-        tx = cx - 0.37 + i * 0.068
-        tipx = tx + 0.028 + (-0.010 if i % 2 else 0.010)
-        if ln < 0.15:
-            pts = [(tx, 7.36), (tx + 0.056, 7.36), (tx + 0.048, 7.36 + ln),
-                   (tx + 0.028, 7.36 + ln - 0.03), (tx + 0.008, 7.36 + ln)]
-        else:
-            pts = [(tx, 7.36), (tx + 0.056, 7.36), (tipx, 7.36 + ln)]
-        plate(head, pts, 2.55, TEETH_SH if i % 2 == 0 else TEETH, thick=0.10)
-    plate(head, [(cx - 0.40, 7.38), (cx + 0.42, 7.38), (cx + 0.30, 7.18),
-                 (cx - 0.28, 7.18)], 2.50, BONE_SH, thick=0.16)  # dropped chin
-    plate(head, [(cx - 0.40, 7.40), (cx + 0.42, 7.40), (cx + 0.40, 7.33),
-                 (cx - 0.38, 7.33)], 2.54, (10, 9, 18), thick=0.06)  # jaw shadow line
+        plate(head, [(cx + s * 0.56, grin_y(0.56) + 0.02),
+                     (cx + s * 0.70, grin_y(0.56) + 0.30),
+                     (cx + s * 0.74, grin_y(0.56) + 0.26),
+                     (cx + s * 0.60, grin_y(0.56) - 0.04)],
+              2.70, (10, 9, 18), thick=0.06)
+    # even teeth: same width/length, slight taper, following the arc.
+    # Upper row hangs to the smile line, lower row rises to meet it.
+    N = 12; TW = 0.082; GAP = 0.014; STEP = TW + GAP
+    x0 = cx - (N * STEP - GAP) / 2
+    for i in range(N):
+        tx = x0 + i * STEP; dx = tx + TW / 2 - cx
+        top = grin_y(dx) + 0.27; bot = grin_y(dx) + 0.015
+        plate(head, [(tx, top), (tx + TW, top),
+                     (tx + TW - 0.008, bot), (tx + 0.008, bot)],
+              2.72, TEETH if i % 2 == 0 else (196, 208, 228), thick=0.10)
+        top2 = grin_y(dx) - 0.015; bot2 = grin_y(dx) - 0.27
+        plate(head, [(tx + 0.008, top2), (tx + TW - 0.008, top2),
+                     (tx + TW, bot2), (tx, bot2)],
+              2.71, TEETH_SH if i % 2 == 0 else (168, 182, 208), thick=0.10)
+    # chin/jaw bone under the grin, following its arc
+    plate(head, [(cx - 0.52, 7.42), (cx - 0.26, 7.30), (cx, 7.27),
+                 (cx + 0.28, 7.30), (cx + 0.54, 7.42), (cx + 0.40, 7.16),
+                 (cx - 0.38, 7.16)], 2.50, BONE_SH, thick=0.16)
     for pts in ([(cx - 0.58, 9.30), (cx - 0.48, 9.05), (cx - 0.56, 8.88)],
                 [(cx + 0.66, 8.55), (cx + 0.56, 8.32), (cx + 0.64, 8.18)]):
         for a, b in zip(pts, pts[1:]):
