@@ -17,8 +17,9 @@ import net.minecraft.world.level.Level;
 /**
  * fix127: ハンマー (スミス/ブロンズ/アイアン/ソリンゲン). Not really a
  * weapon: attack power is low (2-3, set in ModSaopItems) and its main
- * job is smithing -- Lisbeth's anvil processing recipes require a
- * hammer in the inventory (not consumed; see ModEvents). The sword
+ * job is smithing -- Lisbeth's anvil dedicated UI (fix131) takes
+ * the hammer in its hammer slot; each processing wears it by
+ * 1 durability. The sword
  * skill is a heavy slam that needs a long, strong charge
  * ({@link #CHARGE_TICKS} = 2 s instead of the usual 0.6 s; gated in
  * AbilityManager.handleChargeRelease, effect in SaopSkills).
@@ -63,7 +64,7 @@ public class HammerItem extends AbilitySwordItem {
         tooltip.add(Component.literal("鍛冶道具。リズベットの金床の加工に必要")
                 .withStyle(ChatFormatting.GOLD));
         tooltip.add(Component.literal(
-                "（インベントリに持つだけ・消費されない）")
+                "（金床UIのハンマースロットに入れる・加工ごとに耐久-1）")
                 .withStyle(ChatFormatting.DARK_GRAY));
         tooltip.add(Component.literal(
                 "ソードスキル「鍛冶撃」: 2秒強く溜めて叩く重撃")

@@ -178,6 +178,10 @@ public class ClientSetup {
             net.minecraft.client.gui.screens.MenuScreens.register(
                     com.example.saomod.ModMenus.STACIA.get(),
                     StaciaScreen::new);
+            // fix131: リズベットの金床専用UI screen.
+            net.minecraft.client.gui.screens.MenuScreens.register(
+                    com.example.saomod.ModMenus.LISBETH_ANVIL.get(),
+                    LisbethAnvilScreen::new);
             // 金木犀の剣: while petals are out the blade renders transparent.
             // The flag is an NBT tag set server-side, so it syncs to everyone.
             ItemProperties.register(

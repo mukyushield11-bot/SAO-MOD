@@ -1,5 +1,6 @@
 package com.example.saomod;
 
+import com.example.saomod.menu.LisbethAnvilMenu;
 import com.example.saomod.menu.StaciaMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraftforge.common.extensions.IForgeMenuType;
@@ -11,6 +12,11 @@ import net.minecraftforge.registries.RegistryObject;
 public class ModMenus {
     public static final DeferredRegister<MenuType<?>> MENUS =
             DeferredRegister.create(ForgeRegistries.MENU_TYPES, SaoMod.MOD_ID);
+
+    /** fix131: リズベットの金床専用UI (素材+素材=結果 / ハンマースロット). */
+    public static final RegistryObject<MenuType<LisbethAnvilMenu>> LISBETH_ANVIL =
+            MENUS.register("lisbeth_anvil",
+                    () -> IForgeMenuType.create(LisbethAnvilMenu::new));
 
     public static final RegistryObject<MenuType<StaciaMenu>> STACIA =
             MENUS.register("stacia",
