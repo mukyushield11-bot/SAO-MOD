@@ -20,10 +20,11 @@ import org.joml.Matrix4f;
 
 /**
  * fix276: draws the slime family from the user-supplied 128x128
- * tile atlases (8x8 tiles: 0-5 body gradient, 6/11 eye white,
- * 7/8/12-14 accents, 15+ decoration). The body is the same
+ * tile atlases (8x8 tiles: 0-5 body gradient, 7/8/12-14 accents,
+ * 15+ decoration), used exactly as supplied. The body is the same
  * stacked-cube plan as the fix228 アクアスライム geo (wide base
- * tapering up, eyes + core on the front, droplet on top), built
+ * tapering up, core on the front, droplet on top; fix292: no
+ * eyes are added), built
  * in code so no .rig files are needed; each cube face samples one
  * atlas tile. Decorations (plates / shards / puffs / lord crown)
  * use tiles 15+. Squash-and-stretch hop animation like the aqua
@@ -69,11 +70,8 @@ public class SlimeMobRenderer extends EntityRenderer<SlimeMobEntity> {
         cubes.add(new Cube(-6.5F, 4, -6.5F, 13, 4, 13, 2));
         cubes.add(new Cube(-5.5F, 7, -5.5F, 11, 3, 11, 3));
         cubes.add(new Cube(-4, 9.25F, -4, 8, 1.5F, 8, 4));
-        // Eyes: white (tile 6) + dark pupil (tile 9), front +Z.
-        cubes.add(new Cube(-4.2F, 5.7F, 6.2F, 3.7F, 1.9F, 0.6F, 6));
-        cubes.add(new Cube(-2.9F, 6.0F, 6.8F, 1.1F, 1.3F, 0.35F, 9));
-        cubes.add(new Cube(0.5F, 5.7F, 6.2F, 3.7F, 1.9F, 0.6F, 6));
-        cubes.add(new Cube(1.8F, 6.0F, 6.8F, 1.1F, 1.3F, 0.35F, 9));
+        // fix292: no eyes. The supplied atlas is used as-is and
+        // nothing is drawn on the face (user: 目追加なし).
         // Cheeks (accent tiles 7/8).
         cubes.add(new Cube(-6.9F, 2.8F, 6.6F, 0.9F, 1.7F, 2.3F, 7));
         cubes.add(new Cube(6.0F, 2.8F, 6.6F, 0.9F, 1.7F, 2.3F, 8));
