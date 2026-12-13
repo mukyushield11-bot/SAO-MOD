@@ -19,17 +19,21 @@ import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 
 /**
- * fix276: draws the slime family from the user-supplied 128x128
- * tile atlases (8x8 tiles: 0-5 body gradient, 7/8/12-14 accents,
- * 15+ decoration), used exactly as supplied. The body is the same
- * stacked-cube plan as the fix228 アクアスライム geo (wide base
- * tapering up, core on the front, droplet on top; fix292: no
- * eyes are added), built
- * in code so no .rig files are needed; each cube face samples one
- * atlas tile. Decorations (plates / shards / puffs / lord crown)
- * use tiles 15+. Squash-and-stretch hop animation like the aqua
- * slime. Until the texture ZIP is uploaded a tinted box is drawn
- * instead of a missing-texture checker.
+ * fix276/fix294: draws the slime family from the user-supplied
+ * 128x128 tile atlases (8px palette tiles: 1-5 body gradient
+ * dark-to-light, 10 core gem, 11 white highlight, 15+
+ * decoration), used exactly as supplied, no eyes or cheeks
+ * added. fix294 rebuilds the silhouette to match the user's
+ * reference sheet (image-223903ab): a wide stepped pyramid of
+ * five tiers (dark base lip to bright top), a diamond core gem
+ * on the front-right, one small white highlight square upper
+ * left, and per-family top decoration -- crystal shard crowns
+ * (crystal/geode/ice), a single tilted shard (aqua/poison/
+ * metal), salt bits, sludge lumps, magma rock horns with
+ * glowing cracks, flat cloud puffs, and a floating segmented
+ * gold/white halo ring for the 《主》lords instead of a crown.
+ * Squash-and-stretch hop animation. Until the texture ZIP is
+ * uploaded a tinted box is drawn instead of a checker.
  */
 public class SlimeMobRenderer extends EntityRenderer<SlimeMobEntity> {
 
@@ -40,10 +44,15 @@ public class SlimeMobRenderer extends EntityRenderer<SlimeMobEntity> {
      *  front = +Z, tile = atlas tile index. */
     private record Cube(float x, float y, float z,
                         float sx, float sy, float sz, int tile,
-                        float rotZ) {
+                        float rotZ, float rotY, boolean centerPivot) {
         Cube(float x, float y, float z, float sx, float sy, float sz,
              int tile) {
-            this(x, y, z, sx, sy, sz, tile, 0.0F);
+            this(x, y, z, sx, sy, sz, tile, 0.0F, 0.0F, false);
+        }
+
+        Cube(float x, float y, float z, float sx, float sy, float sz,
+             int tile, float rotZ) {
+            this(x, y, z, sx, sy, sz, tile, rotZ, 0.0F, false);
         }
     }
 
@@ -64,83 +73,166 @@ public class SlimeMobRenderer extends EntityRenderer<SlimeMobEntity> {
 
     private static List<Cube> buildCubes(SlimeMobEntity.Kind kind) {
         List<Cube> cubes = new ArrayList<>();
-        // Body stack (aqua geo plan), tiles 0-4 gradient.
-        cubes.add(new Cube(-8, 0, -8, 16, 2, 16, 0));
-        cubes.add(new Cube(-7.5F, 1.5F, -7.5F, 15, 4, 15, 1));
-        cubes.add(new Cube(-6.5F, 4, -6.5F, 13, 4, 13, 2));
-        cubes.add(new Cube(-5.5F, 7, -5.5F, 11, 3, 11, 3));
-        cubes.add(new Cube(-4, 9.25F, -4, 8, 1.5F, 8, 4));
-        // fix292: no eyes. The supplied atlas is used as-is and
-        // nothing is drawn on the face (user: 目追加なし).
-        // Cheeks (accent tiles 7/8).
-        cubes.add(new Cube(-6.9F, 2.8F, 6.6F, 0.9F, 1.7F, 2.3F, 7));
-        cubes.add(new Cube(6.0F, 2.8F, 6.6F, 0.9F, 1.7F, 2.3F, 8));
-        // Core on the front (accent tiles 14/10).
-        cubes.add(new Cube(-1.5F, 1.9F, 7.1F, 3, 3, 0.65F, 14));
-        cubes.add(new Cube(-1.2F, 2.2F, 7.6F, 2.4F, 2.4F, 0.55F, 10));
-        // Droplet on top.
-        cubes.add(new Cube(-1.8F, 10.05F, -1.5F, 3.6F, 1.9F, 3, 5));
-        cubes.add(new Cube(-1.45F, 11.3F, -1.3F, 2.9F, 1.6F, 2.6F, 3));
-        cubes.add(new Cube(-1.1F, 12.7F, -1.1F, 2.2F, 1.36F, 2.2F, 5));
-        // Decoration from tile 15 up.
+        String id = kind.id();
+        boolean flat = kind.family() == SlimeMobEntity.Family.SLUDGE
+                || kind.family() == SlimeMobEntity.Family.CLOUD;
+        // Stepped pyramid body (reference sheet): five tiers,
+        // dark base lip (tile 1) brightening to the top (tile 5).
+        // Sludge/cloud kinds are wider and flatter.
+        float[][] tiers = flat
+                ? new float[][]{{18.0F, 1.5F}, {16.5F, 1.9F},
+                        {14.5F, 1.9F}, {12.0F, 1.7F}, {9.5F, 1.4F}}
+                : new float[][]{{17.0F, 1.6F}, {15.5F, 2.2F},
+                        {13.5F, 2.2F}, {11.0F, 2.0F}, {8.5F, 1.6F}};
+        float y = 0.0F;
+        for (int i = 0; i < tiers.length; i++) {
+            float w = tiers[i][0];
+            float h = tiers[i][1];
+            float d = w * 0.92F;
+            cubes.add(new Cube(-w / 2.0F, y, -d / 2.0F, w, h, d, 1 + i));
+            y += h;
+        }
+        float topY = y;
+        float front2 = tiers[1][0] * 0.46F;
+        float front4 = tiers[3][0] * 0.46F;
+        // Diamond core gem, front-right (tile 10 + white centre),
+        // and one small white highlight square upper-left (tile 11).
+        cubes.add(new Cube(0.65F, 1.85F, front2 - 0.15F, 3.2F, 3.2F,
+                0.55F, 10, 45.0F, 0.0F, true));
+        cubes.add(new Cube(1.55F, 2.75F, front2 + 0.35F, 1.4F, 1.4F,
+                0.4F, 11, 45.0F, 0.0F, true));
+        cubes.add(new Cube(-3.7F, topY - 2.7F, front4 - 0.1F, 1.3F,
+                1.3F, 0.4F, 11));
         int tile = 15;
-        switch (kind.decor()) {
-            case PLATE -> {
-                cubes.add(new Cube(-8.35F, 2.5F, -4.5F, 0.7F, 5, 9, tile++));
-                cubes.add(new Cube(7.65F, 2.5F, -4.5F, 0.7F, 5, 9, tile++));
-                cubes.add(new Cube(-4.5F, 2.5F, -8.35F, 9, 5, 0.7F, tile++));
-                cubes.add(new Cube(-4.5F, 10.4F, -4.5F, 9, 0.8F, 9, tile++));
-                cubes.add(new Cube(-8.35F, 7.6F, -3F, 0.7F, 2.4F, 6, tile++));
-                cubes.add(new Cube(7.65F, 7.6F, -3F, 0.7F, 2.4F, 6, tile++));
+        switch (kind.family()) {
+            case SINGLE -> {
+                if (id.equals("crystal_slime")) {
+                    shardCrown(cubes, topY, tile);
+                } else {
+                    // Single tilted shard / leaf on top.
+                    cubes.add(new Cube(-2.4F, topY - 0.3F, -1.4F, 1.7F,
+                            3.4F, 1.7F, tile, -28.0F));
+                    cubes.add(new Cube(-0.6F, topY - 0.3F, -1.2F, 1.3F,
+                            2.4F, 1.3F, tile + 1, 18.0F));
+                    if (id.equals("metal_slime")) {
+                        cubes.add(new Cube(-8.2F, 0.9F, -4.0F, 0.6F,
+                                3.4F, 8.0F, 16));
+                        cubes.add(new Cube(7.6F, 0.9F, -4.0F, 0.6F,
+                                3.4F, 8.0F, 16));
+                    }
+                }
             }
-            case SHARD -> {
-                cubes.add(new Cube(-5.6F, 9.6F, -1.2F, 1.6F, 4.2F, 1.6F,
-                        tile++, -18.0F));
-                cubes.add(new Cube(4.0F, 9.6F, -1.2F, 1.6F, 4.2F, 1.6F,
-                        tile++, 18.0F));
-                cubes.add(new Cube(-0.9F, 10.2F, -4.6F, 1.8F, 4.8F, 1.8F,
-                        tile++, 0.0F));
-                cubes.add(new Cube(-7.6F, 6.8F, -5.6F, 1.3F, 3.2F, 1.3F,
-                        tile++, -24.0F));
-                cubes.add(new Cube(6.3F, 6.8F, -5.6F, 1.3F, 3.2F, 1.3F,
-                        tile++, 24.0F));
+            case GEODE, ICE -> {
+                if (id.equals("armored_geode_slime")) {
+                    platePatches(cubes, 22, 7.4F, front4 + 0.15F);
+                } else {
+                    shardCrown(cubes, topY, tile);
+                }
             }
-            case PUFF -> {
-                cubes.add(new Cube(-9.2F, 0.4F, 4.6F, 3.4F, 2.8F, 3.4F,
-                        tile++));
-                cubes.add(new Cube(5.8F, 0.4F, 4.6F, 3.4F, 2.8F, 3.4F,
-                        tile++));
-                cubes.add(new Cube(-9.2F, 0.4F, -8.0F, 3.4F, 2.8F, 3.4F,
-                        tile++));
-                cubes.add(new Cube(5.8F, 0.4F, -8.0F, 3.4F, 2.8F, 3.4F,
-                        tile++));
-                cubes.add(new Cube(-4.6F, 9.8F, 2.6F, 2.6F, 2.2F, 2.6F,
-                        tile++));
-                cubes.add(new Cube(2.0F, 9.8F, 2.6F, 2.6F, 2.2F, 2.6F,
-                        tile++));
+            case SALT -> {
+                // Small crystal bits along the top rim.
+                float[][] bits = {{-3.6F, -2.6F}, {-1.4F, -3.4F},
+                        {1.2F, -3.2F}, {3.4F, -2.2F}, {-2.6F, 2.4F},
+                        {2.8F, 2.6F}};
+                for (int i = 0; i < bits.length; i++) {
+                    cubes.add(new Cube(bits[i][0], topY - 0.25F,
+                            bits[i][1], 1.15F, 1.5F, 1.15F,
+                            tile + (i % 4), (i % 2 == 0 ? -14.0F : 14.0F)));
+                }
             }
-            case CROWN -> {
-                // Band + four spikes around the droplet, side plates.
-                cubes.add(new Cube(-5.2F, 10.5F, -5.2F, 10.4F, 1.1F, 10.4F,
-                        tile++));
-                cubes.add(new Cube(-5.2F, 11.6F, 3.6F, 1.8F, 3.4F, 1.8F,
-                        tile++));
-                cubes.add(new Cube(3.4F, 11.6F, 3.6F, 1.8F, 3.4F, 1.8F,
-                        tile++));
-                cubes.add(new Cube(-5.2F, 11.6F, -5.4F, 1.8F, 3.4F, 1.8F,
-                        tile++));
-                cubes.add(new Cube(3.4F, 11.6F, -5.4F, 1.8F, 3.4F, 1.8F,
-                        tile++));
-                cubes.add(new Cube(-0.9F, 11.6F, 3.6F, 1.8F, 4.2F, 1.8F,
-                        tile++));
-                cubes.add(new Cube(-8.35F, 2.5F, -4.5F, 0.7F, 5, 9, tile++));
-                cubes.add(new Cube(7.65F, 2.5F, -4.5F, 0.7F, 5, 9, tile++));
-                cubes.add(new Cube(-4.5F, 2.5F, -8.35F, 9, 5, 0.7F, tile++));
+            case SLUDGE -> {
+                // Low lumps, no crown.
+                cubes.add(new Cube(-3.4F, topY - 0.4F, -2.2F, 3.2F,
+                        1.5F, 3.0F, tile));
+                cubes.add(new Cube(1.6F, topY - 0.4F, -3.0F, 2.4F,
+                        1.9F, 2.4F, tile + 1));
+                cubes.add(new Cube(-7.9F, 1.4F, 3.4F, 2.6F, 2.0F,
+                        2.6F, tile + 2));
+                cubes.add(new Cube(5.6F, 1.2F, 4.2F, 2.8F, 1.8F,
+                        2.8F, tile + 3));
             }
-            case NONE -> {
+            case MAGMA -> {
+                // Two dark rock horns + glowing front cracks.
+                cubes.add(new Cube(-4.6F, topY - 0.5F, -1.6F, 2.0F,
+                        2.6F, 2.2F, 15, -16.0F));
+                cubes.add(new Cube(2.8F, topY - 0.5F, -1.6F, 2.0F,
+                        2.6F, 2.2F, 15, 16.0F));
+                cubes.add(new Cube(-4.9F, 3.4F, front2 - 0.05F, 0.55F,
+                        3.6F, 0.35F, 12, 24.0F, 0.0F, true));
+                cubes.add(new Cube(4.6F, 3.2F, front2 - 0.05F, 0.55F,
+                        3.8F, 0.35F, 12, -24.0F, 0.0F, true));
+                cubes.add(new Cube(-2.2F, 1.5F, front2 + 0.55F, 0.5F,
+                        2.4F, 0.35F, 12, -30.0F, 0.0F, true));
+            }
+            case CLOUD -> {
+                // Flat offset puff slabs on top.
+                cubes.add(new Cube(-4.8F, topY - 0.35F, -3.2F, 6.4F,
+                        1.3F, 5.6F, tile));
+                cubes.add(new Cube(-1.2F, topY + 0.75F, -2.4F, 4.6F,
+                        1.2F, 4.2F, tile + 1));
+                if (id.equals("armored_cloud_slime")) {
+                    platePatches(cubes, 15, 5.6F, front4 + 0.1F);
+                }
+            }
+        }
+        if (id.startsWith("static_")) {
+            // Bright static patches on the sides / top edge.
+            int patch = id.equals("static_sludge_slime") ? 20 : 22;
+            cubes.add(new Cube(-8.15F, 3.6F, -3.4F, 0.55F, 2.6F, 4.6F,
+                    patch));
+            cubes.add(new Cube(7.6F, 4.6F, 0.6F, 0.55F, 2.2F, 4.0F,
+                    patch));
+            cubes.add(new Cube(-5.4F, topY - 1.9F, front4 - 0.05F,
+                    2.8F, 1.1F, 0.4F, patch));
+            cubes.add(new Cube(3.2F, topY - 0.35F, -4.4F, 2.6F, 0.7F,
+                    2.2F, patch));
+        }
+        if (kind.isLord()) {
+            // Floating segmented halo ring (gold + white), well
+            // above the body -- not a crown on the head.
+            int gold = kind.tiles() - 11;
+            float haloY = topY + 5.2F;
+            float radius = 5.6F;
+            for (int i = 0; i < 12; i++) {
+                double a = i * Math.PI / 6.0;
+                float cx = (float) (Math.cos(a) * radius);
+                float cz = (float) (Math.sin(a) * radius);
+                cubes.add(new Cube(cx - 1.25F, haloY, cz - 0.55F,
+                        2.5F, 0.55F, 1.1F, i % 2 == 0 ? gold : 11,
+                        0.0F, (float) (-Math.toDegrees(a) - 90.0), true));
             }
         }
         return cubes;
+    }
+
+    /** Fan of crystal shards on top (crystal/geode/ice kinds). */
+    private static void shardCrown(List<Cube> cubes, float topY,
+                                   int tile) {
+        float[] angles = {-38.0F, -25.0F, -12.0F, 0.0F, 12.0F,
+                25.0F, 38.0F};
+        float[] heights = {2.6F, 3.6F, 4.4F, 4.9F, 4.4F, 3.6F, 2.6F};
+        for (int i = 0; i < angles.length; i++) {
+            float bx = (i - 3) * 1.55F;
+            cubes.add(new Cube(bx - 0.75F, topY - 0.45F, -1.5F, 1.5F,
+                    heights[i], 1.5F, tile + (i % 5), angles[i]));
+        }
+        cubes.add(new Cube(-2.6F, topY - 0.45F, 1.8F, 1.3F, 2.8F,
+                1.3F, tile + 1, -16.0F));
+        cubes.add(new Cube(1.5F, topY - 0.45F, 1.8F, 1.3F, 2.8F,
+                1.3F, tile + 3, 16.0F));
+    }
+
+    /** Dark armor plate patches (armored geode/cloud). */
+    private static void platePatches(List<Cube> cubes, int tile,
+                                     float plateY, float plateFront) {
+        cubes.add(new Cube(-8.15F, 3.2F, -3.0F, 0.6F, 3.0F, 6.0F,
+                tile));
+        cubes.add(new Cube(7.55F, 3.2F, -3.0F, 0.6F, 3.0F, 6.0F,
+                tile));
+        cubes.add(new Cube(-4.6F, plateY, plateFront - 0.5F, 3.4F,
+                1.6F, 0.5F, tile));
+        cubes.add(new Cube(2.2F, plateY, plateFront - 0.5F, 3.4F,
+                1.6F, 0.5F, tile));
     }
 
     @Override
@@ -200,12 +292,19 @@ public class SlimeMobRenderer extends EntityRenderer<SlimeMobEntity> {
         int overlay = LivingEntityRenderer.getOverlayCoords(entity, 0.0F);
         for (Cube cube : cubes) {
             pose.pushPose();
-            if (cube.rotZ() != 0.0F) {
+            if (cube.rotZ() != 0.0F || cube.rotY() != 0.0F) {
                 float cx = cube.x() + cube.sx() / 2.0F;
-                float cy = cube.y();
-                pose.translate(cx, cy, 0.0F);
-                pose.mulPose(Axis.ZP.rotationDegrees(cube.rotZ()));
-                pose.translate(-cx, -cy, 0.0F);
+                float cy = cube.centerPivot()
+                        ? cube.y() + cube.sy() / 2.0F : cube.y();
+                float cz = cube.z() + cube.sz() / 2.0F;
+                pose.translate(cx, cy, cz);
+                if (cube.rotY() != 0.0F) {
+                    pose.mulPose(Axis.YP.rotationDegrees(cube.rotY()));
+                }
+                if (cube.rotZ() != 0.0F) {
+                    pose.mulPose(Axis.ZP.rotationDegrees(cube.rotZ()));
+                }
+                pose.translate(-cx, -cy, -cz);
             }
             drawCube(vc, pose, cube, overlay, packedLight);
             pose.popPose();
