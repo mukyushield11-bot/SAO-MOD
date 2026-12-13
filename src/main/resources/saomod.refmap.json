@@ -2,12 +2,24 @@
   "mappings": {
     "com/example/saomod/mixin/OverworldBiomeBuilderMixin": {
       "addBiomes": "Lnet/minecraft/world/level/biome/OverworldBiomeBuilder;m_187175_(Ljava/util/function/Consumer;)V"
+    },
+    "com/example/saomod/mixin/FurnaceXpMixin": {
+      "awardUsedRecipesAndPopExperience": "Lnet/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity;m_155003_(Lnet/minecraft/server/level/ServerPlayer;)V"
+    },
+    "com/example/saomod/mixin/SlotMixin": {
+      "mayPickup": "Lnet/minecraft/world/inventory/Slot;m_8010_(Lnet/minecraft/world/entity/player/Player;)Z"
     }
   },
   "data": {
     "searge": {
       "com/example/saomod/mixin/OverworldBiomeBuilderMixin": {
         "addBiomes": "Lnet/minecraft/world/level/biome/OverworldBiomeBuilder;m_187175_(Ljava/util/function/Consumer;)V"
+      },
+      "com/example/saomod/mixin/FurnaceXpMixin": {
+        "awardUsedRecipesAndPopExperience": "Lnet/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity;m_155003_(Lnet/minecraft/server/level/ServerPlayer;)V"
+      },
+      "com/example/saomod/mixin/SlotMixin": {
+        "mayPickup": "Lnet/minecraft/world/inventory/Slot;m_8010_(Lnet/minecraft/world/entity/player/Player;)Z"
       }
     }
   }

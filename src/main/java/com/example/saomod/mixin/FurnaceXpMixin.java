@@ -25,7 +25,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(AbstractFurnaceBlockEntity.class)
 public class FurnaceXpMixin {
 
-    @Shadow
+    // fix241: SRG name as alias so the shadow matches in the
+    // production jar (official name only exists in dev).
+    @Shadow(aliases = "f_58320_")
     private Object2IntOpenHashMap<ResourceLocation> recipesUsed;
 
     @Inject(method = "awardUsedRecipesAndPopExperience",
