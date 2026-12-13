@@ -652,6 +652,31 @@ public class SaoMenuScreen extends Screen {
         }
     }
 
+    /**
+     * Padlock icon like the 🔒 emoji (fix209): grey shackle,
+     * gold body, dark keyhole. Drawn procedurally because the
+     * Minecraft font cannot render emoji.
+     */
+    private void padlock(GuiGraphics g, int cx, int cy) {
+        int shackle = argb(0x8A8A8A, 1.0F);
+        // Shackle: arch over the body.
+        g.fill(cx - 4, cy - 3, cx - 2, cy + 2, shackle);
+        g.fill(cx + 2, cy - 3, cx + 4, cy + 2, shackle);
+        g.fill(cx - 4, cy - 7, cx + 4, cy - 5, shackle);
+        g.fill(cx - 5, cy - 6, cx - 4, cy - 3, shackle);
+        g.fill(cx + 4, cy - 6, cx + 5, cy - 3, shackle);
+        // Gold body with a darker bottom edge.
+        g.fill(cx - 6, cy - 1, cx + 6, cy + 7,
+                argb(0xF2B705, 1.0F));
+        g.fill(cx - 6, cy + 6, cx + 6, cy + 7,
+                argb(0xC98F04, 1.0F));
+        g.fill(cx - 6, cy - 1, cx + 6, cy,
+                argb(0xFFD23E, 1.0F));
+        // Keyhole.
+        circle(g, cx, cy + 2, 1, argb(0x5A4300, 1.0F));
+        g.fill(cx, cy + 3, cx + 1, cy + 5, argb(0x5A4300, 1.0F));
+    }
+
     private void drawIcon(GuiGraphics g, int index) {
         float p = progress(index);
         if (p <= 0.0F) {
@@ -947,7 +972,10 @@ public class SaoMenuScreen extends Screen {
                     SwordSkill skill = currentSwordSkills().get(index);
                     label = skill.displayName;
                     locked = !learnedClient(skill);
-                    right = locked ? "ロック" : "習得済";
+                    // fix209: no "ロック" text; a padlock icon
+                    // (drawn, since the MC font has no emoji)
+                    // is shown at the right end instead.
+                    right = locked ? "" : "習得済";
                 }
                 case NORMAL_CATEGORIES -> {
                     label = NORMAL_GROUPS.get(index);
@@ -996,6 +1024,12 @@ public class SaoMenuScreen extends Screen {
             g.drawString(font, right,
                     x + w - 10 - font.width(right), ry + 7,
                     argb(ink, 1.0F), false);
+            if (locked && skillPanel == SkillPanel.SWORD_SKILLS) {
+                padlock(g, x + w - 16, ry + ROW_H / 2);
+            } else if (locked
+                    && skillPanel == SkillPanel.NORMAL_SKILLS) {
+                padlock(g, x + w - 44, ry + ROW_H / 2);
+            }
         }
 
         String footer = panelFooter();
@@ -1034,7 +1068,7 @@ public class SaoMenuScreen extends Screen {
                             + (learnedClient(skill) ? ""
                                     : "／熟練度到達で開錠");
                 }
-                return "灰色ロックは熟練度到達で開錠";
+                return "灰色の行は熟練度到達で開錠";
             }
             case NORMAL_SKILLS -> {
                 if (index >= 0
