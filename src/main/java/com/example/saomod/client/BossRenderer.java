@@ -1,6 +1,7 @@
 package com.example.saomod.client;
 
 import com.example.saomod.SaoMod;
+import com.example.saomod.client.rig.Rig;
 import com.example.saomod.entity.BossEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -25,6 +26,12 @@ import org.joml.Matrix4f;
  * for wing flaps, arm swings, tentacle waves, walk bounce and attacks.
  * No dependency MOD needed. Illfang switches to the katana form below
  * half health (both forms were in the supplied image).
+ *
+ * fix44: KAGACHI and SKULL_REAPER instead use the Bloom9 joint-rig 3D
+ * models (assets/saomod/rig/*.rig, runtime in client/rig/Rig). The other
+ * eight bosses keep the sprite billboard above. If a .rig resource is
+ * missing (jar built before the rig ZIP upload) the sprite is used as a
+ * fallback instead of crashing.
  */
 public class BossRenderer extends EntityRenderer<BossEntity> {
 
@@ -33,7 +40,19 @@ public class BossRenderer extends EntityRenderer<BossEntity> {
             WAVE = 5, LEG_L = 6, LEG_R = 7, TAIL = 8, SLAM_L = 9, SLAM_R = 10,
             HEAD = 11, SWAY = 12, PULSE = 13;
 
+    /** fix44: bosses drawn with the Bloom9 rig models instead of sprites. */
+    private static boolean usesRig(BossEntity.Kind kind) {
+        return kind == BossEntity.Kind.KAGACHI || kind == BossEntity.Kind.SKULL_REAPER;
+    }
+
+    /** Vertex colours carry the model colours; texture is plain white. */
+    private static final ResourceLocation RIG_TEXTURE =
+            new ResourceLocation("minecraft", "textures/block/white_concrete.png");
+
     private final BossEntity.Kind kind;
+    /** Lazily loaded rig model; null until loaded or if loading failed. */
+    private Rig rig;
+    private boolean rigLoadFailed;
 
     public BossRenderer(EntityRendererProvider.Context context, BossEntity.Kind kind) {
         super(context);
@@ -56,11 +75,85 @@ public class BossRenderer extends EntityRenderer<BossEntity> {
     @Override
     public void render(BossEntity entity, float entityYaw, float partialTick,
                        PoseStack pose, MultiBufferSource buffers, int packedLight) {
+        if (usesRig(kind) && drawRig(entity, entityYaw, partialTick, pose, buffers, packedLight)) {
+            super.render(entity, entityYaw, partialTick, pose, buffers, packedLight);
+            return;
+        }
         BossSpriteData.Sprite sprite = BossSpriteData.SPRITES.get(kind);
         if (sprite != null) {
             drawSprite(entity, sprite, partialTick, pose, buffers, packedLight);
         }
         super.render(entity, entityYaw, partialTick, pose, buffers, packedLight);
+    }
+
+    /**
+     * fix44: Bloom9 rig rendering for KAGACHI / SKULL_REAPER. Returns false
+     * (so the sprite fallback runs) when the .rig resource is unavailable.
+     */
+    private boolean drawRig(BossEntity entity, float entityYaw, float partialTick,
+                            PoseStack pose, MultiBufferSource buffers, int packedLight) {
+        if (rig == null) {
+            if (rigLoadFailed) {
+                return false;
+            }
+            String file = kind == BossEntity.Kind.KAGACHI ? "kagachi" : "skull_reaper";
+            try (java.io.InputStream in = BossRenderer.class.getResourceAsStream(
+                    "/assets/saomod/rig/" + file + ".rig")) {
+                if (in == null) {
+                    rigLoadFailed = true;
+                    return false;
+                }
+                rig = new Rig(in);
+            } catch (Exception e) {
+                rigLoadFailed = true;
+                return false;
+            }
+        }
+        rig.pose(entity.tickCount + partialTick,
+                entity.walkAnimation.position(partialTick),
+                Math.min(1.0F, entity.walkAnimation.speed(partialTick) * 3.0F),
+                attackCurve(entity, partialTick));
+        pose.pushPose();
+        pose.mulPose(Axis.YP.rotationDegrees(-entityYaw));
+        if (entity.deathTime > 0) {
+            pose.mulPose(Axis.XP.rotationDegrees(
+                    -85.0F * Math.min(1.0F, (entity.deathTime + partialTick) / 19.0F)));
+        }
+        pose.scale(rig.scale, rig.scale, rig.scale);
+        VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(RIG_TEXTURE));
+        int overlay = LivingEntityRenderer.getOverlayCoords(entity, 0.0F);
+        boolean hurt = entity.hurtTime > 0 || entity.deathTime > 0;
+        Matrix4f matrix = new Matrix4f();
+        Matrix3f normalMatrix = new Matrix3f();
+        for (Rig.Joint joint : rig.joints) {
+            matrix.set(pose.last().pose()).mul(joint.mat);
+            normalMatrix.set(pose.last().normal()).mul(new Matrix3f(joint.mat));
+            float[] points = joint.points;
+            for (int i = 0; i < joint.ink.length; i++) {
+                int colour = joint.ink[i];
+                int q = i * 15;
+                int light = (colour >>> 24) == 1 ? 15728880 : packedLight;
+                int r = (colour >> 16) & 255;
+                int g = (colour >> 8) & 255;
+                int b = colour & 255;
+                if (hurt) {
+                    g = g * 110 / 255;
+                    b = b * 110 / 255;
+                }
+                for (int j = 0; j < 4; j++) {
+                    int base = q + 3 + j * 3;
+                    vc.vertex(matrix, points[base], points[base + 1], points[base + 2])
+                            .color(r, g, b, 255)
+                            .uv(j == 0 || j == 3 ? 0 : 1, j < 2 ? 0 : 1)
+                            .overlayCoords(overlay)
+                            .uv2(light)
+                            .normal(normalMatrix, points[q], points[q + 1], points[q + 2])
+                            .endVertex();
+                }
+            }
+        }
+        pose.popPose();
+        return true;
     }
 
     private void drawSprite(BossEntity entity, BossSpriteData.Sprite sprite,
