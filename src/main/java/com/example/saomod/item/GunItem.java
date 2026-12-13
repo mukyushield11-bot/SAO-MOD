@@ -10,7 +10,6 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import org.joml.Vector3f;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -43,8 +42,9 @@ import net.minecraftforge.registries.ForgeRegistries;
  * spread x0.35), <b>left-click hold =
  * fire</b> (hip-fire allowed; client sends FirePacket, server enforces
  * interval), <b>R = reload</b> magazine from ammo items (creative: free).
- * fix184: the teal 弾道予測線 is shown at all times while any gun
- * (light blades excluded) is held in the main hand, ADS or hip-fire.
+ * fix204: the teal 弾道予測線 is shown for ~1 s after firing
+ * (fix184's always-on line was not visible in practice and read as
+ * smoke-like dust); no smoke / crit puff particles on shots.
  * Hitscan with spread = バレットサークル: shrinks while aiming still,
  * expands while moving; shots land randomly inside it. Recoil is
  * client-side camera kick (ClientSetup). Light blades do not shoot:
@@ -123,6 +123,16 @@ public class GunItem extends Item implements ChargeAbilityItem {
 
     private static final Map<UUID, Long> LAST_SHOT = new ConcurrentHashMap<>();
 
+    /** fix204: last shot's 弾道予測線, re-emitted for ~1 s after
+     *  firing so the trajectory is actually visible (the fix184
+     *  always-on sparse dust line was not seen in game). Direction
+     *  and origin are fixed at the shot, tracer-style. */
+    private record ShotLine(Vec3 start, Vec3 dir, double length,
+                            long untilTick) {}
+
+    private static final Map<UUID, ShotLine> SHOT_LINES =
+            new ConcurrentHashMap<>();
+
     /** fix21 server-side breath-hold cap: the client reports breathHeld,
      *  but the benefit window is enforced here -- at most ~100 ticks
      *  (5 s) of steadied shots, then an ~80 tick recovery before the
@@ -153,17 +163,6 @@ public class GunItem extends Item implements ChargeAbilityItem {
         return true;
     }
 
-    /** fix87: non-mutating peek for the prediction line, so it uses
-     *  the same breath state as the shot while a window is active. */
-    private static boolean breathWindowActive(ServerPlayer player) {
-        long[] state = BREATH.get(player.getUUID());
-        if (state == null) {
-            return false;
-        }
-        long now = player.serverLevel().getGameTime();
-        return now >= state[1] && now - state[0] <= 100;
-    }
-
     /** fix12: a reload belongs to one specific stack in one slot.
      *  Switching/dropping that gun cancels it instead of completing the
      *  reload (with the wrong ammo) on whatever gun is held later. */
@@ -177,6 +176,7 @@ public class GunItem extends Item implements ChargeAbilityItem {
         LAST_SHOT.remove(playerId);
         RELOADS.remove(playerId);
         BREATH.remove(playerId);
+        SHOT_LINES.remove(playerId);
     }
 
     /** fix12: forget all gun state (server stop). */
@@ -184,12 +184,13 @@ public class GunItem extends Item implements ChargeAbilityItem {
         LAST_SHOT.clear();
         RELOADS.clear();
         BREATH.clear();
+        SHOT_LINES.clear();
     }
 
     /** 弾道予測線 colour: teal between green and cyan, matches the
      *  バレットサークル overlay (0xCC2EE6C8). */
     private static final DustParticleOptions PREDICTION_LINE =
-            new DustParticleOptions(new Vector3f(0.18F, 0.90F, 0.78F), 1.0F);
+            new DustParticleOptions(new Vector3f(0.18F, 0.90F, 0.78F), 1.35F);
 
     public GunItem(Properties properties, GunClass gunClass, float damage, int intervalTicks,
                    float spreadDeg, int pellets, double range, String ammoId) {
@@ -430,29 +431,17 @@ public class GunItem extends Item implements ChargeAbilityItem {
             return;
         }
         // Right-click hold = ADS. Firing is left-click
-        // (FirePacket -> tryFire). The 弾道予測線 is emitted from
-        // inventoryTick (fix184) so it also shows while hip-firing;
-        // emitting here as well would double the particles during ADS.
+        // (FirePacket -> tryFire). fix204: the 弾道予測線 appears
+        // after firing (see fire / inventoryTick), not while aiming.
     }
 
-    /** fix184: 弾道予測線 for every gun, all the time it is held in
-     *  the main hand -- ADS and hip-fire alike (previously ADS only).
-     *  The line follows the same bullet-circle centre drift as the
-     *  shot, using the ADS drift while aiming and the wider hip-fire
-     *  drift otherwise, so it stays an honest prediction either way. */
-    private void emitPredictionLine(ServerPlayer player, ItemStack stack) {
-        if (player.serverLevel().getGameTime() % 2 != 0) {
-            return;
-        }
-        boolean ads = player.isUsingItem() && player.getUseItem() == stack;
+    /** fix204: emit the stored shot line (dense, thin teal dust --
+     *  no smoke-like puffs). Called once at firing and then every
+     *  2 ticks from inventoryTick until it expires (~1 s). */
+    private static void emitShotLine(ServerPlayer player, ShotLine line) {
         ServerLevel serverLevel = player.serverLevel();
-        Vec3 start = player.getEyePosition();
-        Vec3 dir = applyCircleOffset(player, stack,
-                player.getLookAngle(),
-                ads, ads && scopeType(stack) != ScopeType.IRON
-                        && breathWindowActive(player));
-        for (double d = 2.0; d <= Math.min(range(stack), 24.0); d += 2.0) {
-            Vec3 p = start.add(dir.scale(d));
+        for (double d = 1.0; d <= line.length(); d += 1.0) {
+            Vec3 p = line.start().add(line.dir().scale(d));
             serverLevel.sendParticles(PREDICTION_LINE, p.x, p.y, p.z,
                     1, 0, 0, 0, 0.0);
         }
@@ -555,13 +544,19 @@ public class GunItem extends Item implements ChargeAbilityItem {
         if (level.isClientSide || !(entity instanceof ServerPlayer player)) {
             return;
         }
-        // fix184: prediction line whenever a gun is in the main hand.
-        // isSelected covers the hotbar slot; the identity check keeps
-        // a second gun elsewhere in the inventory from also drawing.
-        if (gunClass != GunClass.LIGHTBLADE && isSelected
-                && player.getMainHandItem() == stack
-                && player.isAlive() && !player.isSpectator()) {
-            emitPredictionLine(player, stack);
+        // fix204: re-emit the last shot's 弾道予測線 for ~1 s after
+        // firing (only while that gun is still in the main hand).
+        ShotLine shotLine = SHOT_LINES.get(player.getUUID());
+        if (shotLine != null) {
+            if (level.getGameTime() > shotLine.untilTick()
+                    || !player.isAlive()) {
+                SHOT_LINES.remove(player.getUUID());
+            } else if (gunClass != GunClass.LIGHTBLADE && isSelected
+                    && player.getMainHandItem() == stack
+                    && !player.isSpectator()
+                    && level.getGameTime() % 2 == 0) {
+                emitShotLine(player, shotLine);
+            }
         }
         ReloadState reload = RELOADS.get(player.getUUID());
         if (reload == null || reload.stack() != stack) {
@@ -698,8 +693,10 @@ public class GunItem extends Item implements ChargeAbilityItem {
      *  client drawing the circle and the server rotating the shot
      *  direction compute the same offset without extra packets
      *  (velocity/tick are approximately synced, so this is a close
-     *  prediction, not exact). Still / sneaking / ADS / breath-hold
-     *  converge it to ~0; gun stats are untouched. */
+     *  prediction, not exact). fix204: standing still it wanders
+     *  around the crosshair, crouching it drifts slowly near the
+     *  crosshair, and running throws it into the screen corners;
+     *  gun stats are untouched. */
     public double[] circleOffsetDeg(Player player, boolean ads,
                                     boolean breathHeld) {
         return circleOffsetDeg(player, player.getMainHandItem(),
@@ -716,43 +713,52 @@ public class GunItem extends Item implements ChargeAbilityItem {
         if (EquipmentData.hasAttachment(stack, "tactical_stock")) {
             amp *= 0.85F;
         }
-        if (amp < 0.03F) {
-            return new double[]{0.0, 0.0};
-        }
+        boolean crouching = player.isCrouching() && player.onGround();
         Vec3 vel = player.getDeltaMovement();
         double yawRad = Math.toRadians(player.getYRot());
         // Velocity in player-local space (right / forward): small bias
         // so strafing still drags the circle sideways a little.
         double right = -vel.x * Math.cos(yawRad) - vel.z * Math.sin(yawRad);
         double forward = -vel.x * Math.sin(yawRad) + vel.z * Math.cos(yawRad);
-        // fix186: wander radius grows quadratically and much wider
-        // than fix87: sneak/breath ~1 deg, walk ~11 deg, sprint
-        // ~30 deg (cap), sprint-jumping pinned at the cap. At a
-        // typical FOV the sprint circle can sit anywhere from the
-        // crosshair to near the screen edge.
-        double radius = Math.min(30.0, 11.0 * amp * amp);
-        // Ring bias: at speed the random targets avoid the middle,
-        // so the circle rarely crosses the crosshair (minFrac of
-        // the radius); slow movement keeps the old filled disk.
-        double minFrac = Math.max(0.0, Math.min(0.6, (amp - 0.4) / 1.4));
+        // fix204: the centre never sits on the crosshair. Standing
+        // still it wanders around the crosshair (~4.5 deg); crouching
+        // it stays near the crosshair and moves slowly (~1.5 deg,
+        // new target every 24 ticks); walking / sprinting throws it
+        // all over the screen, into the corners (cap 40 deg, cf. the
+        // user's sketch). ADS / breath-hold pull it back in.
+        double floorRadius = breathHeld ? 0.5
+                : crouching ? 1.5
+                : ads ? 2.0 : 4.5;
+        double radius = Math.min(40.0, floorRadius + 13.0 * amp * amp);
+        // Ring bias only at speed: running targets avoid the middle,
+        // so the circle rarely crosses the crosshair. Still /
+        // crouching uses a filled disk around the crosshair.
+        double minFrac = amp < 0.7F ? 0.0
+                : Math.max(0.0, Math.min(0.6, (amp - 0.4) / 1.4));
         long seed = player.getUUID().getMostSignificantBits()
                 ^ player.getUUID().getLeastSignificantBits();
-        long period = 3L; // fix186: new random target every 0.15 s
+        // Target period by state: crouch slow, still gentle, sprint
+        // frantic (fix186: 3 ticks).
+        long period = crouching ? 24L
+                : amp < 0.15F ? 12L
+                : amp < 0.7F ? 7L
+                : amp < 1.2F ? 5L : 3L;
         long segment = Math.floorDiv(player.tickCount, period);
         double frac = (player.tickCount - segment * period) / (double) period;
         double smooth = frac * frac * (3.0 - 2.0 * frac);
         double[] from = wanderPoint(seed, segment, radius, minFrac);
         double[] to = wanderPoint(seed, segment + 1, radius, minFrac);
-        // fix186: per-tick random jitter (deterministic hash of the
-        // tick, so client and server still agree) replaces the old
-        // predictable sine sway -- the centre visibly shakes around
-        // its wander path and cannot be timed.
+        // Per-tick random jitter (deterministic hash of the tick, so
+        // client and server still agree). Tiny while crouching /
+        // still so the slow wander reads as slow; wild at speed.
+        double jitterAmp = crouching ? 0.05
+                : Math.max(0.18, amp);
         long j1 = splitmix64(seed ^ player.tickCount * 0xD1B54A32D192ED03L);
         long j2 = splitmix64(j1);
         double jitterYaw = ((j1 >>> 11) * 0x1.0p-53 * 2.0 - 1.0)
-                * 0.9 * amp;
+                * 0.9 * jitterAmp;
         double jitterPitch = ((j2 >>> 11) * 0x1.0p-53 * 2.0 - 1.0)
-                * 0.8 * amp;
+                * 0.8 * jitterAmp;
         // Velocity bias kept small so strafing does not make the
         // offset predictable; randomness dominates (fix186).
         double yawOff = -right * 3.0
@@ -764,8 +770,9 @@ public class GunItem extends Item implements ChargeAbilityItem {
         if (!player.onGround()) {
             pitchOff += Math.max(-4.0, Math.min(4.0, -vel.y * 8.0));
         }
-        yawOff = Math.max(-32.0, Math.min(32.0, yawOff));
-        pitchOff = Math.max(-24.0, Math.min(24.0, pitchOff));
+        // fix204: wide enough to reach the screen corners.
+        yawOff = Math.max(-42.0, Math.min(42.0, yawOff));
+        pitchOff = Math.max(-30.0, Math.min(30.0, pitchOff));
         return new double[]{yawOff, pitchOff};
     }
 
@@ -840,14 +847,32 @@ public class GunItem extends Item implements ChargeAbilityItem {
         for (Map.Entry<LivingEntity, Float> entry : pelletDamage.entrySet()) {
             hurtTarget(player, entry.getKey(), entry.getValue());
         }
+        // fix204: 弾道予測線 after firing -- dense teal line along
+        // the shot direction (bullet-circle centre), kept ~1 s.
+        // Length stops at the first block so it does not draw
+        // through walls.
+        Vec3 eye = player.getEyePosition();
+        double lineLength = Math.min(range(stack), 64.0);
+        HitResult lineHit = level.clip(new ClipContext(eye,
+                eye.add(baseDir.scale(lineLength)),
+                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE,
+                player));
+        if (lineHit.getType() != HitResult.Type.MISS) {
+            lineLength = Math.max(2.0,
+                    eye.distanceTo(lineHit.getLocation()));
+        }
+        ShotLine shotLine = new ShotLine(eye, baseDir, lineLength,
+                level.getGameTime() + 20L);
+        SHOT_LINES.put(player.getUUID(), shotLine);
+        emitShotLine(player, shotLine);
         boolean suppressed =
                 EquipmentData.hasAttachment(stack, "suppressor");
         level.playSound(null, player.blockPosition(), SoundEvents.GENERIC_EXPLODE,
                 SoundSource.PLAYERS, suppressed ? 0.12F : 0.35F,
                 suppressed ? 2.2F : 1.8F);
-        // fix142: no red tracer / laser-sight beam when firing --
-        // the teal 弾道予測線 (fix184: always shown while held) is
-        // the only line shown.
+        // fix142/fix204: no red tracer / laser-sight beam and no
+        // smoke-like puffs when firing -- only the teal
+        // 弾道予測線 above.
     }
 
     private Vec3 spreadDirection(Vec3 dir, float spreadDeg, ServerLevel level) {
@@ -895,8 +920,7 @@ public class GunItem extends Item implements ChargeAbilityItem {
                 }
             }
         }
-        level.sendParticles(ParticleTypes.CRIT, hitPoint.x, hitPoint.y, hitPoint.z,
-                3, 0.1, 0.1, 0.1, 0.02);
+        // fix204: no smoke-like hit puffs.
         if (gunClass == GunClass.GRENADE_LAUNCHER) {
             // Explosion without terrain destruction.
             for (LivingEntity t : level.getEntitiesOfClass(LivingEntity.class,
@@ -904,8 +928,7 @@ public class GunItem extends Item implements ChargeAbilityItem {
                     e -> e.isAlive() && e != player)) {
                 hurtTarget(player, t, gunDamage(stack));
             }
-            level.sendParticles(ParticleTypes.EXPLOSION, hitPoint.x, hitPoint.y, hitPoint.z,
-                    3, 0.5, 0.5, 0.5, 0.0);
+            // fix204: no smoke-like explosion puffs.
             level.playSound(null, hitPoint.x, hitPoint.y, hitPoint.z,
                     SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 1.0F, 0.8F);
             return null;
