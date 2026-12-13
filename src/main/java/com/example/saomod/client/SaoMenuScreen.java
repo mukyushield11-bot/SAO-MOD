@@ -27,7 +27,10 @@ import org.lwjgl.glfw.GLFW;
  * triangle toward the rail icon); rows with children open a
  * second cascade further right. Opening Profile also slides in
  * the profile panel on the left: player name, the player model
- * ringed by ten grey slot circles on white, and a grey lower
+ * ringed by nine grey slot circles on white (fix233: each circle
+ * shows the matching hotbar item, top = slot 1, clockwise to
+ * slot 9, selected slot ringed orange, hover shows the item
+ * tooltip), and a grey lower
  * section listing Level / Experience / Health / Strength /
  * Agility / Resistance. No screen dimming. The menu drifts a few
  * pixels against the cursor (the jar's "UI movement") and the OS
@@ -1776,16 +1779,52 @@ public class SaoMenuScreen extends Screen {
         int cx = x + PROFILE_W / 2;
         int cy = y + 24 + (whiteH - 30) / 2;
         int ringR = Math.min(58, (whiteH - 36) / 2);
-        for (int i = 0; i < 10; i++) {
-            double ang = -Math.PI / 2 + Math.PI * 2 * i / 10;
-            int sx = cx + (int) Math.round(Math.cos(ang) * ringR);
-            int sy = cy + (int) Math.round(Math.sin(ang) * ringR);
-            circle(g, sx, sy, 10, argb(SLOT, p * 0.95F));
-            ring(g, sx, sy, 10, argb(0xFFFFFF, p * 0.8F));
+        // fix233: nine circles = the nine hotbar slots. Top is
+        // slot 1 and they run clockwise to slot 9; empty slots
+        // stay plain grey circles, the selected slot is ringed
+        // orange. Circles first, items after the player model so
+        // the bottom icons are not hidden behind the feet.
+        int[] slotX = new int[9];
+        int[] slotY = new int[9];
+        for (int i = 0; i < 9; i++) {
+            double ang = -Math.PI / 2 + Math.PI * 2 * i / 9;
+            slotX[i] = cx + (int) Math.round(Math.cos(ang) * ringR);
+            slotY[i] = cy + (int) Math.round(Math.sin(ang) * ringR);
+            circle(g, slotX[i], slotY[i], 10,
+                    argb(SLOT, p * 0.95F));
+            ring(g, slotX[i], slotY[i], 10,
+                    argb(0xFFFFFF, p * 0.8F));
         }
         InventoryScreen.renderEntityInInventoryFollowsMouse(g,
                 cx, cy + 52, 42, (float) cx - mouseX,
                 (float) (cy - 40) - mouseY, player);
+        int selected = player.getInventory().selected;
+        net.minecraft.world.item.ItemStack hoveredStack =
+                net.minecraft.world.item.ItemStack.EMPTY;
+        for (int i = 0; i < 9; i++) {
+            var stack = player.getInventory().getItem(i);
+            if (!stack.isEmpty()) {
+                g.pose().pushPose();
+                g.pose().translate(slotX[i], slotY[i], 100);
+                float s = Math.max(0.01F, Math.min(1.0F, p));
+                g.pose().scale(s, s, 1.0F);
+                g.renderItem(stack, -8, -8);
+                g.renderItemDecorations(font, stack, -8, -8);
+                g.pose().popPose();
+            }
+            if (i == selected) {
+                ring(g, slotX[i], slotY[i], 11,
+                        argb(ORANGE, p * 0.95F));
+                ring(g, slotX[i], slotY[i], 10,
+                        argb(ORANGE, p * 0.95F));
+            }
+            int dx = mouseX - slotX[i];
+            int dy = mouseY - slotY[i];
+            if (p > 0.5F && dx * dx + dy * dy <= 11 * 11
+                    && !stack.isEmpty()) {
+                hoveredStack = stack;
+            }
+        }
         int ty = y + whiteH + 12;
         g.drawString(font, "Profile", x + 14, ty,
                 argb(0x555555, p), false);
@@ -1811,6 +1850,9 @@ public class SaoMenuScreen extends Screen {
             g.drawString(font, line, x + 14, ty,
                     argb(0x555555, p), false);
             ty += 14;
+        }
+        if (!hoveredStack.isEmpty()) {
+            g.renderTooltip(font, hoveredStack, mouseX, mouseY);
         }
     }
 
@@ -1895,25 +1937,81 @@ public class SaoMenuScreen extends Screen {
     }
 
     /**
-     * fix230: 戦闘は10種×5段階=合計50行に展開する
-     * （防御1〜防御5、索敵1〜索敵5…バトルヒーリングスキル5）。
-     * 他カテゴリは従来通り1スキル1行。
+     * fix232: スキルツリーは全カテゴリ（戦闘／料理／採取／制作）
+     * とも縦1列に統一する。段階の連鎖は1行にまとめ、行には
+     * 「次に開く段階」だけを出す。最初は駆け出し（かけだし／
+     * ランク1）だけが選択でき、それを取ると いっぱし（ランク2）
+     * が同じ行に開く、という順に進む。
+     * 戦闘10行（10種×5段階=50枠）／料理10行／
+     * 採取11行（採掘・伐採・釣りの5段階を各1行＋他7種＋
+     * 採取マスター）／制作10行（制作5段階を1行＋精錬・付与・
+     * 鍛冶ほか）。保存ランク・SP・前提判定は従来通り。
      */
-    private boolean combatStageRows() {
-        return "戦闘".equals(normalGroup);
+    private List<List<SkillTree.NormalSkill>> normalSkillRows() {
+        List<List<SkillTree.NormalSkill>> rows = new ArrayList<>();
+        for (SkillTree.NormalSkill skill : currentNormalSkills()) {
+            SkillTree.NormalSkill[] chain = normalStageChain(skill);
+            if (chain == null) {
+                rows.add(List.of(skill));
+            } else if (skill == chain[0]) {
+                // 連鎖の先頭で1行だけ作る（残りの段階は同じ行）。
+                rows.add(List.of(chain));
+            }
+        }
+        return rows;
     }
 
+    /** 段階ノードの連鎖（制作／採掘／伐採／釣り）。他は null。 */
+    private static SkillTree.NormalSkill[] normalStageChain(
+            SkillTree.NormalSkill skill) {
+        if (skill.isCraftStage()) {
+            return SkillTree.CRAFT_STAGES;
+        }
+        if (skill.id.startsWith("mining_")) {
+            return SkillTree.MINING_STAGES;
+        }
+        if (skill.id.startsWith("lumber_")) {
+            return SkillTree.LUMBER_STAGES;
+        }
+        if (skill.id.startsWith("fishing_")) {
+            return SkillTree.FISHING_STAGES;
+        }
+        return null;
+    }
+
+    /** 行で次に開く段階（全部習得済みなら最後の段階）。 */
     private SkillTree.NormalSkill normalSkillAt(int index) {
-        List<SkillTree.NormalSkill> skills = currentNormalSkills();
-        return combatStageRows()
-                ? skills.get(index / SkillTree.COMBAT_SKILL_STAGES)
-                : skills.get(index);
+        List<SkillTree.NormalSkill> chain =
+                normalSkillRows().get(index);
+        for (SkillTree.NormalSkill skill : chain) {
+            if (SkillClientState.rank(skill) < skill.maxRank()) {
+                return skill;
+            }
+        }
+        return chain.get(chain.size() - 1);
     }
 
-    /** 戦闘50行の段階（1〜5）。他カテゴリは0。 */
-    private int normalStageAt(int index) {
-        return combatStageRows()
-                ? index % SkillTree.COMBAT_SKILL_STAGES + 1 : 0;
+    /** 行の連鎖を全部取り切ったか。 */
+    private boolean normalRowMaxed(int index) {
+        for (SkillTree.NormalSkill skill
+                : normalSkillRows().get(index)) {
+            if (SkillClientState.rank(skill) < skill.maxRank()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** 行に出す名前＝次に開く段階（防御1→防御2…／
+     *  採掘かけだし→採掘いっぱし…）。 */
+    private String normalRowLabel(int index) {
+        SkillTree.NormalSkill skill = normalSkillAt(index);
+        if (skill.isStage()) {
+            return skill.displayName;
+        }
+        int next = Math.min(SkillClientState.rank(skill) + 1,
+                skill.maxRank());
+        return skill.displayName(next);
     }
 
     private int panelRowCount() {
@@ -1922,9 +2020,7 @@ public class SaoMenuScreen extends Screen {
                     SwordSkill.Category.values().length;
             case SWORD_SKILLS -> currentSwordSkills().size();
             case NORMAL_CATEGORIES -> NORMAL_GROUPS.size();
-            case NORMAL_SKILLS -> combatStageRows()
-                    ? SkillTree.COMBAT_SKILL_TOTAL
-                    : currentNormalSkills().size();
+            case NORMAL_SKILLS -> normalSkillRows().size();
             case NONE -> 0;
         };
     }
@@ -2211,28 +2307,20 @@ public class SaoMenuScreen extends Screen {
                     rowGlyph = normalGroupGlyph(label);
                 }
                 case NORMAL_SKILLS -> {
+                    // fix232: 縦1列・1連鎖1行。行には次に開く
+                    // 段階だけを出す（最初は駆け出し／1だけ選択可、
+                    // 取ると いっぱし／2 が同じ行に開く）。
+                    // 前提未達の行だけ灰色＋🔒＋「前提」。
                     SkillTree.NormalSkill skill =
                             normalSkillAt(index);
-                    int stage = normalStageAt(index);
                     rank = SkillClientState.rank(skill);
-                    if (stage > 0) {
-                        // fix230: 戦闘50行。段階が名前の数字で、
-                        // 習得済／次に開く段階（1 SP）／前提未達
-                        // （前段階が前提）を区別する。
-                        label = skill.displayName(stage);
-                        locked = stage > rank;
-                        right = stage <= rank ? "習得済"
-                                : stage == rank + 1 ? "1 SP" : "前提";
-                    } else {
-                        // fix219: rank is in the name (伐採1/採掘2…),
-                        // so no pips and no Lv. text at the right end.
-                        // fix227: 制作ツリーは前提未達も灰色＋前提表示。
-                        label = skill.displayName(rank);
-                        boolean prereqMet = normalPrereqMet(skill);
-                        locked = rank <= 0 || !prereqMet;
-                        right = rank >= skill.maxRank() ? "MAX"
-                                : !prereqMet ? "前提" : "1 SP";
-                    }
+                    boolean maxed = normalRowMaxed(index);
+                    boolean prereqMet = maxed
+                            || normalPrereqMet(skill);
+                    label = normalRowLabel(index);
+                    locked = !prereqMet;
+                    right = maxed ? "MAX"
+                            : !prereqMet ? "前提" : "1 SP";
                     rowGlyph = normalSkillGlyph(skill);
                 }
                 default -> {
@@ -2312,37 +2400,34 @@ public class SaoMenuScreen extends Screen {
                 if (index >= 0 && index < panelRowCount()) {
                     SkillTree.NormalSkill skill =
                             normalSkillAt(index);
-                    int stage = normalStageAt(index);
-                    if (stage > 0) {
-                        int rank = SkillClientState.rank(skill);
-                        return "《" + skill.displayName(stage)
-                                + "》 " + skill.description
-                                + (stage <= rank ? "／習得済"
-                                        : stage == rank + 1
-                                                ? "／クリックで1SP解放"
-                                                : "／前提《"
-                                                        + skill.displayName(
-                                                                stage - 1)
-                                                        + "》");
+                    if (normalRowMaxed(index)) {
+                        return "《" + normalRowLabel(index) + "》 "
+                                + skill.description + "／習得済（MAX）";
                     }
-                    int next = SkillClientState.rank(skill) + 1;
-                    SkillTree.NormalSkill prereq =
-                            SkillTree.prerequisiteSkill(skill, next);
-                    String prereqText = prereq != null
-                                    && !normalPrereqMet(skill)
-                            ? "／前提《" + prereq.displayName(
-                                            SkillTree
-                                                    .prerequisiteRank(
-                                                            skill, next))
-                                    + "》"
-                            : "";
-                    return "《" + skill.displayName(
-                            SkillClientState.rank(skill)) + "》 "
-                            + skill.description + prereqText;
+                    if (!normalPrereqMet(skill)) {
+                        int next = SkillClientState.rank(skill) + 1;
+                        SkillTree.NormalSkill prereq = SkillTree
+                                .prerequisiteSkill(skill, next);
+                        String name = prereq == null ? ""
+                                : prereq.displayName(SkillTree
+                                        .prerequisiteRank(skill, next));
+                        for (SkillTree.NormalSkill extra : SkillTree
+                                .extraPrerequisites(skill)) {
+                            if (SkillClientState.rank(extra) <= 0) {
+                                name += (name.isEmpty() ? "" : "・")
+                                        + extra.displayName(1);
+                            }
+                        }
+                        return "《" + normalRowLabel(index) + "》 "
+                                + skill.description
+                                + "／前提《" + name + "》";
+                    }
+                    return "《" + normalRowLabel(index) + "》 "
+                            + skill.description
+                            + "／クリックで1SP解放。取ると次が開く";
                 }
-                return combatStageRows()
-                        ? "戦闘は10種×5段階=50枠。前段階から順に1SPで解放"
-                        : "クリックで1SP開錠／ランクアップ";
+                return "縦1列：最初は駆け出し（1）だけ選択可。"
+                        + "取ると次が開く";
             }
             default -> {
                 return "";
@@ -2379,15 +2464,16 @@ public class SaoMenuScreen extends Screen {
                 }
             }
             case NORMAL_SKILLS -> {
-                // Click to unlock / rank up with SP (server
-                // validates points and max rank). fix230: 戦闘は
-                // 段階を指定して送り、サーバーが前段階前提を検証。
+                // fix232: 行の「次に開く段階」だけを送る。
+                // サーバーが前提・SP・最大ランクを検証するので、
+                // 駆け出しを取る前に いっぱし は開けない。
                 SkillTree.NormalSkill skill = normalSkillAt(index);
-                clickSound(1.4F);
+                boolean selectable = !normalRowMaxed(index)
+                        && normalPrereqMet(skill);
+                clickSound(selectable ? 1.4F : 0.8F);
                 ModNetwork.CHANNEL.sendToServer(
                         new ModNetwork.SkillPointPacket(
-                                skill.ordinal(),
-                                normalStageAt(index)));
+                                skill.ordinal(), 0));
             }
             case NONE -> {
             }
