@@ -974,6 +974,12 @@ public class SaopSkills {
         if (DualWield.isStarburstPair(player)) {
             return AbilityManager.starburstStream(player, now);
         }
+        // fix161: アイテムNBTで付けられたソードスキル（概念レジストリ
+        // SwordSkill）があればそれを優先。タグが無いアイテムは従来の
+        // カテゴリ／階層割当のまま（既存割当は不変）。
+        if (SwordSkill.assigned(player.getMainHandItem()) != null) {
+            return SwordSkill.tryAssigned(player, now);
+        }
         // fix116: 片手直剣階層 (バニラ剣・ムラマサF9含む) が
         // カテゴリ共通スキルより優先。メイトチョッパー専用は下。
         String tier = straightSwordTier(player.getMainHandItem());
