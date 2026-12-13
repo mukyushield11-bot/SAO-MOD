@@ -1,0 +1,134 @@
+#!/usr/bin/env python3
+"""fix126: katana x8 inventory icons = katana and saya crossed (X),
+per image-86ddb8da.png (blade tip upper-left, handle lower-right;
+saya tip lower-left, mouth/handle upper-right). Onimaru colours kept
+(blue handle, gold tsuba, red saya, green flame). Held unchanged.
+"""
+import hashlib
+import math
+import sys
+from pathlib import Path
+
+from PIL import Image, ImageDraw
+
+sys.path.insert(0, str(Path(__file__).parent))
+import gen_fix119 as g119  # noqa: E402
+import gen_fix124 as g124  # noqa: E402
+
+ROOT = Path(__file__).resolve().parent.parent
+TEX = ROOT / "src/main/resources/assets/saomod/textures/item"
+SS, W = g124.SS, g124.W
+C, mix = g124.C, g124.mix
+
+
+def katana_layer(pal, onimaru):
+    im = Image.new("RGBA", (W, W), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    y = 32.0
+    if onimaru:
+        g124.flame(d, 21.5, y)
+    blade = g124.blade_poly(23.5, 62.5, y, 2.7, 2.4)
+    d.polygon(blade, fill=(178, 188, 200, 255), outline=(52, 58, 68, 255))
+    edge = []
+    for i in range(41):
+        t = i / 40
+        x = 23.5 + 39 * t
+        cy = y - 2.4 * math.sin(t * math.pi * 0.72)
+        hh = 2.7 * (1 - 0.55 * t ** 3)
+        edge.append((x * SS, (cy + hh - 1.15 + 0.28 * math.sin(t * 22)) * SS))
+    d.line(edge, fill=C(pal["hamon"]), width=SS)
+    d.line([(23.5 * SS, (y - 2.9) * SS), (44 * SS, (y - 5.4) * SS),
+            (59 * SS, (y - 4.6) * SS)], fill=(96, 106, 122, 255), width=2 * SS)
+    g124.draw_handle(d, 2.0, 19.0, y, pal)
+    g124.draw_tsuba(d, 21.0, y, pal)
+    return im
+
+
+def saya_layer(name, pal, onimaru):
+    im = Image.new("RGBA", (W, W), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    y = 32.0
+    if onimaru:
+        g124.flame(d, 42.5, y)
+    saya = g124.blade_poly(43.0, 1.5, y, 3.2, -2.2)
+    base = C(g124.SAYA[name])
+    d.polygon(saya, fill=base, outline=(8, 8, 12, 255))
+    hl = []
+    for i in range(41):
+        t = i / 40
+        x = 43.0 - 41.5 * t
+        cy = y + 2.2 * math.sin(t * math.pi * 0.72)
+        hl.append((x * SS, (cy - 2.1) * SS))
+    d.line(hl, fill=mix(base, (255, 255, 255), 0.38), width=SS)
+    d.line([(px, py + 4.6 * SS) for px, py in hl],
+           fill=C(pal["accent"]), width=SS // 2)
+    d.rounded_rectangle([0.2 * SS, (y - 0.6) * SS, 3.6 * SS,
+                         (y + 6.4) * SS], radius=1.4 * SS,
+                        fill=C(pal["metal"]), outline=(8, 8, 12, 255),
+                        width=SS // 2)
+    # sageo cord
+    d.arc([33 * SS, (y + 2) * SS, 41 * SS, (y + 11) * SS],
+          start=300, end=190, fill=C(pal["wrap"]), width=2 * SS)
+    g124.draw_handle(d, 45.0, 62.0, y, pal, flip=True)
+    g124.draw_tsuba(d, 43.0, y, pal)
+    return im
+
+
+def place(canvas, layer, angle, scale=1.02):
+    r = layer.rotate(angle, resample=Image.BICUBIC, expand=False)
+    s = int(W * scale)
+    r = r.resize((s, s), Image.LANCZOS)
+    canvas.alpha_composite(r, ((W - s) // 2, (W - s) // 2))
+
+
+def make_icon(name, pal):
+    onimaru = name == "onimaru_kunitsuna"
+    im = Image.new("RGBA", (W, W), (0, 0, 0, 0))
+    # saya behind: tip lower-left, handle upper-right
+    place(im, saya_layer(name, pal, onimaru), 38)
+    # katana front: tip upper-left, handle lower-right
+    place(im, katana_layer(pal, onimaru), 180 - 38)
+    return im.resize((64, 64), Image.LANCZOS)
+
+
+def md5(p):
+    return hashlib.md5(Path(p).read_bytes()).hexdigest()
+
+
+def main():
+    held_before = {n: md5(TEX / f"{n}_held.png") for n in g119.SWORDS}
+    rows = []
+    for name, pal in g119.SWORDS.items():
+        icon = make_icon(name, pal)
+        icon.save(TEX / f"{name}.png", optimize=True)
+        bb = icon.getchannel("A").getbbox()
+        print(name, "icon", icon.size, "bbox", bb)
+        assert bb[0] >= 0 and bb[1] >= 0 and bb[2] <= 64 and bb[3] <= 64
+        rows.append((name, icon))
+    for n, h in held_before.items():
+        assert md5(TEX / f"{n}_held.png") == h, n
+    print("held textures unchanged")
+    S = 300
+    prev = Image.new("RGB", (S * 4, (S + 36) * 2 + 40), (30, 32, 38))
+    d = ImageDraw.Draw(prev)
+    d.text((10, 12), "fix126 katana icons: katana x saya crossed,"
+           " onimaru blue/gold/red/green flame", fill=(255, 230, 150))
+    for i, (name, icon) in enumerate(rows):
+        x, y = (i % 4) * S, 40 + (i // 4) * (S + 36)
+        for yy in range(y, y + S, 24):
+            for xx in range(x, x + S, 24):
+                if ((xx - x) // 24 + (yy - y) // 24) % 2 == 0:
+                    d.rectangle([xx, yy, xx + 23, yy + 23], fill=(52, 56, 66))
+        big = icon.resize((S, S), Image.NEAREST)
+        prev.paste(big, (x, y), big)
+        o = icon.resize((72, 72), Image.NEAREST)
+        prev.paste(o, (x + 6, y + 6), o)
+        d.rectangle([x + 6, y + 6, x + 78, y + 78],
+                    outline=(255, 230, 150), width=2)
+        d.text((x + 8, y + S + 8), g124.LABELS[name], fill=(255, 255, 170))
+    prev.save(ROOT / "preview_fix126_katana_icons.png")
+    print("preview saved")
+
+
+if __name__ == "__main__":
+    main()
