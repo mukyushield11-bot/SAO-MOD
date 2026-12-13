@@ -848,3 +848,9 @@
 - 原因：`Aincrad`（`@Mod.EventBusSubscriber`）の静的フィールド `BAND_POOLS`（fix276でスライム追加）が `<clinit>` で `ModEntities.slime(kind).get()` / `AQUA_SLIME.get()` を呼んでいた。CONSTRUCT段階の AutomaticEventSubscriber スキャン（`Class.forName`）時点ではエンティティ登録がまだのため `Registry Object not present: saomod:poison_slime` で NPE → `ExceptionInInitializerError` で起動クラッシュしていた
 - 修正：プールは初回使用時（`mobTypesFor` / `mobTypesForQuadrant`、登録完了後の実行時）に遅延構築する `bandPools()` に変更。静的初期化子で `RegistryObject.get()` を呼ぶ箇所が他に無いことも確認済み
 - 検証：全Java126ファイル javac実コンパイル成功（エラー0）。手動 BootstrapLauncher 起動で dedicated server が `Done` まで到達し、ExceptionInInitializerError が出ないことを確認（修正前は同手順で再現）。プロトコル変更なし、ZIP不要
+
+## 未訪問階層は？？？＋灰色ロック（fix283）
+- 転移門の階層選択は全100層を表示する。行ったことのない階層は名前が「第○層 ？？？」になり、行・詳細パネル・ボタンが灰色で灰色の南京錠アイコン付き。ロック行をクリック／Enterしても転移せず画面も閉じない（詳細パネルで案内のみ）。ホイールで全100層スクロール可
+- 名前の伏せはサーバー側（`Aincrad.displayFloorName`）：未訪問階層の実名はクライアントへ送らない。訪問済みは到着時に記録（persistent data ビットマスク）、アクティベート済み（1〜解放済み層）は訪問済み扱いなので既存プレイヤーの知っている名前はそのまま。未解放の転移拒否メッセージとボス討伐時の次層名も？？？になる。アクティベートした瞬間と到着時は実名表示
+- クリエイティブは従来通り全階層の実名表示＋どこへでも転移可（テスト用免除）
+- プロトコル `33-gatelock1`（OpenGateSelectPacketにクリエイティブフラグ追加。全員同じjar必須）。ZIP不要

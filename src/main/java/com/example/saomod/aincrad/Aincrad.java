@@ -206,6 +206,11 @@ public class Aincrad {
     /** Highest floor whose boss this player has defeated (fix221);
      *  the next floor unlocks only when its gate is activated. */
     public static final String TAG_CLEARED = "saomod_aincrad_cleared";
+    /** fix283: floors this player has actually visited (bitmask,
+     *  floors 1-64 / 65-100). Unvisited floors show as ？？？ with
+     *  a grey lock in the transfer-gate list. */
+    static final String TAG_VISITED_LO = "saomod_aincrad_visited_lo";
+    static final String TAG_VISITED_HI = "saomod_aincrad_visited_hi";
     static final String TAG_AMBIENT = "saomod_aincrad_ambient";
 
     static final int SPACING = 512;
@@ -577,13 +582,45 @@ public class Aincrad {
                 player.getPersistentData().getInt(TAG_CLEARED)));
     }
 
+    /** fix283: has this player been to the floor? Activated
+     *  floors (1..unlocked) count as visited, so existing players
+     *  keep the names they already know. */
+    public static boolean hasVisited(ServerPlayer player, int floor) {
+        floor = Math.max(1, Math.min(100, floor));
+        if (floor <= unlocked(player)) {
+            return true;
+        }
+        long bits = player.getPersistentData().getLong(
+                floor <= 64 ? TAG_VISITED_LO : TAG_VISITED_HI);
+        return (bits & (1L << ((floor - 1) % 64))) != 0;
+    }
+
+    private static void markVisited(ServerPlayer player, int floor) {
+        String tag = floor <= 64 ? TAG_VISITED_LO : TAG_VISITED_HI;
+        long bits = player.getPersistentData().getLong(tag);
+        player.getPersistentData().putLong(tag,
+                bits | (1L << ((floor - 1) % 64)));
+    }
+
+    /** fix283: floor name as this player may see it. Unvisited
+     *  floors are masked server-side (the real name is not sent
+     *  to the client); creative sees every name for testing. */
+    public static String displayFloorName(ServerPlayer player, int floor) {
+        floor = Math.max(1, Math.min(100, floor));
+        if (player.isCreative() || hasVisited(player, floor)) {
+            return floorName(floor);
+        }
+        return "第" + floor + "層 ？？？";
+    }
+
     // ---- travel ----------------------------------------------------
 
     public static boolean teleportToFloor(ServerPlayer player, int floor) {
         floor = Math.max(1, Math.min(100, floor));
         if (!player.isCreative() && floor > unlocked(player)) {
             player.sendSystemMessage(Component.literal(
-                    "§c" + floorName(floor) + "は未解放。ボスを倒して次層を解放しよう"));
+                    "§c" + displayFloorName(player, floor)
+                            + "は未解放。ボスを倒して次層を解放しよう"));
             return false;
         }
         return doTeleportToFloor(player, floor);
@@ -600,7 +637,8 @@ public class Aincrad {
         floor = Math.max(1, Math.min(100, floor));
         if (!player.isCreative() && floor > unlocked(player)) {
             player.sendSystemMessage(Component.literal(
-                    "§c" + floorName(floor) + "の転移門は未アクティベート（解放済みは第"
+                    "§c" + displayFloorName(player, floor)
+                            + "の転移門は未アクティベート（解放済みは第"
                             + unlocked(player) + "層まで。ボスを倒して上層の転移門を起動しよう）"));
             return false;
         }
@@ -686,6 +724,7 @@ public class Aincrad {
             return false;
         }
         ensureFloor(level, floor);
+        markVisited(player, floor);
         BlockPos c = center(floor);
         player.teleportTo(level, c.getX() + 0.5, SURFACE_Y + 1.0,
                 c.getZ() + 4.5, 180.0F, 0.0F);
@@ -5550,7 +5589,7 @@ public class Aincrad {
                 }
                 player.sendSystemMessage(Component.literal(
                         "§6" + floorName(floor) + " 攻略！ ボス部屋の奥の道が開いた。"
-                                + "階段を上って" + floorName(floor + 1)
+                                + "階段を上って" + displayFloorName(player, floor + 1)
                                 + "の転移門をアクティベートしよう"));
             }
         }

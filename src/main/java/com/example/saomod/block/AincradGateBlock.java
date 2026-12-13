@@ -64,19 +64,22 @@ public class AincradGateBlock extends Block {
             }
             return InteractionResult.CONSUME;
         }
-        // fix221: open the SAO-style floor-select screen. Selectable
-        // floors are activated gates only (server re-validates in
-        // teleportViaGate); creative sees all 100.
+        // fix221/fix283: open the SAO-style floor-select screen.
+        // All 100 floors are listed; floors the player has never
+        // visited are masked as ？？？ (server-side, the real name
+        // is not sent) and locked rows render grey with a padlock.
+        // Travel is still activated gates only (server re-validates
+        // in teleportViaGate); creative sees and can pick all 100.
         int unlocked = Aincrad.unlocked(serverPlayer);
-        int maxFloor = serverPlayer.isCreative() ? 100 : unlocked;
         int current = Aincrad.isAincrad(level) ? Aincrad.floorAt(pos) : 0;
-        String[] names = new String[maxFloor];
-        for (int f = 1; f <= maxFloor; f++) {
-            names[f - 1] = Aincrad.floorName(f);
+        String[] names = new String[100];
+        for (int f = 1; f <= 100; f++) {
+            names[f - 1] = Aincrad.displayFloorName(serverPlayer, f);
         }
         ModNetwork.CHANNEL.send(
                 PacketDistributor.PLAYER.with(() -> serverPlayer),
-                new ModNetwork.OpenGateSelectPacket(unlocked, current, names));
+                new ModNetwork.OpenGateSelectPacket(unlocked, current, names,
+                        serverPlayer.isCreative()));
         return InteractionResult.CONSUME;
     }
 }

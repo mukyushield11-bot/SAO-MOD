@@ -20,9 +20,9 @@ public final class ClientPacketHandlers {
 
     /** fix194: transfer-gate floor-select screen. */
     public static void openGateSelect(int unlocked, int current,
-                                      String[] names) {
+                                      String[] names, boolean creative) {
         Minecraft.getInstance().setScreen(
-                new GateSelectScreen(unlocked, current, names));
+                new GateSelectScreen(unlocked, current, names, creative));
     }
 
     /** fix187: guild members' HP for the top-left HP gauge. */

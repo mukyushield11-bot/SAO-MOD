@@ -72,8 +72,11 @@ public class ModNetwork {
     // protocol bumped so mismatched jars are refused up front.
     // fix269: GgoUnlockSyncPacket added (GGOカスタマイズ unlock
     // flag for the menu lock display); appended last.
+    // fix283: OpenGateSelectPacket carries a creative flag (all
+    // 100 floors listed, unvisited masked ？？？ + grey lock);
+    // decode changed, so the protocol is bumped again.
     private static final String PROTOCOL_VERSION =
-            "32-airfall1";
+            "33-gatelock1";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(SaoMod.MOD_ID, "main"),
             () -> PROTOCOL_VERSION,
@@ -1133,18 +1136,22 @@ public class ModNetwork {
         }
     }
 
-    /** fix194: server -> client, open the transfer-gate floor-select
-     *  screen. names[f-1] is floor f's display name for every
-     *  selectable floor (unlocked + one above; all 100 in creative). */
+    /** fix194/fix283: server -> client, open the transfer-gate
+     *  floor-select screen. names[f-1] is floor f's display name
+     *  for all 100 floors; unvisited floors arrive masked as
+     *  ？？？. creative players may pick any floor. */
     public static class OpenGateSelectPacket {
         private final int unlocked;
         private final int current;
         private final String[] names;
+        private final boolean creative;
 
-        public OpenGateSelectPacket(int unlocked, int current, String[] names) {
+        public OpenGateSelectPacket(int unlocked, int current,
+                                    String[] names, boolean creative) {
             this.unlocked = unlocked;
             this.current = current;
             this.names = names;
+            this.creative = creative;
         }
 
         public static void encode(OpenGateSelectPacket packet,
@@ -1155,6 +1162,7 @@ public class ModNetwork {
             for (String name : packet.names) {
                 buf.writeUtf(name, 64);
             }
+            buf.writeBoolean(packet.creative);
         }
 
         public static OpenGateSelectPacket decode(FriendlyByteBuf buf) {
@@ -1165,7 +1173,9 @@ public class ModNetwork {
             for (int i = 0; i < count; i++) {
                 names[i] = buf.readUtf(64);
             }
-            return new OpenGateSelectPacket(unlocked, current, names);
+            boolean creative = buf.readBoolean();
+            return new OpenGateSelectPacket(unlocked, current, names,
+                    creative);
         }
 
         public static void handle(OpenGateSelectPacket packet,
@@ -1176,7 +1186,7 @@ public class ModNetwork {
                     () -> () -> com.example.saomod.client
                             .ClientPacketHandlers.openGateSelect(
                                     packet.unlocked, packet.current,
-                                    packet.names)));
+                                    packet.names, packet.creative)));
             ctx.setPacketHandled(true);
         }
     }

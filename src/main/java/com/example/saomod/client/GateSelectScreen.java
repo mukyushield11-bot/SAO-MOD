@@ -15,6 +15,11 @@ import org.lwjgl.glfw.GLFW;
  * destination detail. Mouse operation: hover to select, click a row
  * (or the orange [転移] button) to travel, wheel to scroll.
  * Selectable floors are server-decided (activated gates only).
+ *
+ * fix283: all 100 floors are listed. Floors never visited arrive
+ * masked as ？？？ (server-side) and locked rows render as grey
+ * pills with a grey padlock; clicking one does not travel, it
+ * only shows the locked detail panel. Creative picks any floor.
  */
 public class GateSelectScreen extends Screen {
 
@@ -29,6 +34,10 @@ public class GateSelectScreen extends Screen {
     private static final int PAPER = 0xF4F4F4;
     private static final int INK = 0x2D3741;
     private static final int INK_DIM = 0x6B7680;
+    // fix283: locked (unvisited / unactivated) rows are grey.
+    private static final int GREY_PILL = 0xB9BDC2;
+    private static final int GREY_PILL_SEL = 0x9AA0A6;
+    private static final int GREY_INK = 0x5F666D;
 
     // Hand-drawn 13x13 gate/crystal glyph (white pixels).
     private static final String[] GLYPH = {
@@ -50,17 +59,20 @@ public class GateSelectScreen extends Screen {
     private final int unlocked;
     private final int current;
     private final String[] names;
+    private final boolean creative;
     /** Rows: floors 1..names.length, plus return (0) when inside. */
     private final int rowCount;
     private int selected;
     private int scroll;
     private final long openedAt = System.currentTimeMillis();
 
-    public GateSelectScreen(int unlocked, int current, String[] names) {
+    public GateSelectScreen(int unlocked, int current, String[] names,
+                            boolean creative) {
         super(Component.literal("転移門"));
         this.unlocked = unlocked;
         this.current = current;
         this.names = names;
+        this.creative = creative;
         this.rowCount = names.length + (current > 0 ? 1 : 0);
         this.selected = Math.max(0, Math.min(rowCount - 1,
                 (current > 0 ? current : unlocked) - 1));
@@ -69,6 +81,13 @@ public class GateSelectScreen extends Screen {
 
     private int floorOf(int row) {
         return row < names.length ? row + 1 : 0;
+    }
+
+    /** fix283: locked = not yet activated (grey + padlock).
+     *  The return row and creative are never locked. */
+    private boolean locked(int row) {
+        int floor = floorOf(row);
+        return floor > unlocked && !creative;
     }
 
     private int visibleRows() {
@@ -89,6 +108,9 @@ public class GateSelectScreen extends Screen {
     }
 
     private void travel(int row) {
+        if (locked(row)) {
+            return;
+        }
         ModNetwork.CHANNEL.sendToServer(
                 new ModNetwork.GateTeleportPacket(floorOf(row)));
         onClose();
@@ -176,6 +198,23 @@ public class GateSelectScreen extends Screen {
         }
     }
 
+    /** fix283: grey padlock (shackle + body + keyhole), drawn
+     *  procedurally like the skill-menu lock; the Minecraft font
+     *  cannot render the lock emoji. All grey, per request. */
+    private void padlock(GuiGraphics g, int cx, int cy, float alpha) {
+        int shackle = argb(0x7A8087, alpha);
+        g.fill(cx - 4, cy - 3, cx - 2, cy + 2, shackle);
+        g.fill(cx + 2, cy - 3, cx + 4, cy + 2, shackle);
+        g.fill(cx - 4, cy - 7, cx + 4, cy - 5, shackle);
+        g.fill(cx - 5, cy - 6, cx - 4, cy - 3, shackle);
+        g.fill(cx + 4, cy - 6, cx + 5, cy - 3, shackle);
+        g.fill(cx - 6, cy - 1, cx + 6, cy + 7, argb(0x8A9097, alpha));
+        g.fill(cx - 6, cy + 6, cx + 6, cy + 7, argb(0x6E747B, alpha));
+        g.fill(cx - 6, cy - 1, cx + 6, cy, argb(0xA6ACB3, alpha));
+        circle(g, cx, cy + 2, 1, argb(0x3E4349, alpha));
+        g.fill(cx, cy + 3, cx + 1, cy + 5, argb(0x3E4349, alpha));
+    }
+
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY,
                        float partialTick) {
@@ -214,7 +253,8 @@ public class GateSelectScreen extends Screen {
         if (selected >= scroll && selected < scroll + visibleRows()) {
             for (int t = 0; t < 8; t++) {
                 g.fill(x - 8 + t, selY - t / 2, x - 7 + t,
-                        selY + t / 2 + 1, argb(ORANGE, p));
+                        selY + t / 2 + 1,
+                        argb(locked(selected) ? GREY_PILL_SEL : ORANGE, p));
             }
         }
 
@@ -226,20 +266,26 @@ public class GateSelectScreen extends Screen {
             }
             int ry = y + i * (ROW_H + ROW_GAP);
             boolean sel = row == selected;
+            boolean lock = locked(row);
             g.fill(x + 2, ry + 2, x + LIST_W + 2, ry + ROW_H + 2,
                     argb(0, p * 0.30F));
             g.fill(x, ry, x + LIST_W, ry + ROW_H,
-                    argb(sel ? ORANGE : PAPER, p * 0.97F));
+                    argb(lock ? (sel ? GREY_PILL_SEL : GREY_PILL)
+                            : sel ? ORANGE : PAPER, p * 0.97F));
             int floor = floorOf(row);
             String label = floor == 0 ? "現実世界へ帰還" : names[row];
-            String tag = floor == 0 ? "LOG OUT"
-                    : floor == current ? "現在地"
-                    : floor <= unlocked ? "解放済み" : "未解放";
             g.drawString(font, label, x + 10, ry + 7,
-                    argb(sel ? 0xFFFFFF : INK, p), false);
-            int tagW = font.width(tag);
-            g.drawString(font, tag, x + LIST_W - tagW - 8, ry + 7,
-                    argb(sel ? 0xFFFFFF : INK_DIM, p), false);
+                    argb(lock ? GREY_INK : sel ? 0xFFFFFF : INK, p), false);
+            if (lock) {
+                // fix283: grey padlock instead of the 未解放 tag.
+                padlock(g, x + LIST_W - 14, ry + ROW_H / 2, p);
+            } else {
+                String tag = floor == 0 ? "LOG OUT"
+                        : floor == current ? "現在地" : "解放済み";
+                int tagW = font.width(tag);
+                g.drawString(font, tag, x + LIST_W - tagW - 8, ry + 7,
+                        argb(sel ? 0xFFFFFF : INK_DIM, p), false);
+            }
         }
         if (rowCount > visibleRows()) {
             g.drawString(font, "▲▼ ホイールでスクロール", x,
@@ -253,26 +299,34 @@ public class GateSelectScreen extends Screen {
         String title = floor == 0 ? "現実世界" : names[selected];
         g.fill(px + 2, y + 2, px + PANEL_W + 2, y + ROW_H + 2,
                 argb(0, p * 0.30F));
-        g.fill(px, y, px + PANEL_W, y + ROW_H, argb(ORANGE, p));
+        boolean selLocked = locked(selected);
+        g.fill(px, y, px + PANEL_W, y + ROW_H,
+                argb(selLocked ? GREY_PILL_SEL : ORANGE, p));
         g.drawString(font, title, px + 10, y + 7, argb(0xFFFFFF, p), false);
         g.fill(px, y + ROW_H, px + PANEL_W, y + 96, argb(PAPER, p * 0.97F));
         String[] lines = floor == 0
                 ? new String[]{"アインクラッドから", "ログアウトして帰還する。"}
                 : floor == current
                 ? new String[]{"いまいる階層。", "転移門広場へ戻る。"}
-                : floor <= unlocked
+                : !selLocked
                 ? new String[]{"転移門が解放済みの階層。", "クリックで転移する。"}
-                : new String[]{"未アクティベートの階層。", "ボスを倒して上層の門を起動しよう。"};
+                : new String[]{"まだ解放されていない階層。", "ボスを倒して上層の門を起動しよう。"};
         for (int i = 0; i < lines.length; i++) {
             g.drawString(font, lines[i], px + 10, y + ROW_H + 8 + i * 12,
                     argb(INK, p), false);
         }
         int by = y + 64;
-        g.fill(px + 10, by, px + PANEL_W - 10, by + ROW_H, argb(ORANGE, p));
-        String btn = floor == 0 ? "[ 帰還 ]" : "[ 転移 ]";
+        g.fill(px + 10, by, px + PANEL_W - 10, by + ROW_H,
+                argb(selLocked ? GREY_PILL : ORANGE, p));
+        String btn = floor == 0 ? "[ 帰還 ]"
+                : selLocked ? "[ ロック ]" : "[ 転移 ]";
         g.drawString(font, btn,
                 px + (PANEL_W - font.width(btn)) / 2, by + 7,
-                argb(0xFFFFFF, p), false);
+                argb(selLocked ? GREY_INK : 0xFFFFFF, p), false);
+        if (selLocked) {
+            padlock(g, px + PANEL_W / 2 + font.width(btn) / 2 + 14,
+                    by + ROW_H / 2, p);
+        }
 
         g.drawCenteredString(font, "クリックで転移 / Escで閉じる",
                 width / 2, height - 18, argb(0xFFFFFF, p * 0.8F));
