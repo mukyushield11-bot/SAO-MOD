@@ -106,6 +106,36 @@ public class ModBossItems {
         return map;
     }
 
+    // fix289: 亜人・戦士系 spawn eggs (140 kinds; コボルト4種は
+    // fix288 field-mob eggs above, 144 total).
+    public static final java.util.Map<
+            com.example.saomod.entity.DemihumanWarriorEntity.Kind,
+            RegistryObject<Item>> DEMIHUMAN_EGGS =
+            registerDemihumanEggs();
+
+    private static java.util.Map<
+            com.example.saomod.entity.DemihumanWarriorEntity.Kind,
+            RegistryObject<Item>> registerDemihumanEggs() {
+        java.util.Map<
+                com.example.saomod.entity.DemihumanWarriorEntity.Kind,
+                RegistryObject<Item>> map = new java.util.EnumMap<>(
+                com.example.saomod.entity.DemihumanWarriorEntity.Kind
+                        .class);
+        for (com.example.saomod.entity.DemihumanWarriorEntity.Kind kind
+                : com.example.saomod.entity.DemihumanWarriorEntity.Kind
+                        .values()) {
+            RegistryObject<Item> obj = ITEMS.register(
+                    kind.id() + "_spawn_egg",
+                    () -> new ForgeSpawnEggItem(
+                            ModEntities.demihuman(kind),
+                            kind.eggBg(), kind.eggSpot(),
+                            new Item.Properties()));
+            ALL.add(obj);
+            map.put(kind, obj);
+        }
+        return map;
+    }
+
     private static RegistryObject<Item> fieldMobEgg(String id,
             RegistryObject<EntityType<FieldMobEntity>> type,
             int bg, int spot) {

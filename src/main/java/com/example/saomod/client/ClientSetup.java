@@ -791,6 +791,14 @@ public class ClientSetup {
                     com.example.saomod.ModEntities.slime(kind).get(),
                     ctx -> new SlimeMobRenderer(ctx, kind));
         }
+        // fix289: 亜人・戦士系 (player model + supplied skins).
+        for (com.example.saomod.entity.DemihumanWarriorEntity.Kind kind
+                : com.example.saomod.entity.DemihumanWarriorEntity.Kind
+                        .values()) {
+            event.registerEntityRenderer(
+                    com.example.saomod.ModEntities.demihuman(kind).get(),
+                    ctx -> new DemihumanWarriorRenderer(ctx, kind));
+        }
         event.registerEntityRenderer(ModEntities.THROWN_WEAPON.get(), ThrownWeaponRenderer::new);
         // fix163: neutral characters (player model + supplied skins).
         event.registerEntityRenderer(ModEntities.HEATHCLIFF.get(),

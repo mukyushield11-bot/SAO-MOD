@@ -5,6 +5,7 @@ import com.example.saomod.ModItems;
 import com.example.saomod.ModEntities;
 import com.example.saomod.SaoMod;
 import com.example.saomod.entity.BossEntity;
+import com.example.saomod.entity.DemihumanWarriorEntity;
 import com.example.saomod.entity.SlimeMobEntity;
 import java.util.ArrayList;
 import java.util.List;
@@ -5865,14 +5866,55 @@ public class Aincrad {
             default -> null;
         };
         if (known != null) {
-            return known;
+            return withDemihumans(floor, known);
         }
         EntityType<?>[] pool = bandPools()[(floor - 1) / 10];
-        return new EntityType<?>[]{
+        return withDemihumans(floor, new EntityType<?>[]{
             pool[floor % pool.length],
             pool[(floor + 2) % pool.length],
             pool[(floor + 4) % pool.length],
-        };
+        });
+    }
+
+    /**
+     * fix289: 亜人・戦士系 join the roster of their manifest
+     * floor (36 families; floor 1 コボルト stays boss-room only).
+     * Tier 0/1/2 are common, the tier-3 《災厄》 is 1 slot in 12.
+     * Runtime only (registry objects are resolved here, never in
+     * <clinit>; see fix282).
+     */
+    private static EntityType<?>[] withDemihumans(int floor,
+                                                  EntityType<?>[] base) {
+        if (floor <= 1) {
+            return base;
+        }
+        java.util.List<EntityType<?>> family = new java.util.ArrayList<>();
+        for (DemihumanWarriorEntity.Kind kind
+                : DemihumanWarriorEntity.Kind.values()) {
+            if (kind.floor() == floor) {
+                family.add(ModEntities.demihuman(kind).get());
+            }
+        }
+        if (family.isEmpty()) {
+            return base;
+        }
+        // family order is tier 0..3 (two families share floor 55).
+        java.util.List<EntityType<?>> out = new java.util.ArrayList<>();
+        for (int i = 0; i < family.size(); i += 4) {
+            out.add(family.get(i));
+            out.add(family.get(i));
+            out.add(family.get(i + 1));
+            out.add(family.get(i + 2));
+        }
+        out.add(base[0]);
+        out.add(base[1 % base.length]);
+        for (int i = 3; i < family.size(); i += 4) {
+            out.add(family.get(i));
+        }
+        while (out.size() < 12) {
+            out.add(base[out.size() % base.length]);
+        }
+        return out.toArray(new EntityType<?>[0]);
     }
 
     /**
@@ -5889,11 +5931,11 @@ public class Aincrad {
         EntityType<?>[] pool = bandPools()[
                 themeForQuadrant(floor, quadrantOf(dx, dz))];
         int shift = floor + quadrantOf(dx, dz);
-        return new EntityType<?>[]{
+        return withDemihumans(floor, new EntityType<?>[]{
             pool[shift % pool.length],
             pool[(shift + 2) % pool.length],
             pool[(shift + 4) % pool.length],
-        };
+        });
     }
 
     private static int tickCounter;

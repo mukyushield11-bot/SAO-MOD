@@ -2,6 +2,7 @@ package com.example.saomod;
 
 import com.example.saomod.entity.BossEntity;
 import com.example.saomod.entity.FieldMobEntity;
+import com.example.saomod.entity.DemihumanWarriorEntity;
 import com.example.saomod.entity.SlimeMobEntity;
 import com.example.saomod.entity.SaoCharacterEntity;
 import com.example.saomod.entity.GgoMerchantEntity;
@@ -161,6 +162,40 @@ public class ModEntities {
     public static RegistryObject<EntityType<SlimeMobEntity>> slime(
             SlimeMobEntity.Kind kind) {
         return SLIMES.get(kind);
+    }
+
+    /** fix289: 亜人・戦士系 (144種 total; the floor-1 コボルト4種
+     *  are the fix288 field mobs above, the other 140 live here).
+     *  No natural spawn placement: Aincrad floor pools + eggs. */
+    public static final Map<DemihumanWarriorEntity.Kind,
+            RegistryObject<EntityType<DemihumanWarriorEntity>>>
+            DEMIHUMANS = registerDemihumans();
+
+    private static Map<DemihumanWarriorEntity.Kind,
+            RegistryObject<EntityType<DemihumanWarriorEntity>>>
+            registerDemihumans() {
+        Map<DemihumanWarriorEntity.Kind,
+                RegistryObject<EntityType<DemihumanWarriorEntity>>> map =
+                new EnumMap<>(DemihumanWarriorEntity.Kind.class);
+        for (DemihumanWarriorEntity.Kind kind
+                : DemihumanWarriorEntity.Kind.values()) {
+            map.put(kind, ENTITIES.register(kind.id(), () ->
+                    EntityType.Builder.<DemihumanWarriorEntity>of(
+                                    (type, level) ->
+                                            new DemihumanWarriorEntity(
+                                                    type, level, kind),
+                                    MobCategory.MONSTER)
+                            .sized(0.6F * kind.scale(),
+                                    1.8F * kind.scale())
+                            .clientTrackingRange(10)
+                            .build(kind.id())));
+        }
+        return map;
+    }
+
+    public static RegistryObject<EntityType<DemihumanWarriorEntity>>
+            demihuman(DemihumanWarriorEntity.Kind kind) {
+        return DEMIHUMANS.get(kind);
     }
 
     private static RegistryObject<EntityType<FieldMobEntity>>
@@ -323,6 +358,12 @@ public class ModEntities {
         for (SlimeMobEntity.Kind kind : SlimeMobEntity.Kind.values()) {
             event.put(SLIMES.get(kind).get(),
                     SlimeMobEntity.attributes(kind).build());
+        }
+        // fix289: 亜人・戦士系 stats from the Kind table.
+        for (DemihumanWarriorEntity.Kind kind
+                : DemihumanWarriorEntity.Kind.values()) {
+            event.put(DEMIHUMANS.get(kind).get(),
+                    DemihumanWarriorEntity.attributes(kind).build());
         }
         event.put(YUI.get(), YuiEntity.attributes().build());
         event.put(GGO_MERCHANT.get(), GgoMerchantEntity.attributes().build());
