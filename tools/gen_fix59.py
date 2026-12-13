@@ -336,21 +336,31 @@ def incarnate():
         pts = [(cx - s * w, cy - 0.012), (cx, cy + h),
                (cx + s * w, cy + 0.030), (cx, cy - h)]
         add_plate(head, pts, 2.62, RED, emissive=True, thick=0.06)
-        # fix73: bigger red forehead side slashes (sketch
-        # image-72778c33: bold slanted marks either side of arc)
-        add_plate(head, [(s * 0.34, 9.10), (s * 0.44, 9.02),
-                         (s * 0.38, 8.76), (s * 0.30, 8.82)],
+        # fix75: diagonal forehead side slashes (sketch
+        # image-5ab2dc5c: long slanted lines either side of
+        # the crescents, upper-outer to lower-inner)
+        add_plate(head, [(s * 0.50, 9.14), (s * 0.54, 9.12),
+                         (s * 0.34, 8.82), (s * 0.30, 8.84)],
                   2.60, RED, emissive=True, thick=0.05)
-    # fix73: central forehead marking is one large arc
-    # (sketch image-72778c33), rising high between the slashes
+        add_plate(head, [(s * 0.42, 9.16), (s * 0.45, 9.15),
+                         (s * 0.30, 8.94), (s * 0.27, 8.95)],
+                  2.60, RED, emissive=True, thick=0.05)
+    # fix75: central forehead marking is two facing crescents
+    # (sketch image-5ab2dc5c), tips pointing up/down, convex
+    # sides outward, concave sides facing each other.
+    import math as _math
     for s in (-1, 1):
-        pts = [(s * 0.02, 9.14), (s * 0.14, 9.06), (s * 0.22, 8.86),
-               (s * 0.20, 8.62)]
-        for i in range(len(pts) - 1):
-            (x1, y1), (x2, y2) = pts[i], pts[i + 1]
-            add_plate(head, [(x1 - 0.028, y1), (x1 + 0.028, y1),
-                             (x2 + 0.028, y2), (x2 - 0.028, y2)],
-                      2.62, RED, emissive=True, thick=0.05)
+        cx, cy, hh, w = s * 0.11, 8.90, 0.21, 0.075
+        outer, inner = [], []
+        for i in range(9):
+            t = -1 + i * 0.25
+            bulge = _math.cos(t * _math.pi / 2)
+            outer.append((cx + s * w * bulge, cy + t * hh))
+            inner.append((cx + s * w * 0.45 * bulge, cy + t * hh * 0.92))
+        for i in range(len(outer) - 1):
+            add_plate(head, [outer[i], outer[i + 1], inner[i + 1],
+                             inner[i]], 2.62, RED, emissive=True,
+                      thick=0.05)
     # fix65: no red slash on the left cheek (removed per user).
     # fix68: nose/mouth like the user's sketch image-cf561c2a
     # (nose vertical line, mouth horizontal line) but much
