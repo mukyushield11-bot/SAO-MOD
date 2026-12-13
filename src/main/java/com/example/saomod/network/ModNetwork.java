@@ -39,7 +39,8 @@ public class ModNetwork {
     // added (ステイシアの窓 ON/OFF).
     // fix182: skill tree -- SkillSetPacket (ステイシアの窓 SKILL page)
     // + SkillSyncPacket (learned / sets / unique progress).
-    private static final String PROTOCOL_VERSION = "16-skilltree1";
+    // fix187: GuildHpPacket (guild members' HP for the top-left gauge).
+    private static final String PROTOCOL_VERSION = "17-hphud1";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(SaoMod.MOD_ID, "main"),
             () -> PROTOCOL_VERSION,
@@ -112,6 +113,10 @@ public class ModNetwork {
         CHANNEL.registerMessage(nextId++, SkillSyncPacket.class,
                 SkillSyncPacket::encode, SkillSyncPacket::decode,
                 SkillSyncPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(nextId++, GuildHpPacket.class,
+                GuildHpPacket::encode, GuildHpPacket::decode,
+                GuildHpPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     }
 
@@ -684,6 +689,60 @@ public class ModNetwork {
                                     packet.learnedCsv, packet.sets,
                                     packet.progress, packet.uniques,
                                     packet.proficiency)));
+            ctx.setPacketHandled(true);
+        }
+    }
+
+    /** fix187: server -> member, online guild members' HP for the
+     *  small bars under the player's own top-left HP gauge. */
+    public static class GuildHpPacket {
+        private final String[] names;
+        private final float[] health;
+        private final float[] maxHealth;
+        private final int[] levels;
+
+        public GuildHpPacket(String[] names, float[] health,
+                             float[] maxHealth, int[] levels) {
+            this.names = names;
+            this.health = health;
+            this.maxHealth = maxHealth;
+            this.levels = levels;
+        }
+
+        public static void encode(GuildHpPacket packet,
+                                  FriendlyByteBuf buf) {
+            buf.writeVarInt(packet.names.length);
+            for (int i = 0; i < packet.names.length; i++) {
+                buf.writeUtf(packet.names[i], 32);
+                buf.writeFloat(packet.health[i]);
+                buf.writeFloat(packet.maxHealth[i]);
+                buf.writeVarInt(packet.levels[i]);
+            }
+        }
+
+        public static GuildHpPacket decode(FriendlyByteBuf buf) {
+            int count = Math.min(buf.readVarInt(), 64);
+            String[] names = new String[count];
+            float[] health = new float[count];
+            float[] maxHealth = new float[count];
+            int[] levels = new int[count];
+            for (int i = 0; i < count; i++) {
+                names[i] = buf.readUtf(32);
+                health[i] = buf.readFloat();
+                maxHealth[i] = buf.readFloat();
+                levels[i] = buf.readVarInt();
+            }
+            return new GuildHpPacket(names, health, maxHealth, levels);
+        }
+
+        public static void handle(GuildHpPacket packet,
+                                  Supplier<NetworkEvent.Context> ctxSupplier) {
+            NetworkEvent.Context ctx = ctxSupplier.get();
+            ctx.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+                    () -> () -> com.example.saomod.client
+                            .ClientPacketHandlers.applyGuildHp(
+                                    packet.names, packet.health,
+                                    packet.maxHealth, packet.levels)));
             ctx.setPacketHandled(true);
         }
     }

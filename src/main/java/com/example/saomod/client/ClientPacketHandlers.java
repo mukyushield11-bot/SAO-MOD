@@ -18,6 +18,17 @@ public final class ClientPacketHandlers {
         Minecraft.getInstance().setScreen(new RaceSelectScreen());
     }
 
+    /** fix187: guild members' HP for the top-left HP gauge. */
+    public static void applyGuildHp(String[] names, float[] health,
+                                    float[] maxHealth, int[] levels) {
+        java.util.List<HpHud.Member> members = new java.util.ArrayList<>();
+        for (int i = 0; i < names.length; i++) {
+            members.add(new HpHud.Member(names[i], health[i],
+                    maxHealth[i], levels[i]));
+        }
+        HpHud.setMembers(members);
+    }
+
     /** fix182: skill-tree state for the ステイシアの窓 SKILL page. */
     public static void applySkillSync(String learnedCsv, String[] sets,
                                       int[] progress, boolean[] uniques,

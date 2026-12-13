@@ -1,7 +1,6 @@
 package com.example.saomod.client;
 
 import com.example.saomod.SaoMod;
-import com.example.saomod.network.ModNetwork;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.phys.HitResult;
@@ -12,13 +11,13 @@ import net.minecraftforge.fml.common.Mod;
 
 /**
  * fix153: SAO-style menu gesture. Right-clicking empty air with an
- * empty main hand opens ステイシアの窓, in addition to the V key
- * (ClientSetup.STACIA_KEY, unchanged).
+ * empty main hand originally opened ステイシアの窓.
  *
- * <p>Client-only detection: vanilla sends no packet for an empty-hand
- * right-click on air, so the gesture is recognised here and reuses
- * the existing {@link ModNetwork.OpenStaciaPacket}; the server still
- * creates the menu. No protocol change.
+ * <p>fix187: the gesture now toggles the top-left HP indicator
+ * (HpHud) ON/OFF instead. ステイシアの窓 itself still opens with
+ * the V key (ClientSetup.STACIA_KEY) and the inventory S button.
+ * Client-only: vanilla sends no packet for an empty-hand
+ * right-click on air, and the toggle needs none.
  *
  * <p>Guards, so vanilla behaviour is never hijacked:
  * <ul>
@@ -56,6 +55,6 @@ public final class StaciaGestureClient {
         }
         event.setSwingHand(false);
         event.setCanceled(true);
-        ModNetwork.CHANNEL.sendToServer(new ModNetwork.OpenStaciaPacket());
+        HpHud.toggle();
     }
 }

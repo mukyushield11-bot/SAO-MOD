@@ -138,8 +138,10 @@ public final class TargetInfoHud {
             return;
         }
         int x = 8;
-        // Sit under the 心意 gauge (8,8,132x30) while it is showing.
-        int y = ClientSetup.isIncarnationHudVisible() ? 42 : 8;
+        // fix187: under the HP gauge, and under the 心意 gauge
+        // (132x30) while that is showing.
+        int y = 8 + HpHud.height()
+                + (ClientSetup.isIncarnationHudVisible() ? 34 : 0);
 
         // fix170: shrink the whole window; internal layout unchanged.
         g.pose().pushPose();

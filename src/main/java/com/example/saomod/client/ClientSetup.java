@@ -626,7 +626,8 @@ public class ClientSetup {
                         * 0.75F);
         boolean charging = incarnationCombat < 1.0F;
         int x = 8;
-        int y = 8;
+        // fix187: below the top-left HP gauge (+ guild bars).
+        int y = 8 + HpHud.height();
         int w = 132;
         int h = 30;
         int border = fadeColor(0xCC2EE6C8, fade);
