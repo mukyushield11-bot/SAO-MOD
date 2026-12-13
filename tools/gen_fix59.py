@@ -330,23 +330,12 @@ def incarnate():
     for s in (-1, 1):
         # fix73: eye is a sharp horizontal diamond (no rounding,
         # user sketch image-72778c33), outer corner slightly
-        # raised, with diagonal lines inside it.
+        # raised. fix74: no diagonal lines inside the eye and
+        # no brow line above it (removed per user).
         cx, cy, w, h = s * 0.27, 8.46, 0.205, 0.095
         pts = [(cx - s * w, cy - 0.012), (cx, cy + h),
                (cx + s * w, cy + 0.030), (cx, cy - h)]
         add_plate(head, pts, 2.62, RED, emissive=True, thick=0.06)
-        # diagonal lines inside the diamond (sketch: slanted
-        # strokes), pale so they read against the red
-        for t in (-0.55, -0.18, 0.20, 0.55):
-            lx = cx + s * w * t
-            lh = h * (1 - abs(t)) * 0.92
-            add_plate(head, [(lx - 0.030, cy + lh), (lx - 0.012, cy + lh),
-                             (lx + 0.030, cy - lh), (lx + 0.012, cy - lh)],
-                      2.66, (255, 205, 205), emissive=True, thick=0.03)
-        # thin red brow line above the eye, same slant
-        add_plate(head, [(s * 0.12, 8.56), (s * 0.44, 8.70),
-                         (s * 0.44, 8.75), (s * 0.14, 8.61)],
-                  2.60, RED_DK, thick=0.05)
         # fix73: bigger red forehead side slashes (sketch
         # image-72778c33: bold slanted marks either side of arc)
         add_plate(head, [(s * 0.34, 9.10), (s * 0.44, 9.02),
