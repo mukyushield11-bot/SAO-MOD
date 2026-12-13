@@ -58,6 +58,12 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
     private int scrollLines;
     // fix182: SKILL page (skill tree / motion-slot sets / uniques).
     private boolean skillPage;
+    // fix189: SAO menu スキル entry opens straight onto the SKILL page.
+    private static boolean openSkillPageNext;
+
+    public static void requestSkillPage() {
+        openSkillPageNext = true;
+    }
     private SkillTree.MotionSlot selectedSlot = SkillTree.MotionSlot.NORMAL;
     private SwordSkill.Category selectedCategory =
             SwordSkill.Category.ONE_HAND_SWORD;
@@ -82,6 +88,8 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
 
     public StaciaScreen(StaciaMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
+        skillPage = openSkillPageNext;
+        openSkillPageNext = false;
         imageWidth = 380;
         imageHeight = 276;
     }

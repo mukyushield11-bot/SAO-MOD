@@ -51,6 +51,11 @@ public final class HpHud {
         return enabled;
     }
 
+    /** fix189: guild panel in the SAO menu. */
+    public static List<Member> members() {
+        return members;
+    }
+
     public static void setMembers(List<Member> list) {
         members = list == null ? List.of() : List.copyOf(list);
     }
