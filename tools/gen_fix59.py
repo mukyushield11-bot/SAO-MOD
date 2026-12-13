@@ -340,27 +340,16 @@ def incarnate():
                              (x2 + 0.028, y2), (x2 - 0.028, y2)],
                       2.62, RED, emissive=True, thick=0.05)
     # fix65: no red slash on the left cheek (removed per user).
-    # fix66: mouth exactly like reference image-06d525ae -- a tiny,
-    # expressionless mouth: thin muted lips, a short straight slit,
-    # no grin, no marking. Upper face / hair unchanged.
-    LIP = (172, 128, 132); LIP_DK = (128, 92, 98); LIP_HI = (208, 172, 172)
-    # faint shadow under the nose bridge, tying into the mouth
-    add_plate(head, [(-0.020, 8.06), (0.020, 8.06), (0.030, 7.94),
-                     (-0.030, 7.94)], 2.58, (226, 210, 208), thick=0.04)
-    # upper lip: two thin segments meeting at a shallow centre dip
-    for s in (-1, 1):
-        add_plate(head, [(0, 7.905), (s * 0.055, 7.920), (s * 0.088, 7.898),
-                         (s * 0.084, 7.880), (s * 0.050, 7.888),
-                         (0, 7.882)], 2.62, LIP, thick=0.04)
-    # the slit itself: short, straight, dark, expressionless
-    add_plate(head, [(-0.088, 7.879), (0.088, 7.879), (0.076, 7.860),
-                     (-0.076, 7.860)], 2.63, LIP_DK, thick=0.04)
-    # lower lip: small soft highlight below the slit
-    add_plate(head, [(-0.064, 7.857), (0.064, 7.857), (0.042, 7.818),
-                     (0, 7.800), (-0.055, 7.812)], 2.62, LIP_HI, thick=0.04)
-    # tiny chin shadow so the mouth sits on the face
-    add_plate(head, [(-0.050, 7.798), (0.050, 7.798), (0.030, 7.758),
-                     (-0.030, 7.758)], 2.58, (232, 218, 216), thick=0.04)
+    # fix67: nose and mouth exactly like the user's sketch
+    # image-cf561c2a -- nose is one vertical line, mouth is one
+    # horizontal line. Nothing else. Upper face / hair unchanged.
+    LINE = (74, 62, 66)
+    # nose: single vertical line down the centre of the face
+    add_plate(head, [(-0.016, 8.30), (0.016, 8.30), (0.016, 7.98),
+                     (-0.016, 7.98)], 2.62, LINE, thick=0.04)
+    # mouth: single horizontal line
+    add_plate(head, [(-0.150, 7.845), (0.150, 7.845), (0.150, 7.815),
+                     (-0.150, 7.815)], 2.62, LINE, thick=0.04)
     # --- round red eyes in the hair (reference), no black surround
     for (ex, ey, d, z) in [(0, 10.72, 0.42, 2.05), (-0.92, 10.42, 0.50, 2.20),
                            (0.92, 10.42, 0.50, 2.20), (-1.62, 9.72, 0.54, 2.35),
