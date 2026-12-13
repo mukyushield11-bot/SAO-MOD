@@ -6,6 +6,7 @@ import com.example.saomod.item.BlueRoseSwordItem;
 import com.example.saomod.item.FlameBowItem;
 import com.example.saomod.item.OliveSwordItem;
 import com.example.saomod.item.GunItem;
+import com.example.saomod.item.NerveGearItem;
 import com.example.saomod.item.RedRoseSwordItem;
 import com.example.saomod.item.SilvaryEternityItem;
 import com.example.saomod.item.ReturningThrowingWeaponItem;
@@ -123,4 +124,7 @@ public class ModItems {
             () -> new BlockItem(ModBlocks.AINCRAD_GATE.get(), new Item.Properties()));
     public static final RegistryObject<Item> BOSS_GATE = ITEMS.register("boss_gate",
             () -> new BlockItem(ModBlocks.BOSS_GATE.get(), new Item.Properties()));
+    // fix177: ナーヴギア (right-click to dive into Aincrad).
+    public static final RegistryObject<Item> NERVE_GEAR = ITEMS.register("nerve_gear",
+            () -> new NerveGearItem(new Item.Properties().stacksTo(1).fireResistant()));
 }

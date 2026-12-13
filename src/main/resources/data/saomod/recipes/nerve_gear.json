@@ -1,0 +1,26 @@
+{
+  "key": {
+    "G": {
+      "item": "minecraft:glass"
+    },
+    "H": {
+      "item": "minecraft:iron_helmet"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "R": {
+      "item": "minecraft:redstone"
+    }
+  },
+  "pattern": [
+    "IGI",
+    "RHR",
+    " I "
+  ],
+  "result": {
+    "count": 1,
+    "item": "saomod:nerve_gear"
+  },
+  "type": "minecraft:crafting_shaped"
+}

@@ -256,5 +256,8 @@
   "block.saomod.aincrad_gate": "アインクラッド転移門",
   "item.saomod.aincrad_gate": "アインクラッド転移門",
   "block.saomod.boss_gate": "迷宮区の門",
-  "item.saomod.boss_gate": "迷宮区の門"
+  "item.saomod.boss_gate": "迷宮区の門",
+  "item.saomod.nerve_gear": "ナーヴギア",
+  "tooltip.saomod.nerve_gear.dive": "右クリック: アインクラッドへダイブ（解放済み最上層）",
+  "tooltip.saomod.nerve_gear.logout": "アインクラッドでスニーク+右クリック: ログアウト（帰還）"
 }
