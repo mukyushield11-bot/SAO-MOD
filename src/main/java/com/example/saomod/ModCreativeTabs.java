@@ -4,16 +4,23 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.SpawnEggItem;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.RegistryObject;
 
+/**
+ * fix285: the single "SAO MOD" creative tab is split into three tabs
+ * -- weapons / items / spawn eggs -- so each list stays browsable as
+ * the monster roster grows toward 1300 kinds.
+ */
 public class ModCreativeTabs {
     public static final DeferredRegister<CreativeModeTab> TABS =
             DeferredRegister.create(Registries.CREATIVE_MODE_TAB, SaoMod.MOD_ID);
 
-    public static final RegistryObject<CreativeModeTab> SAO_TAB = TABS.register("sao_tab",
+    /** 武器: 神器シリーズ / ユニークアイテム / GGO銃 / SAOシリーズ武器. */
+    public static final RegistryObject<CreativeModeTab> WEAPONS_TAB = TABS.register("sao_weapons",
             () -> CreativeModeTab.builder()
-                    .title(Component.translatable("itemGroup.saomod"))
+                    .title(Component.translatable("itemGroup.saomod.weapons"))
                     .icon(() -> new ItemStack(ModItems.NIGHT_SKY_SWORD.get()))
                     .displayItems((params, output) -> {
                         output.accept(ModItems.NIGHT_SKY_SWORD.get());
@@ -42,6 +49,27 @@ public class ModCreativeTabs {
                         output.accept(ModSaopItems.MACUAHUITL.get());
                         output.accept(ModSaopItems.VARIABLE_SICKLE.get());
                         output.accept(ModItems.HECATE_II.get());
+                        // fix258: GGO guns grouped by category
+                        // (ハンドガン/SMG/AR/.../光剣).
+                        ModGunItems.gunsByCategory()
+                                .forEach(obj -> output.accept(obj.get()));
+                        // Remaining SAO-series weapons (ユニークアイテム
+                        // and the liberator shield already listed above).
+                        ModSaopItems.ALL.forEach(obj -> {
+                            if (!WeaponCategories.isUniqueItem(obj.get())
+                                    && obj.get() != ModSaopItems.LIBERATOR_SHIELD.get()) {
+                                output.accept(obj.get());
+                            }
+                        });
+                    })
+                    .build());
+
+    /** アイテム: 素材 / 施設・ブロック / アタッチメント / 弾薬 / 結晶 / 料理. */
+    public static final RegistryObject<CreativeModeTab> ITEMS_TAB = TABS.register("sao_items",
+            () -> CreativeModeTab.builder()
+                    .title(Component.translatable("itemGroup.saomod.items"))
+                    .icon(() -> new ItemStack(ModItems.CREDIT.get()))
+                    .displayItems((params, output) -> {
                         output.accept(ModItems.LISBETH_ANVIL.get());
                         output.accept(ModItems.LISBETH_FURNACE.get());
                         output.accept(ModItems.GIGAS_CEDAR_LOG.get());
@@ -61,22 +89,30 @@ public class ModCreativeTabs {
                         output.accept(ModItems.DUNGEON_WALL.get());
                         output.accept(ModItems.NERVE_GEAR.get());
                         ModAttachmentItems.ALL.forEach(obj -> output.accept(obj.get()));
-                        // fix258: GGO guns grouped by category
-                        // (ハンドガン/SMG/AR/.../光剣).
-                        ModGunItems.gunsByCategory()
-                                .forEach(obj -> output.accept(obj.get()));
                         ModGunItems.ALL_AMMO.forEach(obj -> output.accept(obj.get()));
-                        // Remaining SAO-series weapons (ユニークアイテム
-                        // and the liberator shield already listed above).
-                        ModSaopItems.ALL.forEach(obj -> {
-                            if (!WeaponCategories.isUniqueItem(obj.get())
-                                    && obj.get() != ModSaopItems.LIBERATOR_SHIELD.get()) {
-                                output.accept(obj.get());
-                            }
-                        });
-                        ModBossItems.ALL.forEach(obj -> output.accept(obj.get()));
+                        // Summon / revival crystals live with the items,
+                        // not with the spawn eggs.
+                        output.accept(ModBossItems.TRANSFER_CRYSTAL_100.get());
+                        output.accept(ModBossItems.SWORD_GOLEM_CRYSTAL.get());
+                        output.accept(ModBossItems.REVIVAL_CRYSTAL.get());
                         // fix226: 料理22品（基本2＋料理スキル各2）
                         ModFoodItems.ALL.forEach(obj -> output.accept(obj.get()));
                     })
+                    .build());
+
+    /** スポーンエッグ: ボス / フィールドMOB / スライム / NPC. */
+    public static final RegistryObject<CreativeModeTab> SPAWN_EGGS_TAB = TABS.register("sao_spawn_eggs",
+            () -> CreativeModeTab.builder()
+                    .title(Component.translatable("itemGroup.saomod.spawn_eggs"))
+                    .icon(() -> new ItemStack(ModBossItems.DIRE_WOLF_SPAWN_EGG.get()))
+                    .displayItems((params, output) ->
+                            // Every spawn egg registers into ModBossItems.ALL;
+                            // filtering by type keeps future eggs in this tab
+                            // automatically and leaves the crystals out.
+                            ModBossItems.ALL.forEach(obj -> {
+                                if (obj.get() instanceof SpawnEggItem) {
+                                    output.accept(obj.get());
+                                }
+                            }))
                     .build());
 }
