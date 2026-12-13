@@ -320,8 +320,9 @@ public class ClientSetup {
     @SubscribeEvent
     public static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
         // One renderer (and custom model) per boss kind.
+        // fix84: ゼーファン reset to the vanilla Ender Dragon look.
         event.registerEntityRenderer(ModEntities.XRPHAN_WHITE_WYRM.get(),
-                ctx -> new BossRenderer(ctx, BossEntity.Kind.XRPHAN));
+                XrphanDragonRenderer::new);
         event.registerEntityRenderer(ModEntities.ILLFANG_KOBOLD_LORD.get(),
                 ctx -> new BossRenderer(ctx, BossEntity.Kind.ILLFANG));
         event.registerEntityRenderer(ModEntities.FATAL_SCYTHE.get(),
