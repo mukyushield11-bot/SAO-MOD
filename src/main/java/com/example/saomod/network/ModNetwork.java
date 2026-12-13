@@ -62,8 +62,14 @@ public class ModNetwork {
     // fix234: gathering trimmed to mining/lumber/fishing/master
     // (16 slots) and crafting to craft stages/smelting/enchanting/
     // smithing (8 slots) -- rank array length changed again.
+    // fix246: StarburstSpinPacket was defined and sent (fix215) but
+    // never registered, so SimpleChannel.send threw
+    // IllegalArgumentException "Invalid message ...StarburstSpinPacket"
+    // in the server tick loop at the 10th starburst hit (exit -1).
+    // Registered at the end so existing packet ids do not shift;
+    // protocol bumped so mismatched jars are refused up front.
     private static final String PROTOCOL_VERSION =
-            "29-skilltrim1";
+            "30-starburstspin1";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(SaoMod.MOD_ID, "main"),
             () -> PROTOCOL_VERSION,
@@ -169,6 +175,14 @@ public class ModNetwork {
                 SkillUnlockPacket::encode, SkillUnlockPacket::decode,
                 SkillUnlockPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        // fix246: was missing since fix215 -- sending an unregistered
+        // message crashed the server tick loop. Server -> clients
+        // only (body-rotation visual); appended last so no existing
+        // packet id shifts.
+        CHANNEL.registerMessage(nextId++, StarburstSpinPacket.class,
+                StarburstSpinPacket::encode, StarburstSpinPacket::decode,
+                StarburstSpinPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     }
 
     /** Sent when the player presses the ability key (default X = 記憶解放術
