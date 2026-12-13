@@ -7,6 +7,7 @@ import com.example.saomod.SaoMod;
 import com.example.saomod.entity.BossEntity;
 import com.example.saomod.entity.DemihumanWarriorEntity;
 import com.example.saomod.entity.InsectMobEntity;
+import com.example.saomod.entity.MammalMobEntity;
 import com.example.saomod.entity.SlimeMobEntity;
 import java.util.ArrayList;
 import java.util.List;
@@ -5878,7 +5879,8 @@ public class Aincrad {
     }
 
     /**
-     * fix289/fix290: 亜人・戦士系 and 昆虫・節足動物 join the
+     * fix289/fix290/fix291: 亜人・戦士系, 昆虫・節足動物 and
+     * 獣・哺乳類 join the
      * roster of their manifest floor (36 + 26 families; floor 1
      * コボルト stays boss-room only). Tier 0/1/2 are common,
      * the tier-3 《災厄》 is 1 slot in 12 per family. Runtime
@@ -5914,6 +5916,30 @@ public class Aincrad {
                     family = new java.util.ArrayList<>();
                 }
             }
+        }
+        // fix291: mammals of this floor (floor-2 boar / rabbit
+        // families are the fix279 field mobs, added below).
+        for (MammalMobEntity.Kind kind
+                : MammalMobEntity.Kind.values()) {
+            if (kind.floor() == floor) {
+                family.add(ModEntities.mammal(kind).get());
+                if (family.size() == 4) {
+                    families.add(family);
+                    family = new java.util.ArrayList<>();
+                }
+            }
+        }
+        if (floor == 2) {
+            families.add(java.util.List.of(
+                    ModEntities.FRENZY_BOAR.get(),
+                    ModEntities.FLAME_BOAR.get(),
+                    ModEntities.ARMORED_BOAR.get(),
+                    ModEntities.GRADO_FOREST_TYRANT.get()));
+            families.add(java.util.List.of(
+                    ModEntities.HORN_RABBIT.get(),
+                    ModEntities.SNOW_RABBIT.get(),
+                    ModEntities.BLADE_RABBIT.get(),
+                    ModEntities.GOLDEN_RABBIT.get()));
         }
         if (families.isEmpty()) {
             return base;

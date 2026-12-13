@@ -809,6 +809,15 @@ public class ClientSetup {
         event.registerEntityRenderer(ModEntities.GOLDEN_RABBIT.get(),
                 ctx -> new WolfRenderer(ctx,
                         com.example.saomod.entity.FieldMobEntity.Kind.GOLDEN_RABBIT));
+        // fix291: 獣・哺乳類 240種 (quadruped model + supplied
+        // fur textures, byte-identical).
+        for (com.example.saomod.entity.MammalMobEntity.Kind kind
+                : com.example.saomod.entity.MammalMobEntity.Kind
+                        .values()) {
+            event.registerEntityRenderer(
+                    com.example.saomod.ModEntities.mammal(kind).get(),
+                    ctx -> new MammalMobRenderer(ctx, kind));
+        }
         // fix276: slime family (tile-atlas cube renderer; incl.
         // アクアスライム since fix286).
         for (com.example.saomod.entity.SlimeMobEntity.Kind kind

@@ -165,6 +165,37 @@ public class ModBossItems {
         return map;
     }
 
+    // fix291: 獣・哺乳類 spawn eggs (240 kinds; the first 12
+    // wolf/boar/rabbit kinds are the field-mob eggs above,
+    // 252 total).
+    public static final java.util.Map<
+            com.example.saomod.entity.MammalMobEntity.Kind,
+            RegistryObject<Item>> MAMMAL_EGGS =
+            registerMammalEggs();
+
+    private static java.util.Map<
+            com.example.saomod.entity.MammalMobEntity.Kind,
+            RegistryObject<Item>> registerMammalEggs() {
+        java.util.Map<
+                com.example.saomod.entity.MammalMobEntity.Kind,
+                RegistryObject<Item>> map = new java.util.EnumMap<>(
+                com.example.saomod.entity.MammalMobEntity.Kind
+                        .class);
+        for (com.example.saomod.entity.MammalMobEntity.Kind kind
+                : com.example.saomod.entity.MammalMobEntity.Kind
+                        .values()) {
+            RegistryObject<Item> obj = ITEMS.register(
+                    kind.id() + "_spawn_egg",
+                    () -> new ForgeSpawnEggItem(
+                            ModEntities.mammal(kind),
+                            kind.eggBg(), kind.eggSpot(),
+                            new Item.Properties()));
+            ALL.add(obj);
+            map.put(kind, obj);
+        }
+        return map;
+    }
+
     private static RegistryObject<Item> fieldMobEgg(String id,
             RegistryObject<EntityType<FieldMobEntity>> type,
             int bg, int spot) {

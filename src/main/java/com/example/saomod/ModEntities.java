@@ -4,6 +4,7 @@ import com.example.saomod.entity.BossEntity;
 import com.example.saomod.entity.FieldMobEntity;
 import com.example.saomod.entity.DemihumanWarriorEntity;
 import com.example.saomod.entity.InsectMobEntity;
+import com.example.saomod.entity.MammalMobEntity;
 import com.example.saomod.entity.SlimeMobEntity;
 import com.example.saomod.entity.SaoCharacterEntity;
 import com.example.saomod.entity.GgoMerchantEntity;
@@ -232,6 +233,40 @@ public class ModEntities {
         return INSECTS.get(kind);
     }
 
+    /** fix291: 獣・哺乳類 252種 total; the first 12 kinds
+     *  (wolves / boars / rabbits) are the fix277/fix279 field
+     *  mobs above, the other 240 live here. No natural spawn
+     *  placement: Aincrad floor pools + eggs. */
+    public static final Map<MammalMobEntity.Kind,
+            RegistryObject<EntityType<MammalMobEntity>>>
+            MAMMALS = registerMammals();
+
+    private static Map<MammalMobEntity.Kind,
+            RegistryObject<EntityType<MammalMobEntity>>>
+            registerMammals() {
+        Map<MammalMobEntity.Kind,
+                RegistryObject<EntityType<MammalMobEntity>>> map =
+                new EnumMap<>(MammalMobEntity.Kind.class);
+        for (MammalMobEntity.Kind kind
+                : MammalMobEntity.Kind.values()) {
+            map.put(kind, ENTITIES.register(kind.id(), () ->
+                    EntityType.Builder.<MammalMobEntity>of(
+                                    (type, level) ->
+                                            new MammalMobEntity(
+                                                    type, level, kind),
+                                    MobCategory.MONSTER)
+                            .sized(kind.width(), kind.height())
+                            .clientTrackingRange(10)
+                            .build(kind.id())));
+        }
+        return map;
+    }
+
+    public static RegistryObject<EntityType<MammalMobEntity>>
+            mammal(MammalMobEntity.Kind kind) {
+        return MAMMALS.get(kind);
+    }
+
     private static RegistryObject<EntityType<FieldMobEntity>>
             registerFieldMob(String id, FieldMobEntity.Kind kind,
                              float width, float height) {
@@ -405,6 +440,12 @@ public class ModEntities {
                 : InsectMobEntity.Kind.values()) {
             event.put(INSECTS.get(kind).get(),
                     InsectMobEntity.attributes(kind).build());
+        }
+        // fix291: 獣・哺乳類 stats from the Kind table.
+        for (MammalMobEntity.Kind kind
+                : MammalMobEntity.Kind.values()) {
+            event.put(MAMMALS.get(kind).get(),
+                    MammalMobEntity.attributes(kind).build());
         }
         event.put(YUI.get(), YuiEntity.attributes().build());
         event.put(GGO_MERCHANT.get(), GgoMerchantEntity.attributes().build());
