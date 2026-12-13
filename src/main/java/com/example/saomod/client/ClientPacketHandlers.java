@@ -18,6 +18,13 @@ public final class ClientPacketHandlers {
         Minecraft.getInstance().setScreen(new RaceSelectScreen());
     }
 
+    /** fix194: transfer-gate floor-select screen. */
+    public static void openGateSelect(int unlocked, int current,
+                                      String[] names) {
+        Minecraft.getInstance().setScreen(
+                new GateSelectScreen(unlocked, current, names));
+    }
+
     /** fix187: guild members' HP for the top-left HP gauge. */
     public static void applyGuildHp(String[] names, float[] health,
                                     float[] maxHealth, int[] levels) {

@@ -43,7 +43,9 @@ public class ModNetwork {
     // fix188: OpenGgoPacket (inventory G tab / ステイシアの窓 GGO icon).
     // fix191: MotionSkillPacket (left-click sword skill in non-NORMAL
     // motions: sprint / air / sneak / fall).
-    private static final String PROTOCOL_VERSION = "19-motionleft1";
+    // fix194: OpenGateSelectPacket + GateTeleportPacket (transfer
+    // gate floor-select screen).
+    private static final String PROTOCOL_VERSION = "20-gateselect1";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(SaoMod.MOD_ID, "main"),
             () -> PROTOCOL_VERSION,
@@ -128,6 +130,14 @@ public class ModNetwork {
         CHANNEL.registerMessage(nextId++, MotionSkillPacket.class,
                 MotionSkillPacket::encode, MotionSkillPacket::decode,
                 MotionSkillPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CHANNEL.registerMessage(nextId++, OpenGateSelectPacket.class,
+                OpenGateSelectPacket::encode, OpenGateSelectPacket::decode,
+                OpenGateSelectPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(nextId++, GateTeleportPacket.class,
+                GateTeleportPacket::encode, GateTeleportPacket::decode,
+                GateTeleportPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_SERVER));
     }
 
@@ -841,6 +851,116 @@ public class ModNetwork {
                 }
             });
             ctx.setPacketHandled(true);
+        }
+    }
+
+    /** fix194: server -> client, open the transfer-gate floor-select
+     *  screen. names[f-1] is floor f's display name for every
+     *  selectable floor (unlocked + one above; all 100 in creative). */
+    public static class OpenGateSelectPacket {
+        private final int unlocked;
+        private final int current;
+        private final String[] names;
+
+        public OpenGateSelectPacket(int unlocked, int current, String[] names) {
+            this.unlocked = unlocked;
+            this.current = current;
+            this.names = names;
+        }
+
+        public static void encode(OpenGateSelectPacket packet,
+                                  FriendlyByteBuf buf) {
+            buf.writeVarInt(packet.unlocked);
+            buf.writeVarInt(packet.current);
+            buf.writeVarInt(packet.names.length);
+            for (String name : packet.names) {
+                buf.writeUtf(name, 64);
+            }
+        }
+
+        public static OpenGateSelectPacket decode(FriendlyByteBuf buf) {
+            int unlocked = buf.readVarInt();
+            int current = buf.readVarInt();
+            int count = Math.max(0, Math.min(100, buf.readVarInt()));
+            String[] names = new String[count];
+            for (int i = 0; i < count; i++) {
+                names[i] = buf.readUtf(64);
+            }
+            return new OpenGateSelectPacket(unlocked, current, names);
+        }
+
+        public static void handle(OpenGateSelectPacket packet,
+                                  Supplier<NetworkEvent.Context> ctxSupplier) {
+            NetworkEvent.Context ctx = ctxSupplier.get();
+            // Client-only screen via DistExecutor (see fix164 note).
+            ctx.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+                    () -> () -> com.example.saomod.client
+                            .ClientPacketHandlers.openGateSelect(
+                                    packet.unlocked, packet.current,
+                                    packet.names)));
+            ctx.setPacketHandled(true);
+        }
+    }
+
+    /** fix194: client -> server, chosen transfer-gate destination.
+     *  floor 0 = return to the overworld. Server re-validates the
+     *  unlock rule and that the player is actually at a gate. */
+    public static class GateTeleportPacket {
+        private final int floor;
+
+        public GateTeleportPacket(int floor) {
+            this.floor = floor;
+        }
+
+        public static void encode(GateTeleportPacket packet,
+                                  FriendlyByteBuf buf) {
+            buf.writeVarInt(packet.floor);
+        }
+
+        public static GateTeleportPacket decode(FriendlyByteBuf buf) {
+            return new GateTeleportPacket(buf.readVarInt());
+        }
+
+        public static void handle(GateTeleportPacket packet,
+                                  Supplier<NetworkEvent.Context> ctxSupplier) {
+            NetworkEvent.Context ctx = ctxSupplier.get();
+            ctx.enqueueWork(() -> {
+                ServerPlayer player = ctx.getSender();
+                if (player == null || !player.isAlive()) {
+                    return;
+                }
+                if (!player.isCreative() && !nearTransferGate(player)) {
+                    return;
+                }
+                if (packet.floor <= 0) {
+                    if (com.example.saomod.aincrad.Aincrad
+                            .isAincrad(player.level())) {
+                        com.example.saomod.aincrad.Aincrad
+                                .returnToOverworld(player);
+                    }
+                } else {
+                    com.example.saomod.aincrad.Aincrad
+                            .teleportViaGate(player, packet.floor);
+                }
+            });
+            ctx.setPacketHandled(true);
+        }
+
+        private static boolean nearTransferGate(ServerPlayer player) {
+            net.minecraft.core.BlockPos base = player.blockPosition();
+            for (int dx = -6; dx <= 6; dx++) {
+                for (int dy = -3; dy <= 4; dy++) {
+                    for (int dz = -6; dz <= 6; dz++) {
+                        if (player.level().getBlockState(
+                                        base.offset(dx, dy, dz))
+                                .is(com.example.saomod.ModBlocks
+                                        .AINCRAD_GATE.get())) {
+                            return true;
+                        }
+                    }
+                }
+            }
+            return false;
         }
     }
 }

@@ -1,6 +1,8 @@
 package com.example.saomod.block;
 
 import com.example.saomod.aincrad.Aincrad;
+import com.example.saomod.network.ModNetwork;
+import net.minecraftforge.network.PacketDistributor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -14,8 +16,8 @@ import net.minecraft.world.phys.BlockHitResult;
 
 /**
  * fix174: 転移門 / 迷宮区の門.
- * Transfer gate: outside Aincrad -> highest unlocked floor;
- * inside -> next floor (if unlocked); sneak -> return to overworld.
+ * Transfer gate: right-click opens the floor-select screen
+ * (unlocked floors + one above); sneak -> return to overworld.
  * Boss gate: summons the current floor's boss in its arena.
  */
 public class AincradGateBlock extends Block {
@@ -55,17 +57,20 @@ public class AincradGateBlock extends Block {
             }
             return InteractionResult.CONSUME;
         }
-        if (Aincrad.isAincrad(level)) {
-            int floor = Aincrad.floorAt(pos);
-            if (floor >= 100) {
-                serverPlayer.sendSystemMessage(Component.literal(
-                        "§6最上層。スニーク+右クリックで帰還"));
-            } else {
-                Aincrad.teleportToFloor(serverPlayer, floor + 1);
-            }
-        } else {
-            Aincrad.teleportToFloor(serverPlayer, Aincrad.unlocked(serverPlayer));
+        // fix194: open the SAO-style floor-select screen. Selectable
+        // floors are unlocked gates plus one floor above (server
+        // re-validates in teleportViaGate); creative sees all 100.
+        int unlocked = Aincrad.unlocked(serverPlayer);
+        int maxFloor = serverPlayer.isCreative()
+                ? 100 : Math.min(100, unlocked + 1);
+        int current = Aincrad.isAincrad(level) ? Aincrad.floorAt(pos) : 0;
+        String[] names = new String[maxFloor];
+        for (int f = 1; f <= maxFloor; f++) {
+            names[f - 1] = Aincrad.floorName(f);
         }
+        ModNetwork.CHANNEL.send(
+                PacketDistributor.PLAYER.with(() -> serverPlayer),
+                new ModNetwork.OpenGateSelectPacket(unlocked, current, names));
         return InteractionResult.CONSUME;
     }
 }

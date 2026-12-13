@@ -15,6 +15,9 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.Level;
@@ -43,7 +46,7 @@ import net.minecraftforge.registries.RegistryObject;
  * roster are all derived per-floor, not just per 10-floor band.
  *
  * Layout: 100 floating-island discs, 10x10, centres 512 apart,
- * radius 48, surface y=64. Generation is versioned with a lodestone
+ * radius 80, surface y=64. Generation is versioned with a lodestone
  * marker under the transfer gate; pre-fix190 floors regenerate once
  * on next visit (island surface is rebuilt, so player builds on the
  * island itself are overwritten).
@@ -59,7 +62,9 @@ public class Aincrad {
     static final String TAG_AMBIENT = "saomod_aincrad_ambient";
 
     static final int SPACING = 512;
-    static final int RADIUS = 48;
+    static final int RADIUS = 80;
+    /** Boss arena centre offset north of the town centre (fix194). */
+    static final int ARENA_DZ = 62;
     static final int SURFACE_Y = 64;
 
     /** Fixed floor-name list (index 1-100). Edit here only. */
@@ -121,6 +126,27 @@ public class Aincrad {
                     "§c" + floorName(floor) + "は未解放。ボスを倒して次層を解放しよう"));
             return false;
         }
+        return doTeleportToFloor(player, floor);
+    }
+
+    /**
+     * fix194: transfer-gate travel. Destinations are the floors whose
+     * gate is already unlocked (1..unlocked) plus exactly one floor
+     * above the unlocked maximum; that extra floor does not raise
+     * unlocked, so gates cannot chain-skip to floor 100.
+     */
+    public static boolean teleportViaGate(ServerPlayer player, int floor) {
+        floor = Math.max(1, Math.min(100, floor));
+        if (!player.isCreative() && floor > unlocked(player) + 1) {
+            player.sendSystemMessage(Component.literal(
+                    "§c" + floorName(floor) + "の転移門は未解放（解放済みは第"
+                            + unlocked(player) + "層まで＋1層）"));
+            return false;
+        }
+        return doTeleportToFloor(player, floor);
+    }
+
+    private static boolean doTeleportToFloor(ServerPlayer player, int floor) {
         ServerLevel level = player.server.getLevel(DIMENSION);
         if (level == null) {
             player.sendSystemMessage(Component.literal(
@@ -480,15 +506,18 @@ public class Aincrad {
         BlockPos c = center(floor);
         int cx = c.getX();
         int cz = c.getZ();
-        // fix190 generation marker: target three blocks under the gate.
+        // fix194 generation marker: sea lantern three blocks under
+        // the gate (radius 48 -> 80, so old floors rebuild wider).
         if (level.getBlockState(new BlockPos(cx, SURFACE_Y - 3, cz))
-                .is(Blocks.TARGET)) {
+                .is(Blocks.SEA_LANTERN)) {
             return;
         }
         boolean regenerate = level.getBlockState(c.below())
                 .is(Blocks.CHISELED_QUARTZ_BLOCK)
                 || level.getBlockState(new BlockPos(cx, SURFACE_Y - 2, cz))
-                        .is(Blocks.LODESTONE);
+                        .is(Blocks.LODESTONE)
+                || level.getBlockState(new BlockPos(cx, SURFACE_Y - 3, cz))
+                        .is(Blocks.TARGET);
         if (regenerate) {
             clearOldFloor(level, floor, cx, cz);
         }
@@ -507,18 +536,52 @@ public class Aincrad {
         buildLandmark(level, floor, cx, cz, s, random);
 
         // Transfer gate last so landmarks never overwrite it.
-        set(level, cx, SURFACE_Y - 3, cz, Blocks.TARGET);
+        set(level, cx, SURFACE_Y - 3, cz, Blocks.SEA_LANTERN);
         set(level, cx, SURFACE_Y - 2, cz, Blocks.LODESTONE);
         set(level, cx, SURFACE_Y - 1, cz, Blocks.CHISELED_QUARTZ_BLOCK);
         set(level, cx, SURFACE_Y, cz, Blocks.QUARTZ_PILLAR);
         set(level, cx, SURFACE_Y + 1, cz, ModBlocks.AINCRAD_GATE.get());
+        placeGateCrystal(level, floor, cx, cz);
         spawnAmbient(level, floor, cx, cz, s);
-        SaoMod.LOGGER.info("Aincrad floor {} generated (fix190) at {},{}",
+        SaoMod.LOGGER.info("Aincrad floor {} generated (fix194) at {},{}",
                 floor, cx, cz);
+    }
+
+    /**
+     * fix194: a floating transfer crystal item placed inside the
+     * transfer gate. Right-clicking the gate (the crystal sits in it)
+     * opens the SAO-style floor-select screen.
+     */
+    private static void placeGateCrystal(ServerLevel level, int floor,
+                                         int cx, int cz) {
+        for (ItemEntity old : level.getEntitiesOfClass(ItemEntity.class,
+                new AABB(cx - 4, SURFACE_Y - 2, cz - 4,
+                        cx + 4, SURFACE_Y + 8, cz + 4),
+                e -> e.getPersistentData().getBoolean("saomod_gate_crystal"))) {
+            old.discard();
+        }
+        ItemEntity crystal = new ItemEntity(level, cx + 0.5,
+                SURFACE_Y + 2.1, cz + 0.5, new ItemStack(Items.END_CRYSTAL));
+        crystal.setCustomName(Component.literal("§b転移結晶 §7（転移門を右クリック）"));
+        crystal.setCustomNameVisible(true);
+        crystal.setNoGravity(true);
+        crystal.setInvulnerable(true);
+        crystal.setNeverPickUp();
+        crystal.setUnlimitedLifetime();
+        crystal.setGlowingTag(true);
+        crystal.getPersistentData().putBoolean("saomod_gate_crystal", true);
+        crystal.getPersistentData().putInt(TAG_FLOOR, floor);
+        level.addFreshEntity(crystal);
     }
 
     /** One-time rebuild of a pre-fix180 floor: clear above-surface. */
     private static void clearOldFloor(ServerLevel level, int floor, int cx, int cz) {
+        for (ItemEntity crystal : level.getEntitiesOfClass(ItemEntity.class,
+                new AABB(cx - 4, SURFACE_Y - 2, cz - 4,
+                        cx + 4, SURFACE_Y + 8, cz + 4),
+                e -> e.getPersistentData().getBoolean("saomod_gate_crystal"))) {
+            crystal.discard();
+        }
         for (Mob mob : level.getEntitiesOfClass(Mob.class,
                 new AABB(cx - RADIUS, SURFACE_Y - 4, cz - RADIUS,
                         cx + RADIUS, SURFACE_Y + 48, cz + RADIUS),
@@ -643,8 +706,8 @@ public class Aincrad {
             }
         } else if (layout == L_PUZZLE) {
             // Cube-city street grid every 12 blocks.
-            for (int line = -36; line <= 36; line += 12) {
-                for (int d = -40; d <= 40; d++) {
+            for (int line = -72; line <= 72; line += 12) {
+                for (int d = -76; d <= 76; d++) {
                     if (Math.hypot(line, d) > RADIUS - 3
                             || Math.hypot(d, line) > RADIUS - 3) {
                         continue;
@@ -778,7 +841,7 @@ public class Aincrad {
             int x = cx + (int) Math.round(Math.cos(angle) * dist);
             int z = cz + (int) Math.round(Math.sin(angle) * dist);
             // Keep the boss arena (north centre) clear.
-            if (Math.hypot(x - cx, z - (cz - 34)) < 19) {
+            if (Math.hypot(x - cx, z - (cz - ARENA_DZ)) < 19) {
                 continue;
             }
             spots.add(new int[]{x, z});
@@ -946,7 +1009,7 @@ public class Aincrad {
                 if (r < 36 || r > RADIUS - 2) {
                     continue;
                 }
-                if (dz < -18 && Math.abs(dx) < 18) {
+                if (dz < -(ARENA_DZ - 18) && Math.abs(dx) < 18) {
                     continue; // boss arena sector
                 }
                 int hash = (dx * 31 + dz * 17 + floor * 101) & 0xFF;
@@ -962,7 +1025,7 @@ public class Aincrad {
                         }
                     }
                     case 2 -> { // highland terraces rising to the rim
-                        int h = r > 43 ? 3 : r > 40 ? 2 : 1;
+                        int h = r > 72 ? 3 : r > 62 ? 2 : 1;
                         if (hash < 150) {
                             for (int y = 1; y <= h; y++) {
                                 set(level, x, SURFACE_Y + y, z,
@@ -1022,14 +1085,14 @@ public class Aincrad {
                                 int cx, int cz, Style s, Random random) {
         boolean desert = s.surface == Blocks.SAND || s.surface == Blocks.RED_SAND;
         boolean dead = s.leaves == Blocks.DEAD_BUSH;
-        for (int i = 0; i < s.trees; i++) {
+        for (int i = 0; i < s.trees * 2; i++) {
             double angle = random.nextDouble() * Math.PI * 2;
             double dist = s.plazaR + 6 + random.nextDouble() * (RADIUS - s.plazaR - 12);
             int x = cx + (int) Math.round(Math.cos(angle) * dist);
             int z = cz + (int) Math.round(Math.sin(angle) * dist);
             int[] fc = featureCenter(floor, cx, cz);
             if (Math.abs(x - cx) <= 3 || Math.abs(z - cz) <= 3
-                    || Math.hypot(x - cx, z - (cz - 34)) < 18
+                    || Math.hypot(x - cx, z - (cz - ARENA_DZ)) < 18
                     || (s.feature != F_CHANNEL
                             && Math.hypot(x - fc[0], z - fc[1]) < 12)
                     || !level.getBlockState(new BlockPos(x, SURFACE_Y + 1, z)).isAir()
@@ -1085,14 +1148,14 @@ public class Aincrad {
         }
         // Ground flowers on grassy floors, denser on flower floors.
         if (s.surface == Blocks.GRASS_BLOCK) {
-            int flowers = (s.feature == F_FLOWERS) ? 260 : 40;
+            int flowers = (s.feature == F_FLOWERS) ? 520 : 90;
             for (int i = 0; i < flowers; i++) {
                 double angle = random.nextDouble() * Math.PI * 2;
                 double dist = s.plazaR + 2 + random.nextDouble() * (RADIUS - s.plazaR - 6);
                 int x = cx + (int) Math.round(Math.cos(angle) * dist);
                 int z = cz + (int) Math.round(Math.sin(angle) * dist);
                 if (Math.abs(x - cx) <= 2 || Math.abs(z - cz) <= 2
-                        || Math.hypot(x - cx, z - (cz - 34)) < 16) {
+                        || Math.hypot(x - cx, z - (cz - ARENA_DZ)) < 16) {
                     continue;
                 }
                 if (level.getBlockState(new BlockPos(x, SURFACE_Y, z))
@@ -1110,8 +1173,8 @@ public class Aincrad {
     /** Feature quadrant rotates per floor (SE / SW / NE / NW). */
     private static int[] featureCenter(int floor, int cx, int cz) {
         int q = floor % 4;
-        int fx = cx + ((q == 0 || q == 2) ? 27 : -27);
-        int fz = cz + ((q < 2) ? 27 : -27);
+        int fx = cx + ((q == 0 || q == 2) ? 46 : -46);
+        int fz = cz + ((q < 2) ? 46 : -46);
         return new int[]{fx, fz};
     }
 
@@ -1722,7 +1785,7 @@ public class Aincrad {
             int x = cx - 40 + random.nextInt(9);
             int z = cz - 8 + random.nextInt(38);
             if (Math.hypot(x - cx, z - cz) < 16
-                    || Math.hypot(x - cx, z - (cz - 34)) < 18) {
+                    || Math.hypot(x - cx, z - (cz - ARENA_DZ)) < 18) {
                 continue;
             }
             int size = 2 + random.nextInt(3);
@@ -1986,7 +2049,7 @@ public class Aincrad {
 
     private static void buildBossArena(ServerLevel level, int floor,
                                        int cx, int cz, Style s) {
-        int az = cz - 34;
+        int az = cz - ARENA_DZ;
         int arenaR = 13;
         int dungeon = configFor(floor).dungeonStyle();
         Block arenaWall = switch (dungeon) {
@@ -2060,7 +2123,7 @@ public class Aincrad {
     public static boolean summonFloorBoss(ServerPlayer player, int floor) {
         ServerLevel level = (ServerLevel) player.level();
         BlockPos c = center(floor);
-        BlockPos arena = new BlockPos(c.getX(), SURFACE_Y + 1, c.getZ() - 34);
+        BlockPos arena = new BlockPos(c.getX(), SURFACE_Y + 1, c.getZ() - ARENA_DZ);
         boolean alive = !level.getEntitiesOfClass(BossEntity.class,
                 new AABB(arena).inflate(40),
                 e -> e.isAlive()
@@ -2295,7 +2358,7 @@ public class Aincrad {
             int x = player.getBlockX() + (int) Math.round(Math.cos(angle) * dist);
             int z = player.getBlockZ() + (int) Math.round(Math.sin(angle) * dist);
             double fromCenter = Math.hypot(x - c.getX(), z - c.getZ());
-            double fromArena = Math.hypot(x - c.getX(), z - (c.getZ() - 34));
+            double fromArena = Math.hypot(x - c.getX(), z - (c.getZ() - ARENA_DZ));
             if (fromCenter < configFor(floor).townRadius()
                     || fromCenter > RADIUS - 3 || fromArena < 18) {
                 continue;
