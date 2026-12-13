@@ -4,12 +4,23 @@ import com.example.saomod.equipment.EquipmentData;
 import com.example.saomod.item.GunAttachmentItem;
 import com.example.saomod.item.GunItem;
 import com.example.saomod.menu.GgoWorkbenchMenu;
+import com.mojang.blaze3d.platform.Lighting;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.math.Axis;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.registries.ForgeRegistries;
 
 /**
  * fix171: 総督府 equipment workbench screen. fix175: mixed with the
@@ -32,6 +43,11 @@ import net.minecraft.world.item.ItemStack;
  * it covered the slot captions / info text, so it (and its
  * wireframe) shrank from scale 8.0 to 4.5, and the stale
  * "ステイシアでも可" note (fix254 removed that route) is gone.
+ * fix267: the centre gun is the real 3D held model
+ * ({@code <item>_3d}, the saomod:held override model) rendered
+ * directly, slowly swaying so its thickness shows, instead of
+ * the flat diagonal icon rotated horizontal. Non-gun equipment
+ * keeps the flat icon.
  */
 public class GgoWorkbenchScreen
         extends AbstractContainerScreen<GgoWorkbenchMenu> {
@@ -62,8 +78,12 @@ public class GgoWorkbenchScreen
     private static final int PANEL_H = 130;
     private static final int GUN_CX = 190;
     private static final int GUN_CY = 96;
-    /** fix264: centre gun icon scale (was 8.0, covering text). */
+    /** fix264: centre icon scale for non-gun equipment. */
     private static final float GUN_SCALE = 4.5F;
+    /** fix267: centre 3D gun width in GUI pixels (model is 1
+     *  unit long, stock left / muzzle right). Kept inside the
+     *  leader-line span so captions stay readable (fix264). */
+    private static final float GUN_3D_SCALE = 90.0F;
     private static final int BTN_Y = 150;
     private static final int BTN_W = 118;
     private static final int BTN_H = 18;
@@ -251,20 +271,18 @@ public class GgoWorkbenchScreen
         drawCentered(g, "総督府 装備強化施設 / GGO EQUIPMENT WORKBENCH",
                 imageWidth / 2, 25, TEXT_DIM);
 
-        // The gun, large in the centre (over its 16px slot icon).
+        // The gun in the centre (over its 16px slot icon):
+        // fix267 renders the real 3D held model for guns;
+        // other equipment keeps the flat icon.
         if (!stack.isEmpty()) {
-            g.pose().pushPose();
-            g.pose().translate(GUN_CX, GUN_CY, 100);
-            // Gun icons are drawn diagonal (stock lower-left,
-            // muzzle upper-right); +45 degrees lays the gun
-            // horizontal, muzzle right, magazine down.
-            if (EquipmentData.isAttachableGun(stack)) {
-                g.pose().mulPose(
-                        com.mojang.math.Axis.ZP.rotationDegrees(45.0F));
+            if (!EquipmentData.isAttachableGun(stack)
+                    || !renderGun3d(g, stack)) {
+                g.pose().pushPose();
+                g.pose().translate(GUN_CX, GUN_CY, 100);
+                g.pose().scale(GUN_SCALE, GUN_SCALE, 1.0F);
+                g.renderItem(stack, -8, -8);
+                g.pose().popPose();
             }
-            g.pose().scale(GUN_SCALE, GUN_SCALE, 1.0F);
-            g.renderItem(stack, -8, -8);
-            g.pose().popPose();
         } else {
             drawCentered(g, "装備を置く", GUN_CX, GUN_CY + 24, INK_DIM);
         }
@@ -348,6 +366,50 @@ public class GgoWorkbenchScreen
         // gap between the buttons without overlapping them.
         drawCentered(g, "商人で購入",
                 imageWidth / 2, BTN_Y + 11, INK_DIM);
+    }
+
+    /**
+     * fix267: draw the gun's 3D held model ({@code <item>_3d},
+     * the model the saomod:held override swaps in while held;
+     * the predicate is 0 on screens, so fetch it directly, like
+     * ThrownWeaponRenderer does for the twin wing blade).
+     * The model runs stock (-X) to muzzle (+X) with the
+     * magazine below; a slow yaw sway plus a slight roll shows
+     * the top and thickness. Returns false (flat-icon fallback)
+     * if the model is missing.
+     */
+    private static boolean renderGun3d(GuiGraphics g, ItemStack stack) {
+        Minecraft mc = Minecraft.getInstance();
+        ResourceLocation id = ForgeRegistries.ITEMS.getKey(stack.getItem());
+        if (id == null) {
+            return false;
+        }
+        BakedModel model = mc.getModelManager().getModel(
+                new ModelResourceLocation(id.getNamespace(),
+                        id.getPath() + "_3d", "inventory"));
+        if (model == mc.getModelManager().getMissingModel()) {
+            return false;
+        }
+        double sway = Math.sin(System.currentTimeMillis() / 900.0);
+        g.pose().pushPose();
+        g.pose().translate(GUN_CX, GUN_CY - 2, 150);
+        // GUI item convention: model units to pixels, Y flipped
+        // so model up is screen up.
+        g.pose().scale(GUN_3D_SCALE, -GUN_3D_SCALE, GUN_3D_SCALE);
+        g.pose().mulPose(Axis.YP.rotationDegrees(
+                (float) (-14.0 + sway * 10.0)));
+        g.pose().mulPose(Axis.XP.rotationDegrees(12.0F));
+        Lighting.setupFor3DItems();
+        RenderSystem.enableDepthTest();
+        MultiBufferSource.BufferSource buffers =
+                mc.renderBuffers().bufferSource();
+        mc.getItemRenderer().render(stack, ItemDisplayContext.GUI,
+                false, g.pose(), buffers, 15728880,
+                OverlayTexture.NO_OVERLAY, model);
+        buffers.endBatch();
+        Lighting.setupForFlatItems();
+        g.pose().popPose();
+        return true;
     }
 
     private static String effectLine(ItemStack stack) {
