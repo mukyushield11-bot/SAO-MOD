@@ -24,22 +24,22 @@ TEX = ROOT / "src/main/resources/assets/saomod/textures/item"
 # shield stays centred on the guard instead of sinking.
 BLOCKING_DISPLAY = {
     "thirdperson_righthand": {
-        "rotation": [0, 0, 0],
-        "translation": [0, 3.6, 0.7],
+        "rotation": [0, -90, 0],
+        "translation": [0, 2.6, 0.7],
         "scale": [2.55, 2.55, 2.55],
     },
     "thirdperson_lefthand": {
-        "rotation": [0, 0, 0],
-        "translation": [0, 3.6, 0.7],
+        "rotation": [0, 90, 0],
+        "translation": [0, 2.6, 0.7],
         "scale": [2.55, 2.55, 2.55],
     },
     "firstperson_righthand": {
-        "rotation": [0, 0, 0],
+        "rotation": [0, -90, 0],
         "translation": [0, 5.6, -2.0],
         "scale": [1.85, 1.85, 1.85],
     },
     "firstperson_lefthand": {
-        "rotation": [0, 0, 0],
+        "rotation": [0, 90, 0],
         "translation": [0, 5.6, -2.0],
         "scale": [1.85, 1.85, 1.85],
     },
