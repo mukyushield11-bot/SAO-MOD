@@ -374,7 +374,8 @@ public final class SwordGlowRenderer {
             Map.entry("muramasa_f9_pink", 0xFF4DD8),
             Map.entry("nosada_n2", 0x4DD8FF));
 
-    private static int colorFor(ItemStack stack) {
+    // Package-private: fix248 inventory glow reuses the colour.
+    static int colorFor(ItemStack stack) {
         String id = itemId(stack);
         String path = id.substring(id.indexOf(':') + 1);
         Integer override = COLOR_OVERRIDES.get(path);
