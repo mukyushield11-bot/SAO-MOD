@@ -1,5 +1,6 @@
 package com.example.saomod.client;
 
+import com.example.saomod.ability.SkillTree;
 import com.example.saomod.network.ModNetwork;
 import java.util.ArrayList;
 import java.util.List;
@@ -33,6 +34,12 @@ import org.lwjgl.glfw.GLFW;
  * hover, click icon, click row; right-click / empty click steps
  * back; E/Esc closes. The game keeps running and the player can
  * keep moving (InvMove).
+ *
+ * fix205: proficiency / skill-point UI lives here (Profile >
+ * Skills > 熟練度/スキルPT) in the same white/orange SAO style,
+ * not in the ステイシアの窓. The panel lists every proficiency
+ * category (bar + value/2000) and the normal skills with their
+ * ranks and + allocation buttons (server-validated packet).
  */
 public class SaoMenuScreen extends Screen {
 
@@ -293,6 +300,10 @@ public class SaoMenuScreen extends Screen {
     private int hoveredRow = -1;
     private int hoveredChild = -1;
     private boolean onProfilePanel;
+    // fix205: proficiency / skill-point panel (SAO menu, not Stacia).
+    private boolean proficiencyOpen;
+    private boolean onProficiencyPanel;
+    private int hoveredNormal = -1;
     private final long openedAt = System.currentTimeMillis();
     private long cascadeAt;
     private long childAt;
@@ -408,11 +419,14 @@ public class SaoMenuScreen extends Screen {
                                         .sendToServer(
                                                 new ModNetwork
                                                         .OpenGgoPacket())))));
-                rows.add(new Row("Skills", 6, () -> {
-                    StaciaScreen.requestSkillPage();
-                    ModNetwork.CHANNEL.sendToServer(
-                            new ModNetwork.OpenStaciaPacket());
-                }));
+                rows.add(new Row("Skills", 6, List.of(
+                        new Row("ソードスキル", 6, () -> {
+                            StaciaScreen.requestSkillPage();
+                            ModNetwork.CHANNEL.sendToServer(
+                                    new ModNetwork.OpenStaciaPacket());
+                        }),
+                        new Row("熟練度/スキルPT", 6,
+                                () -> proficiencyOpen = true))));
             }
             case SOCIAL -> {
                 List<Row> party = new ArrayList<>();
@@ -506,6 +520,9 @@ public class SaoMenuScreen extends Screen {
                 }
             }
         }
+        if (proficiencyOpen) {
+            drawProficiencyPanel(g, mouseX, mouseY);
+        }
         drawCursor(g, mouseX, mouseY);
         super.render(g, mouseX, mouseY, partialTick);
     }
@@ -514,6 +531,21 @@ public class SaoMenuScreen extends Screen {
         hovered = -1;
         hoveredRow = -1;
         hoveredChild = -1;
+        hoveredNormal = -1;
+        onProficiencyPanel = proficiencyOpen
+                && mouseX >= profX() && mouseX < profX() + profW()
+                && mouseY >= profY() && mouseY < profY() + profH();
+        if (onProficiencyPanel) {
+            for (SkillTree.NormalSkill skill
+                    : SkillTree.NormalSkill.values()) {
+                int ry = normalRowY(skill.ordinal());
+                if (mouseY >= ry && mouseY < ry + normalRowH()
+                        && mouseX >= normalX()
+                        && mouseX < profX() + profW() - 8) {
+                    hoveredNormal = skill.ordinal();
+                }
+            }
+        }
         onProfilePanel = profileP > 0.5F
                 && mouseX >= profileX()
                 && mouseX < profileX() + PROFILE_W
@@ -739,6 +771,169 @@ public class SaoMenuScreen extends Screen {
                 : String.format("%.1f", value);
     }
 
+
+    // ---- fix205: proficiency / skill-point panel (SAO style) ----
+
+    private int profW() {
+        return Math.min(452, Math.max(280, width - 16));
+    }
+
+    private int profH() {
+        return Math.min(304, Math.max(220, height - 16));
+    }
+
+    private int profX() {
+        return Math.max(8, width - profW() - 12)
+                + Math.round(driftX);
+    }
+
+    private int profY() {
+        return Math.max(8, (height - profH()) / 2)
+                + Math.round(driftY);
+    }
+
+    private int profContentY() {
+        return profY() + 52;
+    }
+
+    private int profContentH() {
+        return profH() - 52 - 20;
+    }
+
+    private int profRowH() {
+        return Math.max(11, profContentH()
+                / SkillTree.ProficiencyCategory.values().length);
+    }
+
+    private int normalX() {
+        return profX() + profW() / 2 + 6;
+    }
+
+    private int normalRowH() {
+        return Math.max(13, profContentH()
+                / SkillTree.NormalSkill.values().length);
+    }
+
+    private int normalRowY(int index) {
+        return profContentY() + index * normalRowH();
+    }
+
+    private int plusX() {
+        return profX() + profW() - 26;
+    }
+
+    private String trunc(String text, int w) {
+        return font.width(text) <= w ? text
+                : font.plainSubstrByWidth(text, Math.max(0, w - 6))
+                        + "…";
+    }
+
+    /** White/orange cascade-style panel: proficiency bars on the
+     *  left, normal-skill ranks + allocation on the right. */
+    private void drawProficiencyPanel(GuiGraphics g, int mouseX,
+                                      int mouseY) {
+        int x = profX();
+        int y = profY();
+        int w = profW();
+        int h = profH();
+        g.fill(x + 2, y + 3, x + w + 2, y + h + 3,
+                argb(0x000000, 0.30F));
+        g.fill(x, y, x + w, y + h, argb(PAPER, 0.97F));
+        // Orange header row, like a hovered cascade row.
+        g.fill(x, y, x + w, y + 24, argb(ORANGE, 0.97F));
+        circle(g, x + 13, y + 12, 8, argb(DISC, 0.90F));
+        glyph(g, 6, x + 13, y + 12, 0xFFFFFF, 1.0F);
+        g.drawString(font, "熟練度 / スキルPT", x + 27, y + 8,
+                argb(0xFFFFFF, 1.0F), false);
+        String points = "未使用pt: " + SkillClientState.skillPoints();
+        g.drawString(font, points,
+                x + w - 10 - font.width(points), y + 8,
+                argb(0xFFFFFF, 1.0F), false);
+        // Column titles.
+        int leftW = w / 2 - 14;
+        g.drawString(font, "熟練度（最大"
+                        + SkillTree.MAX_PROFICIENCY + "）",
+                x + 10, y + 32, argb(0x555555, 1.0F), false);
+        g.drawString(font, "スキル（pt割り振り）",
+                normalX(), y + 32, argb(0x555555, 1.0F), false);
+        g.fill(x + w / 2, y + 30, x + w / 2 + 1, y + h - 20,
+                argb(PANEL_GREY, 0.9F));
+        // Left: proficiency categories with bars.
+        for (SkillTree.ProficiencyCategory category
+                : SkillTree.ProficiencyCategory.values()) {
+            int ry = profContentY()
+                    + category.ordinal() * profRowH();
+            if (category.ordinal() % 2 == 1) {
+                g.fill(x + 6, ry, x + 6 + leftW, ry + profRowH(),
+                        argb(0xEEEEEE, 0.95F));
+            }
+            int value = SkillClientState.proficiency(category);
+            int ty = ry + Math.max(0, (profRowH() - 9) / 2);
+            g.drawString(font, category.label, x + 10, ty,
+                    argb(TEXT, 1.0F), false);
+            int barX = x + 58;
+            int barW = Math.max(30, leftW - 92);
+            int barY = ry + Math.max(1, (profRowH() - 6) / 2);
+            g.fill(barX, barY, barX + barW, barY + 6,
+                    argb(0xDDDDDD, 1.0F));
+            g.fill(barX, barY,
+                    barX + barW * value / SkillTree.MAX_PROFICIENCY,
+                    barY + 6, argb(value >= SkillTree.MAX_PROFICIENCY
+                            ? 0xE8A33D : 0x7AC74F, 1.0F));
+            String text = String.valueOf(value);
+            g.drawString(font, text,
+                    x + 6 + leftW - 4 - font.width(text), ty,
+                    argb(0x555555, 1.0F), false);
+        }
+        // Right: normal skills, ranks and + buttons.
+        boolean creative = minecraft != null
+                && minecraft.player != null
+                && minecraft.player.isCreative();
+        for (SkillTree.NormalSkill skill
+                : SkillTree.NormalSkill.values()) {
+            int ry = normalRowY(skill.ordinal());
+            boolean hover = skill.ordinal() == hoveredNormal;
+            if (hover) {
+                g.fill(normalX() - 4, ry, x + w - 6,
+                        ry + normalRowH(), argb(ORANGE, 0.95F));
+            } else if (skill.ordinal() % 2 == 1) {
+                g.fill(normalX() - 4, ry, x + w - 6,
+                        ry + normalRowH(), argb(0xEEEEEE, 0.95F));
+            }
+            int ink = hover ? 0xFFFFFF : TEXT;
+            int ty = ry + Math.max(0, (normalRowH() - 9) / 2);
+            g.drawString(font, skill.group, normalX(), ty,
+                    argb(ink, hover ? 1.0F : 0.75F), false);
+            g.drawString(font, trunc(skill.displayName, 64),
+                    normalX() + 36, ty, argb(ink, 1.0F), false);
+            int rank = SkillClientState.rank(skill);
+            int pipX = plusX() - 52;
+            for (int i = 0; i < SkillTree.NormalSkill.MAX_RANK; i++) {
+                circle(g, pipX + i * 9, ry + normalRowH() / 2, 3,
+                        argb(i < rank ? (hover ? 0xFFFFFF : ORANGE)
+                                : 0xCCCCCC, 1.0F));
+            }
+            boolean canAllocate =
+                    rank < SkillTree.NormalSkill.MAX_RANK
+                            && (SkillClientState.skillPoints() > 0
+                                    || creative);
+            int cy = ry + normalRowH() / 2;
+            circle(g, plusX() + 8, cy, 8,
+                    argb(canAllocate ? ORANGE : 0xCCCCCC, 1.0F));
+            ring(g, plusX() + 8, cy, 8, argb(0xFFFFFF, 0.8F));
+            glyph(g, 11, plusX() + 8, cy, 0xFFFFFF, 1.0F);
+        }
+        // Footer: hovered skill description, else the rules.
+        String footer = hoveredNormal >= 0
+                ? "《" + SkillTree.NormalSkill.values()[hoveredNormal]
+                        .displayName + "》 "
+                        + SkillTree.NormalSkill.values()[hoveredNormal]
+                                .description
+                : "神器・銃に熟練度はない／レベルアップで1pt";
+        g.drawString(font, trunc(footer, w - 20), x + 10, y + h - 15,
+                argb(TEXT, 1.0F), false);
+    }
+
     /** Blue ring cursor replacing the OS cursor. */
     private void drawCursor(GuiGraphics g, int mouseX, int mouseY) {
         ring(g, mouseX, mouseY, 6, argb(CURSOR_BLUE, 0.95F));
@@ -770,7 +965,9 @@ public class SaoMenuScreen extends Screen {
                                 int button) {
         updateHover((int) mouseX, (int) mouseY);
         if (button == 1) {
-            if (openRow >= 0) {
+            if (proficiencyOpen) {
+                proficiencyOpen = false;
+            } else if (openRow >= 0) {
                 openRow = -1;
             } else if (open >= 0) {
                 open = -1;
@@ -781,6 +978,28 @@ public class SaoMenuScreen extends Screen {
         }
         if (button != 0) {
             return super.mouseClicked(mouseX, mouseY, button);
+        }
+        if (proficiencyOpen) {
+            if (onProficiencyPanel) {
+                // + allocation buttons (server validates points).
+                for (SkillTree.NormalSkill skill
+                        : SkillTree.NormalSkill.values()) {
+                    int ry = normalRowY(skill.ordinal());
+                    int dx = (int) mouseX - (plusX() + 8);
+                    int dy = (int) mouseY
+                            - (ry + normalRowH() / 2);
+                    if (dx * dx + dy * dy <= 81) {
+                        clickSound(1.4F);
+                        ModNetwork.CHANNEL.sendToServer(
+                                new ModNetwork.SkillPointPacket(
+                                        skill.ordinal()));
+                        return true;
+                    }
+                }
+                return true;
+            }
+            proficiencyOpen = false;
+            return true;
         }
         if (onProfilePanel) {
             return true;
@@ -794,6 +1013,7 @@ public class SaoMenuScreen extends Screen {
         if (open >= 0 && hoveredRow >= 0) {
             Row row = rows(Entry.values()[open]).get(hoveredRow);
             if (!row.children().isEmpty()) {
+                proficiencyOpen = false;
                 openRow = openRow == hoveredRow ? -1 : hoveredRow;
                 childAt = System.currentTimeMillis();
                 clickSound(1.2F);
@@ -803,6 +1023,7 @@ public class SaoMenuScreen extends Screen {
             return true;
         }
         if (hovered >= 0) {
+            proficiencyOpen = false;
             if (open == hovered) {
                 open = -1;
                 openRow = -1;

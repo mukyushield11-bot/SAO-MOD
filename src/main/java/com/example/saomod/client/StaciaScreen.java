@@ -68,15 +68,9 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
     private SwordSkill.Category selectedCategory =
             SwordSkill.Category.ONE_HAND_SWORD;
     private int skillScroll;
-    // fix201: SKILL page mode 0 = ソードスキル tree, 1 = 熟練度一覧 +
-    // 通常スキルへのスキルポイント割り振り.
-    private int skillPageMode;
-    private static final int MODE_BTN_X = 246, MODE_BTN_Y = 8;
-    private static final int MODE_BTN_W = 92, MODE_BTN_H = 26;
-    private static final int PROF_X = 14, PROF_W = 168;
-    private static final int PROF_ROW_Y = 58, PROF_ROW_H = 13;
-    private static final int NORMAL_X = 190, NORMAL_W = 176;
-    private static final int NORMAL_ROW_Y = 58, NORMAL_ROW_H = 16;
+    // fix205: 熟練度/スキルPT UI moved to the SAO menu
+    // (Profile > Skills); this window only keeps the sword-skill
+    // tree / motion-slot sets.
     // fix198: no SKILL / GGO icons in this window any more (they
     // live in the SAO menu). These coords are only the ITEM back
     // button shown on the SKILL page, which the menu opens onto.
@@ -566,9 +560,6 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
-        if (skillPage && skillPageMode == 1) {
-            return true;
-        }
         if (skillPage) {
             skillScroll -= (int) Math.signum(delta);
             int max = Math.max(0, SwordSkill.byCategory(selectedCategory)
@@ -621,33 +612,6 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
                 SkillTree.proficiencyCategoryOf(skill));
     }
 
-    private int effectiveProficiencyClient(SwordSkill.Category category) {
-        if (category == SwordSkill.Category.OSS) {
-            return Math.max(SkillClientState.proficiency(
-                            SkillTree.ProficiencyCategory
-                                    .ONE_HAND_SWORD),
-                    SkillClientState.proficiency(
-                            SkillTree.ProficiencyCategory.RAPIER));
-        }
-        if (category == SwordSkill.Category.OTHER) {
-            int best = 0;
-            for (SkillTree.ProficiencyCategory prof
-                    : new SkillTree.ProficiencyCategory[]{
-                            SkillTree.ProficiencyCategory.SPEAR,
-                            SkillTree.ProficiencyCategory.AXE,
-                            SkillTree.ProficiencyCategory.HAMMER,
-                            SkillTree.ProficiencyCategory.SCYTHE,
-                            SkillTree.ProficiencyCategory.THROWING,
-                            SkillTree.ProficiencyCategory.BOW,
-                            SkillTree.ProficiencyCategory.SHIELD}) {
-                best = Math.max(best, SkillClientState.proficiency(prof));
-            }
-            return best;
-        }
-        return SkillClientState.proficiency(
-                SkillTree.ProficiencyCategory.valueOf(category.name()));
-    }
-
     private String trunc(String text, int width) {
         return font.width(text) <= width ? text
                 : font.plainSubstrByWidth(text, width - 6) + "…";
@@ -672,28 +636,10 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
                 y + 15, TEXT);
         g.fill(x + 52, y + 8, x + 338, y + 34, PANEL);
         frame(g, x + 52, y + 8, 286, 26, FRAME, 1);
-        g.drawString(font, skillPageMode == 1
-                        ? "熟練度 / スキルPT" : "SKILL TREE",
-                x + 62, y + 11, TEXT, false);
-        g.drawString(font, skillPageMode == 1
-                        ? "熟練度は最大2000。神器・銃にはない"
-                        : "動作にセット（通常=右長押し／他=左クリック）",
+        g.drawString(font, "SKILL TREE", x + 62, y + 11, TEXT, false);
+        g.drawString(font,
+                "動作にセット（通常=右長押し／他=左クリック）",
                 x + 62, y + 22, TEXT_DIM, false);
-        // fix201: mode toggle button in the header.
-        g.fill(x + MODE_BTN_X, y + MODE_BTN_Y,
-                x + MODE_BTN_X + MODE_BTN_W,
-                y + MODE_BTN_Y + MODE_BTN_H,
-                skillPageMode == 1 ? 0xD83B2E8F : 0xD86E5C7E);
-        frame(g, x + MODE_BTN_X, y + MODE_BTN_Y,
-                MODE_BTN_W, MODE_BTN_H,
-                skillPageMode == 1 ? CYAN : FRAME, 1);
-        drawCentered(g, skillPageMode == 1
-                        ? "ソードスキル" : "熟練度/スキルPT",
-                x + MODE_BTN_X + MODE_BTN_W / 2, y + 17, TEXT);
-        if (skillPageMode == 1) {
-            renderProficiencyPage(g, mouseX, mouseY);
-            return;
-        }
 
         // Motion slots.
         panel(g, x + SLOT_PANEL_X, y + SLOT_PANEL_Y, SLOT_PANEL_W, 112);
@@ -827,10 +773,8 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
                     x + LIST_X + LIST_W - 8 - font.width(hint),
                     y + LIST_PANEL_Y + 152, TEXT_DIM, false);
         }
-        g.drawString(font, selectedCategory.label + " 熟練度: "
-                        + effectiveProficiencyClient(selectedCategory)
-                        + " / " + SkillTree.MAX_PROFICIENCY
-                        + "（当てると上昇、神器・銃はなし）",
+        g.drawString(font,
+                "熟練度/スキルPTはSAOメニュー（E）のSkillsから",
                 x + LIST_X + 2, y + 240, TEXT, false);
         g.drawString(font, "左の動作を選んで、習得済みの技をクリックでセット",
                 x + LIST_X + 2, y + 252, TEXT_DIM, false);
@@ -840,94 +784,6 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
         if (tooltip != null) {
             g.renderTooltip(font, tooltip, java.util.Optional.empty(),
                     mouseX, mouseY);
-        }
-    }
-
-    /** fix201: 熟練度一覧（左）と通常スキル割り振り（右）。 */
-    private void renderProficiencyPage(GuiGraphics g, int mouseX,
-                                       int mouseY) {
-        int x = leftPos;
-        int y = topPos;
-        // Left: proficiency list with bars (max 2000).
-        panel(g, x + PROF_X, y + 38, PROF_W, 226);
-        g.drawString(font, "熟練度（プレイヤー依存）",
-                x + PROF_X + 8, y + 44, TEXT, false);
-        for (SkillTree.ProficiencyCategory category
-                : SkillTree.ProficiencyCategory.values()) {
-            int ry = y + PROF_ROW_Y
-                    + category.ordinal() * PROF_ROW_H;
-            int value = SkillClientState.proficiency(category);
-            g.drawString(font, category.label, x + PROF_X + 8, ry,
-                    TEXT, false);
-            int barX = x + PROF_X + 52;
-            int barW = 62;
-            g.fill(barX, ry + 1, barX + barW, ry + 8, 0x664A1668);
-            g.fill(barX, ry + 1,
-                    barX + barW * value / SkillTree.MAX_PROFICIENCY,
-                    ry + 8, value >= SkillTree.MAX_PROFICIENCY
-                            ? 0xFFFFD75E : CYAN);
-            String text = value + "";
-            g.drawString(font, text,
-                    x + PROF_X + PROF_W - 8 - font.width(text), ry,
-                    value >= SkillTree.MAX_PROFICIENCY
-                            ? 0xFFFFD75E : TEXT, false);
-        }
-        g.drawString(font, "神器・銃は上がらない",
-                x + PROF_X + 8, y + 252, TEXT_DIM, false);
-        // Right: normal skills + skill points.
-        panel(g, x + NORMAL_X, y + 38, NORMAL_W, 226);
-        g.drawString(font, "スキル（pt割り振り）",
-                x + NORMAL_X + 8, y + 44, TEXT, false);
-        String points = "未使用pt: " + SkillClientState.skillPoints();
-        g.drawString(font, points,
-                x + NORMAL_X + NORMAL_W - 8 - font.width(points),
-                y + 44, 0xFFFFD75E, false);
-        for (SkillTree.NormalSkill skill
-                : SkillTree.NormalSkill.values()) {
-            int ry = y + NORMAL_ROW_Y
-                    + skill.ordinal() * NORMAL_ROW_H;
-            int rank = SkillClientState.rank(skill);
-            g.drawString(font, skill.group, x + NORMAL_X + 8, ry,
-                    TEXT_DIM, false);
-            g.drawString(font, trunc(skill.displayName, 62),
-                    x + NORMAL_X + 44, ry, TEXT, false);
-            String pips = "●".repeat(rank)
-                    + "○".repeat(SkillTree.NormalSkill.MAX_RANK - rank);
-            g.drawString(font, pips, x + NORMAL_X + 108, ry,
-                    rank > 0 ? 0xFF55FF55 : TEXT_DIM, false);
-            boolean canAllocate = rank < SkillTree.NormalSkill.MAX_RANK
-                    && (SkillClientState.skillPoints() > 0
-                            || (minecraft != null
-                                    && minecraft.player != null
-                                    && minecraft.player.isCreative()));
-            int btnX = x + NORMAL_X + NORMAL_W - 24;
-            g.fill(btnX, ry - 2, btnX + 16, ry + 12,
-                    canAllocate ? 0xD83B2E8F : 0x664A1668);
-            frame(g, btnX, ry - 2, 16, 14,
-                    canAllocate ? CYAN : FRAME_DIM, 1);
-            drawCentered(g, "+", btnX + 8, ry + 1,
-                    canAllocate ? TEXT : TEXT_DIM);
-        }
-        g.drawString(font, "レベルアップで1pt。+で割り振り",
-                x + NORMAL_X + 8, y + 252, TEXT_DIM, false);
-        // Hover tooltip for normal skills.
-        double rx = mouseX - x;
-        double ry = mouseY - y;
-        for (SkillTree.NormalSkill skill
-                : SkillTree.NormalSkill.values()) {
-            int rowY = NORMAL_ROW_Y + skill.ordinal() * NORMAL_ROW_H;
-            if (rx >= NORMAL_X + 4 && rx < NORMAL_X + NORMAL_W - 4
-                    && ry >= rowY - 2 && ry < rowY + 13) {
-                g.renderTooltip(font, List.of(
-                        Component.literal("《" + skill.displayName
-                                + "》 [" + skill.group + "] ランク "
-                                + SkillClientState.rank(skill) + "/"
-                                + SkillTree.NormalSkill.MAX_RANK),
-                        Component.literal(skill.description)
-                                .withStyle(ChatFormatting.GRAY)),
-                        java.util.Optional.empty(), mouseX, mouseY);
-                break;
-            }
         }
     }
 
@@ -994,30 +850,6 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
         if (rx >= SKILL_BTN_X && rx < SKILL_BTN_X + SKILL_BTN_W
                 && ry >= SKILL_BTN_Y && ry < SKILL_BTN_Y + SKILL_BTN_H) {
             skillPage = false;
-            return;
-        }
-        // fix201: 熟練度/スキルPT mode toggle.
-        if (rx >= MODE_BTN_X && rx < MODE_BTN_X + MODE_BTN_W
-                && ry >= MODE_BTN_Y && ry < MODE_BTN_Y + MODE_BTN_H) {
-            skillPageMode = skillPageMode == 1 ? 0 : 1;
-            return;
-        }
-        if (skillPageMode == 1) {
-            // Allocate buttons.
-            for (SkillTree.NormalSkill skill
-                    : SkillTree.NormalSkill.values()) {
-                int rowY = NORMAL_ROW_Y
-                        + skill.ordinal() * NORMAL_ROW_H;
-                int btnX = NORMAL_X + NORMAL_W - 24;
-                if (rx >= btnX && rx < btnX + 16
-                        && ry >= rowY - 2 && ry < rowY + 12) {
-                    com.example.saomod.network.ModNetwork.CHANNEL
-                            .sendToServer(new com.example.saomod.network
-                                    .ModNetwork.SkillPointPacket(
-                                            skill.ordinal()));
-                    return;
-                }
-            }
             return;
         }
         // Motion slot selection.

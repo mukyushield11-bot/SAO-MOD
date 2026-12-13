@@ -75,7 +75,7 @@ import net.minecraftforge.network.PacketDistributor;
  * 曲刀、ヴァリアブル・シックル=投擲など）の熟練度を参照する。
  * 投擲武器は投げて敵に当たると投擲の熟練度が上がる）が
  * 必要値に達すると自動で習得する。習得時はシステムログが全員に流れる。
- * 熟練度はステイシアの窓のSKILLページ「熟練度/スキルPT」で確認できる。
+ * 熟練度はSAOメニュー（E）のProfile > Skills >「熟練度/スキルPT」で確認できる（fix205）。
  *
  * <p>通常スキル（戦闘/料理/採取/制作）は熟練度ではなくスキルポイントを
  * 割り振る（fix201）。マイクラのレベルが上がるたびに1pt獲得し
@@ -447,7 +447,7 @@ public final class SkillTree {
         sync(player);
     }
 
-    /** fix201: スキルポイント割り振り（ステイシアの窓、サーバー検証）。
+    /** fix201: スキルポイント割り振り（SAOメニュー、サーバー検証）。
      *  1ランク=1pt、最大5。クリエイティブは消費なし（テスト用）。 */
     public static void handleAllocatePacket(ServerPlayer player,
                                             int skillOrdinal) {

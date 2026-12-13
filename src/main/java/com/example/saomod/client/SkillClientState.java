@@ -8,7 +8,7 @@ import java.util.Set;
 /**
  * fix182: client copy of the owner's skill-tree state (learned skills,
  * motion-slot sets, unique progress, category proficiency), synced by
- * SkillTree.sync for the ステイシアの窓 SKILL page. Display only --
+ * SkillTree.sync for the SKILL page / SAO-menu proficiency panel. Display only --
  * the server validates every set/activation.
  */
 public final class SkillClientState {
