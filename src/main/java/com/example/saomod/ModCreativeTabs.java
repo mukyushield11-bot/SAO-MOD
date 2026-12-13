@@ -30,9 +30,17 @@ public class ModCreativeTabs {
                         output.accept(ModItems.ANNIHILATE_RAY.get());
                         output.accept(ModItems.VERDURAS_ANIMA.get());
                         output.accept(ModItems.SILVARY_ETERNITY.get());
+                        // fix95: ユニークアイテム (6 swords) grouped
+                        // right after the 神器シリーズ; the リベレイター
+                        // shield sits next to its sword as the pair item.
+                        output.accept(ModSaopItems.ELUCIDATOR.get());
+                        output.accept(ModSaopItems.DARK_REPULSER.get());
                         output.accept(ModItems.LAMBENT_LIGHT.get());
-                        output.accept(ModItems.HECATE_II.get());
                         output.accept(ModItems.SWEEP_SABER.get());
+                        output.accept(ModSaopItems.LIBERATOR_SWORD.get());
+                        output.accept(ModSaopItems.LIBERATOR_SHIELD.get());
+                        output.accept(ModSaopItems.MACUAHUITL.get());
+                        output.accept(ModItems.HECATE_II.get());
                         output.accept(ModItems.LISBETH_ANVIL.get());
                         output.accept(ModItems.GIGAS_CEDAR_LOG.get());
                         output.accept(ModItems.GIGAS_CEDAR_INGOT.get());
@@ -46,7 +54,14 @@ public class ModCreativeTabs {
                         output.accept(ModItems.CRYSTALLITE_INGOT.get());
                         ModGunItems.ALL_GUNS.forEach(obj -> output.accept(obj.get()));
                         ModGunItems.ALL_AMMO.forEach(obj -> output.accept(obj.get()));
-                        ModSaopItems.ALL.forEach(obj -> output.accept(obj.get()));
+                        // Remaining SAO-series weapons (ユニークアイテム
+                        // and the liberator shield already listed above).
+                        ModSaopItems.ALL.forEach(obj -> {
+                            if (!WeaponCategories.isUniqueItem(obj.get())
+                                    && obj.get() != ModSaopItems.LIBERATOR_SHIELD.get()) {
+                                output.accept(obj.get());
+                            }
+                        });
                         ModBossItems.ALL.forEach(obj -> output.accept(obj.get()));
                     })
                     .build());

@@ -2,6 +2,7 @@ package com.example.saomod.client;
 
 import com.example.saomod.ModItems;
 import com.example.saomod.ModSaopItems;
+import com.example.saomod.WeaponCategories;
 import com.example.saomod.item.AbilityBowItem;
 import com.example.saomod.item.AbilitySwordItem;
 import com.example.saomod.item.BlueRoseSwordItem;
@@ -168,6 +169,20 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
             lines.add(Component.literal(
                     "移動中はバレットサークルがずれ・拡がります。"
                             + "静止・しゃがみ・ADS・息止めで収束。"));
+        } else if (WeaponCategories.isUniqueItem(stack)) {
+            // fix95: ユニークアイテム category + dedicated skill.
+            lines.add(WeaponCategories.uniqueItemLine());
+            String desc = id == null ? "" : switch (id.getPath()) {
+                case "elucidator", "dark_repulser" ->
+                        "右長押し=ソードスキル「ヴォーパル・ストライク」。エリュシデータ+ダークリパルサーの二刀流では右長押し=「スターバーストストリーム」16連撃";
+                case "lambent_light" -> "右長押し=ソードスキル「リニアー」";
+                case "sweep_saber" -> "右長押し=ソードスキル「水平斬り」";
+                case "liberator_sword" ->
+                        "盾と両方装備で右長押し=ソードスキル「神聖剣」20秒カウンター状態（敵の攻撃を無効化して反撃）";
+                case "macuahuitl" -> "右長押し=専用ソードスキル「マザーズロザリオ」11連撃";
+                default -> "右長押し=ソードスキル";
+            };
+            lines.add(Component.literal(desc));
         } else if (stack.getItem() instanceof AbilitySwordItem
                 || stack.getItem() instanceof AbilityBowItem
                 || stack.is(ModItems.SCORCHING_FLAME_BOW.get())
@@ -193,15 +208,12 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
                     "クールタイム: 武装完全支配術60秒 / 記憶解放術5分"
                             + "（クリエイティブは無し）"));
         }
-        if (id != null && ModSaopItems.CATEGORY.containsKey(id.getPath())) {
+        if (id != null && ModSaopItems.CATEGORY.containsKey(id.getPath())
+                && !WeaponCategories.isUniqueItem(stack)) {
             lines.add(Component.literal("SAOP武器 / カテゴリ: "
                     + ModSaopItems.CATEGORY.get(id.getPath())));
             lines.add(Component.literal(
-                    "macuahuitl".equals(id.getPath())
-                            ? "右長押し=専用ソードスキル「マザーズロザリオ」11連撃"
-                            : "liberator_sword".equals(id.getPath())
-                            ? "盾と両方装備で右長押し=ソードスキル「神聖剣」20秒カウンター状態（敵の攻撃を無効化して反撃）"
-                            : "liberator_shield".equals(id.getPath())
+                    "liberator_shield".equals(id.getPath())
                             ? "リベレイターの剣と両方装備でソードスキル「神聖剣」が使える。単体では通常の盾"
                             : "右長押し=ソードスキル（近くの敵へ自動で飛びかかる）"));
         }

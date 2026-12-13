@@ -1,5 +1,9 @@
 package com.example.saomod.item;
 
+import com.example.saomod.WeaponCategories;
+import java.util.List;
+import javax.annotation.Nullable;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.LivingEntity;
@@ -7,6 +11,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.Tier;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.Level;
 
@@ -44,5 +49,15 @@ public class AbilitySwordItem extends SwordItem implements ChargeAbilityItem {
     @Override
     public UseAnim getUseAnimation(ItemStack stack) {
         return chargeUseAnimation();
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, @Nullable Level level,
+                                List<Component> tooltip, TooltipFlag flag) {
+        super.appendHoverText(stack, level, tooltip, flag);
+        // fix95: ユニークアイテム category line (gold).
+        if (WeaponCategories.isUniqueItem(stack)) {
+            tooltip.add(WeaponCategories.uniqueItemLine());
+        }
     }
 }

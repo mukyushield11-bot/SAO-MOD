@@ -203,5 +203,6 @@
   "key.saomod.scope_zoom": "スコープ倍率切替（銃）",
   "key.saomod.stacia": "ステイシアの窓",
   "key.saomod.form_switch": "形態切替（シルヴァリー・エタニティ）",
-  "screen.saomod.stacia": "ステイシアの窓"
+  "screen.saomod.stacia": "ステイシアの窓",
+  "category.saomod.unique_item": "ユニークアイテム"
 }
