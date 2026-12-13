@@ -51,6 +51,7 @@ import net.minecraftforge.client.event.ModelEvent;
 import net.minecraftforge.client.event.RenderGuiEvent;
 import net.minecraftforge.client.event.RenderHandEvent;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.client.event.ScreenEvent;
 import net.minecraftforge.client.event.ViewportEvent;
 import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
 import net.minecraftforge.common.MinecraftForge;
@@ -442,6 +443,8 @@ public class ClientSetup {
         MinecraftForge.EVENT_BUS.addListener(ClientSetup::onInteractionKey);
         MinecraftForge.EVENT_BUS.addListener(ClientSetup::onMouseScroll);
         MinecraftForge.EVENT_BUS.addListener(ClientSetup::onRenderLevelStage);
+        // fix168: SAO death screen replaces the vanilla one.
+        MinecraftForge.EVENT_BUS.addListener(ClientSetup::onScreenOpening);
         MinecraftForge.EVENT_BUS.addListener(
                 (ClientPlayerNetworkEvent.LoggingOut logoutEvent) -> {
                     FROZEN_VISUAL.clear();
@@ -460,6 +463,36 @@ public class ClientSetup {
                     scopeKickY = 0.0F;
                     scopeZoomStage = 0;
                 });
+    }
+
+    /** fix168: swap the vanilla death screen for the SAO system
+     *  window version. The vanilla instance's cause/hardcore fields
+     *  are private, so they are recovered from the client state
+     *  (combat tracker death message + level hardcore flag), which
+     *  is what the server packet was built from. */
+    private static void onScreenOpening(ScreenEvent.Opening event) {
+        if (!(event.getNewScreen()
+                instanceof net.minecraft.client.gui.screens.DeathScreen)
+                || event.getNewScreen() instanceof SaoDeathScreen) {
+            return;
+        }
+        Minecraft mc = Minecraft.getInstance();
+        net.minecraft.network.chat.Component cause =
+                net.minecraft.network.chat.Component.literal("—");
+        if (mc.player != null) {
+            try {
+                net.minecraft.network.chat.Component deathMessage =
+                        mc.player.getCombatTracker().getDeathMessage();
+                if (deathMessage != null) {
+                    cause = deathMessage;
+                }
+            } catch (RuntimeException ignored) {
+                // keep the placeholder cause
+            }
+        }
+        boolean hardcore = mc.level != null
+                && mc.level.getLevelData().isHardcore();
+        event.setNewScreen(new SaoDeathScreen(cause, hardcore));
     }
 
     @SubscribeEvent
