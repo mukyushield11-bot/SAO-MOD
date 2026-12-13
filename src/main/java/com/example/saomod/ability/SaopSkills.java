@@ -702,6 +702,115 @@ public class SaopSkills {
         };
     }
 
+    // ---- fix139: 槍ソードスキル割当 ----
+
+    /** Lance skill by item id, or null when not one of the 5 lances.
+     *  Assignment (user, 2026-12-13, 適当に): basic スマートランス/
+     *  ガードランス = フェイタル・スラスト, クロススピア/十文字槍 =
+     *  ヘリカル・トワイス, ギルティソーン = リヴォーブ・アーツ
+     *  (advancing spin into an overhead slam, strongest). */
+    private static String lanceSkillName(ItemStack stack) {
+        ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
+        if (id == null) {
+            return null;
+        }
+        return switch (id.getPath()) {
+            case "smart_lance", "guard_lance" -> "FATAL_THRUST";
+            case "cross_spear", "jumonji_yari" -> "HELICAL_TWICE";
+            case "guilty_thorn" -> "REVOVE_ARTS";
+            default -> null;
+        };
+    }
+
+    /** fix139 lance skills. Damage/cooldowns placeholder. */
+    private static boolean lanceSkill(ServerPlayer player, int now,
+                                      String skill) {
+        return switch (skill) {
+            // フェイタル・スラスト: 一歩踏み込みながら強力な突き。
+            // 直後、槍の先端に無数の衝撃波が発生 (step-in thrust,
+            // then shockwave rings burst from the spear tip).
+            case "FATAL_THRUST" -> AbilityManager.swordSkill(player, now,
+                    7 * 20, "フェイタル・スラスト", p -> {
+                        AbilityManager.dash(p, 1.2, 0.15);
+                        AbilityManager.coneDamage(p, 10.0, 0.95, 16.0F,
+                                ParticleTypes.CRIT);
+                        net.minecraft.world.phys.Vec3 tip = p.position()
+                                .add(p.getLookAngle().scale(4.0))
+                                .add(0.0, 1.2, 0.0);
+                        for (double r = 0.8; r <= 3.2; r += 0.8) {
+                            AbilityManager.ring(p, tip, r,
+                                    ParticleTypes.CLOUD);
+                        }
+                        AbilityManager.sound(p,
+                                SoundEvents.PLAYER_ATTACK_CRIT, 1.0F, 0.9F);
+                    });
+            // ヘリカル・トワイス: 体を捻って一瞬の溜めを作り、
+            // 前進しながら回転攻撃を繰り出す (twist, then advance
+            // with two spinning hits all around).
+            case "HELICAL_TWICE" -> AbilityManager.swordSkill(player, now,
+                    8 * 20, "ヘリカル・トワイス", p -> {
+                        AbilityManager.dash(p, 1.5, 0.1);
+                        java.util.List<LivingEntity> targets =
+                                AbilityManager.enemies(p, 5.0, true);
+                        for (int hit = 0; hit < 2; hit++) {
+                            for (LivingEntity t : targets) {
+                                if (t.isAlive()) {
+                                    t.invulnerableTime = 0;
+                                    AbilityManager.damage(p, t, 7.0F);
+                                }
+                            }
+                            AbilityManager.ring(p, p.position(),
+                                    3.0 + hit * 1.5,
+                                    ParticleTypes.SWEEP_ATTACK);
+                        }
+                        AbilityManager.sound(p,
+                                SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 1.2F);
+                    });
+            // リヴォーブ・アーツ: 回転攻撃をしながら前進し、最後に
+            // 槍を振りかぶって叩き付ける (advancing spin x3, then an
+            // overhead slam in front with knockback).
+            case "REVOVE_ARTS" -> AbilityManager.swordSkill(player, now,
+                    10 * 20, "リヴォーブ・アーツ", p -> {
+                        AbilityManager.dash(p, 1.6, 0.1);
+                        java.util.List<LivingEntity> targets =
+                                AbilityManager.enemies(p, 5.5, true);
+                        for (int hit = 0; hit < 3; hit++) {
+                            for (LivingEntity t : targets) {
+                                if (t.isAlive()) {
+                                    t.invulnerableTime = 0;
+                                    AbilityManager.damage(p, t, 6.0F);
+                                }
+                            }
+                            AbilityManager.ring(p, p.position(),
+                                    2.5 + hit, ParticleTypes.SWEEP_ATTACK);
+                        }
+                        // 叩き付け: final slam in front.
+                        net.minecraft.world.phys.Vec3 dir =
+                                p.getLookAngle();
+                        for (LivingEntity t : targets) {
+                            if (!t.isAlive()) {
+                                continue;
+                            }
+                            net.minecraft.world.phys.Vec3 to =
+                                    t.position().subtract(p.position());
+                            if (to.lengthSqr() > 0.01
+                                    && to.normalize().dot(dir) >= 0.3) {
+                                t.invulnerableTime = 0;
+                                AbilityManager.damage(p, t, 12.0F);
+                                AbilityManager.knockback(t, p.position(),
+                                        1.4);
+                            }
+                        }
+                        AbilityManager.ring(p,
+                                p.position().add(dir.scale(3.0)), 3.0,
+                                ParticleTypes.CLOUD);
+                        AbilityManager.sound(p,
+                                SoundEvents.PLAYER_ATTACK_CRIT, 1.0F, 0.6F);
+                    });
+            default -> false;
+        };
+    }
+
     /** fix123: 夜空の剣 サイクロン (旋回斬り). Sneak + right-charge
      *  only, called from AbilityManager before 武装完全支配術, so
      *  plain right-charge / X memory are untouched. */
@@ -886,6 +995,11 @@ public class SaopSkills {
         if (greatsword != null) {
             return greatswordSkill(player, now, greatsword);
         }
+        // fix139: 槍5種の割当スキル (ギルティソーン含む).
+        String lance = lanceSkillName(player.getMainHandItem());
+        if (lance != null) {
+            return lanceSkill(player, now, lance);
+        }
         if (player.getMainHandItem().getItem() instanceof GunItem gun
                 && gun.gunClass() == GunItem.GunClass.LIGHTBLADE) {
             return AbilityManager.swordSkill(player, now, 6 * 20, "フォトン・スラッシュ", p -> {
@@ -965,10 +1079,8 @@ public class SaopSkills {
                     });
             // fix132: フラグ・オブ・バラーは設置型でソードスキルなし。
             case "FLAG" -> false;
-            case "LANCE" -> AbilityManager.swordSkill(player, now, 7 * 20, "フェイタル・スラスト", p -> {
-                AbilityManager.dash(p, 1.2, 0.15);
-                AbilityManager.coneDamage(p, 10.0, 0.95, 14.0F, ParticleTypes.CRIT);
-            });
+            // fix139: listed lances routed above; fallback フェイタル・スラスト.
+            case "LANCE" -> lanceSkill(player, now, "FATAL_THRUST");
             case "THROWING" -> singleShoot(player, now);
             // fix116: listed straight swords are routed by tier above;
             // this is only a fallback for other SWORD-category items.

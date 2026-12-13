@@ -269,6 +269,12 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
                 case "smith_hammer", "bronze_hammer", "iron_hammer",
                         "solingen_hammer" ->
                         "鍛冶道具（攻撃力低め）。リズベットの金床UIのハンマースロットに入れて加工（加工ごとに耐久-1）。右2秒長押し=ソードスキル「鍛冶撃」（強く溜めて叩く重撃）";
+                case "smart_lance", "guard_lance" ->
+                        "槍。右長押し=ソードスキル「フェイタル・スラスト」（踏み込み突き＋先端の衝撃波）";
+                case "cross_spear", "jumonji_yari" ->
+                        "槍。右長押し=ソードスキル「ヘリカル・トワイス」（前進回転攻撃2連撃）";
+                case "guilty_thorn" ->
+                        "槍。右長押し=ソードスキル「リヴォーブ・アーツ」（回転前進3連撃→叩き付け）";
                 case "flag_of_valor" ->
                         "設置型オブジェクト（ソードスキルなし）。設置すると300m以内に耐性バフ。ギルド設定するとメンバーに耐性・攻撃力上昇・素早さバフ。/guild create <名前> でギルド作成、スニーク+右クリック（手ぶら）で旗にギルド設定";
                 case "mate_chopper" ->
