@@ -53,19 +53,32 @@ public class GgoWorkbenchMenu extends AbstractContainerMenu {
             new AttachmentSlots(stack -> true, () -> {
             });
     private final ContainerLevelAccess access;
+    /** fix188: opened from the inventory G tab / ステイシアの窓 GGO
+     *  icon instead of a placed workbench block. No block or range
+     *  requirement; enhance / repair still cost credits. */
+    private final boolean portable;
 
-    /** Client constructor (menu type factory, pos sent by server). */
+    /** Client constructor (menu type factory, pos + portable flag
+     *  sent by server). */
     public GgoWorkbenchMenu(int windowId, Inventory inventory,
                             FriendlyByteBuf data) {
         this(windowId, inventory, ContainerLevelAccess.create(
-                inventory.player.level(), data.readBlockPos()));
+                inventory.player.level(), data.readBlockPos()),
+                data.readBoolean());
+    }
+
+    /** Server constructor (placed workbench block). */
+    public GgoWorkbenchMenu(int windowId, Inventory inventory,
+                            ContainerLevelAccess access) {
+        this(windowId, inventory, access, false);
     }
 
     /** Server constructor. */
     public GgoWorkbenchMenu(int windowId, Inventory inventory,
-                            ContainerLevelAccess access) {
+                            ContainerLevelAccess access, boolean portable) {
         super(ModMenus.GGO_WORKBENCH.get(), windowId);
         this.access = access;
+        this.portable = portable;
         addSlot(attachments.equipmentSlot(EQUIP_X, EQUIP_Y));
         for (GunAttachmentItem.Slot slot : GunAttachmentItem.Slot.values()) {
             int[] pos = ATTACH_POS[slot.ordinal()];
@@ -181,6 +194,9 @@ public class GgoWorkbenchMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
+        if (portable) {
+            return player.isAlive();
+        }
         return access.evaluate((level, pos) ->
                 level.getBlockState(pos).is(ModBlocks.GGO_WORKBENCH.get())
                         && player.distanceToSqr(pos.getX() + 0.5,

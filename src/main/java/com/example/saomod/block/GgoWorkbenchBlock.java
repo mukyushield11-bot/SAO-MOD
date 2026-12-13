@@ -44,7 +44,10 @@ public class GgoWorkbenchBlock extends Block {
                         ContainerLevelAccess.create(level, pos)),
                 TITLE);
         if (player instanceof ServerPlayer serverPlayer) {
-            NetworkHooks.openScreen(serverPlayer, provider, pos);
+            NetworkHooks.openScreen(serverPlayer, provider, buf -> {
+                buf.writeBlockPos(pos);
+                buf.writeBoolean(false); // fix188: placed facility
+            });
         } else {
             player.openMenu(provider);
         }

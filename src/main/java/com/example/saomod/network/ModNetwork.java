@@ -40,7 +40,8 @@ public class ModNetwork {
     // fix182: skill tree -- SkillSetPacket (ステイシアの窓 SKILL page)
     // + SkillSyncPacket (learned / sets / unique progress).
     // fix187: GuildHpPacket (guild members' HP for the top-left gauge).
-    private static final String PROTOCOL_VERSION = "17-hphud1";
+    // fix188: OpenGgoPacket (inventory G tab / ステイシアの窓 GGO icon).
+    private static final String PROTOCOL_VERSION = "18-ggoicon1";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(SaoMod.MOD_ID, "main"),
             () -> PROTOCOL_VERSION,
@@ -118,6 +119,10 @@ public class ModNetwork {
                 GuildHpPacket::encode, GuildHpPacket::decode,
                 GuildHpPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(nextId++, OpenGgoPacket.class,
+                OpenGgoPacket::encode, OpenGgoPacket::decode,
+                OpenGgoPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
     }
 
     /** Sent when the player presses the ability key (default X = 記憶解放術
@@ -743,6 +748,59 @@ public class ModNetwork {
                             .ClientPacketHandlers.applyGuildHp(
                                     packet.names, packet.health,
                                     packet.maxHealth, packet.levels)));
+            ctx.setPacketHandled(true);
+        }
+    }
+
+    /** fix188: open the GGO CUSTOMIZE GUI (総督府・装備強化施設)
+     *  from the inventory G tab or the GGO icon inside ステイシアの窓.
+     *  Portable: no workbench block needed; enhance / repair still
+     *  cost credits (creative free), attachments swap freely.
+     *  No payload. */
+    public static class OpenGgoPacket {
+        public OpenGgoPacket() {}
+
+        public static void encode(OpenGgoPacket packet, FriendlyByteBuf buf) {}
+
+        public static OpenGgoPacket decode(FriendlyByteBuf buf) {
+            return new OpenGgoPacket();
+        }
+
+        public static void handle(OpenGgoPacket packet,
+                                  Supplier<NetworkEvent.Context> ctxSupplier) {
+            NetworkEvent.Context ctx = ctxSupplier.get();
+            ctx.enqueueWork(() -> {
+                ServerPlayer player = ctx.getSender();
+                if (player != null && player.isAlive()
+                        && !(player.containerMenu
+                                instanceof com.example.saomod.menu
+                                        .GgoWorkbenchMenu)) {
+                    // Close any other menu first (e.g. ステイシアの窓)
+                    // so its removed() runs and saves stored state.
+                    player.closeContainer();
+                    net.minecraft.core.BlockPos pos = player.blockPosition();
+                    net.minecraftforge.network.NetworkHooks.openScreen(player,
+                            new net.minecraft.world.SimpleMenuProvider(
+                                    (windowId, inventory, p) ->
+                                            new com.example.saomod.menu
+                                                    .GgoWorkbenchMenu(
+                                                            windowId, inventory,
+                                                            net.minecraft.world
+                                                                    .inventory
+                                                                    .ContainerLevelAccess
+                                                                    .create(player
+                                                                            .level(),
+                                                                            pos),
+                                                            true),
+                                    net.minecraft.network.chat.Component
+                                            .translatable(
+                                                    "container.saomod.ggo_workbench")),
+                            buf -> {
+                                buf.writeBlockPos(pos);
+                                buf.writeBoolean(true);
+                            });
+                }
+            });
             ctx.setPacketHandled(true);
         }
     }
