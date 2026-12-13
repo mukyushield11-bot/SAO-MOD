@@ -617,11 +617,17 @@ public class GunItem extends Item implements ChargeAbilityItem {
         float moveAmp = movementAmp(player, ads, breathHeld);
         float aimFloor = ads ? 0.12F : 0.25F;
         // Moving keeps the circle from settling to its minimum.
-        aimFloor += Math.min(0.55F, moveAmp * 0.30F);
+        // fix186: running keeps it wide open -- the floor rises
+        // further and the movement term turns quadratic past walk
+        // speed, so sprinting (and especially sprint-jumping) blows
+        // the circle up far beyond the old linear scaling.
+        aimFloor += Math.min(0.85F, moveAmp * 0.40F);
         float aimFactor = ads
                 ? Math.max(aimFloor, 1.0F - usedTicks / 30.0F)
                 : Math.max(aimFloor, 1.0F - usedTicks / 60.0F);
-        float moveFactor = 1.0F + moveAmp * 1.5F;
+        float overWalk = Math.max(0.0F, moveAmp - 1.0F);
+        float moveFactor = 1.0F + moveAmp * 1.5F
+                + overWalk * overWalk * 1.2F;
         if (player.isCrouching() && player.onGround()) {
             moveFactor *= 0.55F; // sneaking: steadier than standing
         }
@@ -681,7 +687,13 @@ public class GunItem extends Item implements ChargeAbilityItem {
      *  predictable sway around the reticle, the centre wanders to
      *  random points across the view while running (new random target
      *  every few ticks, smoothly interpolated, plus a small jitter),
-     *  so it can end up anywhere on screen. The wander is a
+     *  so it can end up anywhere on screen. fix186: far wilder --
+     *  roughly double the radius (walk ~11 deg, sprint up to the
+     *  30 deg cap, sprint-jumping pinned at the cap), a new target
+     *  every 3 ticks, ring-biased targets that rarely pass near the
+     *  crosshair at speed, and a per-tick random jitter on top, so
+     *  while running there is no telling where the shot will go.
+     *  The wander is a
      *  deterministic hash of (player UUID, tick segment), so the
      *  client drawing the circle and the server rotating the shot
      *  direction compute the same offset without extra packets
@@ -713,41 +725,63 @@ public class GunItem extends Item implements ChargeAbilityItem {
         // so strafing still drags the circle sideways a little.
         double right = -vel.x * Math.cos(yawRad) - vel.z * Math.sin(yawRad);
         double forward = -vel.x * Math.sin(yawRad) + vel.z * Math.cos(yawRad);
-        // Wander radius grows quadratically: sneak/breath ~1 deg,
-        // walk ~7.5 deg, sprint/airborne up to the 16 deg cap.
-        double radius = Math.min(16.0, 7.5 * amp * amp);
+        // fix186: wander radius grows quadratically and much wider
+        // than fix87: sneak/breath ~1 deg, walk ~11 deg, sprint
+        // ~30 deg (cap), sprint-jumping pinned at the cap. At a
+        // typical FOV the sprint circle can sit anywhere from the
+        // crosshair to near the screen edge.
+        double radius = Math.min(30.0, 11.0 * amp * amp);
+        // Ring bias: at speed the random targets avoid the middle,
+        // so the circle rarely crosses the crosshair (minFrac of
+        // the radius); slow movement keeps the old filled disk.
+        double minFrac = Math.max(0.0, Math.min(0.6, (amp - 0.4) / 1.4));
         long seed = player.getUUID().getMostSignificantBits()
                 ^ player.getUUID().getLeastSignificantBits();
-        long period = 6L; // new random target every 0.3 s
+        long period = 3L; // fix186: new random target every 0.15 s
         long segment = Math.floorDiv(player.tickCount, period);
         double frac = (player.tickCount - segment * period) / (double) period;
         double smooth = frac * frac * (3.0 - 2.0 * frac);
-        double[] from = wanderPoint(seed, segment, radius);
-        double[] to = wanderPoint(seed, segment + 1, radius);
-        double t = player.tickCount;
-        double yawOff = -right * 6.0
+        double[] from = wanderPoint(seed, segment, radius, minFrac);
+        double[] to = wanderPoint(seed, segment + 1, radius, minFrac);
+        // fix186: per-tick random jitter (deterministic hash of the
+        // tick, so client and server still agree) replaces the old
+        // predictable sine sway -- the centre visibly shakes around
+        // its wander path and cannot be timed.
+        long j1 = splitmix64(seed ^ player.tickCount * 0xD1B54A32D192ED03L);
+        long j2 = splitmix64(j1);
+        double jitterYaw = ((j1 >>> 11) * 0x1.0p-53 * 2.0 - 1.0)
+                * 0.9 * amp;
+        double jitterPitch = ((j2 >>> 11) * 0x1.0p-53 * 2.0 - 1.0)
+                * 0.8 * amp;
+        // Velocity bias kept small so strafing does not make the
+        // offset predictable; randomness dominates (fix186).
+        double yawOff = -right * 3.0
                 + from[0] + (to[0] - from[0]) * smooth
-                + Math.sin(t * 1.7) * 0.35 * amp;
-        double pitchOff = forward * 4.0
+                + jitterYaw;
+        double pitchOff = forward * 2.0
                 + from[1] + (to[1] - from[1]) * smooth
-                + Math.cos(t * 2.1) * 0.3 * amp;
+                + jitterPitch;
         if (!player.onGround()) {
-            pitchOff += Math.max(-3.0, Math.min(3.0, -vel.y * 6.0));
+            pitchOff += Math.max(-4.0, Math.min(4.0, -vel.y * 8.0));
         }
-        yawOff = Math.max(-18.0, Math.min(18.0, yawOff));
-        pitchOff = Math.max(-14.0, Math.min(14.0, pitchOff));
+        yawOff = Math.max(-32.0, Math.min(32.0, yawOff));
+        pitchOff = Math.max(-24.0, Math.min(24.0, pitchOff));
         return new double[]{yawOff, pitchOff};
     }
 
     /** Deterministic random point in a disk (splitmix64 hash), shared
-     *  by client and server for the same tick segment. */
+     *  by client and server for the same tick segment. fix186:
+     *  minFrac > 0 turns the disk into a ring (targets stay at
+     *  least minFrac * radius from the crosshair). */
     private static double[] wanderPoint(long seed, long segment,
-                                        double radius) {
+                                        double radius, double minFrac) {
         long h1 = splitmix64(seed + segment * 0x9E3779B97F4A7C15L);
         long h2 = splitmix64(h1);
-        double r = Math.sqrt((h1 >>> 11) * 0x1.0p-53) * radius;
+        double frac = minFrac + (1.0 - minFrac)
+                * Math.sqrt((h1 >>> 11) * 0x1.0p-53);
+        double r = frac * radius;
         double theta = (h2 >>> 11) * 0x1.0p-53 * Math.PI * 2.0;
-        return new double[]{Math.cos(theta) * r, Math.sin(theta) * r * 0.75};
+        return new double[]{Math.cos(theta) * r, Math.sin(theta) * r * 0.85};
     }
 
     private static long splitmix64(long x) {
