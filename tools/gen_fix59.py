@@ -336,6 +336,13 @@ def incarnate():
         pts = [(cx - s * w, cy - 0.012), (cx, cy + h),
                (cx + s * w, cy + 0.030), (cx, cy - h)]
         add_plate(head, pts, 2.62, RED, emissive=True, thick=0.06)
+        # fix76: only the red diamond outline remains -- the
+        # inside of the eye is filled white (smaller white
+        # diamond plate in front of the red one).
+        gx = sum(p[0] for p in pts) / 4; gy = sum(p[1] for p in pts) / 4
+        inner = [(gx + (x - gx) * 0.68, gy + (y - gy) * 0.68)
+                 for x, y in pts]
+        add_plate(head, inner, 2.65, (255, 255, 255), thick=0.04)
         # fix75: diagonal forehead side slashes (sketch
         # image-5ab2dc5c: long slanted lines either side of
         # the crescents, upper-outer to lower-inner)
