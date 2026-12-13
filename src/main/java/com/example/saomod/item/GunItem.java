@@ -98,6 +98,26 @@ public class GunItem extends Item implements ChargeAbilityItem {
      *  player sees is where the bullet can land. */
     public static final float BULLET_CIRCLE_BASE_SPREAD_DEG = 7.0F;
 
+    /** fix252: the bullet circle constantly pulses -- expanding and
+     *  shrinking on a 1-second cycle, from its original size up.
+     *  The swing is large: standing still up to x1.6, walking up
+     *  to x3.0, sprinting up to x3.6, on top of the movement
+     *  blow-up and the centre wander. ADS / breath-hold calm it.
+     *  Exception: a sniper (incl. anti-materiel) crouched and in
+     *  ADS pulses only between the original size and x2.0 -- and
+     *  since crouch+ADS already converged the base circle, that
+     *  state stays far more accurate than any other (time the
+     *  shot at the bottom of the pulse for the original size).
+     *  The pulse lives in currentSpreadDeg, shared by the client
+     *  drawing and the server shot, so the circle on screen is
+     *  still where the bullet can land at that moment. */
+    public static final float BULLET_CIRCLE_PULSE_PERIOD_TICKS = 20.0F;
+    public static final float BULLET_CIRCLE_PULSE_BASE_EXTRA = 0.6F;
+    public static final float BULLET_CIRCLE_PULSE_MOVE_EXTRA = 1.4F;
+    public static final float BULLET_CIRCLE_PULSE_MAX_EXTRA = 2.6F;
+    /** Sniper crouch+ADS pulse cap: original size .. x2.0. */
+    public static final float BULLET_CIRCLE_PULSE_SNIPER_EXTRA = 1.0F;
+
     /** fix250: ADS spread multiplier, flat for every scope type
      *  (was HIGH x0.18 / DOT x0.28 / IRON x0.35, which made the
      *  circle smaller on scoped guns). Attachment bonuses below
@@ -567,6 +587,18 @@ public class GunItem extends Item implements ChargeAbilityItem {
     public float currentSpreadDeg(Player player, ItemStack stack,
                                   int usedTicks, boolean ads,
                                   boolean breathHeld) {
+        return currentSpreadDeg(player, stack, usedTicks, ads,
+                breathHeld, player.tickCount);
+    }
+
+    /** fix252: as above, with the pulse clock given explicitly --
+     *  the client passes tickCount + partialTick so the circle
+     *  pulses smoothly per frame, the server passes tickCount;
+     *  both evaluate the same sine, so they agree. */
+    public float currentSpreadDeg(Player player, ItemStack stack,
+                                  int usedTicks, boolean ads,
+                                  boolean breathHeld,
+                                  double pulseTimeTicks) {
         // fix22: guns are weakened through handling, not stats -- damage /
         // range / interval are untouched, but moving (especially sprinting
         // or airborne) blows the bullet circle up and stops it shrinking,
@@ -616,8 +648,42 @@ public class GunItem extends Item implements ChargeAbilityItem {
         // fix250: same base circle for every gun (see
         // BULLET_CIRCLE_BASE_SPREAD_DEG); the per-gun spreadDeg in
         // the data table no longer sizes the circle.
-        return BULLET_CIRCLE_BASE_SPREAD_DEG * aimFactor * moveFactor
-                * factor;
+        // fix252: pulse -- the circle repeatedly expands from its
+        // original size and shrinks back on a fixed 1-second
+        // cycle. The swing is large and grows with movement
+        // (still up to x1.6, walking x3.0, sprinting x3.6);
+        // ADS / breath-hold calm it. Fixed period keeps the
+        // phase continuous when starting/stopping.
+        // Exception: sniper (incl. anti-materiel) crouched + ADS
+        // stays within original .. x2.0, so with the converged
+        // crouch+ADS base circle it is the accurate state.
+        boolean sniperCrouchAds = ads && player.isCrouching()
+                && player.onGround()
+                && (gunClass == GunClass.SNIPER
+                        || gunClass == GunClass.ANTIMATERIEL);
+        float pulseExtra;
+        if (sniperCrouchAds) {
+            pulseExtra = BULLET_CIRCLE_PULSE_SNIPER_EXTRA;
+        } else {
+            pulseExtra = Math.min(BULLET_CIRCLE_PULSE_MAX_EXTRA,
+                    BULLET_CIRCLE_PULSE_BASE_EXTRA
+                            + moveAmp * BULLET_CIRCLE_PULSE_MOVE_EXTRA);
+            if (ads) {
+                pulseExtra *= 0.55F;
+            }
+            if (breathHeld) {
+                pulseExtra *= 0.35F;
+            }
+        }
+        double pulseWave = 0.5 + 0.5 * Math.sin(
+                Math.PI * 2.0 * pulseTimeTicks
+                        / BULLET_CIRCLE_PULSE_PERIOD_TICKS);
+        float pulse = 1.0F + pulseExtra * (float) pulseWave;
+        // Cap the total so a sprinting pulse peak cannot throw the
+        // shot backwards off the screen (base sprint spread x3.6
+        // would pass 100 deg); 40 deg is already screen-filling.
+        return Math.min(40.0F, BULLET_CIRCLE_BASE_SPREAD_DEG
+                * aimFactor * moveFactor * factor * pulse);
     }
 
     /** fix22 movement instability 0 (still) .. ~2.5 (sprint-jumping).

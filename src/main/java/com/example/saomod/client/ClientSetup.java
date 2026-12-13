@@ -723,8 +723,12 @@ public class ClientSetup {
                         return;
                     }
                     int usedTicks = adsActive ? mc.player.getTicksUsingItem() : 0;
+                    // fix252: pulse clock with partialTick so the
+                    // expanding/shrinking circle animates smoothly
+                    // per frame (server uses the same sine on ticks).
                     float spread = gun.currentSpreadDeg(mc.player, heldStack,
-                            usedTicks, adsActive, breathHeldNow);
+                            usedTicks, adsActive, breathHeldNow,
+                            mc.player.tickCount + partialTick);
                     // Project degrees to pixels through the current
                     // (possibly scope-zoomed) FOV so the circle matches
                     // the real angular spread at any zoom/screen size.
