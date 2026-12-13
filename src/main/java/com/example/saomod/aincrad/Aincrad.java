@@ -5672,7 +5672,19 @@ public class Aincrad {
         SlimeMobEntity.Kind.CALDERA_LORD_SLIME,  // 火山・竜の巣
     };
 
-    private static final EntityType<?>[][] BAND_POOLS = {
+    // fix282: built lazily on first use, NOT in <clinit>. Aincrad is
+    // an @Mod.EventBusSubscriber, so AutomaticEventSubscriber runs
+    // Class.forName during CONSTRUCT, before entity registration;
+    // a static initializer calling RegistryObject.get() (slime(...)
+    // / AQUA_SLIME.get()) threw "Registry Object not present:
+    // saomod:poison_slime" and crashed mod loading with
+    // ExceptionInInitializerError. mobTypesFor* only run at runtime,
+    // after registration, so first-use construction is safe.
+    private static EntityType<?>[][] bandPools;
+
+    private static EntityType<?>[][] bandPools() {
+        if (bandPools == null) {
+            bandPools = new EntityType<?>[][]{
         // 草原・森林 (fix276: ポイズン / クラウド)
         {EntityType.ZOMBIE, EntityType.SKELETON, EntityType.SPIDER,
          slime(SlimeMobEntity.Kind.POISON_SLIME),
@@ -5722,7 +5734,10 @@ public class Aincrad {
          EntityType.WITHER_SKELETON,
          slime(SlimeMobEntity.Kind.ARMORED_MAGMA_SLIME),
          EntityType.ENDERMAN},
-    };
+            };
+        }
+        return bandPools;
+    }
 
     private static EntityType<?>[] mobTypesFor(int floor) {
         EntityType<?>[] known = switch (floor) {
@@ -5763,7 +5778,7 @@ public class Aincrad {
         if (known != null) {
             return known;
         }
-        EntityType<?>[] pool = BAND_POOLS[(floor - 1) / 10];
+        EntityType<?>[] pool = bandPools()[(floor - 1) / 10];
         return new EntityType<?>[]{
             pool[floor % pool.length],
             pool[(floor + 2) % pool.length],
@@ -5782,7 +5797,7 @@ public class Aincrad {
         if (floor <= 1 || floor > 10 || quadrantOf(dx, dz) < 0) {
             return mobTypesFor(floor);
         }
-        EntityType<?>[] pool = BAND_POOLS[
+        EntityType<?>[] pool = bandPools()[
                 themeForQuadrant(floor, quadrantOf(dx, dz))];
         int shift = floor + quadrantOf(dx, dz);
         return new EntityType<?>[]{

@@ -843,3 +843,8 @@
 - Actions #341（fix279 `9b5db03`）失敗の原因は WolfRenderer のコンパイルエラー2件：`HumanoidModel.createBodyLayer` と `ModelPart.children` はバニラで非公開のため CI の compileJava で落ちていた（ローカル javac ではマッピング済みjarのアクセス変換で通ってしまい検出できなかった）
 - 修正自体は fix280（`0f4e566`）で既に入っている：登録済みPLAYERレイヤーの bake＋既知パーツ名の hasChild/getChild 走査に変更。fix281 で現行ツリー全Java126ファイルの javac 実コンパイル成功、リポジトリとローカルの fix279 主要ファイルの blob SHA 一致、全JSON妥当性を確認済み。追加のコード修正は不要
 - 最終確認は最新コミット後の緑ビルドjar。ZIP不要、プロトコル変更なし
+
+## 起動クラッシュ修正（fix282）
+- 原因：`Aincrad`（`@Mod.EventBusSubscriber`）の静的フィールド `BAND_POOLS`（fix276でスライム追加）が `<clinit>` で `ModEntities.slime(kind).get()` / `AQUA_SLIME.get()` を呼んでいた。CONSTRUCT段階の AutomaticEventSubscriber スキャン（`Class.forName`）時点ではエンティティ登録がまだのため `Registry Object not present: saomod:poison_slime` で NPE → `ExceptionInInitializerError` で起動クラッシュしていた
+- 修正：プールは初回使用時（`mobTypesFor` / `mobTypesForQuadrant`、登録完了後の実行時）に遅延構築する `bandPools()` に変更。静的初期化子で `RegistryObject.get()` を呼ぶ箇所が他に無いことも確認済み
+- 検証：全Java126ファイル javac実コンパイル成功（エラー0）。手動 BootstrapLauncher 起動で dedicated server が `Done` まで到達し、ExceptionInInitializerError が出ないことを確認（修正前は同手順で再現）。プロトコル変更なし、ZIP不要
