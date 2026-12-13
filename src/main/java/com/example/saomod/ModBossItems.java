@@ -1,6 +1,7 @@
 package com.example.saomod;
 
 import com.example.saomod.entity.BossEntity;
+import com.example.saomod.entity.FieldMobEntity;
 import com.example.saomod.entity.SaoCharacterEntity;
 import java.util.ArrayList;
 import java.util.List;
@@ -33,6 +34,26 @@ public class ModBossItems {
     public static final RegistryObject<Item> KAGACHI_SAMURAI_LORD_SPAWN_EGG = egg("kagachi_samurai_lord_spawn_egg", ModEntities.KAGACHI_SAMURAI_LORD);
     public static final RegistryObject<Item> ABYSSAL_HORROR_SPAWN_EGG = egg("abyssal_horror_spawn_egg", ModEntities.ABYSSAL_HORROR);
     public static final RegistryObject<Item> SWORD_GOLEM_SPAWN_EGG = egg("sword_golem_spawn_egg", ModEntities.SWORD_GOLEM);
+
+    // fix228: floor-1 field mob spawn eggs (debug / placement).
+    public static final RegistryObject<Item> KOBOLD_WARRIOR_SPAWN_EGG =
+            fieldMobEgg("kobold_warrior_spawn_egg",
+                    ModEntities.KOBOLD_WARRIOR, 0x743B29, 0xC55526);
+    public static final RegistryObject<Item> DIRE_WOLF_SPAWN_EGG =
+            fieldMobEgg("dire_wolf_spawn_egg",
+                    ModEntities.DIRE_WOLF, 0x343047, 0xC3C7DC);
+    public static final RegistryObject<Item> AQUA_SLIME_SPAWN_EGG =
+            fieldMobEgg("aqua_slime_spawn_egg",
+                    ModEntities.AQUA_SLIME, 0x119CBA, 0x84FCFC);
+
+    private static RegistryObject<Item> fieldMobEgg(String id,
+            RegistryObject<EntityType<FieldMobEntity>> type,
+            int bg, int spot) {
+        RegistryObject<Item> obj = ITEMS.register(id, () -> new ForgeSpawnEggItem(
+                type, bg, spot, new Item.Properties()));
+        ALL.add(obj);
+        return obj;
+    }
 
     // fix163: neutral character spawn eggs.
     public static final RegistryObject<Item> HEATHCLIFF_SPAWN_EGG =

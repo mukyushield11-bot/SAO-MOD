@@ -537,6 +537,16 @@ public class ClientSetup {
                 ctx -> new BossRenderer(ctx, BossEntity.Kind.ABYSSAL_HORROR));
         event.registerEntityRenderer(ModEntities.SWORD_GOLEM.get(),
                 ctx -> new BossRenderer(ctx, BossEntity.Kind.SWORD_GOLEM));
+        // fix228: floor-1 field mobs (rig models).
+        event.registerEntityRenderer(ModEntities.KOBOLD_WARRIOR.get(),
+                ctx -> new FieldMobRenderer(ctx,
+                        com.example.saomod.entity.FieldMobEntity.Kind.KOBOLD_WARRIOR));
+        event.registerEntityRenderer(ModEntities.DIRE_WOLF.get(),
+                ctx -> new FieldMobRenderer(ctx,
+                        com.example.saomod.entity.FieldMobEntity.Kind.DIRE_WOLF));
+        event.registerEntityRenderer(ModEntities.AQUA_SLIME.get(),
+                ctx -> new FieldMobRenderer(ctx,
+                        com.example.saomod.entity.FieldMobEntity.Kind.AQUA_SLIME));
         event.registerEntityRenderer(ModEntities.THROWN_WEAPON.get(), ThrownWeaponRenderer::new);
         // fix163: neutral characters (player model + supplied skins).
         event.registerEntityRenderer(ModEntities.HEATHCLIFF.get(),

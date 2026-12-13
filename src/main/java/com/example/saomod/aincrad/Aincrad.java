@@ -130,6 +130,14 @@ import net.minecraftforge.registries.RegistryObject;
  * large (the whole floor is a dungeon: labyrinth / ruins /
  * ghost themes, floors 27 / 65 / 100) 3 each.
  *
+ * fix228: floor-1 enemy roster is the supplied FieldMobs rigs:
+ * ダイアウルフ (forest / plains, pouncing pack hunter) and
+ * アクアスライム (plains, biased toward water in the field; hops
+ * at its target) in the field, labyrinth, trap and spawner rooms.
+ * コボルト・ウォーリア is NOT in the field roster: it only
+ * appears beside Illfang in the boss room (BossEntity). Safe
+ * zones (town / transfer gate / settlements) are unchanged.
+ *
  * fix195: every floor gets the floor-1 transfer-gate plaza
  * (concentric paving, obelisks, monument plaque, clock tower,
  * colonnade ring) and the widened island is filled with outer
@@ -4500,7 +4508,12 @@ public class Aincrad {
 
     private static EntityType<?>[] mobTypesFor(int floor) {
         EntityType<?>[] known = switch (floor) {
-            case 1 -> new EntityType<?>[]{EntityType.ZOMBIE, EntityType.SPIDER, EntityType.SKELETON};
+            // fix228: floor 1 = ダイアウルフ (forest/plains) +
+            // アクアスライム (plains/water). コボルト is boss-room
+            // only (Illfang sentinels), never field-spawned.
+            case 1 -> new EntityType<?>[]{ModEntities.DIRE_WOLF.get(),
+                    ModEntities.DIRE_WOLF.get(),
+                    ModEntities.AQUA_SLIME.get()};
             case 2 -> new EntityType<?>[]{EntityType.VINDICATOR, EntityType.PILLAGER, EntityType.ZOMBIE}; // トーラス族
             case 3 -> new EntityType<?>[]{EntityType.SPIDER, EntityType.CAVE_SPIDER, EntityType.WITCH};
             case 4 -> new EntityType<?>[]{EntityType.DROWNED, EntityType.SKELETON, EntityType.ZOMBIE};
@@ -4652,8 +4665,11 @@ public class Aincrad {
                             * (1.0 + floor * 0.03));
                 }
                 mob.setHealth(mob.getMaxHealth());
-                mob.setCustomName(Component.literal(
-                        "第" + floor + "層のトラップの魔物"));
+                if (!(mob instanceof
+                        com.example.saomod.entity.FieldMobEntity)) {
+                    mob.setCustomName(Component.literal(
+                            "第" + floor + "層のトラップの魔物"));
+                }
                 mob.getPersistentData().putInt(TAG_FLOOR, floor);
                 mob.setTarget(player);
                 level.addFreshEntity(mob);
@@ -4750,7 +4766,16 @@ public class Aincrad {
                 continue;
             }
             EntityType<?>[] types = mobTypesFor(floor);
-            Mob mob = (Mob) types[random.nextInt(types.length)].create(level);
+            EntityType<?> type = types[random.nextInt(types.length)];
+            // fix228: アクアスライム favour wet ground in the field
+            // (plains ponds / lake shore); away from water they
+            // usually become a ダイアウルフ instead.
+            if (type == ModEntities.AQUA_SLIME.get()
+                    && random.nextFloat() < 0.7F
+                    && !hasWaterNearby(level, x, z)) {
+                type = ModEntities.DIRE_WOLF.get();
+            }
+            Mob mob = (Mob) type.create(level);
             if (mob == null) {
                 return;
             }
@@ -4767,13 +4792,32 @@ public class Aincrad {
                 attack.setBaseValue(attack.getBaseValue() * (1.0 + floor * 0.03));
             }
             mob.setHealth(mob.getMaxHealth());
-            mob.setCustomName(Component.literal(
-                    "第" + floor + "層のダンジョンの魔物"));
+            if (!(mob instanceof
+                    com.example.saomod.entity.FieldMobEntity)) {
+                mob.setCustomName(Component.literal(
+                        "第" + floor + "層のダンジョンの魔物"));
+            }
             mob.getPersistentData().putInt(TAG_FLOOR, floor);
             mob.setPersistenceRequired();
             level.addFreshEntity(mob);
             return;
         }
+    }
+
+    /** fix228: any water within a few blocks of a field spawn. */
+    private static boolean hasWaterNearby(ServerLevel level, int x, int z) {
+        for (int dx = -6; dx <= 6; dx += 2) {
+            for (int dz = -6; dz <= 6; dz += 2) {
+                for (int dy = -2; dy <= 1; dy++) {
+                    if (level.getBlockState(new BlockPos(
+                            x + dx, SURFACE_Y + dy, z + dz))
+                            .is(Blocks.WATER)) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
     }
 
     /**
@@ -4830,7 +4874,11 @@ public class Aincrad {
                         * (1.0 + floor * 0.03));
             }
             mob.setHealth(mob.getMaxHealth());
-            mob.setCustomName(Component.literal("第" + floor + "層の迷宮の魔物"));
+            if (!(mob instanceof
+                    com.example.saomod.entity.FieldMobEntity)) {
+                mob.setCustomName(Component.literal(
+                        "第" + floor + "層の迷宮の魔物"));
+            }
             mob.getPersistentData().putInt(TAG_FLOOR, floor);
             mob.setPersistenceRequired();
             level.addFreshEntity(mob);

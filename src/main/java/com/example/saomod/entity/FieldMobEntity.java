@@ -1,0 +1,263 @@
+package com.example.saomod.entity;
+
+import com.example.saomod.ModItems;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.LeapAtTargetGoal;
+import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
+import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
+import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
+import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
+import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * fix228: floor-1 field mobs from the user-supplied FieldMobs.zip
+ * (rig models under assets/saomod/rig/, drawn by FieldMobRenderer).
+ *
+ * ダイアウルフ (forest / plains) and アクアスライム (plains, near
+ * water) are the floor-1 field + labyrinth roster (see
+ * Aincrad.mobTypesFor). コボルト・ウォーリア never spawns in the
+ * field: it only appears beside Illfang in the boss room as his
+ * sentinel (BossEntity ILLFANG special). No biome modifier / spawn
+ * placement is registered for any of them, so they never appear
+ * outside Aincrad code paths and spawn eggs.
+ */
+public class FieldMobEntity extends Monster {
+
+    public enum Kind {
+        KOBOLD_WARRIOR("kobold_warrior"),
+        DIRE_WOLF("dire_wolf"),
+        AQUA_SLIME("aqua_slime");
+
+        private final String id;
+
+        Kind(String id) {
+            this.id = id;
+        }
+
+        public String id() {
+            return id;
+        }
+    }
+
+    /** Ticks the client attack pose plays for (synced). */
+    public static final int ATTACK_TICKS = 12;
+
+    private static final EntityDataAccessor<Integer> DATA_ATTACK_TICKS =
+            SynchedEntityData.defineId(FieldMobEntity.class,
+                    EntityDataSerializers.INT);
+
+    private final Kind kind;
+    private int hopCooldown;
+
+    public FieldMobEntity(EntityType<? extends Monster> type, Level level,
+                          Kind kind) {
+        super(type, level);
+        this.kind = kind;
+        this.xpReward = switch (kind) {
+            case KOBOLD_WARRIOR -> 12;
+            case DIRE_WOLF -> 8;
+            case AQUA_SLIME -> 5;
+        };
+    }
+
+    public Kind kind() {
+        return kind;
+    }
+
+    public int getAttackTicks() {
+        return entityData.get(DATA_ATTACK_TICKS);
+    }
+
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        entityData.define(DATA_ATTACK_TICKS, 0);
+    }
+
+    public static AttributeSupplier.Builder attributes(double hp,
+            double attack, double speed, double armor,
+            double knockbackResistance) {
+        return Monster.createMonsterAttributes()
+                .add(Attributes.MAX_HEALTH, hp)
+                .add(Attributes.ATTACK_DAMAGE, attack)
+                .add(Attributes.MOVEMENT_SPEED, speed)
+                .add(Attributes.ARMOR, armor)
+                .add(Attributes.FOLLOW_RANGE, 40.0)
+                .add(Attributes.KNOCKBACK_RESISTANCE, knockbackResistance);
+    }
+
+    @Override
+    protected void registerGoals() {
+        this.goalSelector.addGoal(0, new FloatGoal(this));
+        if (kind == Kind.DIRE_WOLF) {
+            // Pouncing wolf: leap at the target from a few blocks out.
+            this.goalSelector.addGoal(1, new LeapAtTargetGoal(this, 0.4F));
+        }
+        this.goalSelector.addGoal(2, new MeleeAttackGoal(this,
+                kind == Kind.DIRE_WOLF ? 1.15 : 1.0, true));
+        this.goalSelector.addGoal(5,
+                new WaterAvoidingRandomStrollGoal(this, 0.8));
+        this.goalSelector.addGoal(6, new LookAtPlayerGoal(this,
+                Player.class, 12.0F));
+        this.goalSelector.addGoal(7, new RandomLookAroundGoal(this));
+        this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
+        this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(
+                this, Player.class, true));
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (level().isClientSide) {
+            return;
+        }
+        if (getAttackTicks() > 0) {
+            entityData.set(DATA_ATTACK_TICKS, getAttackTicks() - 1);
+        }
+        // アクアスライム hops toward its target instead of walking.
+        if (kind == Kind.AQUA_SLIME && isAlive()) {
+            LivingEntity target = getTarget();
+            if (hopCooldown > 0) {
+                hopCooldown--;
+            } else if (target != null && onGround()
+                    && distanceToSqr(target) > 2.25) {
+                Vec3 dir = target.position().subtract(position());
+                dir = new Vec3(dir.x, 0.0, dir.z);
+                if (dir.lengthSqr() > 0.01) {
+                    Vec3 hop = dir.normalize().scale(0.38);
+                    setDeltaMovement(hop.x, 0.42, hop.z);
+                    hopCooldown = 14 + random.nextInt(10);
+                }
+            }
+        }
+    }
+
+    @Override
+    public boolean doHurtTarget(Entity target) {
+        boolean hit = super.doHurtTarget(target);
+        if (hit && !level().isClientSide) {
+            entityData.set(DATA_ATTACK_TICKS, ATTACK_TICKS);
+        }
+        return hit;
+    }
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        boolean hurt = super.hurt(source, amount);
+        // ダイアウルフ hunt as a pack: nearby wolves turn on the
+        // attacker (kobolds/slimes do not alert their own kind).
+        if (hurt && kind == Kind.DIRE_WOLF && !level().isClientSide
+                && source.getEntity() instanceof LivingEntity attacker
+                && attacker.isAlive()) {
+            for (FieldMobEntity wolf : level().getEntitiesOfClass(
+                    FieldMobEntity.class, getBoundingBox().inflate(16.0),
+                    e -> e != this && e.isAlive()
+                            && e.kind() == Kind.DIRE_WOLF
+                            && e.getTarget() == null)) {
+                wolf.setTarget(attacker);
+            }
+        }
+        return hurt;
+    }
+
+    @Override
+    public boolean canBreatheUnderwater() {
+        return kind == Kind.AQUA_SLIME || super.canBreatheUnderwater();
+    }
+
+    @Override
+    public boolean causeFallDamage(float fallDistance, float multiplier,
+                                   DamageSource source) {
+        if (kind == Kind.AQUA_SLIME) {
+            return false; // jelly body
+        }
+        return super.causeFallDamage(fallDistance, multiplier, source);
+    }
+
+    @Override
+    protected void dropCustomDeathLoot(DamageSource source, int looting,
+                                       boolean recentlyHit) {
+        super.dropCustomDeathLoot(source, looting, recentlyHit);
+        switch (kind) {
+            case KOBOLD_WARRIOR -> {
+                spawnAtLocation(new ItemStack(ModItems.CREDIT.get(),
+                        2 + random.nextInt(3 + looting)));
+                if (random.nextFloat() < 0.5F) {
+                    spawnAtLocation(new ItemStack(Items.IRON_NUGGET,
+                            1 + random.nextInt(2 + looting)));
+                }
+            }
+            case DIRE_WOLF -> {
+                spawnAtLocation(new ItemStack(Items.LEATHER,
+                        1 + random.nextInt(2 + looting)));
+                if (random.nextFloat() < 0.6F) {
+                    spawnAtLocation(new ItemStack(Items.BONE,
+                            1 + random.nextInt(1 + looting)));
+                }
+            }
+            case AQUA_SLIME -> {
+                spawnAtLocation(new ItemStack(Items.SLIME_BALL,
+                        1 + random.nextInt(2 + looting)));
+                if (random.nextFloat() < 0.4F) {
+                    spawnAtLocation(new ItemStack(ModItems.CREDIT.get(),
+                            1 + random.nextInt(2)));
+                }
+            }
+        }
+    }
+
+    @Override
+    protected SoundEvent getAmbientSound() {
+        return switch (kind) {
+            case KOBOLD_WARRIOR -> SoundEvents.ZOMBIE_AMBIENT;
+            case DIRE_WOLF -> SoundEvents.WOLF_GROWL;
+            case AQUA_SLIME -> SoundEvents.SLIME_SQUISH_SMALL;
+        };
+    }
+
+    @Override
+    protected SoundEvent getHurtSound(DamageSource source) {
+        return switch (kind) {
+            case KOBOLD_WARRIOR -> SoundEvents.ZOMBIE_HURT;
+            case DIRE_WOLF -> SoundEvents.WOLF_HURT;
+            case AQUA_SLIME -> SoundEvents.SLIME_HURT_SMALL;
+        };
+    }
+
+    @Override
+    protected SoundEvent getDeathSound() {
+        return switch (kind) {
+            case KOBOLD_WARRIOR -> SoundEvents.ZOMBIE_DEATH;
+            case DIRE_WOLF -> SoundEvents.WOLF_DEATH;
+            case AQUA_SLIME -> SoundEvents.SLIME_DEATH_SMALL;
+        };
+    }
+
+    @Override
+    protected void playStepSound(net.minecraft.core.BlockPos pos,
+                                 net.minecraft.world.level.block.state.BlockState state) {
+        if (kind == Kind.AQUA_SLIME) {
+            playSound(SoundEvents.SLIME_SQUISH_SMALL, 0.4F, 1.2F);
+        } else {
+            super.playStepSound(pos, state);
+        }
+    }
+}

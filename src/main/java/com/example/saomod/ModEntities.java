@@ -1,6 +1,7 @@
 package com.example.saomod;
 
 import com.example.saomod.entity.BossEntity;
+import com.example.saomod.entity.FieldMobEntity;
 import com.example.saomod.entity.SaoCharacterEntity;
 import com.example.saomod.entity.GgoMerchantEntity;
 import com.example.saomod.entity.YuiEntity;
@@ -57,6 +58,32 @@ public class ModEntities {
             registerCharacter("heathcliff", SaoCharacterEntity.Kind.HEATHCLIFF);
     public static final RegistryObject<EntityType<SaoCharacterEntity>> YUUKI =
             registerCharacter("yuuki", SaoCharacterEntity.Kind.YUUKI);
+
+    /** fix228: floor-1 field mobs (FieldMobs.zip). No natural spawn
+     *  placement / biome modifier: ダイアウルフ + アクアスライム are
+     *  spawned by Aincrad floor-1 code, コボルト・ウォーリア only
+     *  beside Illfang in the boss room. */
+    public static final RegistryObject<EntityType<FieldMobEntity>>
+            KOBOLD_WARRIOR = registerFieldMob("kobold_warrior",
+                    FieldMobEntity.Kind.KOBOLD_WARRIOR, 0.9F, 2.0F);
+    public static final RegistryObject<EntityType<FieldMobEntity>>
+            DIRE_WOLF = registerFieldMob("dire_wolf",
+                    FieldMobEntity.Kind.DIRE_WOLF, 0.9F, 1.45F);
+    public static final RegistryObject<EntityType<FieldMobEntity>>
+            AQUA_SLIME = registerFieldMob("aqua_slime",
+                    FieldMobEntity.Kind.AQUA_SLIME, 1.0F, 0.92F);
+
+    private static RegistryObject<EntityType<FieldMobEntity>>
+            registerFieldMob(String id, FieldMobEntity.Kind kind,
+                             float width, float height) {
+        return ENTITIES.register(id, () ->
+                EntityType.Builder.<FieldMobEntity>of(
+                                (type, level) ->
+                                        new FieldMobEntity(type, level, kind),
+                                MobCategory.MONSTER)
+                        .sized(width, height).clientTrackingRange(10)
+                        .build(id));
+    }
 
     /** fix165: 特殊NPC ユイ (race + wings grantor, 妖精の森/村). */
     public static final RegistryObject<EntityType<YuiEntity>> YUI =
@@ -119,6 +146,14 @@ public class ModEntities {
                 SaoCharacterEntity.attributes(200.0, 12.0, 0.30, 8.0).build());
         event.put(YUUKI.get(),
                 SaoCharacterEntity.attributes(150.0, 10.0, 0.36, 4.0).build());
+        // fix228: floor-1 stats (placeholders); Aincrad scaling adds
+        // +6% HP / +3% attack per floor on top when spawned there.
+        event.put(KOBOLD_WARRIOR.get(),
+                FieldMobEntity.attributes(45.0, 7.0, 0.30, 4.0, 0.3).build());
+        event.put(DIRE_WOLF.get(),
+                FieldMobEntity.attributes(30.0, 6.0, 0.38, 2.0, 0.1).build());
+        event.put(AQUA_SLIME.get(),
+                FieldMobEntity.attributes(24.0, 4.0, 0.26, 0.0, 0.4).build());
         event.put(YUI.get(), YuiEntity.attributes().build());
         event.put(GGO_MERCHANT.get(), GgoMerchantEntity.attributes().build());
     }
