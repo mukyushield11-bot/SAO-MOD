@@ -42,6 +42,9 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.TamableAnimal;
+import net.minecraft.world.entity.ambient.AmbientCreature;
+import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.animal.WaterAnimal;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.InteractionHand;
@@ -114,8 +117,10 @@ import net.minecraftforge.network.PacketDistributor;
  * Placeholder values: full control 20 s, memory release 20 s (some instant),
  * cooldown 60 s / 300 s, sword skill 6-8 s, boss = dragon/wither/warden or
  * max health >= 200 (immune to hard CC only). No terrain destruction.
- * Allies (other players, tamed pets, villagers, animals) are never harmed
- * by AoE: "enemies" = hostile Monster mobs only.
+ * Allies (other players, tamed pets, villagers) are never harmed by AoE:
+ * "enemies" = hostile Monster mobs only. Exception (fix260): sword
+ * skills may also target animals (lunge assist + skill hits); arts /
+ * memory releases keep the hostile-only rule.
  */
 @Mod.EventBusSubscriber(modid = SaoMod.MOD_ID)
 public class AbilityManager {
@@ -806,12 +811,13 @@ public class AbilityManager {
         return true;
     }
 
-    /** Nearest targetable enemy; one near the crosshair wins over a nearer one. */
+    /** Nearest targetable enemy (fix260: animals included for sword
+     *  skills); one near the crosshair wins over a nearer one. */
     private static LivingEntity lungeTarget(ServerPlayer player) {
         Vec3 look = player.getLookAngle();
         LivingEntity best = null;
         double bestScore = Double.MAX_VALUE;
-        for (LivingEntity e : enemies(player, LUNGE_RANGE, true)) {
+        for (LivingEntity e : skillTargets(player, LUNGE_RANGE, true)) {
             if (!player.hasLineOfSight(e)) {
                 continue;
             }
@@ -979,15 +985,15 @@ public class AbilityManager {
     }
 
     /** fix235: the extra hit itself -- one heavy overhead slash into
-     *  everything hostile in a wide front arc. Allies are never hit
-     *  (enemies() is hostile-only). */
+     *  everything in a wide front arc. fix260: it follows the sword
+     *  skill, so animals are hit too; allies are never hit. */
     private static void strikeIncarnationFinisher(ServerPlayer player,
                                                   IncarnationFinisher finisher) {
         LivingEntity target = null;
         if (finisher.targetId != null) {
             Entity e = finisher.level.getEntity(finisher.targetId);
             if (e instanceof LivingEntity living && living.isAlive()
-                    && isHostile(living)
+                    && isSkillTarget(player, living)
                     && living.distanceToSqr(player) <= 10.0 * 10.0) {
                 target = living;
             }
@@ -1020,7 +1026,7 @@ public class AbilityManager {
         }
         ring(player, player.position().add(flat.scale(2.6)), 2.2,
                 ParticleTypes.CRIT);
-        for (LivingEntity t : enemies(player, 6.0, true)) {
+        for (LivingEntity t : skillTargets(player, 6.0, true)) {
             Vec3 to = t.position().subtract(player.position());
             if (to.lengthSqr() > 0.01
                     && to.normalize().dot(flat) < 0.3) {
@@ -1228,7 +1234,7 @@ public class AbilityManager {
         return swordSkill(player, now, 12 * 20, "スターバーストストリーム", p -> {
             LivingEntity nearest = null;
             double best = Double.MAX_VALUE;
-            for (LivingEntity e : enemies(p, 4.5, true)) {
+            for (LivingEntity e : skillTargets(p, 4.5, true)) {
                 double d = e.distanceToSqr(p);
                 if (d < best) {
                     best = d;
@@ -1907,12 +1913,12 @@ public class AbilityManager {
 
     private static void linearThrust(ServerPlayer player) {
         dash(player, 1.5, 0.15);
-        coneDamage(player, 8.0, 0.92, 12.0F, ParticleTypes.CRIT);
+        skillConeDamage(player, 8.0, 0.92, 12.0F, ParticleTypes.CRIT);
         sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 1.6F);
     }
 
     private static void horizontalSlash(ServerPlayer player) {
-        for (LivingEntity t : enemies(player, 5.5, true)) {
+        for (LivingEntity t : skillTargets(player, 5.5, true)) {
             damage(player, t, 10.0F);
             knockback(t, player.position(), 0.7);
         }
@@ -1945,6 +1951,36 @@ public class AbilityManager {
         return level.getEntitiesOfClass(LivingEntity.class, box, e ->
                 e != player && e.isAlive() && isHostile(e)
                         && !(e instanceof TamableAnimal tamable && tamable.isOwnedBy(player))
+                        && (includeBosses || !isBoss(e))
+                        && e.distanceToSqr(player) <= radius * radius);
+    }
+
+    /** fix260: animals a sword skill may target -- land animals, water
+     *  animals (squid / dolphin / turtle is an Animal) and ambient
+     *  creatures (bat). Villagers / golems / players are not animals.
+     *  Tamed pets are excluded so a skill never turns on a pet. */
+    static boolean isAnimal(LivingEntity e) {
+        if (e instanceof TamableAnimal tamable && tamable.isTame()) {
+            return false;
+        }
+        return e instanceof Animal || e instanceof WaterAnimal
+                || e instanceof AmbientCreature;
+    }
+
+    /** fix260: sword-skill target = hostile mob or animal. Arts and
+     *  memory releases keep using isHostile / enemies (hostile only). */
+    static boolean isSkillTarget(ServerPlayer player, LivingEntity e) {
+        return isHostile(e) || isAnimal(e);
+    }
+
+    /** fix260: enemies() plus animals, for sword skills only (lunge
+     *  assist, skill hits, combos, starburst, 心意 finisher). */
+    static List<LivingEntity> skillTargets(ServerPlayer player, double radius,
+                                           boolean includeBosses) {
+        ServerLevel level = player.serverLevel();
+        AABB box = player.getBoundingBox().inflate(radius);
+        return level.getEntitiesOfClass(LivingEntity.class, box, e ->
+                e != player && e.isAlive() && isSkillTarget(player, e)
                         && (includeBosses || !isBoss(e))
                         && e.distanceToSqr(player) <= radius * radius);
     }
@@ -2043,8 +2079,24 @@ public class AbilityManager {
 
     static void coneDamage(ServerPlayer player, double length, double cosAngle,
                            float dmg, ParticleOptions particle) {
+        coneDamage(player, length, cosAngle, dmg, particle, false);
+    }
+
+    /** fix260: coneDamage for sword skills -- animals are hit too. */
+    static void skillConeDamage(ServerPlayer player, double length,
+                                double cosAngle, float dmg,
+                                ParticleOptions particle) {
+        coneDamage(player, length, cosAngle, dmg, particle, true);
+    }
+
+    private static void coneDamage(ServerPlayer player, double length,
+                                   double cosAngle, float dmg,
+                                   ParticleOptions particle,
+                                   boolean includeAnimals) {
         Vec3 dir = player.getLookAngle();
-        for (LivingEntity t : enemies(player, length, true)) {
+        for (LivingEntity t : includeAnimals
+                ? skillTargets(player, length, true)
+                : enemies(player, length, true)) {
             Vec3 to = t.position().subtract(player.position());
             if (to.lengthSqr() > 0.01 && to.normalize().dot(dir) >= cosAngle) {
                 damage(player, t, dmg);
@@ -3433,7 +3485,7 @@ public class AbilityManager {
                             c.x, c.y, c.z, 2, 0.3, 0.3, 0.3, 0.0);
                 }
                 if (hitIndex == 0) {
-                    coneDamage(player, 6.0, 0.8, combo.damage * 2,
+                    skillConeDamage(player, 6.0, 0.8, combo.damage * 2,
                             ParticleTypes.CRIT);
                 }
                 sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 0.7F,

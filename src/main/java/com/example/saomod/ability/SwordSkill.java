@@ -466,7 +466,7 @@ public enum SwordSkill {
             }
             case AOE, STUN_AOE -> AbilityManager.swordSkill(player, now,
                     cooldown, skill.displayName, p -> {
-                        for (LivingEntity t : AbilityManager.enemies(p,
+                        for (LivingEntity t : AbilityManager.skillTargets(p,
                                 skill.range, true)) {
                             AbilityManager.damage(p, t,
                                     skill.damagePerHit
@@ -516,14 +516,14 @@ public enum SwordSkill {
                     }, false);
             case RANGED -> AbilityManager.swordSkill(player, now, cooldown,
                     skill.displayName, p -> {
-                        AbilityManager.coneDamage(p, skill.range, 0.98,
+                        AbilityManager.skillConeDamage(p, skill.range, 0.98,
                                 skill.damagePerHit
                                         * Math.max(1, skill.hits),
                                 skill == EXPLODE_ARROW
                                         ? ParticleTypes.FLAME
                                         : ParticleTypes.CRIT);
                         if (skill == EXPLODE_ARROW) {
-                            for (LivingEntity t : AbilityManager.enemies(p,
+                            for (LivingEntity t : AbilityManager.skillTargets(p,
                                     skill.range, true)) {
                                 t.setSecondsOnFire(4);
                             }
@@ -555,7 +555,7 @@ public enum SwordSkill {
                     skill.displayName, p -> {
                         AbilityManager.dash(p,
                                 skill.kind == Kind.DASH ? 1.8 : 0.9, 0.15);
-                        AbilityManager.coneDamage(p, skill.range,
+                        AbilityManager.skillConeDamage(p, skill.range,
                                 skill.kind == Kind.THRUST ? 0.92 : 0.6,
                                 skill.damagePerHit, ParticleTypes.CRIT);
                         AbilityManager.sound(p,

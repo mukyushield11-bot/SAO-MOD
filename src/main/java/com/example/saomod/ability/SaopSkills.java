@@ -29,7 +29,7 @@ import net.minecraftforge.fml.common.Mod;
  * Sword skills by weapon category for SAOP weapons and light blades.
  * Activated by right-click charge release (see ChargeAbilityItem), except
  * throwing weapons whose right-click throws: their シングルシュート stays
- * on the X key. Skills lunge toward the nearest enemy (system assist),
+ * on the X key. Skills lunge toward the nearest enemy or animal (fix260, system assist),
  * except the ranged シングルシュート. Cooldowns placeholder 5-10 s,
  * creative = no cooldown (handled in AbilityManager.swordSkill).
  *
@@ -160,7 +160,7 @@ public class SaopSkills {
                     5 * 20, "ソニックリープ", p -> {
                         AbilityManager.dash(p, 1.6, 0.35);
                         p.fallDistance = 0.0F;
-                        AbilityManager.coneDamage(p, 7.0, 0.75, 12.0F,
+                        AbilityManager.skillConeDamage(p, 7.0, 0.75, 12.0F,
                                 ParticleTypes.CRIT);
                         AbilityManager.sound(p,
                                 SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 1.7F);
@@ -210,7 +210,7 @@ public class SaopSkills {
                                     ParticleTypes.CRIT, pos.x, pos.y, pos.z,
                                     2, 0.05, 0.05, 0.05, 0.0);
                         }
-                        AbilityManager.coneDamage(p, 9.0, 0.97, 22.0F,
+                        AbilityManager.skillConeDamage(p, 9.0, 0.97, 22.0F,
                                 ParticleTypes.CRIT);
                         AbilityManager.sound(p,
                                 SoundEvents.PLAYER_ATTACK_CRIT, 1.0F, 0.8F);
@@ -316,7 +316,7 @@ public class SaopSkills {
             case "LINEAR" -> AbilityManager.swordSkill(player, now,
                     5 * 20, "リニアー", p -> {
                         AbilityManager.dash(p, 1.5, 0.15);
-                        AbilityManager.coneDamage(p, 8.0, 0.92, 11.0F,
+                        AbilityManager.skillConeDamage(p, 8.0, 0.92, 11.0F,
                                 ParticleTypes.CRIT);
                     });
             // 2連突き: 上下二か所を突く.
@@ -361,7 +361,7 @@ public class SaopSkills {
                         10 * 20, "フラッシング・ペネトレイター", p -> {
                             AbilityManager.dash(p, 2.4, 0.12);
                             thrustTrail(p, 1.2);
-                            AbilityManager.coneDamage(p, 12.0, 0.93, 24.0F,
+                            AbilityManager.skillConeDamage(p, 12.0, 0.93, 24.0F,
                                     ParticleTypes.END_ROD);
                             AbilityManager.ring(p, p.position(), 2.0,
                                     ParticleTypes.END_ROD);
@@ -419,7 +419,7 @@ public class SaopSkills {
             case "ZEKKU" -> AbilityManager.swordSkill(player, now,
                     10 * 20, "絶空", p -> {
                         AbilityManager.dash(p, 1.9, 0.12);
-                        AbilityManager.coneDamage(p, 9.0, 0.88, 26.0F,
+                        AbilityManager.skillConeDamage(p, 9.0, 0.88, 26.0F,
                                 ParticleTypes.CRIT);
                         slashArc(p, 1);
                         AbilityManager.sound(p,
@@ -430,7 +430,7 @@ public class SaopSkills {
                     7 * 20, "辻風", p -> {
                         AbilityManager.dash(p, 2.2, 0.15);
                         net.minecraft.world.phys.Vec3 dir = p.getLookAngle();
-                        for (LivingEntity t : AbilityManager.enemies(p, 10.0, true)) {
+                        for (LivingEntity t : AbilityManager.skillTargets(p, 10.0, true)) {
                             net.minecraft.world.phys.Vec3 to =
                                     t.position().subtract(p.position());
                             if (to.lengthSqr() > 0.01
@@ -451,7 +451,7 @@ public class SaopSkills {
             case "HIOOGI" -> AbilityManager.swordSkill(player, now,
                     8 * 20, "緋扇", p -> {
                         net.minecraft.world.phys.Vec3 dir = p.getLookAngle();
-                        for (LivingEntity t : AbilityManager.enemies(p, 7.0, true)) {
+                        for (LivingEntity t : AbilityManager.skillTargets(p, 7.0, true)) {
                             net.minecraft.world.phys.Vec3 to =
                                     t.position().subtract(p.position());
                             if (to.lengthSqr() > 0.01
@@ -480,7 +480,7 @@ public class SaopSkills {
             // 旋車: spinning wheel slash all around.
             case "SENKURUMA" -> AbilityManager.swordSkill(player, now,
                     9 * 20, "旋車", p -> {
-                        for (LivingEntity t : AbilityManager.enemies(p, 5.5, true)) {
+                        for (LivingEntity t : AbilityManager.skillTargets(p, 5.5, true)) {
                             AbilityManager.damage(p, t, 15.0F);
                             AbilityManager.knockback(t, p.position(), 0.9);
                         }
@@ -498,7 +498,7 @@ public class SaopSkills {
                         AbilityManager.dash(p, 1.4, 0.3);
                         net.minecraft.world.phys.Vec3 dir = p.getLookAngle();
                         boolean hit = false;
-                        for (LivingEntity t : AbilityManager.enemies(p, 6.0, true)) {
+                        for (LivingEntity t : AbilityManager.skillTargets(p, 6.0, true)) {
                             net.minecraft.world.phys.Vec3 to =
                                     t.position().subtract(p.position());
                             if (to.lengthSqr() > 0.01
@@ -551,7 +551,7 @@ public class SaopSkills {
             // (single overhead slash in front).
             case "REAPER" -> AbilityManager.swordSkill(player, now,
                     5 * 20, "リーパー", p -> {
-                        AbilityManager.coneDamage(p, 6.0, 0.55, 11.0F,
+                        AbilityManager.skillConeDamage(p, 6.0, 0.55, 11.0F,
                                 ParticleTypes.SWEEP_ATTACK);
                         slashArc(p, 1);
                         AbilityManager.sound(p,
@@ -564,7 +564,7 @@ public class SaopSkills {
             case "FELL_CRESCENT" -> AbilityManager.swordSkill(player, now,
                     6 * 20, "フェル・クレセント", p -> {
                         AbilityManager.dash(p, 1.8, 0.1);
-                        AbilityManager.coneDamage(p, 6.0, 0.6, 14.0F,
+                        AbilityManager.skillConeDamage(p, 6.0, 0.6, 14.0F,
                                 ParticleTypes.SWEEP_ATTACK);
                         AbilityManager.ring(p,
                                 p.position().add(p.getLookAngle().scale(2.5)),
@@ -579,7 +579,7 @@ public class SaopSkills {
             case "TREBLE_SCYTHE" -> AbilityManager.swordSkill(player, now,
                     9 * 20, "トレブル・サイズ", p -> {
                         java.util.List<LivingEntity> targets =
-                                AbilityManager.enemies(p, 5.0, true);
+                                AbilityManager.skillTargets(p, 5.0, true);
                         for (int hit = 0; hit < 3; hit++) {
                             for (LivingEntity t : targets) {
                                 if (t.isAlive()) {
@@ -637,7 +637,7 @@ public class SaopSkills {
             // カスケード: 単発上段斬り.
             case "CASCADE" -> AbilityManager.swordSkill(player, now,
                     6 * 20, "カスケード", p -> {
-                        AbilityManager.coneDamage(p, 6.5, 0.5, 16.0F,
+                        AbilityManager.skillConeDamage(p, 6.5, 0.5, 16.0F,
                                 ParticleTypes.SWEEP_ATTACK);
                         slashArc(p, 1);
                         AbilityManager.sound(p,
@@ -648,7 +648,7 @@ public class SaopSkills {
             case "TORRENT" -> AbilityManager.swordSkill(player, now,
                     7 * 20, "トーレント", p -> {
                         net.minecraft.world.phys.Vec3 dir = p.getLookAngle();
-                        for (LivingEntity t : AbilityManager.enemies(p, 5.5, true)) {
+                        for (LivingEntity t : AbilityManager.skillTargets(p, 5.5, true)) {
                             net.minecraft.world.phys.Vec3 to =
                                     t.position().subtract(p.position());
                             if (to.lengthSqr() > 0.01
@@ -668,7 +668,7 @@ public class SaopSkills {
             case "BACKLASH" -> AbilityManager.swordSkill(player, now,
                     8 * 20, "バックラッシュ", p -> {
                         net.minecraft.world.phys.Vec3 dir = p.getLookAngle();
-                        for (LivingEntity t : AbilityManager.enemies(p, 5.5, true)) {
+                        for (LivingEntity t : AbilityManager.skillTargets(p, 5.5, true)) {
                             net.minecraft.world.phys.Vec3 to =
                                     t.position().subtract(p.position());
                             boolean behind = to.lengthSqr() > 0.01
@@ -694,7 +694,7 @@ public class SaopSkills {
             case "AVALANCHE" -> AbilityManager.swordSkill(player, now,
                     10 * 20, "アバランシュ", p -> {
                         AbilityManager.dash(p, 1.9, 0.25);
-                        AbilityManager.coneDamage(p, 7.5, 0.55, 24.0F,
+                        AbilityManager.skillConeDamage(p, 7.5, 0.55, 24.0F,
                                 ParticleTypes.CRIT);
                         slashArc(p, 1);
                         AbilityManager.ring(p,
@@ -737,7 +737,7 @@ public class SaopSkills {
             case "FATAL_THRUST" -> AbilityManager.swordSkill(player, now,
                     7 * 20, "フェイタル・スラスト", p -> {
                         AbilityManager.dash(p, 1.2, 0.15);
-                        AbilityManager.coneDamage(p, 10.0, 0.95, 16.0F,
+                        AbilityManager.skillConeDamage(p, 10.0, 0.95, 16.0F,
                                 ParticleTypes.CRIT);
                         net.minecraft.world.phys.Vec3 tip = p.position()
                                 .add(p.getLookAngle().scale(4.0))
@@ -756,7 +756,7 @@ public class SaopSkills {
                     8 * 20, "ヘリカル・トワイス", p -> {
                         AbilityManager.dash(p, 1.5, 0.1);
                         java.util.List<LivingEntity> targets =
-                                AbilityManager.enemies(p, 5.0, true);
+                                AbilityManager.skillTargets(p, 5.0, true);
                         for (int hit = 0; hit < 2; hit++) {
                             for (LivingEntity t : targets) {
                                 if (t.isAlive()) {
@@ -778,7 +778,7 @@ public class SaopSkills {
                     10 * 20, "リヴォーブ・アーツ", p -> {
                         AbilityManager.dash(p, 1.6, 0.1);
                         java.util.List<LivingEntity> targets =
-                                AbilityManager.enemies(p, 5.5, true);
+                                AbilityManager.skillTargets(p, 5.5, true);
                         for (int hit = 0; hit < 3; hit++) {
                             for (LivingEntity t : targets) {
                                 if (t.isAlive()) {
@@ -822,7 +822,7 @@ public class SaopSkills {
     public static boolean nightSkyCyclone(ServerPlayer player, int now) {
         return AbilityManager.swordSkill(player, now, 9 * 20, "サイクロン",
                 p -> {
-                    for (LivingEntity t : AbilityManager.enemies(p, 5.5, true)) {
+                    for (LivingEntity t : AbilityManager.skillTargets(p, 5.5, true)) {
                         AbilityManager.damage(p, t, 16.0F);
                         AbilityManager.knockback(t, p.position(), 0.9);
                     }
@@ -853,7 +853,7 @@ public class SaopSkills {
                         // 抜き打ち: dash in low, slash up from lower-left.
                         AbilityManager.dash(p, 1.6, 0.2);
                         net.minecraft.world.phys.Vec3 dir = p.getLookAngle();
-                        for (LivingEntity t : AbilityManager.enemies(p, 7.0, true)) {
+                        for (LivingEntity t : AbilityManager.skillTargets(p, 7.0, true)) {
                             net.minecraft.world.phys.Vec3 to =
                                     t.position().subtract(p.position());
                             if (to.lengthSqr() > 0.01
@@ -870,7 +870,7 @@ public class SaopSkills {
                                 SoundEvents.PLAYER_ATTACK_CRIT, 1.0F, 1.5F);
                     } else {
                         // 右上から斬り下ろす単発斜め斬り (heavy).
-                        AbilityManager.coneDamage(p, 6.5, 0.5, 18.0F,
+                        AbilityManager.skillConeDamage(p, 6.5, 0.5, 18.0F,
                                 ParticleTypes.SWEEP_ATTACK);
                         diagonalArc(p, false);
                         AbilityManager.sound(p,
@@ -922,7 +922,7 @@ public class SaopSkills {
                     }
                     net.minecraft.world.phys.Vec3 impact = p.position()
                             .add(flat.scale(2.5));
-                    for (LivingEntity t : AbilityManager.enemies(p, 7.0,
+                    for (LivingEntity t : AbilityManager.skillTargets(p, 7.0,
                             true)) {
                         if (t.position().distanceToSqr(impact) > 16.0) {
                             continue; // outside the 4 m slam radius
@@ -962,7 +962,7 @@ public class SaopSkills {
 
     private static boolean singleShoot(ServerPlayer player, int now) {
         return AbilityManager.swordSkill(player, now, 5 * 20, "シングルシュート", p -> {
-            AbilityManager.coneDamage(p, 20.0, 0.98, 8.0F, ParticleTypes.CRIT);
+            AbilityManager.skillConeDamage(p, 20.0, 0.98, 8.0F, ParticleTypes.CRIT);
         }, false);
     }
 
@@ -1015,7 +1015,7 @@ public class SaopSkills {
                 && gun.gunClass() == GunItem.GunClass.LIGHTBLADE) {
             return AbilityManager.swordSkill(player, now, 6 * 20, "フォトン・スラッシュ", p -> {
                 AbilityManager.dash(p, 1.4, 0.2);
-                AbilityManager.coneDamage(p, 7.0, 0.7, 14.0F, ParticleTypes.END_ROD);
+                AbilityManager.skillConeDamage(p, 7.0, 0.7, 14.0F, ParticleTypes.END_ROD);
                 AbilityManager.sound(p, SoundEvents.BEACON_AMBIENT, 0.8F, 2.0F);
             });
         }
@@ -1041,7 +1041,7 @@ public class SaopSkills {
             case "DAGGER", "KNIFE" -> AbilityManager.swordSkill(player, now, 5 * 20, "ケイナイン", p -> {
                 AbilityManager.dash(p, 1.3, 0.1);
                 net.minecraft.world.phys.Vec3 dir = p.getLookAngle();
-                for (LivingEntity t : AbilityManager.enemies(p, 5.5, true)) {
+                for (LivingEntity t : AbilityManager.skillTargets(p, 5.5, true)) {
                     net.minecraft.world.phys.Vec3 to =
                             t.position().subtract(p.position());
                     if (to.lengthSqr() > 0.01
@@ -1069,7 +1069,7 @@ public class SaopSkills {
             case "CURVED" -> curvedSkill(player, now, "REAPER");
             case "KATANA" -> AbilityManager.swordSkill(player, now, 8 * 20, "居合斬り", p -> {
                 AbilityManager.dash(p, 1.8, 0.1);
-                AbilityManager.coneDamage(p, 9.0, 0.85, 16.0F, ParticleTypes.CRIT);
+                AbilityManager.skillConeDamage(p, 9.0, 0.85, 16.0F, ParticleTypes.CRIT);
             });
             // fix123: listed greatswords routed above; fallback カスケード.
             case "GREATSWORD" -> greatswordSkill(player, now, "CASCADE");
@@ -1081,7 +1081,7 @@ public class SaopSkills {
             case "HAMMER" -> hammerSkill(player, now);
             case "SCYTHE" ->
                     AbilityManager.swordSkill(player, now, 10 * 20, "ワールウィンド", p -> {
-                        for (LivingEntity t : AbilityManager.enemies(p, 6.0, true)) {
+                        for (LivingEntity t : AbilityManager.skillTargets(p, 6.0, true)) {
                             AbilityManager.damage(p, t, 14.0F);
                             AbilityManager.knockback(t, p.position(), 0.9);
                         }
