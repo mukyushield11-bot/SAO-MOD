@@ -61,6 +61,15 @@ import net.minecraftforge.registries.RegistryObject;
  * with gate openings. Field mobs only spawn in the field
  * quadrants and scale more gently (easy enemies).
  *
+ * fix200: the dungeon quadrant is a stronghold-like labyrinth on
+ * every floor (rectangular maze of stone-brick corridors with a
+ * roof, dead ends and iron-bar windows, winding from the corner
+ * entrance on the diagonal avenue to the boss room at the far
+ * end; themed mobs spawn inside the maze). The transfer gate is
+ * embedded flush in the centre of a wide polished-blackstone
+ * monument wall under a pale quartz cap, facing the arrival
+ * point south of the plaza.
+ *
  * fix195: every floor gets the floor-1 transfer-gate plaza
  * (concentric paving, obelisks, monument plaque, clock tower,
  * colonnade ring) and the widened island is filled with outer
@@ -585,11 +594,12 @@ public class Aincrad {
         BlockPos c = center(floor);
         int cx = c.getX();
         int cz = c.getZ();
-        // fix197 generation marker: ochre froglight three blocks
-        // under the gate (centre town + random quadrant layout, so
-        // fix195 floors rebuild once with the new arrangement).
+        // fix200 generation marker: pearlescent froglight three
+        // blocks under the gate (stronghold maze dungeon + gate
+        // embedded flush in the black monument wall, so fix197
+        // floors rebuild once with the new arrangement).
         if (level.getBlockState(new BlockPos(cx, SURFACE_Y - 3, cz))
-                .is(Blocks.OCHRE_FROGLIGHT)) {
+                .is(Blocks.PEARLESCENT_FROGLIGHT)) {
             return;
         }
         boolean regenerate = level.getBlockState(c.below())
@@ -601,7 +611,9 @@ public class Aincrad {
                 || level.getBlockState(new BlockPos(cx, SURFACE_Y - 3, cz))
                         .is(Blocks.SEA_LANTERN)
                 || level.getBlockState(new BlockPos(cx, SURFACE_Y - 3, cz))
-                        .is(Blocks.SHROOMLIGHT);
+                        .is(Blocks.SHROOMLIGHT)
+                || level.getBlockState(new BlockPos(cx, SURFACE_Y - 3, cz))
+                        .is(Blocks.OCHRE_FROGLIGHT);
         if (regenerate) {
             clearOldFloor(level, floor, cx, cz);
         }
@@ -630,7 +642,10 @@ public class Aincrad {
         buildBossArena(level, floor, cx, cz, s);
 
         // Transfer gate last so landmarks never overwrite it.
-        set(level, cx, SURFACE_Y - 3, cz, Blocks.OCHRE_FROGLIGHT);
+        // Rebuild the monument wall here too, so the gate always
+        // ends up embedded flush in it (fix200).
+        buildGateMonument(level, cx, cz);
+        set(level, cx, SURFACE_Y - 3, cz, Blocks.PEARLESCENT_FROGLIGHT);
         set(level, cx, SURFACE_Y - 2, cz, Blocks.LODESTONE);
         set(level, cx, SURFACE_Y - 1, cz, Blocks.CHISELED_QUARTZ_BLOCK);
         set(level, cx, SURFACE_Y, cz, Blocks.QUARTZ_PILLAR);
@@ -638,7 +653,7 @@ public class Aincrad {
         placeGateCrystal(level, floor, cx, cz);
         spawnAmbient(level, floor, cx, cz, s);
         SaoMod.LOGGER.info(
-                "Aincrad floor {} generated (fix197, {} outer buildings) at {},{}",
+                "Aincrad floor {} generated (fix200, {} outer buildings) at {},{}",
                 floor, outer, cx, cz);
     }
 
@@ -655,8 +670,10 @@ public class Aincrad {
                 e -> e.getPersistentData().getBoolean("saomod_gate_crystal"))) {
             old.discard();
         }
+        // Floating just in front of / above the gate block that is
+        // embedded in the monument wall (fix200), inside the arch.
         ItemEntity crystal = new ItemEntity(level, cx + 0.5,
-                SURFACE_Y + 2.1, cz + 0.5, new ItemStack(Items.END_CRYSTAL));
+                SURFACE_Y + 2.6, cz + 1.2, new ItemStack(Items.END_CRYSTAL));
         crystal.setCustomName(Component.literal("§b転移結晶 §7（転移門を右クリック）"));
         crystal.setCustomNameVisible(true);
         crystal.setNoGravity(true);
@@ -1932,14 +1949,98 @@ public class Aincrad {
     }
 
     /**
-     * fix195: the floor-1 transfer gate, built on every floor.
-     * Concentric-circle plaza (r15), monument platform, four
-     * obelisks, 生命の碑 plaque, clock tower to the north and the
-     * arched colonnade ring. The transfer-gate block itself is
-     * embedded in the central monument: a small quartz/sandstone
-     * shrine with the gate set into its back wall, the transfer
-     * crystal floating inside it, and a south arch opening facing
-     * the arrival point so the gate stays right-clickable.
+     * fix200: transfer-gate monument matching the reference shot:
+     * a wide polished-blackstone wall (7 wide, 3 tall) with the
+     * gate block embedded flush in its centre, a pale quartz /
+     * sandstone cap band above it, quartz pillars and side return
+     * walls, and a stepped roof. The south face looks straight at
+     * the arrival point, so the embedded gate is the first thing
+     * seen on every floor. The gate block itself is placed by
+     * ensureFloor after this (centre of the wall, y+1).
+     */
+    private static void buildGateMonument(ServerLevel level,
+                                          int cx, int cz) {
+        // Stepped platform the monument stands on.
+        for (int dx = -5; dx <= 5; dx++) {
+            for (int dz = -3; dz <= 3; dz++) {
+                if (Math.max(Math.abs(dx) - 2, Math.abs(dz)) == 3) {
+                    set(level, cx + dx, SURFACE_Y, cz + dz,
+                            Blocks.POLISHED_ANDESITE);
+                }
+            }
+        }
+        // Wide black wall, gate embedded flush in the centre.
+        for (int dx = -3; dx <= 3; dx++) {
+            for (int y = 1; y <= 3; y++) {
+                if (dx == 0 && y == 1) {
+                    continue; // the gate block goes here
+                }
+                set(level, cx + dx, SURFACE_Y + y, cz,
+                        Blocks.POLISHED_BLACKSTONE);
+            }
+        }
+        // Pale cap band above the black wall.
+        for (int dx = -4; dx <= 4; dx++) {
+            set(level, cx + dx, SURFACE_Y + 4, cz, Blocks.SMOOTH_QUARTZ);
+            if (Math.abs(dx) <= 3) {
+                set(level, cx + dx, SURFACE_Y + 5, cz,
+                        Blocks.CUT_SANDSTONE);
+            }
+        }
+        // Quartz pillars flanking the wall + side return walls.
+        for (int side = -4; side <= 4; side += 8) {
+            for (int y = 1; y <= 7; y++) {
+                set(level, cx + side, SURFACE_Y + y, cz,
+                        Blocks.QUARTZ_PILLAR);
+            }
+            set(level, cx + side, SURFACE_Y + 8, cz,
+                    Blocks.SMOOTH_QUARTZ);
+            for (int dz = -2; dz <= 2; dz++) {
+                if (dz == 0) {
+                    continue;
+                }
+                for (int y = 1; y <= 5; y++) {
+                    set(level, cx + side, SURFACE_Y + y, cz + dz,
+                            dz == 2 && y == 3 ? Blocks.GLASS_PANE
+                                    : Blocks.SANDSTONE);
+                }
+                set(level, cx + side, SURFACE_Y + 6, cz + dz,
+                        Blocks.CUT_SANDSTONE);
+                set(level, cx + side, SURFACE_Y + 7, cz + dz,
+                        Blocks.SMOOTH_QUARTZ);
+            }
+        }
+        // Back wall + 生命の碑 plaque behind the monument.
+        box(level, cx - 3, SURFACE_Y + 1, cz - 2, cx + 3, SURFACE_Y + 3,
+                cz - 2, Blocks.POLISHED_BLACKSTONE);
+        box(level, cx - 3, SURFACE_Y + 4, cz - 2, cx + 3, SURFACE_Y + 4,
+                cz - 2, Blocks.SMOOTH_QUARTZ);
+        // Arch lintel over the south opening.
+        for (int dx = -4; dx <= 4; dx++) {
+            set(level, cx + dx, SURFACE_Y + 6, cz + 2,
+                    Blocks.CUT_SANDSTONE);
+            set(level, cx + dx, SURFACE_Y + 7, cz + 2,
+                    Blocks.SMOOTH_QUARTZ);
+        }
+        // Stepped roof + finial.
+        box(level, cx - 4, SURFACE_Y + 8, cz - 2,
+                cx + 4, SURFACE_Y + 8, cz + 2, Blocks.CUT_SANDSTONE);
+        box(level, cx - 2, SURFACE_Y + 9, cz - 1,
+                cx + 2, SURFACE_Y + 9, cz + 1, Blocks.DEEPSLATE_TILES);
+        box(level, cx - 1, SURFACE_Y + 10, cz,
+                cx + 1, SURFACE_Y + 10, cz, Blocks.DEEPSLATE_TILES);
+        set(level, cx, SURFACE_Y + 11, cz, Blocks.END_ROD);
+        // Glow rods flanking the embedded gate.
+        set(level, cx - 2, SURFACE_Y + 4, cz + 1, Blocks.END_ROD);
+        set(level, cx + 2, SURFACE_Y + 4, cz + 1, Blocks.END_ROD);
+    }
+
+    /**
+     * fix195/fix200: the floor-1 transfer gate, built on every
+     * floor. Concentric-circle plaza (r15), monument platform,
+     * four obelisks, clock tower to the north and the arched
+     * colonnade ring, with the gate embedded flush in the black
+     * monument wall (buildGateMonument).
      */
     private static void buildTransferGatePlaza(ServerLevel level,
                                                int cx, int cz, Style s) {
@@ -1965,70 +2066,7 @@ public class Aincrad {
                 }
             }
         }
-        // Central monument with the gate block embedded in it.
-        for (int dx = -3; dx <= 3; dx++) {
-            for (int dz = -3; dz <= 3; dz++) {
-                if (Math.max(Math.abs(dx), Math.abs(dz)) == 3) {
-                    set(level, cx + dx, SURFACE_Y, cz + dz,
-                            Blocks.POLISHED_ANDESITE);
-                }
-            }
-        }
-        // Corner pillars.
-        for (int[] pillar : new int[][]{{-2, -2}, {2, -2}, {-2, 2}, {2, 2}}) {
-            for (int y = 1; y <= 7; y++) {
-                set(level, cx + pillar[0], SURFACE_Y + y, cz + pillar[1],
-                        Blocks.QUARTZ_PILLAR);
-            }
-            set(level, cx + pillar[0], SURFACE_Y + 8, cz + pillar[1],
-                    Blocks.SMOOTH_QUARTZ);
-        }
-        // North back wall (the gate is set into this wall) and
-        // side walls with a window slit; south side stays open.
-        for (int dx = -1; dx <= 1; dx++) {
-            for (int y = 1; y <= 7; y++) {
-                set(level, cx + dx, SURFACE_Y + y, cz - 2,
-                        y == 7 ? Blocks.SMOOTH_QUARTZ
-                                : Blocks.POLISHED_BLACKSTONE);
-            }
-        }
-        for (int side = -2; side <= 2; side += 4) {
-            for (int dz = -1; dz <= 1; dz++) {
-                for (int y = 1; y <= 5; y++) {
-                    set(level, cx + side, SURFACE_Y + y, cz + dz,
-                            dz == 0 && y == 3 ? Blocks.GLASS_PANE
-                                    : Blocks.SANDSTONE);
-                }
-            }
-        }
-        // Arch lintel over the south opening + side beams.
-        for (int dx = -2; dx <= 2; dx++) {
-            set(level, cx + dx, SURFACE_Y + 6, cz + 2, Blocks.CUT_SANDSTONE);
-            set(level, cx + dx, SURFACE_Y + 7, cz + 2, Blocks.SMOOTH_QUARTZ);
-        }
-        for (int side = -2; side <= 2; side += 4) {
-            for (int dz = -1; dz <= 1; dz++) {
-                set(level, cx + side, SURFACE_Y + 6, cz + dz,
-                        Blocks.CUT_SANDSTONE);
-                set(level, cx + side, SURFACE_Y + 7, cz + dz,
-                        Blocks.SMOOTH_QUARTZ);
-            }
-        }
-        // Pyramid roof + finial.
-        box(level, cx - 2, SURFACE_Y + 8, cz - 2,
-                cx + 2, SURFACE_Y + 8, cz + 2, Blocks.CUT_SANDSTONE);
-        box(level, cx - 1, SURFACE_Y + 9, cz - 1,
-                cx + 1, SURFACE_Y + 9, cz + 1, Blocks.DEEPSLATE_TILES);
-        set(level, cx, SURFACE_Y + 10, cz, Blocks.DEEPSLATE_TILES);
-        set(level, cx, SURFACE_Y + 11, cz, Blocks.END_ROD);
-        // Interior glow rods flanking the embedded gate.
-        set(level, cx - 1, SURFACE_Y + 5, cz - 1, Blocks.END_ROD);
-        set(level, cx + 1, SURFACE_Y + 5, cz - 1, Blocks.END_ROD);
-        // 生命の碑 plaque behind the monument.
-        box(level, cx - 3, SURFACE_Y + 1, cz - 3, cx + 3, SURFACE_Y + 3, cz - 3,
-                Blocks.POLISHED_BLACKSTONE);
-        box(level, cx - 3, SURFACE_Y + 4, cz - 3, cx + 3, SURFACE_Y + 4, cz - 3,
-                Blocks.SMOOTH_QUARTZ);
+        buildGateMonument(level, cx, cz);
         // Four obelisks around the monument.
         for (int[] ob : new int[][]{{-4, -4}, {4, -4}, {-4, 4}, {4, 4}}) {
             int x = cx + ob[0];
@@ -2458,13 +2496,42 @@ public class Aincrad {
         set(level, x, SURFACE_Y + 20, z, Blocks.END_ROD);
     }
 
-    private static void buildBossArena(ServerLevel level, int floor,
-                                       int cx, int cz, Style s) {
+    /** Dungeon maze geometry, shared by generation and mob spawns. */
+    private record DungeonGeom(int ax, int az, int x0, int z0, int n,
+                               int signX, int signZ) {
+    }
+
+    /**
+     * fix200: the dungeon is a rectangular stronghold-style maze
+     * in front of the boss room. Its centre is shifted toward the
+     * centre town from the arena, so the whole rectangle stays on
+     * the island; the diagonal avenue from the plaza runs into
+     * the maze's town-facing corner entrance, and the corridors
+     * wind through to the boss-room opening at the far end.
+     * Floors 1-10 (4x area) get a 14x14-cell maze, other floors
+     * 9x9 cells; each cell is a 4x4 room/corridor on a 5-block
+     * pitch, so the maze is properly intricate, not a ring wall.
+     */
+    private static DungeonGeom dungeonGeom(int floor, int cx, int cz) {
         int[] arena = arenaCenter(floor, cx, cz);
         int ax = arena[0];
         int az = arena[1];
-        // Entrance faces the centre town (fix197).
-        int dirZ = az < cz ? 1 : -1;
+        int signX = ax > cx ? 1 : -1;
+        int signZ = az > cz ? 1 : -1;
+        int scale = scaleFor(floor);
+        int n = scale == 2 ? 14 : 9;
+        int shift = scale == 2 ? 22 : 14;
+        int rcx = ax - signX * shift;
+        int rcz = az - signZ * shift;
+        return new DungeonGeom(ax, az, rcx - n * 5 / 2, rcz - n * 5 / 2,
+                n, signX, signZ);
+    }
+
+    private static void buildBossArena(ServerLevel level, int floor,
+                                       int cx, int cz, Style s) {
+        DungeonGeom g = dungeonGeom(floor, cx, cz);
+        int ax = g.ax();
+        int az = g.az();
         int arenaR = 13;
         int dungeon = configFor(floor).dungeonStyle();
         Block arenaWall = switch (dungeon) {
@@ -2491,7 +2558,13 @@ public class Aincrad {
                                 : ring % 4 == 0 ? s.accent
                                 : Blocks.POLISHED_BLACKSTONE_BRICKS);
                 if (r > arenaR - 0.5 && r <= arenaR + 1) {
-                    if (!(dz * dirZ > 0 && Math.abs(dx) <= 1)) {
+                    // Boss-room opening on the town-facing diagonal,
+                    // where the maze exit arrives (fix200).
+                    double towardTown = -(dx * g.signX() + dz * g.signZ())
+                            / Math.sqrt(2.0);
+                    double side = (dx * g.signZ() - dz * g.signX())
+                            / Math.sqrt(2.0);
+                    if (!(towardTown > 10.5 && Math.abs(side) <= 2.0)) {
                         for (int y = 1; y <= 7; y++) {
                             set(level, ax + dx, SURFACE_Y + y, az + dz,
                                     y == 7 ? s.accent : arenaWall);
@@ -2506,107 +2579,313 @@ public class Aincrad {
             }
             set(level, ax + pillar[0], SURFACE_Y + 6, az + pillar[1], s.lamp);
         }
-        set(level, ax, SURFACE_Y + 1, az + dirZ * (arenaR + 3),
-                ModBlocks.BOSS_GATE.get());
-        if (floor == 1) {
-            // Floor 1's boss is fought inside a dungeon in the
-            // dungeon quadrant, away from the centre town.
-            buildKoboldLabyrinth(level, ax, az, dirZ);
+        buildDungeonMaze(level, floor, g, s, arenaWall);
+        // Boss gate just outside the boss-room opening, at the end
+        // of the maze: right-clicking it summons the floor boss.
+        int gx = ax - g.signX() * 12;
+        int gz = az - g.signZ() * 12;
+        for (int y = 2; y <= 4; y++) {
+            set(level, gx, SURFACE_Y + y, gz, Blocks.AIR);
         }
+        set(level, gx, SURFACE_Y + 1, gz, ModBlocks.BOSS_GATE.get());
     }
 
     /**
-     * Floor 1 kobold labyrinth: a walled dungeon enclosing the
-     * boss arena in the dungeon quadrant, away from the centre
-     * town (はじまりの街). Outer ring wall with corner towers and
-     * a partial roof ring (centre open so the boss and camera
-     * fit), plus a torch-lit entrance corridor facing the town
-     * with the boss gate standing in it.
+     * fix200: stronghold-style labyrinth (the way to the End, not
+     * an open ring arena). A grid maze of stone-brick corridors
+     * under a roof: outer walls with iron-bar windows, corner
+     * towers, hanging lanterns, dead ends dressed with bookshelves
+     * / barrels / cobwebs, and a few extra loops so it is not a
+     * single forced path. The layout is seeded per floor, so every
+     * floor's maze differs. Cells overlapping the boss room are
+     * blocked; the spanning-tree carve guarantees the entrance
+     * corner connects through to the boss-room exit cell.
      */
-    private static void buildKoboldLabyrinth(ServerLevel level, int cx,
-                                             int az, int dirZ) {
-        int wallR = 17;
-        for (int dx = -wallR - 1; dx <= wallR + 1; dx++) {
-            for (int dz = -wallR - 1; dz <= wallR + 1; dz++) {
-                double r = Math.hypot(dx, dz);
-                if (r < wallR - 0.5 || r > wallR + 1) {
+    private static void buildDungeonMaze(ServerLevel level, int floor,
+                                         DungeonGeom g, Style s,
+                                         Block arenaWall) {
+        int n = g.n();
+        int x0 = g.x0();
+        int z0 = g.z0();
+        int x1 = x0 + n * 5;
+        int z1 = z0 + n * 5;
+        Random random = new Random(0xD06E04L + floor * 31337L);
+
+        // Cells whose centre falls inside the boss room are solid.
+        boolean[][] blocked = new boolean[n][n];
+        for (int i = 0; i < n; i++) {
+            for (int j = 0; j < n; j++) {
+                double ccx = x0 + i * 5 + 2.5 - g.ax();
+                double ccz = z0 + j * 5 + 2.5 - g.az();
+                blocked[i][j] = Math.hypot(ccx, ccz) < 15.5;
+            }
+        }
+        int entryI = g.signX() > 0 ? 0 : n - 1;
+        int entryJ = g.signZ() > 0 ? 0 : n - 1;
+        // Exit cell: contains the point just outside the boss-room
+        // opening on the town-facing diagonal.
+        int exitX = g.ax() - g.signX() * 12;
+        int exitZ = g.az() - g.signZ() * 12;
+        int exitI = Math.max(0, Math.min(n - 1, (exitX - x0) / 5));
+        int exitJ = Math.max(0, Math.min(n - 1, (exitZ - z0) / 5));
+        blocked[entryI][entryJ] = false;
+        blocked[exitI][exitJ] = false;
+
+        // Carve a spanning tree from the entrance (iterative DFS).
+        boolean[][] eastPass = new boolean[n][n];
+        boolean[][] southPass = new boolean[n][n];
+        boolean[][] visited = new boolean[n][n];
+        List<int[]> stack = new ArrayList<>();
+        stack.add(new int[]{entryI, entryJ});
+        visited[entryI][entryJ] = true;
+        int[][] dirs = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+        while (!stack.isEmpty()) {
+            int[] cell = stack.get(stack.size() - 1);
+            List<int[]> next = new ArrayList<>();
+            for (int[] d : dirs) {
+                int ni = cell[0] + d[0];
+                int nj = cell[1] + d[1];
+                if (ni >= 0 && ni < n && nj >= 0 && nj < n
+                        && !blocked[ni][nj] && !visited[ni][nj]) {
+                    next.add(new int[]{ni, nj});
+                }
+            }
+            if (next.isEmpty()) {
+                stack.remove(stack.size() - 1);
+                continue;
+            }
+            int[] chosen = next.get(random.nextInt(next.size()));
+            if (chosen[0] == cell[0] + 1) {
+                eastPass[cell[0]][cell[1]] = true;
+            } else if (chosen[0] == cell[0] - 1) {
+                eastPass[chosen[0]][chosen[1]] = true;
+            } else if (chosen[1] == cell[1] + 1) {
+                southPass[cell[0]][cell[1]] = true;
+            } else {
+                southPass[chosen[0]][chosen[1]] = true;
+            }
+            visited[chosen[0]][chosen[1]] = true;
+            stack.add(chosen);
+        }
+        // A few extra loops so the maze has alternate routes.
+        for (int i = 0; i < n; i++) {
+            for (int j = 0; j < n; j++) {
+                if (blocked[i][j]) {
                     continue;
                 }
-                if (dz * dirZ > 0 && Math.abs(dx) <= 2) {
-                    continue; // entrance corridor opening
+                if (i + 1 < n && !blocked[i + 1][j]
+                        && random.nextFloat() < 0.12F) {
+                    eastPass[i][j] = true;
                 }
-                for (int y = 1; y <= 12; y++) {
-                    set(level, cx + dx, SURFACE_Y + y, az + dz,
-                            y == 12 ? Blocks.MOSSY_STONE_BRICKS
-                                    : y % 4 == 0 ? Blocks.CRACKED_STONE_BRICKS
-                                    : Blocks.STONE_BRICKS);
-                }
-                if (((dx + dz) & 1) == 0) {
-                    set(level, cx + dx, SURFACE_Y + 13, az + dz,
-                            Blocks.STONE_BRICK_WALL);
+                if (j + 1 < n && !blocked[i][j + 1]
+                        && random.nextFloat() < 0.12F) {
+                    southPass[i][j] = true;
                 }
             }
         }
-        // Partial roof ring over the arena wall walk.
-        for (int dx = -wallR; dx <= wallR; dx++) {
-            for (int dz = -wallR; dz <= wallR; dz++) {
-                double r = Math.hypot(dx, dz);
-                if (r >= 13.5 && r <= wallR + 0.5
-                        && !(dz * dirZ > 0 && Math.abs(dx) <= 2)) {
-                    set(level, cx + dx, SURFACE_Y + 13, az + dz,
-                            Blocks.DEEPSLATE_TILES);
+
+        // Rasterise: floor, walls, roof. The boss room disc itself
+        // (already built) is left untouched.
+        for (int x = x0; x <= x1; x++) {
+            for (int z = z0; z <= z1; z++) {
+                double fromArena = Math.hypot(x - g.ax(), z - g.az());
+                if (fromArena < 14.2) {
+                    continue;
+                }
+                int hash = Math.floorMod(x * 31 + z * 17 + floor * 7, 23);
+                set(level, x, SURFACE_Y, z,
+                        hash == 0 ? Blocks.MOSSY_STONE_BRICKS
+                                : hash == 1 ? Blocks.CRACKED_STONE_BRICKS
+                                : Blocks.STONE_BRICKS);
+                boolean wall = isMazeWall(g, blocked, eastPass, southPass,
+                        entryI, entryJ, x, z);
+                // Gate corridor: carve a short hall along the
+                // town-facing diagonal from the maze exit cell
+                // through to the boss-room opening, so the last
+                // stretch is never walled off by a blocked cell.
+                double towardTown = -((x - g.ax()) * g.signX()
+                        + (z - g.az()) * g.signZ()) / Math.sqrt(2.0);
+                double side = ((x - g.ax()) * g.signZ()
+                        - (z - g.az()) * g.signX()) / Math.sqrt(2.0);
+                if (towardTown > 7 && towardTown < 21
+                        && Math.abs(side) <= 1.6) {
+                    wall = false;
+                }
+                if (wall) {
+                    for (int y = 1; y <= 6; y++) {
+                        Block block = y == 6 ? s.accent
+                                : hash == 2 ? Blocks.MOSSY_STONE_BRICKS
+                                : hash == 3 ? Blocks.CRACKED_STONE_BRICKS
+                                : arenaWall;
+                        // Iron-bar windows in the outer wall.
+                        if (y == 4 && (x == x0 || x == x1 || z == z0
+                                || z == z1) && Math.floorMod(x + z, 5) == 2) {
+                            block = Blocks.IRON_BARS;
+                        }
+                        set(level, x, SURFACE_Y + y, z, block);
+                    }
+                } else {
+                    for (int y = 1; y <= 6; y++) {
+                        set(level, x, SURFACE_Y + y, z, Blocks.AIR);
+                    }
+                }
+                // Roof over the maze (boss room stays open) and a
+                // parapet around the outer edge.
+                if (fromArena > 15.5) {
+                    set(level, x, SURFACE_Y + 7, z, Blocks.DEEPSLATE_TILES);
+                    if (x == x0 || x == x1 || z == z0 || z == z1) {
+                        set(level, x, SURFACE_Y + 8, z,
+                                Math.floorMod(x + z, 2) == 0
+                                        ? Blocks.STONE_BRICK_WALL
+                                        : Blocks.AIR);
+                    }
                 }
             }
         }
-        // Corner towers.
-        for (int[] tower : new int[][]{{-12, -12}, {12, -12},
-                {-12, 12}, {12, 12}}) {
-            int x = cx + tower[0];
-            int z = az + tower[1];
-            box(level, x - 2, SURFACE_Y + 1, z - 2,
-                    x + 2, SURFACE_Y + 15, z + 2, Blocks.STONE_BRICKS);
-            box(level, x - 3, SURFACE_Y + 16, z - 3,
-                    x + 3, SURFACE_Y + 16, z + 3, Blocks.DEEPSLATE_TILES);
-            box(level, x - 1, SURFACE_Y + 17, z - 1,
-                    x + 1, SURFACE_Y + 19, z + 1, Blocks.DEEPSLATE_TILES);
-            set(level, x, SURFACE_Y + 20, z, Blocks.SOUL_LANTERN);
-            set(level, x, SURFACE_Y + 8, z + (tower[1] > 0 ? 3 : -3),
-                    Blocks.RED_BANNER);
+
+        // Corner towers where they clear the boss room.
+        for (int[] corner : new int[][]{{x0, z0}, {x1, z0},
+                {x0, z1}, {x1, z1}}) {
+            if (Math.hypot(corner[0] - g.ax(), corner[1] - g.az()) < 21) {
+                continue;
+            }
+            int tx = corner[0] + (corner[0] == x0 ? 2 : -2);
+            int tz = corner[1] + (corner[1] == z0 ? 2 : -2);
+            box(level, tx - 2, SURFACE_Y + 1, tz - 2,
+                    tx + 2, SURFACE_Y + 11, tz + 2, arenaWall);
+            box(level, tx - 1, SURFACE_Y + 1, tz - 1,
+                    tx + 1, SURFACE_Y + 10, tz + 1, Blocks.AIR);
+            box(level, tx - 3, SURFACE_Y + 12, tz - 3,
+                    tx + 3, SURFACE_Y + 12, tz + 3, Blocks.DEEPSLATE_TILES);
+            box(level, tx - 1, SURFACE_Y + 13, tz - 1,
+                    tx + 1, SURFACE_Y + 14, tz + 1, Blocks.DEEPSLATE_TILES);
+            set(level, tx, SURFACE_Y + 15, tz, Blocks.SOUL_LANTERN);
         }
-        // Entrance corridor toward the town, boss gate inside it.
-        for (int d = wallR - 1; d <= wallR + 10; d++) {
-            int dz = dirZ * d;
-            for (int side = -3; side <= 3; side += 6) {
-                for (int y = 1; y <= 6; y++) {
-                    set(level, cx + side, SURFACE_Y + y, az + dz,
-                            y == 6 ? Blocks.MOSSY_STONE_BRICKS
-                                    : Blocks.STONE_BRICKS);
+
+        // Dressing: hanging lanterns, dead-end props.
+        for (int i = 0; i < n; i++) {
+            for (int j = 0; j < n; j++) {
+                if (blocked[i][j]) {
+                    continue;
+                }
+                int ccx = x0 + i * 5 + 2;
+                int ccz = z0 + j * 5 + 2;
+                if (Math.hypot(ccx - g.ax(), ccz - g.az()) > 16
+                        && (i + j) % 2 == 0) {
+                    set(level, ccx, SURFACE_Y + 6, ccz, Blocks.LANTERN);
+                }
+                int degree = 0;
+                if (i + 1 < n && eastPass[i][j]) {
+                    degree++;
+                }
+                if (i > 0 && eastPass[i - 1][j]) {
+                    degree++;
+                }
+                if (j + 1 < n && southPass[i][j]) {
+                    degree++;
+                }
+                if (j > 0 && southPass[i][j - 1]) {
+                    degree++;
+                }
+                boolean deadEnd = degree <= 1
+                        && !(i == entryI && j == entryJ)
+                        && !(i == exitI && j == exitJ);
+                if (deadEnd) {
+                    int px = x0 + i * 5 + 1;
+                    int pz = z0 + j * 5 + 1;
+                    Block prop = switch (Math.floorMod(i * 7 + j * 13, 4)) {
+                        case 0 -> Blocks.BOOKSHELF;
+                        case 1 -> Blocks.BARREL;
+                        case 2 -> Blocks.COBWEB;
+                        default -> Blocks.CHEST;
+                    };
+                    set(level, px, SURFACE_Y + 1, pz, prop);
+                    if (prop == Blocks.BOOKSHELF) {
+                        set(level, px, SURFACE_Y + 2, pz, Blocks.BOOKSHELF);
+                    }
                 }
             }
-            for (int dx = -3; dx <= 3; dx++) {
-                set(level, cx + dx, SURFACE_Y + 7, az + dz,
-                        Blocks.DEEPSLATE_TILES);
-                set(level, cx + dx, SURFACE_Y, az + dz,
-                        Blocks.POLISHED_BLACKSTONE_BRICKS);
-            }
-            if (d % 4 == 0) {
-                set(level, cx - 2, SURFACE_Y + 4, az + dz, Blocks.LANTERN);
-                set(level, cx + 2, SURFACE_Y + 4, az + dz, Blocks.LANTERN);
-            }
         }
-        // Entrance arch + kobold banners at the corridor mouth.
+
+        // Entrance porch on the diagonal avenue: clear the approach
+        // outside the corner, soul-lantern posts and (floor 1)
+        // kobold banners marking the dungeon mouth.
+        int cornerX = g.signX() > 0 ? x0 : x1;
+        int cornerZ = g.signZ() > 0 ? z0 : z1;
         for (int dx = -4; dx <= 4; dx++) {
-            for (int y = 7; y <= 9; y++) {
-                if (Math.abs(dx) <= 2 && y == 7) {
+            for (int dz = -4; dz <= 4; dz++) {
+                int x = cornerX + dx - g.signX() * 3;
+                int z = cornerZ + dz - g.signZ() * 3;
+                if (x >= x0 && x <= x1 && z >= z0 && z <= z1) {
                     continue;
                 }
-                set(level, cx + dx, SURFACE_Y + y, az + dirZ * (wallR + 10),
-                        Blocks.STONE_BRICKS);
+                for (int y = 1; y <= 4; y++) {
+                    set(level, x, SURFACE_Y + y, z, Blocks.AIR);
+                }
             }
         }
-        set(level, cx - 4, SURFACE_Y + 6, az + dirZ * (wallR + 11), Blocks.RED_BANNER);
-        set(level, cx + 4, SURFACE_Y + 6, az + dirZ * (wallR + 11), Blocks.RED_BANNER);
-        set(level, cx, SURFACE_Y + 10, az + dirZ * (wallR + 10), Blocks.SOUL_LANTERN);
+        for (int side = -1; side <= 1; side += 2) {
+            int px = cornerX - g.signX() * 2 + side * g.signZ() * 3;
+            int pz = cornerZ - g.signZ() * 2 - side * g.signX() * 3;
+            for (int y = 1; y <= 3; y++) {
+                set(level, px, SURFACE_Y + y, pz, Blocks.STONE_BRICKS);
+            }
+            set(level, px, SURFACE_Y + 4, pz, Blocks.SOUL_LANTERN);
+            if (floor == 1) {
+                set(level, px, SURFACE_Y + 3, pz - g.signZ(),
+                        Blocks.RED_BANNER);
+            }
+        }
+    }
+
+    /** Is this block part of a maze wall (grid line without a door)? */
+    private static boolean isMazeWall(DungeonGeom g, boolean[][] blocked,
+                                      boolean[][] eastPass,
+                                      boolean[][] southPass,
+                                      int entryI, int entryJ,
+                                      int x, int z) {
+        int n = g.n();
+        int lx = x - g.x0();
+        int lz = z - g.z0();
+        boolean onXLine = lx % 5 == 0;
+        boolean onZLine = lz % 5 == 0;
+        if (!onXLine && !onZLine) {
+            // Interior of a cell: solid only if the cell is blocked
+            // (boss-room overlap) and outside the arena disc.
+            int i = Math.min(n - 1, lx / 5);
+            int j = Math.min(n - 1, lz / 5);
+            return blocked[i][j];
+        }
+        if (onXLine && onZLine) {
+            return true; // grid intersection pillar
+        }
+        if (onXLine) {
+            int i = lx / 5; // wall between cell i-1 and cell i
+            int j = Math.min(n - 1, lz / 5);
+            int local = lz % 5;
+            if (i == 0 || i == n) {
+                // Outer wall: entrance opening beside the entry cell.
+                int entrySide = g.signX() > 0 ? 0 : n;
+                return !(i == entrySide && j == entryJ
+                        && local >= 1 && local <= 3);
+            }
+            if (blocked[i - 1][j] || blocked[i][j]) {
+                return true;
+            }
+            return !(eastPass[i - 1][j] && local >= 2 && local <= 3);
+        }
+        int j = lz / 5; // wall between cell j-1 and cell j
+        int i = Math.min(n - 1, lx / 5);
+        int local = lx % 5;
+        if (j == 0 || j == n) {
+            int entrySide = g.signZ() > 0 ? 0 : n;
+            return !(j == entrySide && i == entryI
+                    && local >= 1 && local <= 3);
+        }
+        if (blocked[i][j - 1] || blocked[i][j]) {
+            return true;
+        }
+        return !(southPass[i][j - 1] && local >= 2 && local <= 3);
     }
 
     // ---- bosses ----------------------------------------------------
@@ -2855,9 +3134,6 @@ public class Aincrad {
     private static void spawnFloorMobs(ServerPlayer player) {
         ServerLevel level = (ServerLevel) player.level();
         int floor = floorAt(player.blockPosition());
-        if (!configFor(floor).fieldMonsters()) {
-            return; // e.g. floor 22: no field monsters
-        }
         BlockPos c = center(floor);
         long nearby = level.getEntitiesOfClass(Mob.class,
                 new AABB(player.blockPosition()).inflate(48),
@@ -2869,6 +3145,15 @@ public class Aincrad {
             return;
         }
         Random random = new Random(level.getGameTime() + player.getId());
+        // fix200: themed mobs also haunt the dungeon maze itself
+        // (stronghold-style), a little stronger than field mobs.
+        // Not while the player is in the boss room.
+        if (spawnDungeonMob(level, player, floor, c, random)) {
+            return;
+        }
+        if (!configFor(floor).fieldMonsters()) {
+            return; // e.g. floor 22: no field monsters
+        }
         for (int attempt = 0; attempt < 8; attempt++) {
             double angle = random.nextDouble() * Math.PI * 2;
             double dist = 24 + random.nextDouble() * 16;
@@ -2912,5 +3197,68 @@ public class Aincrad {
             level.addFreshEntity(mob);
             return;
         }
+    }
+
+    /**
+     * fix200: spawn one themed mob inside the dungeon maze near
+     * the player. Only when the player is in the dungeon quadrant
+     * but outside the boss room; the mob appears in a maze cell
+     * 10-28 blocks away, never inside a wall.
+     */
+    private static boolean spawnDungeonMob(ServerLevel level,
+                                           ServerPlayer player, int floor,
+                                           BlockPos c, Random random) {
+        int dx = player.getBlockX() - c.getX();
+        int dz = player.getBlockZ() - c.getZ();
+        if (quadrantOf(dx, dz) != dungeonQuadrant(floor)) {
+            return false;
+        }
+        DungeonGeom g = dungeonGeom(floor, c.getX(), c.getZ());
+        if (Math.hypot(player.getBlockX() - g.ax(),
+                player.getBlockZ() - g.az()) < 17) {
+            return false; // boss room: no adds during the fight
+        }
+        for (int attempt = 0; attempt < 8; attempt++) {
+            int i = random.nextInt(g.n());
+            int j = random.nextInt(g.n());
+            int x = g.x0() + i * 5 + 2;
+            int z = g.z0() + j * 5 + 2;
+            double fromPlayer = Math.hypot(x - player.getBlockX(),
+                    z - player.getBlockZ());
+            if (fromPlayer < 10 || fromPlayer > 28
+                    || Math.hypot(x - g.ax(), z - g.az()) < 17) {
+                continue;
+            }
+            BlockPos pos = new BlockPos(x, SURFACE_Y + 1, z);
+            if (!level.getBlockState(pos).isAir()
+                    || !level.getBlockState(pos.above()).isAir()
+                    || level.getBlockState(pos.below()).isAir()) {
+                continue;
+            }
+            EntityType<?>[] types = mobTypesFor(floor);
+            Mob mob = (Mob) types[random.nextInt(types.length)].create(level);
+            if (mob == null) {
+                return false;
+            }
+            mob.moveTo(x + 0.5, SURFACE_Y + 1.0, z + 0.5,
+                    random.nextFloat() * 360.0F, 0.0F);
+            var health = mob.getAttribute(Attributes.MAX_HEALTH);
+            if (health != null) {
+                health.setBaseValue(health.getBaseValue()
+                        * (1.0 + floor * 0.06));
+            }
+            var attack = mob.getAttribute(Attributes.ATTACK_DAMAGE);
+            if (attack != null) {
+                attack.setBaseValue(attack.getBaseValue()
+                        * (1.0 + floor * 0.03));
+            }
+            mob.setHealth(mob.getMaxHealth());
+            mob.setCustomName(Component.literal("第" + floor + "層の迷宮の魔物"));
+            mob.getPersistentData().putInt(TAG_FLOOR, floor);
+            mob.setPersistenceRequired();
+            level.addFreshEntity(mob);
+            return true;
+        }
+        return false;
     }
 }
