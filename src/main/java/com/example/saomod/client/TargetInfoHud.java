@@ -13,8 +13,12 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -44,16 +48,27 @@ import net.minecraftforge.registries.ForgeRegistries;
  * threat level from max HP (bosses highest); dropped items reuse the
  * ステイシアの窓 class tiers （神器 38 / ユニーク 36 / SAO・GGO 24 /
  * item 10). Pure client display: no packets, no protocol change.
+ *
+ * fix157: layout restyled after the user's ステイシアの窓 reference
+ * (image-6912efc7.png): a magenta main card on the left (UNIT ID,
+ * big icon, name, pixel waveform), three blue stat boxes stacked
+ * vertically in the middle (category / value fraction / label), and
+ * three wide panels on the right (CLASS + OBJECT LEVEL / DURABILITY
+ * segmented bar / detail lines) -- the same composition as
+ * StaciaScreen (fix155), compacted for the HUD.
  */
 @Mod.EventBusSubscriber(modid = SaoMod.MOD_ID, value = Dist.CLIENT,
         bus = Mod.EventBusSubscriber.Bus.MOD)
 public final class TargetInfoHud {
 
     // Purple system-window palette, matching StaciaScreen (fix155).
-    private static final int BG = 0xD82A1145;
+    private static final int BG_TOP = 0xE02A1145;
+    private static final int BG_BOTTOM = 0xE0140826;
     private static final int FRAME = 0xFFE14FD8;
     private static final int FRAME_DIM = 0xFF8E2FA8;
-    private static final int PANEL = 0xD84A1668;
+    private static final int PANEL_DARK = 0xD82E0D47;
+    private static final int BOX_BLUE = 0xD83B2E8F;
+    private static final int BOX_EDGE = 0xFF6E5CFF;
     private static final int SLOT_BG = 0xC83A1454;
     private static final int TEXT = 0xFFF6E9FF;
     private static final int TEXT_DIM = 0xFFC9A6E8;
@@ -61,8 +76,13 @@ public final class TargetInfoHud {
     private static final int GREEN = 0xFF5CF28A;
     private static final int RED = 0xFFFF6B6B;
 
-    private static final int W = 208;
-    private static final int H = 62;
+    // fix157 layout: main card + vertical 3 boxes + right 3 panels.
+    private static final int W = 262;
+    private static final int H = 92;
+    private static final int CARD_X = 4, CARD_W = 60;
+    private static final int BOX_X = 68, BOX_W = 44;
+    private static final int RIGHT_X = 116, RIGHT_W = 142;
+    private static final int ROW_Y = 4, ROW_H = 26, ROW_GAP = 3;
 
     private TargetInfoHud() {
     }
@@ -75,11 +95,19 @@ public final class TargetInfoHud {
                         draw(guiGraphics));
     }
 
-    /** One target readout, already resolved to display strings. */
+    /**
+     * One target readout, already resolved to display strings.
+     * midTop/midBottom are the middle fraction box (ATK over SPD for
+     * items, HP over max HP for mobs, hardness over object Lv for
+     * blocks); box3Label/box3Value the bottom blue box.
+     */
     private record Info(ItemStack icon, AbstractClientPlayer face,
-                        String name, String classLine,
-                        String durabilityLine, float durabilityFrac,
-                        String objectLine, int objectColor) {
+                        String name, String unitId, String category,
+                        String midTop, String midBottom,
+                        String box3Label, String box3Value,
+                        int classValue, String objectLevel,
+                        String durabilityValue, float durabilityFrac,
+                        String detail1, String detail2, int detailColor) {
     }
 
     private static void draw(GuiGraphics g) {
@@ -97,75 +125,241 @@ public final class TargetInfoHud {
         // Sit under the 心意 gauge (8,8,132x30) while it is showing.
         int y = ClientSetup.isIncarnationHudVisible() ? 42 : 8;
 
-        // Panel + double magenta frame + corner brackets.
-        g.fill(x, y, x + W, y + H, BG);
-        frame(g, x, y, W, H, FRAME_DIM);
-        frame(g, x + 2, y + 2, W - 4, H - 4, FRAME);
-        g.fill(x, y, x + W, y + 2, 0x66FF8AF2);
+        // Background gradient + faint grid + double magenta frame.
+        gradient(g, x, y, W, H, BG_TOP, BG_BOTTOM);
+        for (int gx = x + 16; gx < x + W; gx += 16) {
+            g.fill(gx, y + 3, gx + 1, y + H - 3, 0x14E14FD8);
+        }
+        for (int gy = y + 16; gy < y + H; gy += 16) {
+            g.fill(x + 3, gy, x + W - 3, gy + 1, 0x14E14FD8);
+        }
+        frame(g, x, y, W, H, FRAME_DIM, 1);
+        frame(g, x + 2, y + 2, W - 4, H - 4, FRAME, 1);
 
-        // Icon slot (left), item rendered at 2x, player face for players.
-        int sx = x + 6;
-        int sy = y + 6;
-        g.fill(sx, sy, sx + 36, sy + 36, SLOT_BG);
-        frame(g, sx, sy, 36, 36, FRAME_DIM);
+        drawMainCard(g, mc, info, x + CARD_X, y + ROW_Y);
+        drawMiddleBoxes(g, mc, info, x + BOX_X, y + ROW_Y);
+        drawRightPanels(g, mc, info, x + RIGHT_X, y + ROW_Y);
+    }
+
+    /** Left magenta card: UNIT ID, big icon, name, waveform. */
+    private static void drawMainCard(GuiGraphics g, Minecraft mc,
+                                     Info info, int cx, int cy) {
+        int cardH = H - ROW_Y * 2;
+        gradient(g, cx, cy, CARD_W, cardH, 0xE8A81E9E, 0xE83A0D54);
+        frame(g, cx, cy, CARD_W, cardH, FRAME, 1);
+        g.fill(cx, cy, cx + CARD_W, cy + 3, 0x88FFB7F7);
+        int center = cx + CARD_W / 2;
+        drawCenteredFit(g, mc, "UNIT ID:", center, cy + 4,
+                CARD_W - 6, TEXT);
+        drawCenteredFit(g, mc, "[" + info.unitId() + "]", center,
+                cy + 13, CARD_W - 6, TEXT);
+
+        // Big icon slot, item at 2x / player face.
+        int slot = 38;
+        int sx = center - slot / 2;
+        int sy = cy + 23;
+        g.fill(sx - 2, sy - 2, sx + slot + 2, sy + slot + 2,
+                0xD8B9A8C9);
+        frame(g, sx - 2, sy - 2, slot + 4, slot + 4, 0xFFF0E6FF, 1);
+        g.fill(sx, sy, sx + slot, sy + slot, SLOT_BG);
         if (info.face() != null) {
             ResourceLocation skin = info.face().getSkinTextureLocation();
-            g.blit(skin, sx + 4, sy + 4, 28, 28, 8.0F, 8.0F, 8, 8,
+            g.blit(skin, sx + 3, sy + 3, 32, 32, 8.0F, 8.0F, 8, 8,
                     64, 64);
-            g.blit(skin, sx + 4, sy + 4, 28, 28, 40.0F, 8.0F, 8, 8,
+            g.blit(skin, sx + 3, sy + 3, 32, 32, 40.0F, 8.0F, 8, 8,
                     64, 64);
         } else if (!info.icon().isEmpty()) {
             g.pose().pushPose();
-            g.pose().translate(sx + 2, sy + 2, 0);
+            g.pose().translate(sx + 3, sy + 3, 0);
             g.pose().scale(2.0F, 2.0F, 1.0F);
             g.renderItem(info.icon(), 0, 0);
             g.pose().popPose();
         } else {
-            g.drawString(mc.font, "?", sx + 15, sy + 14, TEXT_DIM, false);
+            g.drawString(mc.font, "?", center - 3, sy + 15, TEXT_DIM,
+                    false);
         }
+        drawCenteredFit(g, mc, info.name(), center, sy + slot + 3,
+                CARD_W - 6, TEXT);
+        waveform(g, cx + 8, cy + cardH - 9, CARD_W - 16,
+                info.unitId().hashCode());
+    }
 
-        int tx = x + 48;
-        int tw = W - 48 - 8;
-        String name = info.name();
-        if (mc.font.width(name) > tw) {
-            name = mc.font.plainSubstrByWidth(name, tw - 8) + "…";
+    /** Middle column: category / fraction / label, three blue boxes. */
+    private static void drawMiddleBoxes(GuiGraphics g, Minecraft mc,
+                                        Info info, int bx, int by) {
+        int center = bx + BOX_W / 2;
+        // Box 1: category (UNIQUE / OBJECT / BOSS ...).
+        statBox(g, bx, by);
+        drawCenteredFit(g, mc, info.category(), center,
+                by + ROW_H / 2 - 4, BOX_W - 6, TEXT);
+        // Box 2: value fraction (ATK/SPD, HP/max, hardness/Lv).
+        int y2 = by + ROW_H + ROW_GAP;
+        statBox(g, bx, y2);
+        drawCenteredFit(g, mc, info.midTop(), center, y2 + 3,
+                BOX_W - 6, TEXT);
+        g.fill(bx + 8, y2 + 13, bx + BOX_W - 8, y2 + 14, TEXT_DIM);
+        drawCenteredFit(g, mc, info.midBottom(), center, y2 + 15,
+                BOX_W - 6, TEXT);
+        // Box 3: label + value (ATK/SPD ENCH n, TOOL tier, THREAT Lv).
+        int y3 = y2 + ROW_H + ROW_GAP;
+        statBox(g, bx, y3);
+        drawCenteredFit(g, mc, info.box3Label(), center, y3 + 3,
+                BOX_W - 6, TEXT_DIM);
+        drawCenteredFit(g, mc, info.box3Value(), center, y3 + 14,
+                BOX_W - 6, TEXT);
+    }
+
+    /** Right column: CLASS / DURABILITY / detail panels. */
+    private static void drawRightPanels(GuiGraphics g, Minecraft mc,
+                                        Info info, int rx, int ry) {
+        // Panel 1: CLASS + OBJECT LEVEL / AUTHORITY.
+        panel(g, rx, ry);
+        g.drawString(mc.font, "CLASS", rx + 6, ry + 3, TEXT, false);
+        drawRightFit(g, mc,
+                "[ OBJECT LEVEL: " + info.objectLevel() + " ]",
+                rx + RIGHT_W - 8, ry + 3, RIGHT_W - 44, TEXT_DIM);
+        g.drawString(mc.font, "[ CLASS: " + info.classValue() + " ]",
+                rx + 6, ry + 14, TEXT, false);
+        drawRightFit(g, mc, "[ AUTHORITY: " + info.classValue() + " ]",
+                rx + RIGHT_W - 8, ry + 14, RIGHT_W - 74, TEXT_DIM);
+
+        // Panel 2: DURABILITY value + segmented magenta-to-cyan bar.
+        int y2 = ry + ROW_H + ROW_GAP;
+        panel(g, rx, y2);
+        g.drawString(mc.font, "DURABILITY", rx + 6, y2 + 3, TEXT, false);
+        drawRightFit(g, mc, info.durabilityValue(), rx + RIGHT_W - 8,
+                y2 + 3, RIGHT_W - 70, TEXT);
+        durabilityBar(g, rx + 6, y2 + 16, RIGHT_W - 16,
+                info.durabilityFrac());
+
+        // Panel 3: detail lines (name / object level + can-harvest).
+        int y3 = y2 + ROW_H + ROW_GAP;
+        panel(g, rx, y3);
+        drawFit(g, mc, info.detail1(), rx + 6, y3 + 3, RIGHT_W - 16,
+                TEXT);
+        drawFit(g, mc, info.detail2(), rx + 6, y3 + 14, RIGHT_W - 16,
+                info.detailColor());
+    }
+
+    private static void statBox(GuiGraphics g, int x, int y) {
+        g.fill(x, y, x + BOX_W, y + ROW_H, BOX_BLUE);
+        frame(g, x, y, BOX_W, ROW_H, BOX_EDGE, 1);
+        g.fill(x, y, x + 12, y + 3, BOX_EDGE); // folder tab
+    }
+
+    private static void panel(GuiGraphics g, int x, int y) {
+        g.fill(x, y, x + RIGHT_W, y + ROW_H, PANEL_DARK);
+        frame(g, x, y, RIGHT_W, ROW_H, FRAME, 1);
+        g.fill(x, y, x + 12, y + 3, FRAME); // folder tab
+        // Film-strip ticks on the right edge, like the reference.
+        for (int ty = y + 4; ty < y + ROW_H - 3; ty += 6) {
+            g.fill(x + RIGHT_W - 6, ty, x + RIGHT_W - 3, ty + 3,
+                    FRAME_DIM);
         }
-        g.drawString(mc.font, name, tx, y + 6, TEXT, false);
-        g.drawString(mc.font, info.classLine(), tx, y + 17, TEXT_DIM,
-                false);
-        g.drawString(mc.font, info.durabilityLine(), tx, y + 28, TEXT,
-                false);
-        // Segmented magenta-to-cyan durability bar (StaciaScreen style).
-        int barX = tx;
-        int barY = y + 39;
-        int barW = tw;
-        int segments = 14;
-        int segW = barW / segments;
-        float frac = Math.max(0.0F, Math.min(1.0F, info.durabilityFrac()));
+    }
+
+    /** Segmented magenta-to-cyan durability bar (StaciaScreen style). */
+    private static void durabilityBar(GuiGraphics g, int x, int y, int w,
+                                      float fracIn) {
+        float frac = Math.max(0.0F, Math.min(1.0F, fracIn));
+        int segments = 16;
+        int segW = w / segments;
         for (int i = 0; i < segments; i++) {
-            int bx = barX + i * segW;
-            boolean lit = (i + 0.5F) / segments <= frac;
-            int color = lit
-                    ? (i < segments / 2 ? FRAME : CYAN)
-                    : 0xFF3A1454;
-            g.fill(bx, barY, bx + segW - 1, barY + 4, color);
+            int sx = x + i * segW;
+            boolean filled = (i + 0.5F) / segments <= frac;
+            int color = filled
+                    ? lerpColor(FRAME, CYAN, (float) i / (segments - 1))
+                    : 0x664A1668;
+            g.fill(sx + 1, y, sx + segW - 1, y + 5, color);
+            g.fill(sx + segW / 2, y - 2, sx + segW / 2 + 1, y + 7,
+                    color);
         }
-        // Object level runs the full panel width along the bottom so
-        // "オブジェクトLv.3 ダイヤ以上のツルハシ ●可" never truncates.
-        String object = info.objectLine();
-        if (mc.font.width(object) > W - 12) {
-            object = mc.font.plainSubstrByWidth(object, W - 20) + "…";
+    }
+
+    /** Pixel waveform on the main card, seeded by the unit id. */
+    private static void waveform(GuiGraphics g, int x, int y, int w,
+                                 int seedIn) {
+        int seed = seedIn;
+        int mid = y + 4;
+        for (int i = 0; i < w / 3; i++) {
+            seed = seed * 1103515245 + 12345;
+            int amp = ((seed >>> 16) % 5) - 2;
+            int px = x + i * 3;
+            g.fill(px, mid + amp, px + 2, mid + amp + 2, 0xFFE8D8FF);
+            if (i % 4 == 0) {
+                g.fill(px, mid, px + 2, mid + 2, 0x99E8D8FF);
+            }
         }
-        g.drawString(mc.font, object, x + 6, y + 47, info.objectColor(),
-                false);
+    }
+
+    // ---- text helpers (shrink-to-fit so long names never overflow) --
+
+    private static void drawCenteredFit(GuiGraphics g, Minecraft mc,
+                                        String text, int cx, int y,
+                                        int maxW, int color) {
+        int width = mc.font.width(text);
+        if (width <= maxW) {
+            g.drawString(mc.font, text, cx - width / 2, y, color, false);
+            return;
+        }
+        float scale = (float) maxW / width;
+        g.pose().pushPose();
+        g.pose().translate(cx, y + (9.0F - 9.0F * scale) / 2.0F, 0);
+        g.pose().scale(scale, scale, 1.0F);
+        g.drawString(mc.font, text, -width / 2, 0, color, false);
+        g.pose().popPose();
+    }
+
+    private static void drawRightFit(GuiGraphics g, Minecraft mc,
+                                     String text, int rightX, int y,
+                                     int maxW, int color) {
+        int width = mc.font.width(text);
+        if (width <= maxW) {
+            g.drawString(mc.font, text, rightX - width, y, color, false);
+            return;
+        }
+        float scale = (float) maxW / width;
+        g.pose().pushPose();
+        g.pose().translate(rightX, y + (9.0F - 9.0F * scale) / 2.0F, 0);
+        g.pose().scale(scale, scale, 1.0F);
+        g.drawString(mc.font, text, -width, 0, color, false);
+        g.pose().popPose();
+    }
+
+    private static void drawFit(GuiGraphics g, Minecraft mc, String text,
+                                int x, int y, int maxW, int color) {
+        if (mc.font.width(text) > maxW) {
+            text = mc.font.plainSubstrByWidth(text, maxW - 8) + "…";
+        }
+        g.drawString(mc.font, text, x, y, color, false);
+    }
+
+    private static void gradient(GuiGraphics g, int x, int y, int w, int h,
+                                 int top, int bottom) {
+        for (int i = 0; i < h; i++) {
+            g.fill(x, y + i, x + w, y + i + 1,
+                    lerpColor(top, bottom,
+                            h <= 1 ? 0 : (float) i / (h - 1)));
+        }
+    }
+
+    private static int lerpColor(int a, int b, float t) {
+        int alpha = (int) (((a >>> 24) & 0xFF)
+                + (((b >>> 24) & 0xFF) - ((a >>> 24) & 0xFF)) * t);
+        int r = (int) (((a >> 16) & 0xFF)
+                + (((b >> 16) & 0xFF) - ((a >> 16) & 0xFF)) * t);
+        int gg = (int) (((a >> 8) & 0xFF)
+                + (((b >> 8) & 0xFF) - ((a >> 8) & 0xFF)) * t);
+        int bb = (int) ((a & 0xFF) + ((b & 0xFF) - (a & 0xFF)) * t);
+        return (alpha << 24) | (r << 16) | (gg << 8) | bb;
     }
 
     private static void frame(GuiGraphics g, int x, int y, int w, int h,
-                              int color) {
-        g.fill(x, y, x + w, y + 1, color);
-        g.fill(x, y + h - 1, x + w, y + h, color);
-        g.fill(x, y, x + 1, y + h, color);
-        g.fill(x + w - 1, y, x + w, y + h, color);
+                              int color, int t) {
+        g.fill(x, y, x + w, y + t, color);
+        g.fill(x, y + h - t, x + w, y + h, color);
+        g.fill(x, y, x + t, y + h, color);
+        g.fill(x + w - t, y, x + w, y + h, color);
     }
 
     private static Info resolve(Minecraft mc) {
@@ -184,6 +378,14 @@ public final class TargetInfoHud {
             return entityInfo(entity);
         }
         return null;
+    }
+
+    /** Deterministic pseudo unit id from a registry name (fix155). */
+    private static String unitId(ResourceLocation id) {
+        int hash = id == null ? 0 : id.toString().hashCode();
+        String digits = Integer.toString(Math.abs(hash % 100000000));
+        return "FBR" + "0".repeat(Math.max(0, 8 - digits.length()))
+                + digits;
     }
 
     // ---- blocks -----------------------------------------------------
@@ -243,24 +445,28 @@ public final class TargetInfoHud {
                         || mc.player.getMainHandItem()
                                 .isCorrectToolForDrops(state)
                         || mc.player.isCreative());
+        String name = state.getBlock().getName().getString();
         String objectLine = unbreakable
-                ? "オブジェクトLv.- 破壊不可"
-                : "オブジェクトLv." + level + " " + tierName
-                        + (tool.isEmpty() ? "" : "の" + tool)
+                ? "破壊不可"
+                : "Lv." + level + " " + tierName
+                        + (tool.isEmpty() ? "" : tool)
                         + (state.requiresCorrectToolForDrops()
                                 ? (canHarvest ? " ●可" : " ●不可") : "");
-        String durability = unbreakable
-                ? "耐久値 ∞（破壊不可）"
-                : "耐久値（硬度） " + trim(hardness);
         // Log-ish scale so dirt (0.5) and obsidian (50) both read.
         float frac = unbreakable ? 1.0F
                 : (float) Math.min(1.0,
                         Math.log1p(Math.max(0.0F, hardness))
                                 / Math.log1p(50.0));
-        return new Info(icon, null,
-                state.getBlock().getName().getString(),
-                "[ CLASS: " + classValue + " ] OBJECT",
-                durability, frac, objectLine,
+        return new Info(icon, null, name,
+                unitId(ForgeRegistries.BLOCKS.getKey(state.getBlock())),
+                "OBJECT",
+                unbreakable ? "∞" : trim(hardness),
+                level < 0 ? "Lv.-" : "Lv." + level,
+                "TOOL", tierName,
+                classValue,
+                level < 0 ? "-" : Integer.toString(level),
+                unbreakable ? "∞" : trim(hardness), frac,
+                name, objectLine,
                 unbreakable ? RED : canHarvest ? GREEN : TEXT);
     }
 
@@ -270,24 +476,36 @@ public final class TargetInfoHud {
         if (entity instanceof ItemEntity itemEntity) {
             ItemStack stack = itemEntity.getItem();
             int classValue = itemClassValue(stack);
-            String durability = stack.isDamageableItem()
-                    ? "耐久値 " + (stack.getMaxDamage()
-                            - stack.getDamageValue())
-                            + " / " + stack.getMaxDamage()
-                    : "耐久値 ∞";
+            int objectLevel = classValue
+                    + stack.getEnchantmentTags().size() * 2;
+            String name = stack.getHoverName().getString()
+                    + (stack.getCount() > 1
+                            ? " ×" + stack.getCount() : "");
+            double atk = stack.getItem() instanceof GunItem gun
+                    ? gun.gunDamage()
+                    : attribute(stack, Attributes.ATTACK_DAMAGE);
+            double spd = 4.0 + attribute(stack, Attributes.ATTACK_SPEED);
             float frac = stack.isDamageableItem()
                     ? 1.0F - (float) stack.getDamageValue()
                             / stack.getMaxDamage()
                     : 1.0F;
-            return new Info(stack, null,
-                    stack.getHoverName().getString()
-                            + (stack.getCount() > 1
-                                    ? " ×" + stack.getCount() : ""),
-                    "[ CLASS: " + classValue + " ] "
-                            + itemCategory(stack),
-                    durability, frac,
-                    "オブジェクトLv." + (classValue
-                            + stack.getEnchantmentTags().size() * 2), TEXT);
+            return new Info(stack, null, name,
+                    unitId(ForgeRegistries.ITEMS.getKey(stack.getItem())),
+                    itemCategory(stack),
+                    atk > 0 ? trim((float) atk) : "-",
+                    atk > 0 ? trim((float) spd) : "-",
+                    "ATK/SPD",
+                    "ENCH " + stack.getEnchantmentTags().size(),
+                    classValue, Integer.toString(objectLevel),
+                    stack.isDamageableItem()
+                            ? (stack.getMaxDamage()
+                                    - stack.getDamageValue())
+                                    + " / " + stack.getMaxDamage()
+                            : "∞",
+                    frac,
+                    name,
+                    categoryDetail(stack) + " / Lv." + objectLevel,
+                    TEXT);
         }
 
         ItemStack icon = entityIcon(entity);
@@ -306,14 +524,19 @@ public final class TargetInfoHud {
         int classValue = boss ? 38
                 : entity instanceof Player ? 24
                 : category == MobCategory.MONSTER ? 24 : 10;
+        String name = entity.getDisplayName().getString();
 
-        String durability;
+        String midTop;
+        String midBottom;
+        String durabilityValue;
         float frac;
         int objectLevel;
         if (entity instanceof LivingEntity living) {
             float hp = Math.max(0.0F, living.getHealth());
             float max = Math.max(1.0F, living.getMaxHealth());
-            durability = "耐久値（HP） " + trim(hp) + " / " + trim(max);
+            midTop = trim(hp);
+            midBottom = trim(max);
+            durabilityValue = trim(hp) + " / " + trim(max);
             frac = hp / max;
             objectLevel = boss ? 6
                     : max > 300 ? 6
@@ -322,16 +545,21 @@ public final class TargetInfoHud {
                     : max > 20 ? 3
                     : max > 10 ? 2 : 1;
         } else {
-            durability = "耐久値 -";
+            midTop = "-";
+            midBottom = "-";
+            durabilityValue = "- / -";
             frac = 1.0F;
             objectLevel = 1;
         }
-        return new Info(icon, face,
-                entity.getDisplayName().getString(),
-                "[ CLASS: " + classValue + " ] " + classLabel,
-                durability, frac,
-                "オブジェクトLv." + objectLevel
-                        + (boss ? " ボス" : ""), TEXT);
+        return new Info(icon, face, name,
+                unitId(ForgeRegistries.ENTITY_TYPES.getKey(entity.getType())),
+                classLabel, midTop, midBottom,
+                "THREAT", "Lv." + objectLevel,
+                classValue, Integer.toString(objectLevel),
+                durabilityValue, frac,
+                name,
+                (boss ? "ボス" : classLabel) + " / Lv." + objectLevel,
+                TEXT);
     }
 
     /** Spawn-egg icon for mobs (boss eggs included), same-name item
@@ -378,6 +606,16 @@ public final class TargetInfoHud {
         return "ITEM";
     }
 
+    private static String categoryDetail(ItemStack stack) {
+        return switch (itemCategory(stack)) {
+            case "UNIQUE" -> "ユニークアイテム";
+            case "SHINKI" -> "神器シリーズ";
+            case "SAO" -> "SAOシリーズ";
+            case "GGO" -> "GGOシリーズ";
+            default -> "アイテム";
+        };
+    }
+
     private static int itemClassValue(ItemStack stack) {
         return switch (itemCategory(stack)) {
             case "SHINKI" -> 38;
@@ -385,6 +623,19 @@ public final class TargetInfoHud {
             case "SAO", "GGO" -> 24;
             default -> 10;
         };
+    }
+
+    /** Main-hand attribute modifier sum (StaciaScreen fix155). */
+    private static double attribute(ItemStack stack, Attribute attribute) {
+        double total = 0;
+        for (AttributeModifier m : stack
+                .getAttributeModifiers(EquipmentSlot.MAINHAND)
+                .get(attribute)) {
+            if (m.getOperation() == AttributeModifier.Operation.ADDITION) {
+                total += m.getAmount();
+            }
+        }
+        return total;
     }
 
     private static String trim(float v) {
