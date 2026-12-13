@@ -25,7 +25,9 @@ public class ModNetwork {
     // Bump so mismatched client/server versions are refused instead of
     // failing to decode.
     // fix41: 神器能力大変更 (same jar required on client and server).
-    private static final String PROTOCOL_VERSION = "7-bloom1";
+    // fix88: ComboAttackPacket + ComboAnimPacket added (built-in
+    // Better Combat-style combo combat).
+    private static final String PROTOCOL_VERSION = "8-combo1";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(SaoMod.MOD_ID, "main"),
             () -> PROTOCOL_VERSION,
@@ -61,6 +63,14 @@ public class ModNetwork {
         CHANNEL.registerMessage(nextId++, FrozenVisualPacket.class,
                 FrozenVisualPacket::encode, FrozenVisualPacket::decode,
                 FrozenVisualPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(nextId++, ComboAttackPacket.class,
+                ComboAttackPacket::encode, ComboAttackPacket::decode,
+                ComboAttackPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CHANNEL.registerMessage(nextId++, ComboAnimPacket.class,
+                ComboAnimPacket::encode, ComboAnimPacket::decode,
+                ComboAnimPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         com.example.saomod.fx.Arts.register(nextId++);
     }
@@ -269,6 +279,72 @@ public class ModNetwork {
             ctx.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
                     () -> () -> com.example.saomod.client.ClientSetup
                             .setFrozenVisual(packet.entityId, packet.frozen)));
+            ctx.setPacketHandled(true);
+        }
+    }
+
+    /** fix88: left-click / hold combo swing request (built-in Better
+     *  Combat-style combat). No payload: the server derives weapon,
+     *  hand, combo step and hit from its own state. */
+    public static class ComboAttackPacket {
+        public ComboAttackPacket() {}
+
+        public static void encode(ComboAttackPacket packet, FriendlyByteBuf buf) {}
+
+        public static ComboAttackPacket decode(FriendlyByteBuf buf) {
+            return new ComboAttackPacket();
+        }
+
+        public static void handle(ComboAttackPacket packet,
+                                  Supplier<NetworkEvent.Context> ctxSupplier) {
+            NetworkEvent.Context ctx = ctxSupplier.get();
+            ctx.enqueueWork(() -> {
+                ServerPlayer player = ctx.getSender();
+                if (player != null) {
+                    com.example.saomod.ability.CombatManager
+                            .handleComboAttack(player);
+                }
+            });
+            ctx.setPacketHandled(true);
+        }
+    }
+
+    /** fix88: server -> clients, one combo swing motion to render
+     *  (first-person item arc + third-person arm/body pose). */
+    public static class ComboAnimPacket {
+        private final int entityId;
+        private final boolean mainHand;
+        private final int motionOrdinal;
+        private final int durationTicks;
+
+        public ComboAnimPacket(int entityId, boolean mainHand,
+                               int motionOrdinal, int durationTicks) {
+            this.entityId = entityId;
+            this.mainHand = mainHand;
+            this.motionOrdinal = motionOrdinal;
+            this.durationTicks = durationTicks;
+        }
+
+        public static void encode(ComboAnimPacket packet, FriendlyByteBuf buf) {
+            buf.writeVarInt(packet.entityId);
+            buf.writeBoolean(packet.mainHand);
+            buf.writeVarInt(packet.motionOrdinal);
+            buf.writeVarInt(packet.durationTicks);
+        }
+
+        public static ComboAnimPacket decode(FriendlyByteBuf buf) {
+            return new ComboAnimPacket(buf.readVarInt(), buf.readBoolean(),
+                    buf.readVarInt(), buf.readVarInt());
+        }
+
+        public static void handle(ComboAnimPacket packet,
+                                  Supplier<NetworkEvent.Context> ctxSupplier) {
+            NetworkEvent.Context ctx = ctxSupplier.get();
+            ctx.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+                    () -> () -> com.example.saomod.client.CombatAnimations
+                            .start(packet.entityId, packet.mainHand,
+                                    packet.motionOrdinal,
+                                    packet.durationTicks)));
             ctx.setPacketHandled(true);
         }
     }

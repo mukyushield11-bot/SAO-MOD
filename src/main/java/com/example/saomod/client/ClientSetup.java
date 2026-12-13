@@ -292,6 +292,9 @@ public class ClientSetup {
         MinecraftForge.EVENT_BUS.addListener(ClientSetup::onClientTick);
         MinecraftForge.EVENT_BUS.addListener(ClientSetup::onComputeFov);
         MinecraftForge.EVENT_BUS.addListener(ClientSetup::onRenderHand);
+        // fix88: built-in combo combat motions (first + third person).
+        MinecraftForge.EVENT_BUS.addListener(CombatAnimations::onRenderHand);
+        MinecraftForge.EVENT_BUS.addListener(CombatAnimations::onRenderLiving);
         MinecraftForge.EVENT_BUS.addListener(
                 (RenderGuiEvent.Pre guiEvent) -> renderingGui = true);
         MinecraftForge.EVENT_BUS.addListener(
@@ -623,6 +626,22 @@ public class ClientSetup {
             ModNetwork.CHANNEL.sendToServer(new ModNetwork.FirePacket(false));
             return;
         }
+        // fix88: built-in Better Combat-style combo combat. When Better
+        // Combat is installed it owns left-click (fix48 data) and this
+        // interception stands down. Clicks aimed at a block stay vanilla
+        // so mining with a sword still works; entity / air clicks swing
+        // the combo (server validates and resolves the arc hit).
+        if (mc.player != null && !mc.player.isUsingItem()
+                && com.example.saomod.ability.CombatManager
+                        .comboActive(mc.player)
+                && (mc.hitResult == null || mc.hitResult.getType()
+                        != net.minecraft.world.phys.HitResult.Type.BLOCK)) {
+            event.setSwingHand(false);
+            event.setCanceled(true);
+            ModNetwork.CHANNEL.sendToServer(
+                    new ModNetwork.ComboAttackPacket());
+            return;
+        }
         if (mc.player != null && DualWield.isDualWielding(mc.player)
                 && mc.hitResult instanceof EntityHitResult entityHit) {
             event.setSwingHand(false);
@@ -714,6 +733,16 @@ public class ClientSetup {
             }
         }
         updateScopeState(mc);
+        // fix88: hold left-click to keep the combo going (server
+        // enforces the swing cooldown, so sending every tick is safe).
+        if (mc.options.keyAttack.isDown() && !mc.player.isUsingItem()
+                && com.example.saomod.ability.CombatManager
+                        .comboActive(mc.player)
+                && (mc.hitResult == null || mc.hitResult.getType()
+                        != net.minecraft.world.phys.HitResult.Type.BLOCK)) {
+            ModNetwork.CHANNEL.sendToServer(
+                    new ModNetwork.ComboAttackPacket());
+        }
         // Fire = left-click hold; server enforces interval/magazine/reload.
         if (holdingGunItem(mc) && mc.options.keyAttack.isDown()) {
             ModNetwork.CHANNEL.sendToServer(
