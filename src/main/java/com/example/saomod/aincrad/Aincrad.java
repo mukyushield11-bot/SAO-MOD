@@ -187,6 +187,19 @@ import net.minecraftforge.registries.RegistryObject;
  * Floors 11+ keep the fix251 band themes for now. Enemy mob
  * textures are user-made; none are created here.
  *
+ * fix287: the quadrant gates + random quadrant themes expand
+ * to floors 11-20 (the next 10-floor batch). Those floors also
+ * grow to radius 160 / scale 2 like floors 1-10, so the gate
+ * spots, 14x14 labyrinth, outer settlements (landmark quadrant,
+ * safe radius 18), themed boss hall and field-quadrant
+ * landmarks (now following each quadrant's own theme, spots
+ * scaled out) all fit the same geometry. Centre town, canonical
+ * builds (11 Taft / 19 Raberg / 20 sunny forest), boss
+ * progression and the 20-block gate safe circles are unchanged;
+ * floors 21+ keep radius 80 + band themes. Per fix223 already
+ * generated 11-20 floors are not rebuilt -- the expansion only
+ * appears on first visit / in a new world.
+ *
  * fix195: every floor gets the floor-1 transfer-gate plaza
  * (concentric paving, obelisks, monument plaque, clock tower,
  * colonnade ring) and the widened island is filled with outer
@@ -216,13 +229,14 @@ public class Aincrad {
     static final int SPACING = 512;
     static final int RADIUS = 80;
 
-    /** fix197: floors 1-10 are 4x the area (radius 160). */
+    /** fix197: floors 1-10 are 4x the area (radius 160);
+     *  fix287 extends the same size to floors 11-20. */
     static int radiusFor(int floor) {
-        return floor <= 10 ? RADIUS * 2 : RADIUS;
+        return floor <= 20 ? RADIUS * 2 : RADIUS;
     }
 
     private static int scaleFor(int floor) {
-        return floor <= 10 ? 2 : 1;
+        return floor <= 20 ? 2 : 1;
     }
     /** Boss arena centre offset into the dungeon quadrant (fix197). */
     static final int ARENA_OFFSET = 42;
@@ -273,14 +287,15 @@ public class Aincrad {
     }
 
     // ---- fix257 quadrant gates + random quadrant themes -------
-    // Floors 1-10 first (user: まず10層まで優先). Each quadrant
-    // gets a transfer gate; 20 blocks around it is 圏内.
+    // Floors 1-10 first (user: まず10層まで優先), expanded to
+    // floors 11-20 in fix287. Each quadrant gets a transfer
+    // gate; 20 blocks around it is 圏内.
 
     /** fix257: safe radius around each quadrant transfer gate. */
     static final int QUADRANT_GATE_SAFE_RADIUS = 20;
 
     private static boolean quadrantGateFloor(int floor) {
-        return floor >= 1 && floor <= 10;
+        return floor >= 1 && floor <= 20;
     }
 
     /**
@@ -343,6 +358,19 @@ public class Aincrad {
         int[] arena = arenaCenter(floor, 0, 0);
         int[] feature = featureCenter(floor, 0, 0);
         List<int[]> settlements = settlementCenters(floor, 0, 0);
+        // fix287: keep the gate plaza off the field-quadrant
+        // theme landmarks on floors 11-20 (scaled spots, same
+        // formula as buildBandThemeLandmarks).
+        if (floor > 10) {
+            int[] roles = quadrantRoles(floor);
+            for (int variant = 0; variant < 2; variant++) {
+                int[] lsign = QUADRANT_SIGNS[roles[2 + variant]];
+                boolean swap = (floor + variant) % 2 == 0;
+                settlements.add(new int[]{
+                    lsign[0] * (swap ? 54 : 30) * scaleFor(floor),
+                    lsign[1] * (swap ? 30 : 54) * scaleFor(floor)});
+            }
+        }
         DungeonGeom maze = dungeonGeom(floor, 0, 0);
         Random random = new Random(0x6A7EF257L + floor * 32452843L
                 + quadrant * 49979687L);
@@ -380,7 +408,7 @@ public class Aincrad {
         return new int[]{sign[0] * 118, sign[1] * 40};
     }
 
-    /** Quadrant gate centres for a floor (empty above floor 10). */
+    /** Quadrant gate centres for a floor (empty above floor 20). */
     private static List<int[]> quadrantGateCenters(int floor,
                                                    int cx, int cz) {
         List<int[]> out = new ArrayList<>();
@@ -406,10 +434,11 @@ public class Aincrad {
     /** fix220: safe radius around each outer settlement. */
     static final int SETTLEMENT_SAFE_RADIUS = 18;
 
-    /** Outer settlement centres (fix217, floors 2-10 only). */
+    /** Outer settlement centres (fix217 floors 2-10, fix287
+     *  extends them to floors 11-20). */
     private static List<int[]> settlementCenters(int floor, int cx, int cz) {
         List<int[]> out = new ArrayList<>();
-        if (floor >= 2 && floor <= 10) {
+        if (floor >= 2 && floor <= 20) {
             int[] sign = QUADRANT_SIGNS[landmarkQuadrant(floor)];
             for (int[] spot : new int[][]{{70, 34}, {34, 70}}) {
                 out.add(new int[]{cx + sign[0] * spot[0],
@@ -781,7 +810,7 @@ public class Aincrad {
             case 100 -> "紅玉宮";
             default -> BAND_NAMES[(floor - 1) / 10] + "・" + FEATURE_NAMES[featureFor(floor)];
         };
-        // fix257: floors 1-10 name their quadrant themes.
+        // fix257/fix287: floors 1-20 name their quadrant themes.
         if (quadrantGateFloor(floor)) {
             return base + "（" + quadrantThemeLabel(floor) + "）";
         }
@@ -1228,7 +1257,7 @@ public class Aincrad {
         scatter(level, floor, cx, cz, s, random);
         buildFeature(level, floor, cx, cz, s, random);
         buildLandmark(level, floor, cx, cz, s, random);
-        if (floor >= 2 && floor <= 10) {
+        if (floor >= 2 && floor <= 20) {
             buildFloorSettlements(level, floor, cx, cz, s);
         }
         // fix195: fill the widened island with outer districts,
@@ -1237,7 +1266,8 @@ public class Aincrad {
         int outer = buildOuterDistricts(level, floor, cx, cz, s, random);
         buildFieldTerrain(level, floor, cx, cz, s, random);
         // fix251: two themed landmarks in the field quadrants
-        // (floors 11+; 1-10 keep their dedicated builds). Runs
+        // (floors 11+; 1-10 keep their dedicated builds; fix287
+        // makes 11-20 follow each quadrant's theme). Runs
         // before the dungeon-field ruins, whose plotClear check
         // then keeps ruins off these structures, and before the
         // quadrant walls / boss arena, which stay untouched.
@@ -1246,7 +1276,7 @@ public class Aincrad {
         buildDungeonFieldRuins(level, floor, cx, cz, s);
         buildQuadrantWalls(level, floor, cx, cz, s);
         buildBossArena(level, floor, cx, cz, s);
-        // fix257: one transfer gate per quadrant (floors 1-10),
+        // fix257/fix287: one transfer gate per quadrant (1-20),
         // built last among the quadrant structures so its plaza
         // clears scatter / ruins inside the safe circle.
         buildQuadrantGates(level, floor, cx, cz, s);
@@ -1789,14 +1819,14 @@ public class Aincrad {
      */
     private static void buildFieldTerrain(ServerLevel level, int floor,
                                           int cx, int cz, Style s, Random random) {
-        int inner = floor <= 10 ? 36 : gateSafeRadius(floor) + 4;
+        int inner = floor <= 20 ? 36 : gateSafeRadius(floor) + 4;
         for (int dx = -radiusFor(floor) + 2; dx <= radiusFor(floor) - 2; dx++) {
             for (int dz = -radiusFor(floor) + 2; dz <= radiusFor(floor) - 2; dz++) {
                 double r = Math.hypot(dx, dz);
                 if (r < inner || r > radiusFor(floor) - 2) {
                     continue;
                 }
-                if (floor > 10 && (Math.abs(dx) <= 2 || Math.abs(dz) <= 2
+                if (floor > 20 && (Math.abs(dx) <= 2 || Math.abs(dz) <= 2
                         || Math.abs(Math.abs(dx) - Math.abs(dz)) <= 2)) {
                     continue; // keep avenues walkable
                 }
@@ -1916,12 +1946,18 @@ public class Aincrad {
                             }
                         }
                     }
-                    // fix251: floors 11+ get band-theme terrain.
-                    default -> bandFieldCell(level, floor, x, z, dx, dz, hash,
-                            bandFor(floor));
+                    // fix251: floors 21+ get band-theme terrain.
+                    // fix287: floors 11-20 use the quadrant theme
+                    // below instead (no double terrain).
+                    default -> {
+                        if (!quadrantGateFloor(floor)) {
+                            bandFieldCell(level, floor, x, z, dx, dz,
+                                    hash, bandFor(floor));
+                        }
+                    }
                 }
-                // fix257: quadrant theme terrain on top of the
-                // floor's own relief (floors 1-10), where the
+                // fix257/fix287: quadrant theme terrain on top of
+                // the floor's own relief (floors 1-20), where the
                 // cell above is still open.
                 if (qTheme != null && level.getBlockState(
                         new BlockPos(x, SURFACE_Y + 1, z)).isAir()) {
@@ -2230,6 +2266,9 @@ public class Aincrad {
      * off the diagonal avenues, outside the safe zones, away
      * from the landmark feature and the labyrinth, so towns,
      * outer districts and boss progression are untouched.
+     * fix287: on floors 11-20 the spots scale out with the
+     * radius-160 island and each landmark follows its own
+     * quadrant theme instead of the band theme.
      */
     private static void buildBandThemeLandmarks(ServerLevel level, int floor,
                                                 int cx, int cz, Style s) {
@@ -2240,8 +2279,8 @@ public class Aincrad {
         for (int variant = 0; variant < 2; variant++) {
             int[] sign = QUADRANT_SIGNS[roles[2 + variant]];
             boolean swap = (floor + variant) % 2 == 0;
-            int ox = swap ? 54 : 30;
-            int oz = swap ? 30 : 54;
+            int ox = (swap ? 54 : 30) * scaleFor(floor);
+            int oz = (swap ? 30 : 54) * scaleFor(floor);
             int x = cx + sign[0] * ox;
             int z = cz + sign[1] * oz;
             // Flatten + clear the plot (field quadrant open ground;
@@ -2258,7 +2297,17 @@ public class Aincrad {
                     }
                 }
             }
-            switch (bandFor(floor)) {
+            int theme = quadrantGateFloor(floor)
+                    ? themeForQuadrant(floor, roles[2 + variant])
+                    : bandFor(floor);
+            switch (theme) {
+                case 0 -> { // 草原・森林 (fix287 quadrant theme)
+                    if (variant == 0) {
+                        buildPasture(level, x, z, s);
+                    } else {
+                        buildMushroomRing(level, x, z, s);
+                    }
+                }
                 case 1 -> { // 岩山・牧草地
                     if (variant == 0) {
                         buildRockyPeak(level, x, z, s);
@@ -3309,7 +3358,8 @@ public class Aincrad {
 
 
     /**
-     * fix217 (floors 2-10 batch): two outer settlements in the
+     * fix217 (floors 2-10 batch, fix287 extends to 11-20): two
+     * outer settlements in the
      * landmark quadrant so the 4x island has destinations beyond
      * the centre town. Built before the outer districts, whose
      * plotClear check then avoids them. Flavour props per floor.
@@ -3374,7 +3424,8 @@ public class Aincrad {
     }
 
     /**
-     * fix217: themed boss hall for floors 2-10 (floor 1 keeps
+     * fix217: themed boss hall for floors 2-10, fix287 extends
+     * it to floors 11-20 (palette cycles; floor 1 keeps
      * Illfang's palace). Carpet from the maze entrance to a
      * throne dais, pillars + banners, roof; palette per floor
      * (2 cow brown, 3 forest green, 4 water blue, 5 ruins cyan,
@@ -3393,8 +3444,8 @@ public class Aincrad {
             Blocks.BLUE_BANNER, Blocks.CYAN_BANNER, Blocks.YELLOW_BANNER,
             Blocks.LIME_BANNER, Blocks.WHITE_BANNER, Blocks.PURPLE_BANNER,
             Blocks.RED_BANNER};
-        Block carpet = carpets[floor - 2];
-        Block banner = banners[floor - 2];
+        Block carpet = carpets[(floor - 2) % carpets.length];
+        Block banner = banners[(floor - 2) % banners.length];
         double inv = 1.0 / Math.sqrt(2.0);
         for (int dx = -arenaR - 1; dx <= arenaR + 1; dx++) {
             for (int dz = -arenaR - 1; dz <= arenaR + 1; dz++) {
@@ -3634,7 +3685,7 @@ public class Aincrad {
     }
 
     /**
-     * fix257: one transfer gate per quadrant (floors 1-10).
+     * fix257/fix287: one transfer gate per quadrant (1-20).
      * Small monument plaza at the quadrant's random gate spot:
      * concentric paving, black wall with the gate block embedded
      * flush, quartz pillars, cap band, end rods and a floating
@@ -4017,9 +4068,9 @@ public class Aincrad {
                                                int cz, Style s) {
         Random random = new Random(0xD06E04L + floor * 31337L);
         int radius = radiusFor(floor);
-        int attempts = floor <= 10 ? 260 : 140;
+        int attempts = floor <= 20 ? 260 : 140;
         int placed = 0;
-        int target = floor <= 10 ? 44 : 24;
+        int target = floor <= 20 ? 44 : 24;
         int[] feature = featureCenter(floor, cx, cz);
         for (int i = 0; i < attempts && placed < target; i++) {
             double angle = random.nextDouble() * Math.PI * 2;
@@ -4474,7 +4525,7 @@ public class Aincrad {
         }
         if (floor == 1) {
             buildIllfangHall(level, g, ax, az, arenaR);
-        } else if (floor >= 2 && floor <= 10) {
+        } else if (floor >= 2 && floor <= 20) {
             buildBossHall(level, floor, g, ax, az, arenaR, s);
         }
         buildDungeonMaze(level, floor, g, s, arenaWall);
@@ -5825,14 +5876,14 @@ public class Aincrad {
     }
 
     /**
-     * fix257: field-mob pool follows the quadrant theme on
-     * floors 2-10 (floor 1 keeps ダイアウルフ/アクアスライム,
-     * floors 11+ keep their band/canonical roster). Enemy mob
+     * fix257/fix287: field-mob pool follows the quadrant theme
+     * on floors 2-20 (floor 1 keeps ダイアウルフ/アクアスライム,
+     * floors 21+ keep their band/canonical roster). Enemy mob
      * textures are user-made; this only reuses existing mobs.
      */
     private static EntityType<?>[] mobTypesForQuadrant(int floor,
                                                        int dx, int dz) {
-        if (floor <= 1 || floor > 10 || quadrantOf(dx, dz) < 0) {
+        if (floor <= 1 || floor > 20 || quadrantOf(dx, dz) < 0) {
             return mobTypesFor(floor);
         }
         EntityType<?>[] pool = bandPools()[
@@ -6079,7 +6130,7 @@ public class Aincrad {
             }
             // fix276: slime lord (《主》) rare spawn, theme-matched.
             if (floor >= 3 && random.nextFloat() < 0.02F) {
-                int theme = floor <= 10
+                int theme = quadrantGateFloor(floor)
                         ? themeForQuadrant(floor,
                                 quadrantOf(x - c.getX(), z - c.getZ()))
                         : (floor - 1) / 10;
