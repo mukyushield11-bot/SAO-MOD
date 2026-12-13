@@ -38,6 +38,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.HumanoidArm;
@@ -159,6 +160,8 @@ public class ClientSetup {
             PREDICTION_LINES.clear();
             incarnationVisible = false;
             lastRecoilTick = -1000000L; // first shot in a new world recoils
+            cockStartTick = -1000000L;
+            cockSnapPlayed = true;
         }
     }
 
@@ -222,6 +225,55 @@ public class ClientSetup {
     private static float adsBlend; // 0 = hip, 1 = fully aimed (smoothed)
     private static float recoilKick; // decaying hand/camera kick 0..~2
     private static float recoilRecover; // pitch degrees left to recover
+
+    // ---- fix256: コッキングモーション (cocking motion per shot) ----
+    // Every actual shot (same gate as recoil: one per shot interval,
+    // no dry fire) cycles the action once: the gun pulls back toward
+    // the shooter, cants and dips, the support hand slides back to
+    // the receiver and returns, with a mechanical click-clack. Bolt
+    // guns (sniper / anti-materiel) and the shotgun pump get a long,
+    // large cycle; full-auto classes get a short, small one so a
+    // held trigger reads as the action cycling instead of jitter.
+    // Client-only visual: no protocol change, other players do not
+    // see your cocking motion (third person shows it for yourself).
+    private static long cockStartTick = -1000000L;
+    private static float cockDurationTicks = 6.0F;
+    private static float cockAmplitude = 1.0F;
+    private static float cockPitch = 1.2F;
+    private static boolean cockSnapPlayed = true;
+
+    /** Cocking pull 0..amplitude at the current render moment:
+     *  pull back (0-35%), hold (35-55%), snap forward (55-100%). */
+    private static float cockPull(Minecraft mc, float partialTick) {
+        if (mc.level == null) {
+            return 0.0F;
+        }
+        float p = (mc.level.getGameTime() - cockStartTick + partialTick)
+                / cockDurationTicks;
+        if (p < 0.0F || p >= 1.0F) {
+            return 0.0F;
+        }
+        float pull;
+        if (p < 0.35F) {
+            pull = smoothStep(p / 0.35F);
+        } else if (p < 0.55F) {
+            pull = 1.0F;
+        } else {
+            pull = 1.0F - smoothStep((p - 0.55F) / 0.45F);
+        }
+        return pull * cockAmplitude;
+    }
+
+    private static float smoothStep(float t) {
+        t = Math.max(0.0F, Math.min(1.0F, t));
+        return t * t * (3.0F - 2.0F * t);
+    }
+
+    /** Third-person (F5) cocking amount for the local player; the
+     *  arm-pose transformer has no partial tick, so tick resolution. */
+    public static float cockPullThirdPerson() {
+        return cockPull(Minecraft.getInstance(), 0.0F);
+    }
 
     // ---- fix21 scope state (all client-side; only breathHeld is
     // reported to the server, inside FirePacket, for spread) ----
@@ -1169,10 +1221,15 @@ public class ClientSetup {
                         != net.minecraft.client.CameraType.FIRST_PERSON) {
             return;
         }
+        // fix256: cocking pull for this frame (0 when not cycling).
+        float cock = cockPull(mc, event.getPartialTick());
         // fix21/99: looking through a rifle scope hides the gun model
         // and arms once ADS is mostly raised; the scope overlay is
         // the view. During the raise the two-handed pose is visible.
-        if (isRifle(gun) && adsBlend > 0.6F) {
+        // fix256: while cocking, the gun dips back into view below
+        // the reticle (coming off the scope to work the bolt), then
+        // hides again once the action has cycled.
+        if (isRifle(gun) && adsBlend > 0.6F && cock <= 0.01F) {
             event.setCanceled(true);
             return;
         }
@@ -1183,10 +1240,10 @@ public class ClientSetup {
         // no arm at all while holding an item in first person. They
         // slide up with adsBlend so hip -> ADS reads as raising the
         // gun into the shoulder.
-        drawGunArms(event, mc, gun);
+        drawGunArms(event, mc, gun, cock);
+        float side = mc.player.getMainArm() == HumanoidArm.RIGHT
+                ? 1.0F : -1.0F;
         if (adsBlend > 0.01F) {
-            float side = mc.player.getMainArm() == HumanoidArm.RIGHT
-                    ? 1.0F : -1.0F;
             // Handguns come closer to centre (two-hand grip); long
             // guns stay right, only lifting toward the eye line.
             double inward = gun.gunClass() == GunItem.GunClass.HANDGUN
@@ -1195,6 +1252,24 @@ public class ClientSetup {
                     -side * inward * adsBlend, 0.08 * adsBlend,
                     -0.06 * adsBlend + recoilKick * 0.06F);
         }
+        if (cock > 0.01F) {
+            // fix256: work the action -- gun pulled back toward the
+            // shooter (+z), dipped and canted toward the grip side,
+            // muzzle yawed slightly in; all of it returns as the
+            // pull curve snaps forward. Rifle-scope ADS dips extra
+            // so the cycling gun stays below the reticle.
+            double dip = -0.05 * cock
+                    - (isRifle(gun) && adsBlend > 0.6F
+                            ? 0.18 * cock : 0.0);
+            event.getPoseStack().translate(
+                    side * 0.03 * cock, dip, 0.14 * cock);
+            event.getPoseStack().mulPose(
+                    Axis.ZP.rotationDegrees(side * 10.0F * cock));
+            event.getPoseStack().mulPose(
+                    Axis.YP.rotationDegrees(side * -6.0F * cock));
+            event.getPoseStack().mulPose(
+                    Axis.XP.rotationDegrees(-5.0F * cock));
+        }
     }
 
     /** fix99: first-person arms for the gun hold. Grip arm low on the
@@ -1202,7 +1277,7 @@ public class ClientSetup {
      *  its hand up at the handguard (skipped while the offhand holds
      *  something, so it never fights the offhand item render). */
     private static void drawGunArms(RenderHandEvent event, Minecraft mc,
-                                    GunItem gun) {
+                                    GunItem gun, float cock) {
         AbstractClientPlayer player = mc.player;
         if (player == null || player.isInvisible()
                 || !(mc.getEntityRenderDispatcher().getRenderer(player)
@@ -1219,15 +1294,19 @@ public class ClientSetup {
             pose.pushPose();
             // Hip: hand low near the magazine; ADS: hand up at the
             // handguard, forearm diagonal like the reference.
+            // fix256: the support hand works the action -- it slides
+            // back toward the receiver (+z) and in toward the grip
+            // while cocking, then returns with the snap forward.
             pose.translate(
-                    side * (-0.34 + 0.30 * raise),
-                    -0.98 + 0.30 * raise,
-                    -0.72 - 0.22 * raise);
+                    side * (-0.34 + 0.30 * raise + 0.05 * cock),
+                    -0.98 + 0.30 * raise - 0.04 * cock,
+                    -0.72 - 0.22 * raise + 0.16 * cock);
             pose.mulPose(Axis.YP.rotationDegrees(
                     side * (-18.0F - 14.0F * raise)));
             pose.mulPose(Axis.ZP.rotationDegrees(
-                    side * (-24.0F - 22.0F * raise)));
-            pose.mulPose(Axis.XP.rotationDegrees(-16.0F * raise));
+                    side * (-24.0F - 22.0F * raise - 14.0F * cock)));
+            pose.mulPose(Axis.XP.rotationDegrees(
+                    -16.0F * raise - 10.0F * cock));
             if (side > 0) {
                 renderer.renderLeftHand(pose, event.getMultiBufferSource(),
                         event.getPackedLight(), player);
@@ -1241,8 +1320,9 @@ public class ClientSetup {
         pose.pushPose();
         pose.translate(
                 side * 0.60,
-                -0.92 + 0.18 * raise,
-                -0.58 - 0.10 * raise + recoilKick * 0.04F);
+                -0.92 + 0.18 * raise - 0.02 * cock,
+                -0.58 - 0.10 * raise + recoilKick * 0.04F
+                        + 0.05 * cock);
         pose.mulPose(Axis.YP.rotationDegrees(side * 38.0F));
         pose.mulPose(Axis.ZP.rotationDegrees(side * 10.0F));
         if (side > 0) {
@@ -1465,6 +1545,8 @@ public class ClientSetup {
             adsBlend = 0.0F;
             recoilKick = 0.0F;
             recoilRecover = 0.0F;
+            cockStartTick = -1000000L;
+            cockSnapPlayed = true;
             breathHeldNow = false;
             // Unwind any sway offset still on the camera before dropping
             // the record, so opening a screen mid-ADS leaves no residue.
@@ -1539,6 +1621,15 @@ public class ClientSetup {
             recoilRecover = 0.0F;
         }
         recoilKick *= 0.72F;
+        // fix256: snap-forward clack when the cocking pull starts
+        // returning (55% of the cycle).
+        if (!cockSnapPlayed && mc.level != null
+                && mc.level.getGameTime() - cockStartTick
+                        >= cockDurationTicks * 0.55F) {
+            cockSnapPlayed = true;
+            mc.player.playSound(SoundEvents.CROSSBOW_LOADING_END,
+                    0.4F, cockPitch + 0.2F);
+        }
     }
 
     private static long lastRecoilTick = -1000000L;
@@ -1554,6 +1645,10 @@ public class ClientSetup {
             return; // dry fire: no kick
         }
         lastRecoilTick = now;
+        // fix256: one cocking cycle per actual shot (this gate is
+        // the shot interval + dry-fire check, so holding the
+        // trigger cycles once per shot, never on an empty click).
+        startCocking(mc, gun, now);
         float kick = gun.recoilDeg(mc.player.getMainHandItem())
                 * (adsActive ? 0.75F : 1.0F);
         mc.player.setXRot(mc.player.getXRot() - kick);
@@ -1567,6 +1662,50 @@ public class ClientSetup {
             scopeKickY -= kick * 4.0F;
             scopeKickX += (mc.level.random.nextFloat() - 0.5F) * kick * 2.0F;
         }
+    }
+
+    /** fix256: start one cocking cycle. Duration / amplitude /
+     *  click pitch by gun class: bolt guns and the shotgun pump
+     *  cycle long and large, full-auto classes short and small. */
+    private static void startCocking(Minecraft mc, GunItem gun, long now) {
+        cockStartTick = now;
+        cockSnapPlayed = false;
+        switch (gun.gunClass()) {
+            case SNIPER, ANTIMATERIEL -> {
+                cockDurationTicks = 12.0F;
+                cockAmplitude = 1.0F;
+                cockPitch = 0.9F;
+            }
+            case SHOTGUN -> {
+                cockDurationTicks = 9.0F;
+                cockAmplitude = 1.0F;
+                cockPitch = 1.0F;
+            }
+            case GRENADE_LAUNCHER -> {
+                cockDurationTicks = 10.0F;
+                cockAmplitude = 0.9F;
+                cockPitch = 0.8F;
+            }
+            case HANDGUN -> {
+                cockDurationTicks = 6.0F;
+                cockAmplitude = 0.8F;
+                cockPitch = 1.5F;
+            }
+            case BATTLE_RIFLE -> {
+                cockDurationTicks = 7.0F;
+                cockAmplitude = 0.7F;
+                cockPitch = 1.1F;
+            }
+            default -> { // SMG / assault rifle / LMG: fast small cycle
+                cockDurationTicks = 5.0F;
+                cockAmplitude = 0.45F;
+                cockPitch = 1.3F;
+            }
+        }
+        // Pull-back click now; the snap-forward clack is played from
+        // the client tick when the pull curve starts returning.
+        mc.player.playSound(SoundEvents.CROSSBOW_LOADING_MIDDLE,
+                0.35F, cockPitch);
     }
 
     /** fix21 breath hold + scope sway (client-side feel; the only server

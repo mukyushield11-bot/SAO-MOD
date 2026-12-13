@@ -1,6 +1,7 @@
 package com.example.saomod.client;
 
 import com.example.saomod.item.GunItem;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.world.InteractionHand;
@@ -56,6 +57,19 @@ public final class GunAdsPose implements IClientItemExtensions {
         support.xRot = -1.50F + headX;
         support.yRot = headY + 0.60F * side;
         support.zRot = 0.0F;
+        // fix256: cocking in third person (local player only; the
+        // cycle is client-side, so other players' cocking is not
+        // synced). The support arm pulls down/back toward the
+        // receiver and returns, the grip arm dips slightly.
+        if (entity == Minecraft.getInstance().player) {
+            float cock = ClientSetup.cockPullThirdPerson();
+            if (cock > 0.01F) {
+                support.xRot += 0.55F * cock;
+                support.yRot -= side * 0.30F * cock;
+                grip.xRot += 0.15F * cock;
+                grip.zRot = side * 0.10F * cock;
+            }
+        }
     }
 
     @Override
