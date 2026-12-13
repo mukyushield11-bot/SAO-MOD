@@ -128,6 +128,13 @@ public class ClientSetup {
             GLFW.GLFW_KEY_G,
             "key.categories.saomod");
 
+    /** fix210: normal-skill buff (B = activate, Shift+B = cycle). */
+    public static final KeyMapping BUFF_KEY = new KeyMapping(
+            "key.saomod.skill_buff",
+            InputConstants.Type.KEYSYM,
+            GLFW.GLFW_KEY_B,
+            "key.categories.saomod");
+
     /** Bullet circle / prediction line colour: teal between green and cyan. */
     public static final int BULLET_CIRCLE_COLOR = 0xCC2EE6C8;
 
@@ -441,6 +448,7 @@ public class ClientSetup {
         event.register(STACIA_KEY);
         event.register(FORM_KEY);
         event.register(RACE_KEY);
+        event.register(BUFF_KEY);
         MinecraftForge.EVENT_BUS.addListener(ClientSetup::onClientTick);
         MinecraftForge.EVENT_BUS.addListener(ClientSetup::onComputeFov);
         MinecraftForge.EVENT_BUS.addListener(ClientSetup::onRenderHand);
@@ -610,6 +618,67 @@ public class ClientSetup {
                         "bullet_circle"), "incarnation_gauge",
                 (gui, guiGraphics, partialTick, screenWidth, screenHeight) ->
                         drawIncarnationGauge(guiGraphics));
+        // fix210: skill-buff status, bottom-right above the hotbar.
+        event.registerAbove(new ResourceLocation(SaoMod.MOD_ID,
+                        "incarnation_gauge"), "skill_buff",
+                (gui, guiGraphics, partialTick, screenWidth, screenHeight) ->
+                        drawSkillBuffHud(guiGraphics, screenWidth,
+                                screenHeight));
+    }
+
+    /** fix210: スキルバフ表示（右下）。対象スキルと、発動中なら
+     *  残り時間、再使用待ちなら残り、どちらでもなければ発動可。
+     *  解放済みスキルが無い間は出さない。 */
+    private static void drawSkillBuffHud(GuiGraphics g, int screenWidth,
+                                         int screenHeight) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.options.hideGui
+                || mc.player.isSpectator() || !mc.player.isAlive()) {
+            return;
+        }
+        SkillTree.NormalSkill active = SkillClientState.buffActive();
+        SkillTree.NormalSkill selected = SkillClientState.buffSelected();
+        boolean anyUnlocked = mc.player.isCreative();
+        if (!anyUnlocked) {
+            for (SkillTree.NormalSkill skill
+                    : SkillTree.NormalSkill.values()) {
+                if (SkillClientState.rank(skill) > 0) {
+                    anyUnlocked = true;
+                    break;
+                }
+            }
+        }
+        if (!anyUnlocked) {
+            return;
+        }
+        String text;
+        int accent;
+        if (active != null) {
+            int seconds = (SkillClientState.buffRemainingTicks() + 19)
+                    / 20;
+            text = "[B] 《" + active.displayName + "》"
+                    + active.buffLabel + " Lv."
+                    + SkillClientState.buffLevel() + " 残り" + seconds
+                    + "秒";
+            accent = 0xFFFF9E2E;
+        } else if (SkillClientState.buffCooldownTicks() > 0) {
+            int seconds = (SkillClientState.buffCooldownTicks() + 19)
+                    / 20;
+            text = "[B] 《" + selected.displayName + "》"
+                    + selected.buffLabel + " 再使用まで" + seconds + "秒";
+            accent = 0xFF8A8A8A;
+        } else {
+            text = "[B] 《" + selected.displayName + "》"
+                    + selected.buffLabel + " 発動可";
+            accent = 0xFF2EE6C8;
+        }
+        int w = mc.font.width(text) + 14;
+        int h = 16;
+        int x = screenWidth - w - 8;
+        int y = screenHeight - 52;
+        g.fill(x, y, x + w, y + h, 0xB0101E26);
+        g.fill(x, y, x + 3, y + h, accent);
+        g.drawString(mc.font, text, x + 8, y + 4, 0xFFE8FBFF, true);
     }
 
     /** fix151: 心意 gauge HUD (top-left). SAO system-window style panel:
@@ -1195,6 +1264,13 @@ public class ClientSetup {
             while (RACE_KEY.consumeClick()) {
             ModNetwork.CHANNEL.sendToServer(new ModNetwork.RaceAbilityPacket());
         }
+        // fix210: B = skill buff, Shift+B = cycle selected skill.
+        while (BUFF_KEY.consumeClick()) {
+            boolean shift = net.minecraft.client.gui.screens.Screen
+                    .hasShiftDown();
+            ModNetwork.CHANNEL.sendToServer(
+                    new ModNetwork.SkillBuffPacket(shift ? 1 : 0));
+        }
         // fix165: wing flight is creative-style (mayfly); no packet.
         while (RELOAD_KEY.consumeClick()) {
                 // discard
@@ -1209,6 +1285,9 @@ public class ClientSetup {
                 // discard
             }
             while (RACE_KEY.consumeClick()) {
+                // discard
+            }
+            while (BUFF_KEY.consumeClick()) {
                 // discard
             }
             adsActive = false;

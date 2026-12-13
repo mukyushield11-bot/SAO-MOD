@@ -40,8 +40,12 @@ public final class ClientPacketHandlers {
     public static void applySkillSync(String learnedCsv, String[] sets,
                                       int[] progress, boolean[] uniques,
                                       int[] proficiency, int skillPoints,
-                                      int[] ranks) {
+                                      int[] ranks, int buffSelected,
+                                      int buffActive, int buffLevel,
+                                      int buffRemaining,
+                                      int buffCooldown) {
         SkillClientState.apply(learnedCsv, sets, progress, uniques,
-                proficiency, skillPoints, ranks);
+                proficiency, skillPoints, ranks, buffSelected, buffActive,
+                buffLevel, buffRemaining, buffCooldown);
     }
 }

@@ -47,7 +47,9 @@ public class ModNetwork {
     // gate floor-select screen).
     // fix201: proficiency categories (max 2000) + skill points --
     // SkillSyncPacket carries points/ranks, SkillPointPacket added.
-    private static final String PROTOCOL_VERSION = "21-proficiency1";
+    // fix210: skill buffs -- SkillBuffPacket (B key) added and
+    // SkillSyncPacket carries buff selection/active/remaining/cooldown.
+    private static final String PROTOCOL_VERSION = "22-skillbuff1";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(SaoMod.MOD_ID, "main"),
             () -> PROTOCOL_VERSION,
@@ -144,6 +146,10 @@ public class ModNetwork {
         CHANNEL.registerMessage(nextId++, GateTeleportPacket.class,
                 GateTeleportPacket::encode, GateTeleportPacket::decode,
                 GateTeleportPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CHANNEL.registerMessage(nextId++, SkillBuffPacket.class,
+                SkillBuffPacket::encode, SkillBuffPacket::decode,
+                SkillBuffPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_SERVER));
     }
 
@@ -710,6 +716,39 @@ public class ModNetwork {
         }
     }
 
+    /** fix210: client -> server, B key skill buff (action 0 =
+     *  activate the selected normal skill's buff, 1 = Shift+B cycle
+     *  the selected skill). Server validates rank/cooldown. */
+    public static class SkillBuffPacket {
+        private final int action;
+
+        public SkillBuffPacket(int action) {
+            this.action = action;
+        }
+
+        public static void encode(SkillBuffPacket packet,
+                                  FriendlyByteBuf buf) {
+            buf.writeVarInt(packet.action);
+        }
+
+        public static SkillBuffPacket decode(FriendlyByteBuf buf) {
+            return new SkillBuffPacket(buf.readVarInt());
+        }
+
+        public static void handle(SkillBuffPacket packet,
+                                  Supplier<NetworkEvent.Context> ctxSupplier) {
+            NetworkEvent.Context ctx = ctxSupplier.get();
+            ctx.enqueueWork(() -> {
+                ServerPlayer player = ctx.getSender();
+                if (player != null) {
+                    com.example.saomod.ability.SkillTree
+                            .handleBuffPacket(player, packet.action);
+                }
+            });
+            ctx.setPacketHandled(true);
+        }
+    }
+
     /** fix182: server -> owner, skill-tree state for the SKILL page:
      *  learned skill ids (csv), motion-slot sets, unique progress /
      *  unlocked flags, category proficiency. */
@@ -721,11 +760,18 @@ public class ModNetwork {
         private final int[] proficiency;
         private final int skillPoints;
         private final int[] ranks;
+        private final int buffSelected;
+        private final int buffActive;
+        private final int buffLevel;
+        private final int buffRemaining;
+        private final int buffCooldown;
 
         public SkillSyncPacket(String learnedCsv, String[] sets,
                                int[] progress, boolean[] uniques,
                                int[] proficiency, int skillPoints,
-                               int[] ranks) {
+                               int[] ranks, int buffSelected,
+                               int buffActive, int buffLevel,
+                               int buffRemaining, int buffCooldown) {
             this.learnedCsv = learnedCsv;
             this.sets = sets;
             this.progress = progress;
@@ -733,6 +779,11 @@ public class ModNetwork {
             this.proficiency = proficiency;
             this.skillPoints = skillPoints;
             this.ranks = ranks;
+            this.buffSelected = buffSelected;
+            this.buffActive = buffActive;
+            this.buffLevel = buffLevel;
+            this.buffRemaining = buffRemaining;
+            this.buffCooldown = buffCooldown;
         }
 
         public static void encode(SkillSyncPacket packet,
@@ -759,6 +810,11 @@ public class ModNetwork {
             for (int value : packet.ranks) {
                 buf.writeVarInt(value);
             }
+            buf.writeVarInt(packet.buffSelected);
+            buf.writeVarInt(packet.buffActive);
+            buf.writeVarInt(packet.buffLevel);
+            buf.writeVarInt(packet.buffRemaining);
+            buf.writeVarInt(packet.buffCooldown);
         }
 
         public static SkillSyncPacket decode(FriendlyByteBuf buf) {
@@ -785,7 +841,9 @@ public class ModNetwork {
                 ranks[i] = buf.readVarInt();
             }
             return new SkillSyncPacket(learnedCsv, sets, progress, uniques,
-                    proficiency, skillPoints, ranks);
+                    proficiency, skillPoints, ranks, buf.readVarInt(),
+                    buf.readVarInt(), buf.readVarInt(), buf.readVarInt(),
+                    buf.readVarInt());
         }
 
         public static void handle(SkillSyncPacket packet,
@@ -797,7 +855,10 @@ public class ModNetwork {
                                     packet.learnedCsv, packet.sets,
                                     packet.progress, packet.uniques,
                                     packet.proficiency,
-                                    packet.skillPoints, packet.ranks)));
+                                    packet.skillPoints, packet.ranks,
+                                    packet.buffSelected, packet.buffActive,
+                                    packet.buffLevel, packet.buffRemaining,
+                                    packet.buffCooldown)));
             ctx.setPacketHandled(true);
         }
     }

@@ -227,6 +227,7 @@
   "tooltip.saomod.liberator_shield.holy": "With Liberator sword equipped, keep blocking: Holy Sword counter stance",
   "tooltip.saomod.liberator_shield.taunt": "While blocking: Threatful Roar draws nearby enemy hate onto you",
   "key.saomod.race_ability": "Race ability (fairy race)",
+  "key.saomod.skill_buff": "Skill buff (Shift+B cycles skill)",
   "biome.saomod.fairy_forest": "Fairy Forest",
   "entity.saomod.heathcliff": "Heathcliff",
   "item.saomod.heathcliff_spawn_egg": "Heathcliff Spawn Egg",

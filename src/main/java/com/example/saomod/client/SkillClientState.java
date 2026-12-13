@@ -25,6 +25,14 @@ public final class SkillClientState {
     private static int skillPoints;
     private static int[] ranks =
             new int[SkillTree.NormalSkill.values().length];
+    // fix210: skill-buff state (B key). Remaining/cooldown are ticks
+    // at sync time; the HUD counts down from the sync timestamp.
+    private static int buffSelected;
+    private static int buffActive = -1;
+    private static int buffLevel;
+    private static int buffRemaining;
+    private static int buffCooldown;
+    private static long buffSyncedMs;
 
     static {
         java.util.Arrays.fill(SETS, "");
@@ -35,7 +43,9 @@ public final class SkillClientState {
     public static void apply(String learnedCsv, String[] sets,
                              int[] progress, boolean[] uniques,
                              int[] proficiency, int skillPoints,
-                             int[] ranks) {
+                             int[] ranks, int buffSelected, int buffActive,
+                             int buffLevel, int buffRemaining,
+                             int buffCooldown) {
         LEARNED.clear();
         if (learnedCsv != null && !learnedCsv.isEmpty()) {
             for (String id : learnedCsv.split(",")) {
@@ -51,6 +61,12 @@ public final class SkillClientState {
         SkillClientState.proficiency = proficiency;
         SkillClientState.skillPoints = skillPoints;
         SkillClientState.ranks = ranks;
+        SkillClientState.buffSelected = buffSelected;
+        SkillClientState.buffActive = buffActive;
+        SkillClientState.buffLevel = buffLevel;
+        SkillClientState.buffRemaining = buffRemaining;
+        SkillClientState.buffCooldown = buffCooldown;
+        SkillClientState.buffSyncedMs = System.currentTimeMillis();
     }
 
     public static boolean isLearned(SwordSkill skill) {
@@ -83,5 +99,31 @@ public final class SkillClientState {
     public static int rank(SkillTree.NormalSkill skill) {
         return skill.ordinal() < ranks.length
                 ? ranks[skill.ordinal()] : 0;
+    }
+
+    public static SkillTree.NormalSkill buffSelected() {
+        SkillTree.NormalSkill[] skills = SkillTree.NormalSkill.values();
+        return buffSelected >= 0 && buffSelected < skills.length
+                ? skills[buffSelected] : skills[0];
+    }
+
+    public static SkillTree.NormalSkill buffActive() {
+        SkillTree.NormalSkill[] skills = SkillTree.NormalSkill.values();
+        return buffActive >= 0 && buffActive < skills.length
+                && buffRemainingTicks() > 0 ? skills[buffActive] : null;
+    }
+
+    public static int buffLevel() {
+        return buffLevel;
+    }
+
+    public static int buffRemainingTicks() {
+        long elapsed = (System.currentTimeMillis() - buffSyncedMs) / 50L;
+        return (int) Math.max(0, buffRemaining - elapsed);
+    }
+
+    public static int buffCooldownTicks() {
+        long elapsed = (System.currentTimeMillis() - buffSyncedMs) / 50L;
+        return (int) Math.max(0, buffCooldown - elapsed);
     }
 }
