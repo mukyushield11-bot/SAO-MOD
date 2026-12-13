@@ -76,6 +76,12 @@
   "overrides": [
     {
       "predicate": {
+        "saomod:selected": 1
+      },
+      "model": "saomod:item/odenta_mitsuyo_cross"
+    },
+    {
+      "predicate": {
         "saomod:held": 1
       },
       "model": "saomod:item/odenta_mitsuyo_held"

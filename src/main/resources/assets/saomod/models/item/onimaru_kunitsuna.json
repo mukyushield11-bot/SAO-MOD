@@ -76,6 +76,12 @@
   "overrides": [
     {
       "predicate": {
+        "saomod:selected": 1
+      },
+      "model": "saomod:item/onimaru_kunitsuna_cross"
+    },
+    {
+      "predicate": {
         "saomod:held": 1
       },
       "model": "saomod:item/onimaru_kunitsuna_held"

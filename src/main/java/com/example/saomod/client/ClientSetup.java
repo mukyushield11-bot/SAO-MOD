@@ -241,6 +241,28 @@ public class ClientSetup {
                     new ResourceLocation(SaoMod.MOD_ID, "growth"),
                     (stack, level, entity, seed) ->
                             MateChopperItem.growthOf(stack));
+            // fix130: katana x8 display switch. Base icon = sheathed
+            // (handle + tsuba + straight saya). saomod:selected=1 while
+            // the stack is the local player's main/off hand (i.e. the
+            // hotbar-selected slot) swaps the slot icon to the crossed
+            // katana x saya art; the held override is listed after it in
+            // the model, so in-world hands still show the held blade
+            // (HUD forces held=0, hence the hotbar shows the cross).
+            // Inventory/ground/frame stacks are not the hand stack, so
+            // they stay sheathed. Identity compare against the local
+            // player because GUI slots render with a null entity.
+            ResourceLocation selected =
+                    new ResourceLocation(SaoMod.MOD_ID, "selected");
+            for (RegistryObject<Item> katana : java.util.List.of(
+                    ModSaopItems.KATANA, ModSaopItems.DOJIGIRI_YASUTSUNA,
+                    ModSaopItems.ONIMARU_KUNITSUNA,
+                    ModSaopItems.MIKAZUKI_MUNECHIKA,
+                    ModSaopItems.ODENTA_MITSUYO,
+                    ModSaopItems.JUZUMARU_TSUNETSUGU,
+                    ModSaopItems.MURAMASA, ModSaopItems.MASAMUNE)) {
+                ItemProperties.register(katana.get(), selected,
+                        ClientSetup::selectedPredicate);
+            }
             // fix18: SAOP sword-like categories (fix17 large-display set),
             // plus guilty_thorn. Elucidator/dark_repulser are SWORD here.
             java.util.Set<String> heldCats = java.util.Set.of(
@@ -309,6 +331,19 @@ public class ClientSetup {
         return entity != null
                 && (entity.getMainHandItem() == stack
                         || entity.getOffhandItem() == stack)
+                ? 1.0F : 0.0F;
+    }
+
+    /** fix130: 1 while this exact stack is in the local player's main
+     *  or off hand (hotbar-selected / offhand slot), regardless of GUI
+     *  rendering. Used only by the katana x8 slot-icon switch. */
+    private static float selectedPredicate(ItemStack stack,
+                                           net.minecraft.client.multiplayer.ClientLevel level,
+                                           LivingEntity entity, int seed) {
+        Minecraft mc = Minecraft.getInstance();
+        return mc.player != null
+                && (mc.player.getMainHandItem() == stack
+                        || mc.player.getOffhandItem() == stack)
                 ? 1.0F : 0.0F;
     }
 
