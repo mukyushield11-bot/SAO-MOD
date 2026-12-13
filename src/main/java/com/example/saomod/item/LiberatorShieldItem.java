@@ -30,5 +30,7 @@ public class LiberatorShieldItem extends ShieldItem {
                 .withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("tooltip.saomod.liberator_shield.holy")
                 .withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable("tooltip.saomod.liberator_shield.taunt")
+                .withStyle(ChatFormatting.GRAY));
     }
 }

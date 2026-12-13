@@ -121,7 +121,7 @@
 | `swift_lunge` | スイフト・ランジ | DASH | 1 | なし（汎用実行可） |
 | `acute_vault` | アキュート・ヴォールト | DASH | 1 | なし（汎用実行可） |
 | `single_shoot` | シングルシュート | RANGED | 1 | あり（現行割当） |
-| `threatful_roar` | スレットフル・ロアー | TAUNT | 0 | なし（汎用実行可） |
+| `threatful_roar` | スレットフル・ロアー | TAUNT | 0 | あり（盾構え中ヘイト収集、fix173） |
 | `naming_impact` | ナミング・インパクト | STUN_AOE | 1 | なし（汎用実行可） |
 | `naming_detonation` | ナミング・デトネーション | STUN_AOE | 1 | なし（汎用実行可） |
 

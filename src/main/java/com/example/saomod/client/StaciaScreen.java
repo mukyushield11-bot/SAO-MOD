@@ -3,6 +3,8 @@ package com.example.saomod.client;
 import com.example.saomod.ModItems;
 import com.example.saomod.ModSaopItems;
 import com.example.saomod.WeaponCategories;
+import com.example.saomod.equipment.EquipmentData;
+import com.example.saomod.item.GunAttachmentItem;
 import com.example.saomod.item.AbilityBowItem;
 import com.example.saomod.item.AbilitySwordItem;
 import com.example.saomod.item.BlueRoseSwordItem;
@@ -63,7 +65,7 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
     private static final int CARD_X = 14, CARD_Y = 42, CARD_W = 92, CARD_H = 124;
     private static final int BOX_X = 114, BOX_W = 56;
     private static final int RIGHT_X = 178, RIGHT_W = 188;
-    private static final int DETAIL_Y = 122, DETAIL_H = 44;
+    private static final int DETAIL_Y = 122, DETAIL_H = 24;
     // fix165: wing panel bottom-left, beside the inventory.
     private static final int WING_X = 14, WING_Y = 172, WING_W = 92, WING_H = 88;
     private static final int WING_BTN_X = WING_X + 10, WING_BTN_Y = WING_Y + 62;
@@ -152,8 +154,17 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
         frame(g, x + WING_BTN_X, y + WING_BTN_Y,
                 WING_BTN_W, WING_BTN_H, FRAME, 1);
 
+        // fix171: attachment slot backdrops (gun in the slot only).
+        for (int i = 0; i < GunAttachmentItem.Slot.values().length; i++) {
+            int ax = x + StaciaMenu.ATTACH_X + i * StaciaMenu.ATTACH_DX;
+            int ay = y + StaciaMenu.ATTACH_Y;
+            g.fill(ax - 5, ay - 5, ax + 21, ay + 21, SLOT_BG);
+            frame(g, ax - 5, ay - 5, 26, 26,
+                    EquipmentData.isAttachableGun(stack)
+                            ? FRAME : FRAME_DIM, 1);
+        }
         // Inventory slot backdrops along the bottom.
-        for (int i = 1; i < menu.slots.size(); i++) {
+        for (int i = 6; i < menu.slots.size(); i++) {
             var slot = menu.slots.get(i);
             g.fill(x + slot.x - 1, y + slot.y - 1,
                     x + slot.x + 17, y + slot.y + 17, SLOT_BG);
@@ -186,8 +197,11 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
         }
         // Middle boxes: category / ATK over SPD / enchant count.
         drawCentered(g, categoryLabel(stack), BOX_X + BOX_W / 2, 55, TEXT);
-        double atk = attribute(stack,
-                net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE);
+        double atk = stack.getItem() instanceof GunItem gun
+                && gun.gunClass() != GunItem.GunClass.LIGHTBLADE
+                ? gun.gunDamage(stack)
+                : attribute(stack,
+                        net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE);
         double spd = attribute(stack,
                 net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_SPEED);
         drawCentered(g, stack.isEmpty() ? "-" : trim(atk),
@@ -220,7 +234,7 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
         for (Component line : detailLines(stack)) {
             wrapped.addAll(font.split(line, RIGHT_W - 16));
         }
-        int visible = 4;
+        int visible = 2;
         int maxScroll = Math.max(0, wrapped.size() - visible);
         scrollLines = Math.max(0, Math.min(scrollLines, maxScroll));
         int ly = DETAIL_Y + 4;
@@ -235,6 +249,16 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
             g.drawString(font, hint,
                     RIGHT_X + RIGHT_W - 8 - font.width(hint),
                     DETAIL_Y + DETAIL_H - 11, TEXT_DIM, false);
+        }
+        // fix171: attachment slot labels.
+        for (GunAttachmentItem.Slot slot
+                : GunAttachmentItem.Slot.values()) {
+            int cx = StaciaMenu.ATTACH_X
+                    + slot.ordinal() * StaciaMenu.ATTACH_DX + 8;
+            drawCentered(g, slot.label, cx,
+                    StaciaMenu.ATTACH_Y - 12,
+                    EquipmentData.isAttachableGun(stack)
+                            ? TEXT_DIM : 0xFF7A5C94);
         }
         drawCentered(g, "[ CLOSE ]", imageWidth / 2,
                 imageHeight - 12, TEXT);
@@ -342,7 +366,8 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
         if (stack.isEmpty()) {
             return 0;
         }
-        return classValue(stack) + stack.getEnchantmentTags().size() * 2;
+        return classValue(stack) + stack.getEnchantmentTags().size() * 2
+                + EquipmentData.enhanceLevel(stack);
     }
 
     /** Deterministic pseudo unit id from the registry name. */
@@ -533,14 +558,16 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
         if (stack.getItem() instanceof GunItem gun
                 && gun.gunClass() != GunItem.GunClass.LIGHTBLADE) {
             lines.add(Component.literal("GGO銃 / " + gun.gunClass()
-                    + " / スコープ: " + gun.scopeType()));
-            lines.add(Component.literal("威力: " + gun.gunDamage()
+                    + " / スコープ: " + gun.scopeType(stack)));
+            lines.add(Component.literal("威力: "
+                    + String.format("%.1f", gun.gunDamage(stack))
                     + " / 連射間隔: " + gun.intervalTicks() + "tick"
                     + " / 弾倉: " + GunItem.magazineOf(stack)
-                    + "/" + gun.magazineSize()));
+                    + "/" + gun.magazineSize(stack)
+                    + " / リロード: " + gun.reloadTicks(stack) + "tick"));
             lines.add(Component.literal(
                     "右長押し=ADS / 左=射撃 / R=リロード"
-                            + (gun.scopeType() == GunItem.ScopeType.HIGH
+                            + (gun.scopeType(stack) == GunItem.ScopeType.HIGH
                                     ? " / ホイール・Z=倍率 / Shift=息止め" : "")));
             lines.add(Component.literal(
                     "移動中はバレットサークルがずれ・拡がります。"
@@ -656,7 +683,7 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
                 case "mate_chopper" ->
                         "専用ソードスキル「ラピッドバイト」5連撃。人を斬るほど成長（攻撃力3→10）";
                 default -> "liberator_shield".equals(id.getPath())
-                        ? "リベレイターの剣と両方装備でソードスキル「神聖剣」が使える（構えると盾が大きく表示される）。単体では通常の盾。剣だけの時は「ヴォーパル・ストライク」"
+                        ? "ガード中はソードスキル「スレットフル・ロアー」で周囲の敵のヘイトを集める。リベレイターの剣と両方装備でガード保持するとソードスキル「神聖剣」も使える（構えると盾が大きく表示される）。剣だけの時は「ヴォーパル・ストライク」"
                         : "右長押し=ソードスキル（近くの敵へ自動で飛びかかる）";
             };
             lines.add(Component.literal(skill));
@@ -697,6 +724,21 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
                     - minecraft.level.getGameTime();
             lines.add(Component.literal("青薔薇に戻るまで: あと"
                     + Math.max(0, remain / 20) + "秒"));
+        }
+        int enhanceLevel = EquipmentData.enhanceLevel(stack);
+        if (enhanceLevel > 0) {
+            lines.add(Component.literal("強化 +" + enhanceLevel
+                    + " / +" + EquipmentData.MAX_ENHANCE
+                    + "（総督府の強化施設で強化）"));
+        }
+        if (EquipmentData.isAttachableGun(stack)) {
+            var installed = EquipmentData.attachments(stack);
+            lines.add(Component.literal(installed.isEmpty()
+                    ? "アタッチメント: なし（下のスロットで付け替え）"
+                    : "アタッチメント: " + installed.stream()
+                            .map(a -> a.getDescription().getString())
+                            .collect(java.util.stream.Collectors
+                                    .joining(" / "))));
         }
         lines.add(Component.literal(
                 "心意: 2分以上の戦闘継続で自動発動、"
