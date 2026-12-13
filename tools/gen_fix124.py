@@ -187,11 +187,11 @@ def main():
     # green flame wisps around the tsuba (image-86ddb8da)
     fd = ImageDraw.Draw(tex)
     tx, ty = 484, 591
-    for dx, dy, sz in ((-46, -30, 44), (30, -52, 36), (-58, 26, 32),
-                       (44, 34, 28), (0, -66, 30)):
+    for dx, dy, sz in ((-34, -22, 26), (24, -38, 22), (-42, 18, 20),
+                       (34, 24, 18), (0, -48, 20)):
         pts = [(tx + dx, ty + dy - sz), (tx + dx + sz * 0.55, ty + dy + sz * 0.7),
                (tx + dx, ty + dy + sz * 0.2), (tx + dx - sz * 0.55, ty + dy + sz * 0.7)]
-        fd.polygon(pts, fill=(57, 230, 163, 210))
+        fd.polygon(pts, fill=(57, 230, 163, 175))
         fd.polygon([(px, py + sz * 0.38) for px, py in pts],
                    fill=(200, 255, 232, 200))
     tex.save(TEX / "onimaru_kunitsuna_held.png", optimize=True)
