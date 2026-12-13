@@ -1983,8 +1983,7 @@ public class SaoMenuScreen extends Screen {
         };
     }
 
-    /** Meaning pictogram per normal skill (all 40, by id so
-     *  this compiles before/after the 40-skill expansion). */
+    /** Meaning pictogram per normal skill (all 20, by id). */
     private static int normalSkillGlyph(
             SkillTree.NormalSkill skill) {
         return switch (skill.id) {
@@ -2001,33 +2000,13 @@ public class SaoMenuScreen extends Screen {
             case "repair" -> 45;           // wrench
             case "enhance" -> 46;          // up arrow
             case "acrobatics" -> 47;       // feather
-            case "light_armor" -> 48;      // shirt
-            case "heavy_armor" -> 49;      // chestplate
-            case "shield_defense" -> 29;   // shield
-            case "martial_arts" -> 21;     // fist
             case "hiding" -> 50;           // moon
-            case "battle_healing" -> 38;   // heart
-            case "seasoning" -> 52;        // spice shaker
-            case "portable_food" -> 41;    // bento box
-            case "poison_tasting" -> 53;   // skull
             case "nutrition" -> 39;        // apple
-            case "meat_cooking" -> 54;     // meat
-            case "fish_cooking" -> 55;     // fish
             case "sweets" -> 56;           // cake
-            case "quarrying" -> 68;        // stone bricks
-            case "gem_mining" -> 57;       // gem
-            case "farming" -> 59;          // wheat
             case "fishing" -> 60;          // rod and hook
             case "hunting" -> 61;          // paw
-            case "herbalism" -> 44;        // leaf
-            case "cave_exploration" -> 51; // torch
-            case "carpentry" -> 69;        // planks
-            case "sewing" -> 62;           // needle and thread
-            case "jewelry" -> 58;          // ring
-            case "alchemy" -> 63;          // flask
             case "enchanting" -> 64;       // book and star
             case "smelting" -> 65;         // flame
-            case "armor_maintenance" -> 49; // chestplate
             default -> 15;               // book
         };
     }
@@ -2116,8 +2095,8 @@ public class SaoMenuScreen extends Screen {
                     rowGlyph = swordKindGlyph(skill.kind);
                 }
                 case NORMAL_CATEGORIES -> {
-                    // fix211: each category has 10 normal skills;
-                    // show unlocked / 10 like the sword categories.
+                    // fix216: each category has 5 normal skills;
+                    // show unlocked / 5 like the sword categories.
                     label = NORMAL_GROUPS.get(index);
                     long unlocked = 0;
                     long total = 0;
@@ -2137,7 +2116,7 @@ public class SaoMenuScreen extends Screen {
                     SkillTree.NormalSkill skill =
                             currentNormalSkills().get(index);
                     rank = SkillClientState.rank(skill);
-                    // fix214: 木材伐採強化Ⅰ形式（ランクのローマ数字）
+                    // fix216: short two-character names (伐採/採掘…)
                     label = skill.displayName(rank);
                     locked = rank <= 0;
                     right = rank >= SkillTree.NormalSkill.MAX_RANK
