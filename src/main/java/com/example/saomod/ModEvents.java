@@ -34,6 +34,8 @@ public class ModEvents {
                 com.example.saomod.race.RaceManager.TAG_WING_XP,
                 com.example.saomod.race.RaceManager.TAG_WING_FLIGHT,
                 com.example.saomod.aincrad.Aincrad.TAG_UNLOCKED,
+                // fix221: boss-cleared floor awaiting gate activation.
+                com.example.saomod.aincrad.Aincrad.TAG_CLEARED,
                 // fix182: skill tree (learned / sets / unique progress).
                 com.example.saomod.ability.SkillTree.TAG}) {
             if (original.contains(key)) {

@@ -17,7 +17,9 @@ import net.minecraft.world.phys.BlockHitResult;
 /**
  * fix174: 転移門 / 迷宮区の門.
  * Transfer gate: right-click opens the floor-select screen
- * (unlocked floors + one above); sneak -> return to overworld.
+ * (activated floors only, fix221); sneak -> return to overworld.
+ * The ascension gate above a boss room instead activates the
+ * next floor (requires that floor's boss defeated).
  * Boss gate: summons the current floor's boss in its arena.
  */
 public class AincradGateBlock extends Block {
@@ -48,6 +50,11 @@ public class AincradGateBlock extends Block {
             Aincrad.summonFloorBoss(serverPlayer, Aincrad.floorAt(pos));
             return InteractionResult.CONSUME;
         }
+        // fix221: ascension gate above the boss room.
+        if (Aincrad.isAincrad(level) && Aincrad.isAscensionGate(pos)) {
+            Aincrad.activateAscensionGate(serverPlayer, pos);
+            return InteractionResult.CONSUME;
+        }
         if (player.isShiftKeyDown()) {
             if (Aincrad.isAincrad(level)) {
                 Aincrad.returnToOverworld(serverPlayer);
@@ -57,12 +64,11 @@ public class AincradGateBlock extends Block {
             }
             return InteractionResult.CONSUME;
         }
-        // fix194: open the SAO-style floor-select screen. Selectable
-        // floors are unlocked gates plus one floor above (server
-        // re-validates in teleportViaGate); creative sees all 100.
+        // fix221: open the SAO-style floor-select screen. Selectable
+        // floors are activated gates only (server re-validates in
+        // teleportViaGate); creative sees all 100.
         int unlocked = Aincrad.unlocked(serverPlayer);
-        int maxFloor = serverPlayer.isCreative()
-                ? 100 : Math.min(100, unlocked + 1);
+        int maxFloor = serverPlayer.isCreative() ? 100 : unlocked;
         int current = Aincrad.isAincrad(level) ? Aincrad.floorAt(pos) : 0;
         String[] names = new String[maxFloor];
         for (int f = 1; f <= maxFloor; f++) {

@@ -14,7 +14,7 @@ import org.lwjgl.glfw.GLFW;
  * hovered/selected pill turning orange, and a cascade panel with the
  * destination detail. Mouse operation: hover to select, click a row
  * (or the orange [転移] button) to travel, wheel to scroll.
- * Selectable floors are server-decided (unlocked gates + one above).
+ * Selectable floors are server-decided (activated gates only).
  */
 public class GateSelectScreen extends Screen {
 
@@ -192,7 +192,7 @@ public class GateSelectScreen extends Screen {
         // Header above the list.
         g.drawString(font, "転移門  Transfer Gate", x, y - 30,
                 argb(0xFFFFFF, p), true);
-        g.drawString(font, "解放済み: 第" + unlocked + "層まで（＋1層）",
+        g.drawString(font, "アクティベート済み: 第" + unlocked + "層まで",
                 x, y - 18, argb(0xC8FFFFFF, p), true);
 
         // Dark circular gate icon, orange ring (SAO UI rail look).
@@ -234,7 +234,7 @@ public class GateSelectScreen extends Screen {
             String label = floor == 0 ? "現実世界へ帰還" : names[row];
             String tag = floor == 0 ? "LOG OUT"
                     : floor == current ? "現在地"
-                    : floor <= unlocked ? "解放済み" : "次層";
+                    : floor <= unlocked ? "解放済み" : "未解放";
             g.drawString(font, label, x + 10, ry + 7,
                     argb(sel ? 0xFFFFFF : INK, p), false);
             int tagW = font.width(tag);
@@ -262,7 +262,7 @@ public class GateSelectScreen extends Screen {
                 ? new String[]{"いまいる階層。", "転移門広場へ戻る。"}
                 : floor <= unlocked
                 ? new String[]{"転移門が解放済みの階層。", "クリックで転移する。"}
-                : new String[]{"解放済みの1つ上の階層。", "ボスを倒すと次の門が開く。"};
+                : new String[]{"未アクティベートの階層。", "ボスを倒して上層の門を起動しよう。"};
         for (int i = 0; i < lines.length; i++) {
             g.drawString(font, lines[i], px + 10, y + ROW_H + 8 + i * 12,
                     argb(INK, p), false);

@@ -88,6 +88,13 @@ import net.minecraftforge.registries.RegistryObject;
  * dungeon-wall block under the gate, so fix202 floors rebuild
  * once with the new wall blocks.
  *
+ * fix221: every floor (boss room outside the town) has a sealed
+ * ascension stair behind the boss room leading up to the next
+ * floor's transfer-gate shrine. Defeating the floor boss opens
+ * the sealed path; right-clicking the gate at the top activates
+ * it, unlocking (and travelling to) the next floor. Town gates
+ * only travel to already-activated floors.
+ *
  * fix220: everything outside the towns/villages is dungeon.
  * The two field quadrants AND the landmark quadrant (outside its
  * settlements) are hostile dungeon field: themed mobs spawn
@@ -116,6 +123,9 @@ public class Aincrad {
 
     public static final String TAG_UNLOCKED = "saomod_aincrad_unlocked";
     public static final String TAG_FLOOR = "saomod_aincrad_floor";
+    /** Highest floor whose boss this player has defeated (fix221);
+     *  the next floor unlocks only when its gate is activated. */
+    public static final String TAG_CLEARED = "saomod_aincrad_cleared";
     static final String TAG_AMBIENT = "saomod_aincrad_ambient";
 
     static final int SPACING = 512;
@@ -279,6 +289,12 @@ public class Aincrad {
         return value < 1 ? 1 : Math.min(100, value);
     }
 
+    /** Highest floor boss defeated by this player (fix221). */
+    public static int cleared(ServerPlayer player) {
+        return Math.max(0, Math.min(100,
+                player.getPersistentData().getInt(TAG_CLEARED)));
+    }
+
     // ---- travel ----------------------------------------------------
 
     public static boolean teleportToFloor(ServerPlayer player, int floor) {
@@ -292,20 +308,92 @@ public class Aincrad {
     }
 
     /**
-     * fix194: transfer-gate travel. Destinations are the floors whose
-     * gate is already unlocked (1..unlocked) plus exactly one floor
-     * above the unlocked maximum; that extra floor does not raise
-     * unlocked, so gates cannot chain-skip to floor 100.
+     * fix221: transfer-gate travel. Destinations are only the
+     * floors whose gate has been activated (1..unlocked); the
+     * next floor opens by defeating this floor's boss, climbing
+     * the ascension stair behind the boss room and activating
+     * the gate at the top (activateAscensionGate).
      */
     public static boolean teleportViaGate(ServerPlayer player, int floor) {
         floor = Math.max(1, Math.min(100, floor));
-        if (!player.isCreative() && floor > unlocked(player) + 1) {
+        if (!player.isCreative() && floor > unlocked(player)) {
             player.sendSystemMessage(Component.literal(
-                    "§c" + floorName(floor) + "の転移門は未解放（解放済みは第"
-                            + unlocked(player) + "層まで＋1層）"));
+                    "§c" + floorName(floor) + "の転移門は未アクティベート（解放済みは第"
+                            + unlocked(player) + "層まで。ボスを倒して上層の転移門を起動しよう）"));
             return false;
         }
         return doTeleportToFloor(player, floor);
+    }
+
+    // ---- ascension stair / next-floor gate (fix221) ----------------
+
+    /** Gate block position of the ascension shrine above a floor's
+     *  boss room (null on floor 100: no floor above). */
+    public static BlockPos ascensionGatePos(int floor) {
+        if (floor < 1 || floor >= 100) {
+            return null;
+        }
+        BlockPos c = center(floor);
+        DungeonGeom g = dungeonGeom(floor, c.getX(), c.getZ());
+        return new BlockPos(g.ax() + g.signX() * 23, SURFACE_Y + 13,
+                g.az());
+    }
+
+    public static boolean isAscensionGate(BlockPos pos) {
+        BlockPos gate = ascensionGatePos(floorAt(pos));
+        return gate != null && gate.equals(pos);
+    }
+
+    /**
+     * fix221: right-clicking the gate at the top of the ascension
+     * stair activates the next floor's transfer gate for this
+     * player and travels there. Requires having defeated this
+     * floor's boss (or already having the next floor unlocked,
+     * e.g. from before fix221); creative bypasses for testing.
+     */
+    public static boolean activateAscensionGate(ServerPlayer player,
+                                                BlockPos pos) {
+        int floor = floorAt(pos);
+        if (floor >= 100) {
+            return false;
+        }
+        if (!player.isCreative() && cleared(player) < floor
+                && unlocked(player) <= floor) {
+            player.sendSystemMessage(Component.literal(
+                    "§c転移門は封印されている。第" + floor
+                            + "層のボスを倒すと道が開く"));
+            return false;
+        }
+        boolean newly = unlocked(player) <= floor;
+        if (newly) {
+            player.getPersistentData().putInt(TAG_UNLOCKED, floor + 1);
+        }
+        player.sendSystemMessage(Component.literal(
+                "§6転移門をアクティベートした！ "
+                        + floorName(floor + 1) + "へ進めるようになった"));
+        return doTeleportToFloor(player, floor + 1);
+    }
+
+    /** Open the sealed ascension path after a boss defeat. */
+    private static void openAscensionPath(ServerLevel level, int floor) {
+        if (floor >= 100) {
+            return;
+        }
+        BlockPos c = center(floor);
+        DungeonGeom g = dungeonGeom(floor, c.getX(), c.getZ());
+        int x = g.ax() + g.signX() * 8;
+        for (int dz = -1; dz <= 1; dz++) {
+            for (int y = 1; y <= 4; y++) {
+                set(level, x, SURFACE_Y + y, g.az() + dz, Blocks.AIR);
+            }
+        }
+        level.sendParticles(
+                net.minecraft.core.particles.ParticleTypes.END_ROD,
+                x + 0.5, SURFACE_Y + 2.5, g.az() + 0.5,
+                80, 0.6, 1.6, 1.6, 0.05);
+        level.playSound(null, x, SURFACE_Y + 2, g.az(),
+                net.minecraft.sounds.SoundEvents.END_PORTAL_SPAWN,
+                net.minecraft.sounds.SoundSource.BLOCKS, 0.7F, 1.2F);
     }
 
     private static boolean doTeleportToFloor(ServerPlayer player, int floor) {
@@ -705,11 +793,11 @@ public class Aincrad {
         BlockPos c = center(floor);
         int cx = c.getX();
         int cz = c.getZ();
-        // fix220 generation marker: cracked dungeon-wall block
-        // three blocks under the gate (dungeon field outside the
-        // towns/villages, so fix217 floors rebuild once).
+        // fix221 generation marker: terracotta dungeon-wall block
+        // three blocks under the gate (ascension stair + next-floor
+        // gate shrine, so fix220 floors rebuild once).
         if (level.getBlockState(new BlockPos(cx, SURFACE_Y - 3, cz))
-                .is(ModBlocks.DUNGEON_WALL_CRACKED.get())) {
+                .is(ModBlocks.DUNGEON_WALL_TERRACOTTA.get())) {
             return;
         }
         boolean regenerate = level.getBlockState(c.below())
@@ -731,7 +819,9 @@ public class Aincrad {
                 || level.getBlockState(new BlockPos(cx, SURFACE_Y - 3, cz))
                         .is(ModBlocks.DUNGEON_WALL.get())
                 || level.getBlockState(new BlockPos(cx, SURFACE_Y - 3, cz))
-                        .is(ModBlocks.DUNGEON_WALL_MOSSY.get());
+                        .is(ModBlocks.DUNGEON_WALL_MOSSY.get())
+                || level.getBlockState(new BlockPos(cx, SURFACE_Y - 3, cz))
+                        .is(ModBlocks.DUNGEON_WALL_CRACKED.get());
         if (regenerate) {
             clearOldFloor(level, floor, cx, cz);
         }
@@ -768,7 +858,7 @@ public class Aincrad {
         // Rebuild the monument wall here too, so the gate always
         // ends up embedded flush in it (fix200).
         buildGateMonument(level, cx, cz);
-        set(level, cx, SURFACE_Y - 3, cz, ModBlocks.DUNGEON_WALL_CRACKED.get());
+        set(level, cx, SURFACE_Y - 3, cz, ModBlocks.DUNGEON_WALL_TERRACOTTA.get());
         set(level, cx, SURFACE_Y - 2, cz, Blocks.LODESTONE);
         set(level, cx, SURFACE_Y - 1, cz, Blocks.CHISELED_QUARTZ_BLOCK);
         set(level, cx, SURFACE_Y, cz, Blocks.QUARTZ_PILLAR);
@@ -776,7 +866,7 @@ public class Aincrad {
         placeGateCrystal(level, floor, cx, cz);
         spawnAmbient(level, floor, cx, cz, s);
         SaoMod.LOGGER.info(
-                "Aincrad floor {} generated (fix220, {} outer buildings) at {},{}",
+                "Aincrad floor {} generated (fix221, {} outer buildings) at {},{}",
                 floor, outer, cx, cz);
     }
 
@@ -3121,6 +3211,11 @@ public class Aincrad {
             buildBossHall(level, floor, g, ax, az, arenaR, s);
         }
         buildDungeonMaze(level, floor, g, s, arenaWall);
+        // fix221: sealed ascension stair + next-floor gate shrine
+        // behind the boss room (all floors except 100).
+        if (floor < 100) {
+            buildAscensionStair(level, floor, g, s);
+        }
         // Boss gate just outside the boss-room opening, at the end
         // of the maze: right-clicking it summons the floor boss.
         int gx = ax - g.signX() * 12;
@@ -3129,6 +3224,127 @@ public class Aincrad {
             set(level, gx, SURFACE_Y + y, gz, Blocks.AIR);
         }
         set(level, gx, SURFACE_Y + 1, gz, ModBlocks.BOSS_GATE.get());
+    }
+
+    /**
+     * fix221: ascension stair behind the boss room. A straight
+     * 3-wide stair climbs from inside the boss room (sealed by an
+     * Immortal Object dungeon-wall door) up through the ring wall
+     * to a shrine platform above/outside the arena holding the
+     * next floor's transfer gate + crystal. The seal is removed
+     * by openAscensionPath when the floor boss dies; the gate
+     * itself only activates for players who defeated the boss
+     * (activateAscensionGate), so flying over the seal does not
+     * skip progression.
+     */
+    private static void buildAscensionStair(ServerLevel level, int floor,
+                                            DungeonGeom g, Style s) {
+        int ax = g.ax();
+        int az = g.az();
+        int sx = g.signX();
+        // Approach corridor inside the boss room.
+        for (int off = 5; off <= 7; off++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                for (int y = 1; y <= 4; y++) {
+                    set(level, ax + sx * off, SURFACE_Y + y, az + dz,
+                            Blocks.AIR);
+                }
+            }
+        }
+        // Steps: offsets 8..19, rising one block each.
+        for (int i = 0; i < 12; i++) {
+            int x = ax + sx * (8 + i);
+            int top = SURFACE_Y + 1 + i;
+            for (int dz = -1; dz <= 1; dz++) {
+                set(level, x, top, az + dz,
+                        dz == 0 ? Blocks.SMOOTH_QUARTZ : s.accent);
+                for (int y = top + 1; y <= top + 4; y++) {
+                    set(level, x, y, az + dz, Blocks.AIR);
+                }
+            }
+            // Side rails.
+            for (int dz = -2; dz <= 2; dz += 4) {
+                set(level, x, top + 1, az + dz, s.accent);
+            }
+            // Support column every fourth step.
+            if (i % 4 == 3) {
+                for (int y = SURFACE_Y + 1; y < top; y++) {
+                    set(level, x, y, az, Blocks.QUARTZ_PILLAR);
+                }
+            }
+        }
+        // Sealed door at the foot of the stair (boss defeat opens).
+        int sealX = ax + sx * 8;
+        for (int dz = -1; dz <= 1; dz++) {
+            for (int y = 1; y <= 4; y++) {
+                set(level, sealX, SURFACE_Y + y, az + dz,
+                        ModBlocks.DUNGEON_WALL_QUARTZ_BRICKS.get());
+            }
+        }
+        set(level, sealX, SURFACE_Y + 5, az, Blocks.GLOWSTONE);
+        // Shrine platform: offsets 20..24, top at SURFACE_Y+12.
+        for (int off = 20; off <= 24; off++) {
+            int x = ax + sx * off;
+            for (int dz = -3; dz <= 3; dz++) {
+                set(level, x, SURFACE_Y + 12, az + dz,
+                        Math.abs(dz) == 3 || off == 24
+                                ? s.accent : Blocks.SMOOTH_QUARTZ);
+                for (int y = 13; y <= 17; y++) {
+                    set(level, x, SURFACE_Y + y, az + dz, Blocks.AIR);
+                }
+                set(level, x, SURFACE_Y + 18, az + dz,
+                        Blocks.SMOOTH_QUARTZ);
+            }
+        }
+        // Platform support pillars + corner pillars + back wall.
+        for (int off : new int[]{20, 24}) {
+            for (int dz = -3; dz <= 3; dz += 6) {
+                for (int y = 1; y <= 11; y++) {
+                    set(level, ax + sx * off, SURFACE_Y + y, az + dz,
+                            Blocks.QUARTZ_PILLAR);
+                }
+                for (int y = 13; y <= 17; y++) {
+                    set(level, ax + sx * off, SURFACE_Y + y, az + dz,
+                            Blocks.QUARTZ_PILLAR);
+                }
+            }
+        }
+        for (int dz = -2; dz <= 2; dz++) {
+            for (int y = 13; y <= 17; y++) {
+                set(level, ax + sx * 24, SURFACE_Y + y, az + dz,
+                        y == 17 || Math.abs(dz) == 2
+                                ? s.accent
+                                : ModBlocks.DUNGEON_WALL_QUARTZ_BRICKS.get());
+            }
+        }
+        // The next floor's transfer gate, embedded in the shrine.
+        BlockPos gate = ascensionGatePos(floor);
+        set(level, gate.getX(), gate.getY(), gate.getZ(),
+                ModBlocks.AINCRAD_GATE.get());
+        set(level, gate.getX(), gate.getY() + 1, gate.getZ(),
+                Blocks.GLOWSTONE);
+        // Floating crystal in front of the gate.
+        for (ItemEntity old : level.getEntitiesOfClass(ItemEntity.class,
+                new AABB(gate).inflate(4),
+                e -> e.getPersistentData()
+                        .getBoolean("saomod_ascension_crystal"))) {
+            old.discard();
+        }
+        ItemEntity crystal = new ItemEntity(level,
+                gate.getX() - sx + 0.5, gate.getY() + 1.6,
+                gate.getZ() + 0.5, new ItemStack(Items.END_CRYSTAL));
+        crystal.setCustomName(Component.literal(
+                "§b第" + (floor + 1) + "層への転移門 §7（右クリックでアクティベート）"));
+        crystal.setCustomNameVisible(true);
+        crystal.setNoGravity(true);
+        crystal.setInvulnerable(true);
+        crystal.setNeverPickUp();
+        crystal.setUnlimitedLifetime();
+        crystal.setGlowingTag(true);
+        crystal.getPersistentData()
+                .putBoolean("saomod_ascension_crystal", true);
+        crystal.getPersistentData().putInt(TAG_FLOOR, floor);
+        level.addFreshEntity(crystal);
     }
 
     /**
@@ -3397,10 +3613,18 @@ public class Aincrad {
             return false;
         }
         int dy = pos.getY() - SURFACE_Y;
-        if (dy < 0 || dy > 15) {
+        if (dy < 0 || dy > 18) {
             return false;
         }
         DungeonGeom g = dungeonGeom(floor, c.getX(), c.getZ());
+        // fix221: ascension stair + gate shrine behind boss room.
+        if (floor < 100) {
+            int off = (pos.getX() - g.ax()) * g.signX();
+            if (off >= 8 && off <= 24
+                    && Math.abs(pos.getZ() - g.az()) <= 3 && dy >= 1) {
+                return true;
+            }
+        }
         int x = pos.getX();
         int z = pos.getZ();
         double fromArena = Math.hypot(x - g.ax(), z - g.az());
@@ -3796,16 +4020,23 @@ public class Aincrad {
         if (floor < 1) {
             return;
         }
+        // fix221: defeating the boss opens the sealed ascension
+        // path behind the boss room; the next floor itself only
+        // unlocks when a player climbs up and activates its gate.
+        openAscensionPath(level, floor);
         for (ServerPlayer player : level.getEntitiesOfClass(ServerPlayer.class,
                 new AABB(boss.blockPosition()).inflate(128))) {
             if (floor >= 100) {
                 player.sendSystemMessage(Component.literal(
                         "§6《アインクラッド完全攻略》 紅玉宮のボスを討伐した！"));
-            } else if (unlocked(player) <= floor) {
-                player.getPersistentData().putInt(TAG_UNLOCKED, floor + 1);
+            } else {
+                if (cleared(player) < floor) {
+                    player.getPersistentData().putInt(TAG_CLEARED, floor);
+                }
                 player.sendSystemMessage(Component.literal(
-                        "§6" + floorName(floor) + " 攻略！ "
-                                + floorName(floor + 1) + "が解放された（転移門から移動）"));
+                        "§6" + floorName(floor) + " 攻略！ ボス部屋の奥の道が開いた。"
+                                + "階段を上って" + floorName(floor + 1)
+                                + "の転移門をアクティベートしよう"));
             }
         }
     }
