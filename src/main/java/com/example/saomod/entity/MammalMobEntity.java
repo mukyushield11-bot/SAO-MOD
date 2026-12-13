@@ -390,6 +390,7 @@ public class MammalMobEntity extends Monster {
                            Level level, Kind kind) {
         super(type, level);
         this.kind = kind;
+        registerGoals(); // fix293: see SaoNpcEntity
         this.xpReward = kind.xp();
     }
 
@@ -423,6 +424,9 @@ public class MammalMobEntity extends Monster {
 
     @Override
     protected void registerGoals() {
+        if (kind == null) {
+            return; // super-constructor call; see constructor
+        }
         this.goalSelector.addGoal(0, new FloatGoal(this));
         if (kind.template() != Template.BOAR) {
             this.goalSelector.addGoal(1, new LeapAtTargetGoal(this, 0.4F));

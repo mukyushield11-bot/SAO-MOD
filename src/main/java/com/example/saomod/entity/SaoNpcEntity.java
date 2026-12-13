@@ -167,6 +167,10 @@ public class SaoNpcEntity extends PathfinderMob implements NeutralMob {
                         Level level, Kind kind) {
         super(type, level);
         this.kind = kind;
+        // fix293: Mob's constructor calls registerGoals() before
+        // this.kind is assigned, so that call is guarded out and
+        // goals are registered here instead (kind.behavior NPE).
+        registerGoals();
         equipFixedGear();
         for (EquipmentSlot slot : EquipmentSlot.values()) {
             setDropChance(slot, 0.0F);
@@ -216,6 +220,9 @@ public class SaoNpcEntity extends PathfinderMob implements NeutralMob {
 
     @Override
     protected void registerGoals() {
+        if (kind == null) {
+            return; // super-constructor call; see constructor
+        }
         goalSelector.addGoal(0, new FloatGoal(this));
         if (kind.behavior != Behavior.FRIENDLY) {
             goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.15, true));

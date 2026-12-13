@@ -103,6 +103,7 @@ public class FieldMobEntity extends Monster implements RangedAttackMob {
                           Kind kind) {
         super(type, level);
         this.kind = kind;
+        registerGoals(); // fix293: see SaoNpcEntity
         this.xpReward = switch (kind) {
             case KOBOLD_WARRIOR -> 12;
             case KOBOLD_ARCHER -> 11;
@@ -174,6 +175,9 @@ public class FieldMobEntity extends Monster implements RangedAttackMob {
 
     @Override
     protected void registerGoals() {
+        if (kind == null) {
+            return; // super-constructor call; see constructor
+        }
         this.goalSelector.addGoal(0, new FloatGoal(this));
         if (isWolf() || isRabbit()) {
             // Pouncing wolf: leap at the target from a few blocks out.

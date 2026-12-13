@@ -908,3 +908,7 @@
 ## スライム目削除・供給ZIPそのまま（fix292）
 - スライム28種は供給ZIP `SAOMOD-Slimes28-PNG.zip` のテクスチャを改変なしでそのまま使用（全28枚ZIPとバイト一致）。描画側で足していた目キューブ（白目タイル6＋瞳タイル9）を `SlimeMobRenderer` から削除し、顔に何も描かない。頬・コア・頭の雫・系統装飾（プレート／シャード／パフ／ロードの王冠）と跳躍・潰れ伸びアニメーションは従来通り
 - ZIP（テクスチャ28ファイル、90以下×1分割）：展開して `src` をリポジトリ直下へ→緑ビルドjarで反映。プロトコル変更なし
+
+## kind.behavior NPE修正（fix293）
+- 原因：`Mob`コンストラクタがサブクラスの`kind`代入前に`registerGoals()`を呼ぶため、`SaoNpcEntity.registerGoals()`の`kind.behavior`でNPE（NPC配置がプレイヤーティック中なので「Ticking player」クラッシュ）
+- 修正：`kind==null`のスーパーコンストラクタ呼び出しはガードで抜け、`kind`代入後にコンストラクタから`registerGoals()`を呼ぶ。同パターンの`DemihumanWarriorEntity`（`kind.ranged()`）／`MammalMobEntity`（`kind.template()`）の潜在NPEと、`FieldMobEntity`（kind未設定でゴール判定していた）も同じ修正。プロトコル変更なし、ZIP不要

@@ -239,6 +239,7 @@ public class DemihumanWarriorEntity extends Monster
                                   Level level, Kind kind) {
         super(type, level);
         this.kind = kind;
+        registerGoals(); // fix293: see SaoNpcEntity
         this.xpReward = kind.xp();
         // Fixed weapon by role (never drops: drop chances stay 0).
         if (kind.ranged()) {
@@ -283,6 +284,9 @@ public class DemihumanWarriorEntity extends Monster
 
     @Override
     protected void registerGoals() {
+        if (kind == null) {
+            return; // super-constructor call; see constructor
+        }
         this.goalSelector.addGoal(0, new FloatGoal(this));
         if (kind.ranged()) {
             this.goalSelector.addGoal(2,
