@@ -72,6 +72,18 @@ public class ModEntities {
     public static final RegistryObject<EntityType<FieldMobEntity>>
             KOBOLD_WARRIOR = registerFieldMob("kobold_warrior",
                     FieldMobEntity.Kind.KOBOLD_WARRIOR, 0.9F, 2.0F);
+    /** fix288: Kobold_Pack kinds (pack stats / sizes from the
+     *  supplied .mob.json; warrior above keeps its boss-room
+     *  sentinel stats). No natural spawn placement yet. */
+    public static final RegistryObject<EntityType<FieldMobEntity>>
+            KOBOLD_ARCHER = registerFieldMob("kobold_archer",
+                    FieldMobEntity.Kind.KOBOLD_ARCHER, 0.75F, 1.95F);
+    public static final RegistryObject<EntityType<FieldMobEntity>>
+            KOBOLD_GUARD = registerFieldMob("kobold_guard",
+                    FieldMobEntity.Kind.KOBOLD_GUARD, 0.85F, 2.0F);
+    public static final RegistryObject<EntityType<FieldMobEntity>>
+            KOBOLD_CHIEF = registerFieldMob("kobold_chief",
+                    FieldMobEntity.Kind.KOBOLD_CHIEF, 0.85F, 2.05F);
     public static final RegistryObject<EntityType<FieldMobEntity>>
             DIRE_WOLF = registerFieldMob("dire_wolf",
                     FieldMobEntity.Kind.DIRE_WOLF, 0.9F, 1.45F);
@@ -273,6 +285,14 @@ public class ModEntities {
         // +6% HP / +3% attack per floor on top when spawned there.
         event.put(KOBOLD_WARRIOR.get(),
                 FieldMobEntity.attributes(45.0, 7.0, 0.30, 4.0, 0.3).build());
+        // fix288: pack stats (HP/attack/speed from .mob.json;
+        // guard armour + knockback resistance for the shield).
+        event.put(KOBOLD_ARCHER.get(),
+                FieldMobEntity.attributes(18.0, 4.0, 0.29, 2.0, 0.1).build());
+        event.put(KOBOLD_GUARD.get(),
+                FieldMobEntity.attributes(30.0, 5.0, 0.24, 8.0, 0.6).build());
+        event.put(KOBOLD_CHIEF.get(),
+                FieldMobEntity.attributes(38.0, 7.0, 0.30, 5.0, 0.4).build());
         event.put(DIRE_WOLF.get(),
                 FieldMobEntity.attributes(30.0, 6.0, 0.38, 2.0, 0.1).build());
         // fix277: wolf family stats (placeholders).

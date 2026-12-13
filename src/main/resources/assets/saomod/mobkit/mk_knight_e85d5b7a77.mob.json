@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_e85d5b7a77",
+  "name": "コボルト・チーフ",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 1,
+    "area": "草原",
+    "base": "コボルト・ウォリアー",
+    "variant": 3
+  },
+  "health": 38,
+  "damage": 7,
+  "speed": 0.3,
+  "xp": 22,
+  "eyeStyle": "vanilla",
+  "width": 0.85,
+  "height": 2.05
+}

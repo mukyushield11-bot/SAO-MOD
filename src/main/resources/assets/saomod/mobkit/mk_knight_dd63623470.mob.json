@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_dd63623470",
+  "name": "コボルト・ガード",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 1,
+    "area": "草原",
+    "base": "コボルト・ウォリアー",
+    "variant": 2
+  },
+  "health": 30,
+  "damage": 5,
+  "speed": 0.24,
+  "xp": 14,
+  "eyeStyle": "vanilla",
+  "width": 0.85,
+  "height": 2.0
+}

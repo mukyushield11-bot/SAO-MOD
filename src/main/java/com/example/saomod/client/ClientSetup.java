@@ -730,10 +730,20 @@ public class ClientSetup {
                 ctx -> new BossRenderer(ctx, BossEntity.Kind.ABYSSAL_HORROR));
         event.registerEntityRenderer(ModEntities.SWORD_GOLEM.get(),
                 ctx -> new BossRenderer(ctx, BossEntity.Kind.SWORD_GOLEM));
-        // fix228: floor-1 field mobs (rig models).
+        // fix288: Kobold_Pack geo models (GeoMobRenderer, no
+        // GeckoLib dependency); warrior look replaced by the pack.
         event.registerEntityRenderer(ModEntities.KOBOLD_WARRIOR.get(),
-                ctx -> new WolfRenderer(ctx,
+                ctx -> new GeoMobRenderer(ctx,
                         com.example.saomod.entity.FieldMobEntity.Kind.KOBOLD_WARRIOR));
+        event.registerEntityRenderer(ModEntities.KOBOLD_ARCHER.get(),
+                ctx -> new GeoMobRenderer(ctx,
+                        com.example.saomod.entity.FieldMobEntity.Kind.KOBOLD_ARCHER));
+        event.registerEntityRenderer(ModEntities.KOBOLD_GUARD.get(),
+                ctx -> new GeoMobRenderer(ctx,
+                        com.example.saomod.entity.FieldMobEntity.Kind.KOBOLD_GUARD));
+        event.registerEntityRenderer(ModEntities.KOBOLD_CHIEF.get(),
+                ctx -> new GeoMobRenderer(ctx,
+                        com.example.saomod.entity.FieldMobEntity.Kind.KOBOLD_CHIEF));
         // fix277: wolves draw the supplied sheets as-is (WolfRenderer).
         event.registerEntityRenderer(ModEntities.DIRE_WOLF.get(),
                 ctx -> new WolfRenderer(ctx,

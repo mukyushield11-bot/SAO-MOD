@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_28fe77c1b5",
+  "name": "コボルト・アーチャー",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 1,
+    "area": "草原",
+    "base": "コボルト・ウォリアー",
+    "variant": 1
+  },
+  "health": 18,
+  "damage": 4,
+  "speed": 0.29,
+  "xp": 11,
+  "eyeStyle": "vanilla",
+  "width": 0.75,
+  "height": 1.95
+}

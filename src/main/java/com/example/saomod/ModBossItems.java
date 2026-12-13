@@ -39,6 +39,16 @@ public class ModBossItems {
     public static final RegistryObject<Item> KOBOLD_WARRIOR_SPAWN_EGG =
             fieldMobEgg("kobold_warrior_spawn_egg",
                     ModEntities.KOBOLD_WARRIOR, 0x743B29, 0xC55526);
+    // fix288: Kobold_Pack spawn eggs.
+    public static final RegistryObject<Item> KOBOLD_ARCHER_SPAWN_EGG =
+            fieldMobEgg("kobold_archer_spawn_egg",
+                    ModEntities.KOBOLD_ARCHER, 0x5A6B4A, 0x8FA876);
+    public static final RegistryObject<Item> KOBOLD_GUARD_SPAWN_EGG =
+            fieldMobEgg("kobold_guard_spawn_egg",
+                    ModEntities.KOBOLD_GUARD, 0x6A6E7A, 0xB8C0CC);
+    public static final RegistryObject<Item> KOBOLD_CHIEF_SPAWN_EGG =
+            fieldMobEgg("kobold_chief_spawn_egg",
+                    ModEntities.KOBOLD_CHIEF, 0x7A3A28, 0xD8A820);
     public static final RegistryObject<Item> DIRE_WOLF_SPAWN_EGG =
             fieldMobEgg("dire_wolf_spawn_egg",
                     ModEntities.DIRE_WOLF, 0x343047, 0xC3C7DC);

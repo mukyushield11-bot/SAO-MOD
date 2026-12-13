@@ -16,6 +16,9 @@ import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.LeapAtTargetGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
+import net.minecraft.world.entity.ai.goal.RangedBowAttackGoal;
+import net.minecraft.world.entity.monster.RangedAttackMob;
+import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
@@ -38,10 +41,16 @@ import net.minecraft.world.level.Level;
  * placement is registered for any of them, so they never appear
  * outside Aincrad code paths and spawn eggs.
  */
-public class FieldMobEntity extends Monster {
+public class FieldMobEntity extends Monster implements RangedAttackMob {
 
     public enum Kind {
-        KOBOLD_WARRIOR("kobold_warrior"),
+        // fix288: Kobold_Pack (MobKit geo models, supplied
+        // textures byte-identical). The pack warrior replaces the
+        // old skin look; アーチャー/ガード/チーフ are new kinds.
+        KOBOLD_WARRIOR("kobold_warrior", "mk_knight_ed7c354b83"),
+        KOBOLD_ARCHER("kobold_archer", "mk_knight_28fe77c1b5"),
+        KOBOLD_GUARD("kobold_guard", "mk_knight_dd63623470"),
+        KOBOLD_CHIEF("kobold_chief", "mk_knight_e85d5b7a77"),
         DIRE_WOLF("dire_wolf"),
         // fix277: wolf family test (supplied sheets, spawn eggs;
         // no natural spawn yet except ダイアウルフ on floor 1).
@@ -60,13 +69,24 @@ public class FieldMobEntity extends Monster {
         GOLDEN_RABBIT("golden_rabbit");
 
         private final String id;
+        private final String packId;
 
         Kind(String id) {
+            this(id, null);
+        }
+
+        Kind(String id, String packId) {
             this.id = id;
+            this.packId = packId;
         }
 
         public String id() {
             return id;
+        }
+
+        /** MobKit resource id (geo/animation/texture), or null. */
+        public String packId() {
+            return packId;
         }
     }
 
@@ -85,6 +105,9 @@ public class FieldMobEntity extends Monster {
         this.kind = kind;
         this.xpReward = switch (kind) {
             case KOBOLD_WARRIOR -> 12;
+            case KOBOLD_ARCHER -> 11;
+            case KOBOLD_GUARD -> 14;
+            case KOBOLD_CHIEF -> 22;
             case DIRE_WOLF -> 8;
             case NIGHT_WOLF -> 14;
             case FROST_WOLF -> 16;
@@ -109,6 +132,10 @@ public class FieldMobEntity extends Monster {
         return kind == Kind.DIRE_WOLF || kind == Kind.NIGHT_WOLF
                 || kind == Kind.FROST_WOLF
                 || kind == Kind.RED_FANG_RUGUL;
+    }
+
+    public boolean isKobold() {
+        return kind.packId() != null;
     }
 
     public boolean isBoar() {
@@ -152,8 +179,16 @@ public class FieldMobEntity extends Monster {
             // Pouncing wolf: leap at the target from a few blocks out.
             this.goalSelector.addGoal(1, new LeapAtTargetGoal(this, 0.4F));
         }
-        this.goalSelector.addGoal(2, new MeleeAttackGoal(this,
-                (isWolf() || isBoar()) ? 1.15 : 1.0, true));
+        if (kind == Kind.KOBOLD_ARCHER) {
+            // fix288: bow kobold keeps its distance and shoots;
+            // melee only as a last resort is left to the bow goal's
+            // strafing (RangedBowAttackGoal backs off when close).
+            this.goalSelector.addGoal(2,
+                    new RangedBowAttackGoal(this, 1.0, 24, 15.0F));
+        } else {
+            this.goalSelector.addGoal(2, new MeleeAttackGoal(this,
+                    (isWolf() || isBoar()) ? 1.15 : 1.0, true));
+        }
         this.goalSelector.addGoal(5,
                 new WaterAvoidingRandomStrollGoal(this, 0.8));
         this.goalSelector.addGoal(6, new LookAtPlayerGoal(this,
@@ -162,6 +197,26 @@ public class FieldMobEntity extends Monster {
         this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
         this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(
                 this, Player.class, true));
+    }
+
+    /** fix288: コボルト・アーチャー arrow shot (skeleton-style
+     *  lead / inaccuracy; damage from the pack attack stat). */
+    @Override
+    public void performRangedAttack(LivingEntity target, float power) {
+        Arrow arrow = new Arrow(level(), this);
+        double dx = target.getX() - getX();
+        double dy = target.getY(0.3333333333333333) - arrow.getY();
+        double dz = target.getZ() - getZ();
+        double dist = Math.sqrt(dx * dx + dz * dz);
+        arrow.shoot(dx, dy + dist * 0.2, dz, 1.6F,
+                (float) (14 - level().getDifficulty().getId() * 4));
+        arrow.setBaseDamage(3.0 + power * 2.0);
+        if (!level().isClientSide) {
+            entityData.set(DATA_ATTACK_TICKS, ATTACK_TICKS);
+            playSound(SoundEvents.SKELETON_SHOOT, 1.0F,
+                    1.0F / (random.nextFloat() * 0.4F + 0.8F));
+            level().addFreshEntity(arrow);
+        }
     }
 
     @Override
@@ -211,6 +266,17 @@ public class FieldMobEntity extends Monster {
         boolean hurt = super.hurt(source, amount);
         // ダイアウルフ hunt as a pack: nearby wolves turn on the
         // attacker (kobolds/slimes do not alert their own kind).
+        // fix288: kobolds call the pack (any kobold kind nearby).
+        if (hurt && isKobold() && !level().isClientSide
+                && source.getEntity() instanceof LivingEntity attacker
+                && attacker.isAlive()) {
+            for (FieldMobEntity kobold : level().getEntitiesOfClass(
+                    FieldMobEntity.class, getBoundingBox().inflate(16.0),
+                    e -> e != this && e.isAlive() && e.isKobold()
+                            && e.getTarget() == null)) {
+                kobold.setTarget(attacker);
+            }
+        }
         if (hurt && isWolf() && !level().isClientSide
                 && source.getEntity() instanceof LivingEntity attacker
                 && attacker.isAlive()) {
@@ -230,11 +296,22 @@ public class FieldMobEntity extends Monster {
                                        boolean recentlyHit) {
         super.dropCustomDeathLoot(source, looting, recentlyHit);
         switch (kind) {
-            case KOBOLD_WARRIOR -> {
+            case KOBOLD_WARRIOR, KOBOLD_ARCHER, KOBOLD_GUARD,
+                    KOBOLD_CHIEF -> {
+                int base = kind == Kind.KOBOLD_CHIEF ? 8 : 2;
                 spawnAtLocation(new ItemStack(ModItems.CREDIT.get(),
-                        2 + random.nextInt(3 + looting)));
-                if (random.nextFloat() < 0.5F) {
-                    spawnAtLocation(new ItemStack(Items.IRON_NUGGET,
+                        base + random.nextInt(3 + looting)));
+                if (kind == Kind.KOBOLD_ARCHER) {
+                    spawnAtLocation(new ItemStack(Items.ARROW,
+                            1 + random.nextInt(3 + looting)));
+                    if (random.nextFloat() < 0.08F + looting * 0.02F) {
+                        spawnAtLocation(new ItemStack(Items.BOW));
+                    }
+                } else if (random.nextFloat() < 0.5F) {
+                    spawnAtLocation(new ItemStack(
+                            kind == Kind.KOBOLD_CHIEF
+                                    ? Items.GOLD_NUGGET
+                                    : Items.IRON_NUGGET,
                             1 + random.nextInt(2 + looting)));
                 }
             }
@@ -278,7 +355,8 @@ public class FieldMobEntity extends Monster {
     @Override
     protected SoundEvent getAmbientSound() {
         return switch (kind) {
-            case KOBOLD_WARRIOR -> SoundEvents.ZOMBIE_AMBIENT;
+            case KOBOLD_WARRIOR, KOBOLD_ARCHER, KOBOLD_GUARD,
+                    KOBOLD_CHIEF -> SoundEvents.ZOMBIE_AMBIENT;
             case DIRE_WOLF, NIGHT_WOLF, FROST_WOLF, RED_FANG_RUGUL ->
                     SoundEvents.WOLF_GROWL;
             case FRENZY_BOAR, FLAME_BOAR, ARMORED_BOAR, GRADO_FOREST_TYRANT -> SoundEvents.HOGLIN_AMBIENT;
@@ -289,7 +367,8 @@ public class FieldMobEntity extends Monster {
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
         return switch (kind) {
-            case KOBOLD_WARRIOR -> SoundEvents.ZOMBIE_HURT;
+            case KOBOLD_WARRIOR, KOBOLD_ARCHER, KOBOLD_GUARD,
+                    KOBOLD_CHIEF -> SoundEvents.ZOMBIE_HURT;
             case DIRE_WOLF, NIGHT_WOLF, FROST_WOLF, RED_FANG_RUGUL ->
                     SoundEvents.WOLF_HURT;
             case FRENZY_BOAR, FLAME_BOAR, ARMORED_BOAR, GRADO_FOREST_TYRANT -> SoundEvents.HOGLIN_HURT;
@@ -300,7 +379,8 @@ public class FieldMobEntity extends Monster {
     @Override
     protected SoundEvent getDeathSound() {
         return switch (kind) {
-            case KOBOLD_WARRIOR -> SoundEvents.ZOMBIE_DEATH;
+            case KOBOLD_WARRIOR, KOBOLD_ARCHER, KOBOLD_GUARD,
+                    KOBOLD_CHIEF -> SoundEvents.ZOMBIE_DEATH;
             case DIRE_WOLF, NIGHT_WOLF, FROST_WOLF, RED_FANG_RUGUL ->
                     SoundEvents.WOLF_DEATH;
             case FRENZY_BOAR, FLAME_BOAR, ARMORED_BOAR, GRADO_FOREST_TYRANT -> SoundEvents.HOGLIN_DEATH;
