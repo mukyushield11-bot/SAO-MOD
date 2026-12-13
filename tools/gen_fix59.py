@@ -344,9 +344,26 @@ def incarnate():
                      (-0.42, 7.92)], 2.60, RED, emissive=True, thick=0.05)
     add_plate(head, [(-0.44, 8.16), (-0.39, 8.18), (-0.34, 7.98),
                      (-0.39, 7.96)], 2.60, RED, emissive=True, thick=0.05)
-    # tiny mouth line
-    add_plate(head, [(-0.07, 7.84), (0.07, 7.84), (0.07, 7.80),
-                     (-0.07, 7.80)], 2.60, (150, 70, 80), thick=0.04)
+    # fix64: cool small mouth -- sharp asymmetric smirk with a dark
+    # slit, one tiny fang, red corner line and a lower-lip shadow.
+    # Upper face / markings / hair unchanged.
+    # soft shadow under the lower lip
+    add_plate(head, [(-0.13, 7.80), (0.15, 7.83), (0.10, 7.74),
+                     (-0.07, 7.73)], 2.58, (214, 190, 192), thick=0.04)
+    # dark mouth slit, right corner raised (smirk)
+    add_plate(head, [(-0.14, 7.86), (-0.02, 7.83), (0.16, 7.90),
+                     (0.15, 7.85), (-0.02, 7.79), (-0.13, 7.82)],
+              2.62, (52, 14, 24), thick=0.05)
+    # upper lip highlight line following the smirk
+    add_plate(head, [(-0.13, 7.885), (-0.02, 7.855), (0.15, 7.925),
+                     (0.15, 7.905), (-0.02, 7.84), (-0.12, 7.865)],
+              2.62, (196, 110, 118), thick=0.04)
+    # one tiny fang hanging at the raised corner
+    tri(head, (0.085, 7.875), (0.135, 7.895), (0.115, 7.79),
+        2.64, (252, 248, 240), thick=0.04)
+    # red corner slash extending the smirk (matches cheek marking)
+    add_plate(head, [(0.15, 7.90), (0.21, 7.94), (0.215, 7.915),
+                     (0.155, 7.875)], 2.61, RED, emissive=True, thick=0.04)
     # --- round red eyes in the hair (reference), no black surround
     for (ex, ey, d, z) in [(0, 10.72, 0.42, 2.05), (-0.92, 10.42, 0.50, 2.20),
                            (0.92, 10.42, 0.50, 2.20), (-1.62, 9.72, 0.54, 2.35),
