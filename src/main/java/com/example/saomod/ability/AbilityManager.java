@@ -6,6 +6,7 @@ import com.example.saomod.ModEntities;
 import com.example.saomod.ModItems;
 import com.example.saomod.entity.BossEntity;
 import com.example.saomod.item.GunItem;
+import com.example.saomod.item.HammerItem;
 import com.example.saomod.item.MateChopperItem;
 import com.example.saomod.item.SilvaryEternityItem;
 import com.example.saomod.ModSaopItems;
@@ -398,6 +399,14 @@ public class AbilityManager {
      */
     public static void handleChargeRelease(ServerPlayer player, int usedTicks) {
         if (usedTicks < CHARGE_MIN_TICKS) {
+            return;
+        }
+        // fix127: ハンマーは強く溜めて叩く -- the slam needs a full
+        // 2 s charge (HammerItem.CHARGE_TICKS), releasing earlier
+        // cancels with no cooldown.
+        if (player.getMainHandItem().getItem() instanceof HammerItem
+                && usedTicks < HammerItem.CHARGE_TICKS) {
+            message(player, "ハンマーは強く溜めて叩く（2秒長押し）");
             return;
         }
         int now = player.server.getTickCount();

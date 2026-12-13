@@ -2,9 +2,11 @@ package com.example.saomod;
 
 import com.example.saomod.item.BlueRoseSwordItem;
 import com.example.saomod.item.GunItem;
+import com.example.saomod.item.HammerItem;
 import com.example.saomod.item.RedRoseSwordItem;
 import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -53,6 +55,23 @@ public class ModEvents {
         return false;
     }
 
+    /** fix127: ハンマーは鍛冶道具。加工にはインベントリ (手持ち含む)
+     *  にハンマーが必要で、消費はされない。 */
+    private static boolean hasHammer(Player player) {
+        var inventory = player.getInventory();
+        for (ItemStack stack : inventory.items) {
+            if (stack.getItem() instanceof HammerItem) {
+                return true;
+            }
+        }
+        for (ItemStack stack : inventory.offhand) {
+            if (stack.getItem() instanceof HammerItem) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     @SubscribeEvent
     public static void onAnvilUpdate(AnvilUpdateEvent event) {
         ItemStack left = event.getLeft();
@@ -65,6 +84,17 @@ public class ModEvents {
                     || (left.is(recipe.b()) && right.is(recipe.a()));
             if (match) {
                 if (!nearLisbethAnvil(event.getPlayer())) {
+                    return;
+                }
+                // fix127: processing is hammer work -- a hammer must be
+                // carried (not consumed). Creative is exempt, like the
+                // no-cooldown rule.
+                Player player = event.getPlayer();
+                if (player != null && !player.isCreative()
+                        && !hasHammer(player)) {
+                    player.displayClientMessage(Component.literal(
+                            "加工にはハンマーが必要（インベントリに持つ）"),
+                            true);
                     return;
                 }
                 event.setOutput(new ItemStack(recipe.result()));

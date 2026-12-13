@@ -728,8 +728,8 @@ public class SaopSkills {
      *  = 右上から斬り下ろす重い斜め斬り; sneak + right-charge =
      *  左下からの斬り上げで抜き打ち (fast rising draw slash with a
      *  dash and a launch, shorter cooldown). Assigned to the AXE
-     *  category （ハーシュ・ハチェット); HAMMER/SCYTHE keep
-     *  ワールウィンド. Damage/cooldowns placeholder. */
+     *  category （ハーシュ・ハチェット); SCYTHE keeps
+     *  ワールウィンド, HAMMER is fix127 鍛冶撃. Damage/cooldowns placeholder. */
     private static boolean axeSkill(ServerPlayer player, int now) {
         boolean drawSlash = player.isShiftKeyDown();
         return AbilityManager.swordSkill(player, now,
@@ -789,6 +789,52 @@ public class SaopSkills {
             player.serverLevel().sendParticles(ParticleTypes.END_ROD,
                     pos.x, pos.y, pos.z, 1, 0.05, 0.05, 0.05, 0.01);
         }
+    }
+
+    /** fix127 hammer skill: 鍛冶撃. After the long 2 s wind-up the
+     *  hammer slams the ground in front: heavy AoE damage around the
+     *  impact point, big knockback + launch and brief slowness. No
+     *  lunge (the player plants and swings) and no terrain damage.
+     *  Damage/cooldown placeholder. */
+    private static boolean hammerSkill(ServerPlayer player, int now) {
+        return AbilityManager.swordSkill(player, now, 12 * 20, "鍛冶撃",
+                p -> {
+                    net.minecraft.world.phys.Vec3 look = p.getLookAngle();
+                    net.minecraft.world.phys.Vec3 flat =
+                            new net.minecraft.world.phys.Vec3(
+                                    look.x, 0, look.z);
+                    if (flat.lengthSqr() > 0.001) {
+                        flat = flat.normalize();
+                    }
+                    net.minecraft.world.phys.Vec3 impact = p.position()
+                            .add(flat.scale(2.5));
+                    for (LivingEntity t : AbilityManager.enemies(p, 7.0,
+                            true)) {
+                        if (t.position().distanceToSqr(impact) > 16.0) {
+                            continue; // outside the 4 m slam radius
+                        }
+                        AbilityManager.damage(p, t, 20.0F);
+                        AbilityManager.knockback(t, impact, 1.2);
+                        net.minecraft.world.phys.Vec3 v =
+                                t.getDeltaMovement();
+                        t.setDeltaMovement(v.x, 0.55, v.z);
+                        t.hurtMarked = true;
+                        AbilityManager.effect(t,
+                                net.minecraft.world.effect.MobEffects
+                                        .MOVEMENT_SLOWDOWN, 40, 1);
+                    }
+                    AbilityManager.ring(p, impact, 2.0,
+                            ParticleTypes.CLOUD);
+                    AbilityManager.ring(p, impact, 3.8,
+                            ParticleTypes.CLOUD);
+                    p.serverLevel().sendParticles(ParticleTypes.EXPLOSION,
+                            impact.x, impact.y + 0.5, impact.z,
+                            3, 0.6, 0.3, 0.6, 0.0);
+                    AbilityManager.sound(p, SoundEvents.ANVIL_LAND,
+                            1.0F, 0.6F);
+                    AbilityManager.sound(p,
+                            SoundEvents.GENERIC_EXPLODE, 0.5F, 0.7F);
+                }, false);
     }
 
     /** X key entry point for throwing weapons only （シングルシュート）. */
@@ -905,7 +951,10 @@ public class SaopSkills {
             // fix125: 斧はザッカライト流《蒼風斬》 (single diagonal
             // slash; sneak = 抜き打ち斬り上げ). 鎚・鎌は従来通り.
             case "AXE" -> axeSkill(player, now);
-            case "HAMMER", "SCYTHE" ->
+            // fix127: ハンマーは2秒強く溜めて叩く重撃「鍛冶撃」
+            // (charge gate in AbilityManager). 鎌はワールウィンド維持.
+            case "HAMMER" -> hammerSkill(player, now);
+            case "SCYTHE" ->
                     AbilityManager.swordSkill(player, now, 10 * 20, "ワールウィンド", p -> {
                         for (LivingEntity t : AbilityManager.enemies(p, 6.0, true)) {
                             AbilityManager.damage(p, t, 14.0F);

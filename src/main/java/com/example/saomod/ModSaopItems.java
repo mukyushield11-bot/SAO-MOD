@@ -1,6 +1,7 @@
 package com.example.saomod;
 
 import com.example.saomod.item.AbilitySwordItem;
+import com.example.saomod.item.HammerItem;
 import com.example.saomod.item.ConsumableThrowingWeaponItem;
 import com.example.saomod.item.LiberatorShieldItem;
 import com.example.saomod.item.MateChopperItem;
@@ -98,10 +99,13 @@ public class ModSaopItems {
     public static final RegistryObject<Item> HARSH_HATCHET = weapon("harsh_hatchet", "AXE", 8.0F, -2.8F);
     public static final RegistryObject<Item> SMART_LANCE = weapon("smart_lance", "LANCE", 6.0F, -2.6F);
     public static final RegistryObject<Item> GUARD_LANCE = weapon("guard_lance", "LANCE", 6.0F, -2.6F);
-    public static final RegistryObject<Item> SMITH_HAMMER = weapon("smith_hammer", "HAMMER", 9.0F, -3.0F);
-    public static final RegistryObject<Item> BRONZE_HAMMER = weapon("bronze_hammer", "HAMMER", 9.0F, -3.0F);
-    public static final RegistryObject<Item> IRON_HAMMER = weapon("iron_hammer", "HAMMER", 9.0F, -3.0F);
-    public static final RegistryObject<Item> SOLINGEN_HAMMER = weapon("solingen_hammer", "HAMMER", 10.0F, -3.0F);
+    // fix127: ハンマーは武器ではなく鍛冶道具。攻撃力は低め (2-3)、
+    // リズベットの金床の加工に必要 (ModEvents, 消費なし)。スキルは
+    // 2秒溜める重撃「鍛冶撃」(SaopSkills.hammerSkill)。
+    public static final RegistryObject<Item> SMITH_HAMMER = hammer("smith_hammer", 2);
+    public static final RegistryObject<Item> BRONZE_HAMMER = hammer("bronze_hammer", 2);
+    public static final RegistryObject<Item> IRON_HAMMER = hammer("iron_hammer", 3);
+    public static final RegistryObject<Item> SOLINGEN_HAMMER = hammer("solingen_hammer", 3);
     // Throwing weapons: right-click throws (see ThrowingWeaponItem).
     // Consumables stack to 64 and are recoverable; チャクラム/ブーメラン are
     // durable charge-thrown returning weapons. Right-click throws, so
@@ -141,6 +145,15 @@ public class ModSaopItems {
         CATEGORY.put("mate_chopper", "DAGGER");
         RegistryObject<Item> obj = ITEMS.register("mate_chopper",
                 () -> new MateChopperItem(tier(), new Item.Properties()));
+        ALL.add(obj);
+        return obj;
+    }
+
+    private static RegistryObject<Item> hammer(String id, int attack) {
+        CATEGORY.put(id, "HAMMER");
+        RegistryObject<Item> obj = ITEMS.register(id,
+                () -> new HammerItem(tier(), attack, -3.0F,
+                        new Item.Properties()));
         ALL.add(obj);
         return obj;
     }
