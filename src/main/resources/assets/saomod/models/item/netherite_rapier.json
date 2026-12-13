@@ -1,0 +1,84 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "saomod:item/netherite_rapier"
+  },
+  "display": {
+    "thirdperson_righthand": {
+      "rotation": [
+        0,
+        -90,
+        55
+      ],
+      "translation": [
+        -3.245,
+        6.272,
+        6.351
+      ],
+      "scale": [
+        1.8,
+        1.8,
+        1.8
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        0,
+        90,
+        -55
+      ],
+      "translation": [
+        -3.245,
+        6.272,
+        6.351
+      ],
+      "scale": [
+        1.8,
+        1.8,
+        1.8
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        0,
+        -90,
+        25
+      ],
+      "translation": [
+        -0.987,
+        7.74,
+        7.143
+      ],
+      "scale": [
+        1.45,
+        1.45,
+        1.45
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        0,
+        90,
+        -25
+      ],
+      "translation": [
+        -0.987,
+        7.74,
+        7.143
+      ],
+      "scale": [
+        1.45,
+        1.45,
+        1.45
+      ]
+    }
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "saomod:held": 1
+      },
+      "model": "saomod:item/netherite_rapier_held"
+    }
+  ]
+}

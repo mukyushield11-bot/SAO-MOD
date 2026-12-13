@@ -3,8 +3,12 @@ package com.example.saomod.ability;
 import com.example.saomod.ModSaopItems;
 import com.example.saomod.SaoMod;
 import com.example.saomod.item.GunItem;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -15,6 +19,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ShieldItem;
+import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingEntityUseItemEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -233,6 +238,147 @@ public class SaopSkills {
         }
     }
 
+    // ---- fix117: レイピアソードスキル階層 ----
+
+    /** Rapier skill tier by item id, or null when not a listed rapier.
+     *  ランベントライト (unique) keeps its own リニアー in AbilityManager. */
+    private static String rapierTier(ItemStack stack) {
+        ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
+        if (id == null) {
+            return null;
+        }
+        return switch (id.getPath()) {
+            // リニアー: プレーン/アイアン + 木/石のレイピア
+            case "plain_rapier", "iron_rapier",
+                    "wooden_rapier", "stone_rapier" -> "LINEAR";
+            // パラレル・スティング: スチール/ガーズ + 鉄のレイピア
+            case "steel_rapier", "guards_rapier",
+                    "vanilla_iron_rapier" -> "PARALLEL_STING";
+            // ニュートロン: ウィンドフルーレ/タラン村 + ダイヤのレイピア
+            case "wind_fleuret", "taran_village_rapier",
+                    "diamond_rapier" -> "NEUTRON";
+            // フラッシング・ペネトレイター: シバルリック/ウィントリー
+            // + ネザライトのレイピア (助走が必要)
+            case "chivalric_rapier", "wintry_stroke",
+                    "netherite_rapier" -> "FLASHING_PENETRATOR";
+            default -> null;
+        };
+    }
+
+    /** フラッシング・ペネトレイター run-up: sprint distance (blocks)
+     *  accumulated while holding a top-tier rapier. Charging slows the
+     *  player, so the run-up is banked before/during the charge and
+     *  decays quickly once sprinting stops. */
+    private static final double RUNUP_REQUIRED = 8.0;
+    private static final Map<UUID, Double> RUNUP = new HashMap<>();
+    private static final Map<UUID, net.minecraft.world.phys.Vec3> LAST_POS =
+            new HashMap<>();
+
+    @SubscribeEvent
+    public static void onRapierRunupTick(TickEvent.PlayerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END
+                || !(event.player instanceof ServerPlayer player)) {
+            return;
+        }
+        UUID id = player.getUUID();
+        net.minecraft.world.phys.Vec3 pos = player.position();
+        net.minecraft.world.phys.Vec3 last = LAST_POS.put(id, pos);
+        boolean topRapier = "FLASHING_PENETRATOR".equals(
+                rapierTier(player.getMainHandItem()));
+        if (!topRapier || !player.isAlive()) {
+            RUNUP.remove(id);
+            return;
+        }
+        double banked = RUNUP.getOrDefault(id, 0.0);
+        if (player.isSprinting() && last != null) {
+            double dx = pos.x - last.x;
+            double dz = pos.z - last.z;
+            banked = Math.min(RUNUP_REQUIRED * 1.5,
+                    banked + Math.sqrt(dx * dx + dz * dz));
+        } else if (!player.isUsingItem()) {
+            // Not sprinting and not charging: run-up fades fast.
+            banked = Math.max(0.0, banked - 0.4);
+        }
+        RUNUP.put(id, banked);
+    }
+
+    /** fix117 rapier tier skills. Damage/cooldowns placeholder. */
+    private static boolean rapierSkill(ServerPlayer player, int now,
+                                       String tier) {
+        return switch (tier) {
+            // 基本技: 体の中心に構え、捻りを入れてまっすぐ突く.
+            case "LINEAR" -> AbilityManager.swordSkill(player, now,
+                    5 * 20, "リニアー", p -> {
+                        AbilityManager.dash(p, 1.5, 0.15);
+                        AbilityManager.coneDamage(p, 8.0, 0.92, 11.0F,
+                                ParticleTypes.CRIT);
+                    });
+            // 2連突き: 上下二か所を突く.
+            case "PARALLEL_STING" -> {
+                boolean ok = AbilityManager.multiHitCombo(player, now,
+                        6 * 20, "ソードスキル「パラレル・スティング」",
+                        2, 7.0F, 3);
+                if (ok) {
+                    thrustTrail(player, 0.6);
+                    thrustTrail(player, 1.5);
+                }
+                yield ok;
+            }
+            // 4連突き -> 一回転 -> 一突きの5連撃。技の出が速い
+            // (short interval).
+            case "NEUTRON" -> {
+                boolean ok = AbilityManager.multiHitCombo(player, now,
+                        7 * 20, "ソードスキル「ニュートロン」",
+                        5, 5.0F, 2);
+                if (ok) {
+                    AbilityManager.ring(player, player.position(), 2.5,
+                            ParticleTypes.CRIT);
+                    thrustTrail(player, 1.2);
+                }
+                yield ok;
+            }
+            // 最上位細剣技: 光の尾を発しながら突進する貫通突き。
+            // 発動には十分な助走 (sprint 8 blocks banked) が必要.
+            case "FLASHING_PENETRATOR" -> {
+                double banked = RUNUP.getOrDefault(player.getUUID(), 0.0);
+                if (!player.isCreative() && banked < RUNUP_REQUIRED) {
+                    player.displayClientMessage(Component.literal(
+                            "フラッシング・ペネトレイターには助走が必要"
+                                    + "（疾走 " + (int) banked + " / "
+                                    + (int) RUNUP_REQUIRED + "m）"), true);
+                    AbilityManager.sound(player,
+                            SoundEvents.NOTE_BLOCK_BASS.value(), 0.7F, 0.6F);
+                    yield false;
+                }
+                RUNUP.remove(player.getUUID());
+                yield AbilityManager.swordSkill(player, now,
+                        10 * 20, "フラッシング・ペネトレイター", p -> {
+                            AbilityManager.dash(p, 2.4, 0.12);
+                            thrustTrail(p, 1.2);
+                            AbilityManager.coneDamage(p, 12.0, 0.93, 24.0F,
+                                    ParticleTypes.END_ROD);
+                            AbilityManager.ring(p, p.position(), 2.0,
+                                    ParticleTypes.END_ROD);
+                            AbilityManager.sound(p,
+                                    SoundEvents.PLAYER_ATTACK_CRIT, 1.0F, 2.0F);
+                        }, false);
+            }
+            default -> false;
+        };
+    }
+
+    /** Straight thrust particle line at the given height. */
+    private static void thrustTrail(ServerPlayer player, double height) {
+        net.minecraft.world.phys.Vec3 dir = player.getLookAngle();
+        net.minecraft.world.phys.Vec3 start =
+                player.position().add(0, height, 0);
+        for (double d = 0.5; d <= 4.0; d += 0.5) {
+            net.minecraft.world.phys.Vec3 pos = start.add(dir.scale(d));
+            player.serverLevel().sendParticles(ParticleTypes.CRIT,
+                    pos.x, pos.y, pos.z, 1, 0.03, 0.03, 0.03, 0.0);
+        }
+    }
+
     /** X key entry point for throwing weapons only （シングルシュート）. */
     public static boolean tryThrowingSwordSkill(ServerPlayer player, int now) {
         ResourceLocation id = BuiltInRegistries.ITEM.getKey(player.getMainHandItem().getItem());
@@ -262,6 +408,11 @@ public class SaopSkills {
         if (tier != null) {
             return straightSwordSkill(player, now, tier);
         }
+        // fix117: レイピア階層 (素材レイピア含む).
+        String rapier = rapierTier(player.getMainHandItem());
+        if (rapier != null) {
+            return rapierSkill(player, now, rapier);
+        }
         if (player.getMainHandItem().getItem() instanceof GunItem gun
                 && gun.gunClass() == GunItem.GunClass.LIGHTBLADE) {
             return AbilityManager.swordSkill(player, now, 6 * 20, "フォトン・スラッシュ", p -> {
@@ -284,10 +435,8 @@ public class SaopSkills {
             return false;
         }
         return switch (category) {
-            case "RAPIER" -> AbilityManager.swordSkill(player, now, 5 * 20, "リニアー", p -> {
-                AbilityManager.dash(p, 1.5, 0.15);
-                AbilityManager.coneDamage(p, 8.0, 0.92, 11.0F, ParticleTypes.CRIT);
-            });
+            // fix117: listed rapiers are routed by tier above; fallback.
+            case "RAPIER" -> rapierSkill(player, now, "LINEAR");
             // fix115: 短剣/ナイフ全体のソードスキルはケイナイン
             // (下段からの突き上げ技): rush in low and thrust upward,
             // launching enemies in front into the air.

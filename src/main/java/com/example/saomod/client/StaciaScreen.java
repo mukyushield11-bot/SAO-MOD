@@ -225,6 +225,18 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
                         "右長押し=ソードスキル「バーチカル・スクエア」4連撃";
                 case "stout_brand", "zanbatou" ->
                         "大剣枠。右長押し=ソードスキル「ワールウィンド」";
+                case "plain_rapier", "iron_rapier",
+                        "wooden_rapier", "stone_rapier" ->
+                        "右長押し=ソードスキル「リニアー」";
+                case "steel_rapier", "guards_rapier",
+                        "vanilla_iron_rapier" ->
+                        "右長押し=ソードスキル「パラレル・スティング」2連突き";
+                case "wind_fleuret", "taran_village_rapier",
+                        "diamond_rapier" ->
+                        "右長押し=ソードスキル「ニュートロン」5連撃";
+                case "chivalric_rapier", "wintry_stroke",
+                        "netherite_rapier" ->
+                        "右長押し=ソードスキル「フラッシング・ペネトレイター」（助走8m必要）";
                 case "mate_chopper" ->
                         "専用ソードスキル「ラピッドバイト」5連撃。人を斬るほど成長（攻撃力3→10）";
                 default -> "liberator_shield".equals(id.getPath())

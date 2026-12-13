@@ -13,6 +13,7 @@ import java.util.Map;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Tier;
+import net.minecraft.world.item.Tiers;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraftforge.common.ForgeTier;
 import net.minecraftforge.registries.DeferredRegister;
@@ -59,6 +60,15 @@ public class ModSaopItems {
     public static final RegistryObject<Item> TARAN_VILLAGE_RAPIER = weapon("taran_village_rapier", "RAPIER", 4.0F, -1.8F);
     public static final RegistryObject<Item> CHIVALRIC_RAPIER = weapon("chivalric_rapier", "RAPIER", 4.0F, -1.8F);
     public static final RegistryObject<Item> WINTRY_STROKE = weapon("wintry_stroke", "RAPIER", 5.0F, -1.8F);
+    // fix117: 素材レイピア (木/石/鉄/ダイヤ/ネザライト). Vanilla tier
+    // durability/repair, rapier speed. 鉄のレイピア is vanilla_iron_rapier,
+    // distinct from iron_rapier (アイアン・レイピア). Skill tiers in
+    // SaopSkills.rapierTier.
+    public static final RegistryObject<Item> WOODEN_RAPIER = materialRapier("wooden_rapier", Tiers.WOOD);
+    public static final RegistryObject<Item> STONE_RAPIER = materialRapier("stone_rapier", Tiers.STONE);
+    public static final RegistryObject<Item> VANILLA_IRON_RAPIER = materialRapier("vanilla_iron_rapier", Tiers.IRON);
+    public static final RegistryObject<Item> DIAMOND_RAPIER = materialRapier("diamond_rapier", Tiers.DIAMOND);
+    public static final RegistryObject<Item> NETHERITE_RAPIER = materialRapier("netherite_rapier", Tiers.NETHERITE);
     public static final RegistryObject<Item> TABLE_KNIFE = weapon("table_knife", "DAGGER", 4.0F, -1.2F);
     public static final RegistryObject<Item> NAM_DAGGER = weapon("nam_dagger", "DAGGER", 4.0F, -1.2F);
     public static final RegistryObject<Item> DIRK_OF_AGONY = weapon("dirk_of_agony", "DAGGER", 4.0F, -1.2F);
@@ -142,6 +152,20 @@ public class ModSaopItems {
         // Right-click hold charges the category ソードスキル.
         RegistryObject<Item> obj = ITEMS.register(id, () -> new AbilitySwordItem(
                 tier(), 3, attackSpeed, new Item.Properties()));
+        ALL.add(obj);
+        return obj;
+    }
+
+    private static RegistryObject<Item> materialRapier(String id, Tier tier) {
+        CATEGORY.put(id, "RAPIER");
+        // damage 1 + tier bonus (wood 1 / stone 2 / iron 3 / diamond 4 /
+        // netherite 5), rapier speed; netherite is fire-resistant.
+        Item.Properties props = new Item.Properties();
+        if (tier == Tiers.NETHERITE) {
+            props.fireResistant();
+        }
+        RegistryObject<Item> obj = ITEMS.register(id, () -> new AbilitySwordItem(
+                tier, 1, -1.8F, props));
         ALL.add(obj);
         return obj;
     }
