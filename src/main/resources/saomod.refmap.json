@@ -1,0 +1,14 @@
+{
+  "mappings": {
+    "com/example/saomod/mixin/OverworldBiomeBuilderMixin": {
+      "addBiomes": "Lnet/minecraft/world/level/biome/OverworldBiomeBuilder;m_187175_(Ljava/util/function/Consumer;)V"
+    }
+  },
+  "data": {
+    "searge": {
+      "com/example/saomod/mixin/OverworldBiomeBuilderMixin": {
+        "addBiomes": "Lnet/minecraft/world/level/biome/OverworldBiomeBuilder;m_187175_(Ljava/util/function/Consumer;)V"
+      }
+    }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 20261214,
+    "separation": 8,
+    "spacing": 34,
+    "exclusion_zone": {
+      "other_set": "minecraft:villages",
+      "chunk_count": 10
+    }
+  },
+  "structures": [
+    {
+      "structure": "saomod:fairy_village",
+      "weight": 1
+    }
+  ]
+}

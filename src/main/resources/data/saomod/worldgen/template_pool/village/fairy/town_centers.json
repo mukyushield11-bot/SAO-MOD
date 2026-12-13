@@ -1,0 +1,14 @@
+{
+  "fallback": "saomod:village/fairy/terminators",
+  "elements": [
+    {
+      "element": {
+        "element_type": "minecraft:legacy_single_pool_element",
+        "location": "saomod:village/fairy/town_center",
+        "processors": "minecraft:empty",
+        "projection": "rigid"
+      },
+      "weight": 1
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.example.saomod.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "refmap": "saomod.refmap.json",
+  "mixins": [
+    "OverworldBiomeBuilderMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
