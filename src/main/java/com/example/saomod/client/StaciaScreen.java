@@ -263,6 +263,8 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
                         "曲刀。右長押し=ソードスキル「フェル・クレセント」（高速突進斬り）";
                 case "pale_edge" ->
                         "曲刀。右長押し=ソードスキル「トレブル・サイズ」（回転しながら3連続範囲攻撃）";
+                case "harsh_hatchet" ->
+                        "斧。右長押し=ソードスキル「蒼風斬」（右上から斬り下ろす単発斜め斬り）。スニーク+右長押し=左下からの抜き打ち斬り上げ";
                 case "mate_chopper" ->
                         "専用ソードスキル「ラピッドバイト」5連撃。人を斬るほど成長（攻撃力3→10）";
                 default -> "liberator_shield".equals(id.getPath())

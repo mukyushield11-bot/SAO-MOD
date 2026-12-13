@@ -721,6 +721,76 @@ public class SaopSkills {
                 });
     }
 
+    // ---- fix125: 斧ソードスキル 蒼風斬 ----
+
+    /** fix125 axe skill: ザッカライト流《蒼風斬》. Single diagonal
+     *  slash with two variations (user, 2026-12-13): plain right-charge
+     *  = 右上から斬り下ろす重い斜め斬り; sneak + right-charge =
+     *  左下からの斬り上げで抜き打ち (fast rising draw slash with a
+     *  dash and a launch, shorter cooldown). Assigned to the AXE
+     *  category （ハーシュ・ハチェット); HAMMER/SCYTHE keep
+     *  ワールウィンド. Damage/cooldowns placeholder. */
+    private static boolean axeSkill(ServerPlayer player, int now) {
+        boolean drawSlash = player.isShiftKeyDown();
+        return AbilityManager.swordSkill(player, now,
+                (drawSlash ? 5 : 7) * 20,
+                drawSlash ? "蒼風斬（抜き打ち）" : "蒼風斬", p -> {
+                    if (drawSlash) {
+                        // 抜き打ち: dash in low, slash up from lower-left.
+                        AbilityManager.dash(p, 1.6, 0.2);
+                        net.minecraft.world.phys.Vec3 dir = p.getLookAngle();
+                        for (LivingEntity t : AbilityManager.enemies(p, 7.0, true)) {
+                            net.minecraft.world.phys.Vec3 to =
+                                    t.position().subtract(p.position());
+                            if (to.lengthSqr() > 0.01
+                                    && to.normalize().dot(dir) >= 0.5) {
+                                AbilityManager.damage(p, t, 15.0F);
+                                t.setDeltaMovement(dir.x * 0.4, 0.7,
+                                        dir.z * 0.4);
+                                t.hurtMarked = true;
+                                t.fallDistance = 0.0F;
+                            }
+                        }
+                        diagonalArc(p, true);
+                        AbilityManager.sound(p,
+                                SoundEvents.PLAYER_ATTACK_CRIT, 1.0F, 1.5F);
+                    } else {
+                        // 右上から斬り下ろす単発斜め斬り (heavy).
+                        AbilityManager.coneDamage(p, 6.5, 0.5, 18.0F,
+                                ParticleTypes.SWEEP_ATTACK);
+                        diagonalArc(p, false);
+                        AbilityManager.sound(p,
+                                SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 0.8F);
+                    }
+                });
+    }
+
+    /** Diagonal slash-arc particles in front: upper-right to
+     *  lower-left when rising=false （斬り下ろし）, lower-left to
+     *  upper-right when rising=true （斬り上げ）. Blue wind trail
+     *  （蒼風） via END_ROD + SWEEP_ATTACK. */
+    private static void diagonalArc(ServerPlayer player, boolean rising) {
+        net.minecraft.world.phys.Vec3 dir = player.getLookAngle();
+        net.minecraft.world.phys.Vec3 side =
+                dir.cross(new net.minecraft.world.phys.Vec3(0, 1, 0));
+        if (side.lengthSqr() > 0.001) {
+            side = side.normalize();
+        }
+        for (int i = 0; i < 12; i++) {
+            double f = i / 11.0;
+            double along = rising ? f : 1.0 - f;
+            double lateral = (along - 0.5) * 3.2;
+            double y = 0.3 + along * 2.2;
+            net.minecraft.world.phys.Vec3 pos = player.position()
+                    .add(dir.x * 2.4 + side.x * lateral, y,
+                            dir.z * 2.4 + side.z * lateral);
+            player.serverLevel().sendParticles(ParticleTypes.SWEEP_ATTACK,
+                    pos.x, pos.y, pos.z, 1, 0.05, 0.05, 0.05, 0.0);
+            player.serverLevel().sendParticles(ParticleTypes.END_ROD,
+                    pos.x, pos.y, pos.z, 1, 0.05, 0.05, 0.05, 0.01);
+        }
+    }
+
     /** X key entry point for throwing weapons only （シングルシュート）. */
     public static boolean tryThrowingSwordSkill(ServerPlayer player, int now) {
         ResourceLocation id = BuiltInRegistries.ITEM.getKey(player.getMainHandItem().getItem());
@@ -832,7 +902,10 @@ public class SaopSkills {
             });
             // fix123: listed greatswords routed above; fallback カスケード.
             case "GREATSWORD" -> greatswordSkill(player, now, "CASCADE");
-            case "AXE", "HAMMER", "SCYTHE" ->
+            // fix125: 斧はザッカライト流《蒼風斬》 (single diagonal
+            // slash; sneak = 抜き打ち斬り上げ). 鎚・鎌は従来通り.
+            case "AXE" -> axeSkill(player, now);
+            case "HAMMER", "SCYTHE" ->
                     AbilityManager.swordSkill(player, now, 10 * 20, "ワールウィンド", p -> {
                         for (LivingEntity t : AbilityManager.enemies(p, 6.0, true)) {
                             AbilityManager.damage(p, t, 14.0F);
