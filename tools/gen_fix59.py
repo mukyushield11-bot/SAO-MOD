@@ -315,17 +315,16 @@ def incarnate():
     for fx in (-0.45, -0.15, 0.15, 0.45):
         tri(head, (fx - 0.17, 9.35), (fx + 0.17, 9.35), (fx, 8.78),
             2.66, HAIR, thick=0.14)
-    for s in (-1, 1):  # fix61: rectangular eyes, no mouth
-        square(head, s * 0.28, 8.42, 0.36, 2.68, (8, 6, 12), thick=0.08, h=0.21)
-        square(head, s * 0.28, 8.42, 0.24, 2.74, RED, em=True, thick=0.06, h=0.13)
+    for s in (-1, 1):  # fix61 rectangular eyes, no mouth; fix62 no black surround
+        square(head, s * 0.28, 8.42, 0.24, 2.60, RED, em=True, thick=0.06, h=0.13)
     # --- multiple red eyes in the hair (reference arrangement)
     for (ex, ey, d, z) in [(0, 10.72, 0.46, 2.05), (-0.92, 10.42, 0.52, 2.20),
                            (0.92, 10.42, 0.52, 2.20), (-1.62, 9.72, 0.56, 2.35),
                            (1.62, 9.72, 0.56, 2.35)]:
-        square(head, ex, ey, d * 1.45, z, (10, 6, 12), thick=0.12, h=d * 0.82)
-        square(head, ex, ey, d * 0.85, z + 0.08, RED, em=True, thick=0.08,
+        # fix62: no black surround, red rectangle only
+        square(head, ex, ey, d * 0.85, z + 0.04, RED, em=True, thick=0.08,
                h=d * 0.46)
-        square(head, ex, ey, d * 0.34, z + 0.13, (255, 190, 180),
+        square(head, ex, ey, d * 0.34, z + 0.09, (255, 190, 180),
                em=True, thick=0.05, h=d * 0.20)
 
     # --- body: white chest, gold V trim, red shoulders, robe panel
@@ -361,8 +360,8 @@ def incarnate():
     for ji, s, ey in [(1, -1, 8.85), (2, -1, 6.45), (3, -1, 4.35),
                       (5, 1, 8.85), (6, 1, 6.45), (7, 1, 4.35)]:
         q = joints[ji]['quads']
-        square(q, s * 4.35, ey, 0.72, 0.98, (10, 6, 12), thick=0.12, h=0.50)
-        square(q, s * 4.35, ey, 0.44, 1.06, RED, em=True, thick=0.08, h=0.30)
+        # fix62: no black surround, red rectangle only
+        square(q, s * 4.35, ey, 0.44, 1.02, RED, em=True, thick=0.08, h=0.30)
 
     # --- two arms only: red spear blades at the shaft tips
     # shaft runs diagonally out/up to (|x|~7.14, y~7.18, z~1.37)
