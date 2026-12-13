@@ -479,8 +479,11 @@ public class AbilityManager {
             tryStartFullControl(player, weapon, now);
             return;
         }
-        if (player.getMainHandItem().is(ModSaopItems.LIBERATOR_SWORD.get())) {
-            // fix90: リベレイター専用ソードスキル 神聖剣 (sword+shield).
+        if (player.getMainHandItem().is(ModSaopItems.LIBERATOR_SWORD.get())
+                && hasLiberatorPair(player)) {
+            // fix90: リベレイター専用ソードスキル 神聖剣 (sword+shield;
+            // normally triggered by holding the guard, fix102 -- this
+            // charge-release path is the sneak + right-hold fallback).
             liberatorHolySword(player, now);
         } else if (player.getMainHandItem().is(ModSaopItems.MACUAHUITL.get())) {
             // fix89: マクアフィテル専用ソードスキル マザーズロザリオ.

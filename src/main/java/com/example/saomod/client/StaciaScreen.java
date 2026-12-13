@@ -178,7 +178,7 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
                 case "lambent_light" -> "右長押し=専用ソードスキル「スター・スプラッシュ」8連撃（中段3突き→下段往復→斜め斬り上げ→上段2突き）";
                 case "sweep_saber" -> "右長押し=ソードスキル「水平斬り」";
                 case "liberator_sword" ->
-                        "盾と両方装備で右長押し=ソードスキル「神聖剣」20秒カウンター状態（敵の攻撃を無効化して反撃）";
+                        "剣単体では右長押し=ソードスキル「ヴォーパル・ストライク」。リベレイターの盾と両方装備ではガード保持でソードスキル「神聖剣」20秒カウンター状態（敵の攻撃を無効化して反撃）、盾は構えると大きく表示される";
                 case "macuahuitl" -> "右長押し=専用ソードスキル「マザーズロザリオ」11連撃";
                 case "variable_sickle" -> "ソードスキルなし。右長押しで溜めて投げる→貫通して手元に戻る（鎌）";
                 default -> "右長押し=ソードスキル";
@@ -280,7 +280,7 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
                 case "mate_chopper" ->
                         "専用ソードスキル「ラピッドバイト」5連撃。人を斬るほど成長（攻撃力3→10）";
                 default -> "liberator_shield".equals(id.getPath())
-                        ? "リベレイターの剣と両方装備でソードスキル「神聖剣」が使える。単体では通常の盾"
+                        ? "リベレイターの剣と両方装備でソードスキル「神聖剣」が使える（構えると盾が大きく表示される）。単体では通常の盾。剣だけの時は「ヴォーパル・ストライク」"
                         : "右長押し=ソードスキル（近くの敵へ自動で飛びかかる）";
             };
             lines.add(Component.literal(skill));

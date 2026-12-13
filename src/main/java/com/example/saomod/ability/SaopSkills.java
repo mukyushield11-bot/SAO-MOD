@@ -45,8 +45,11 @@ public class SaopSkills {
     /** Straight-sword skill tier by item id, or null when the held item
      *  is not one of the listed straight swords. Vanilla swords are
      *  included by their minecraft: ids. スタウトブランド/斬馬刀 are
-     *  大剣枠 (GREATSWORD category), not here. マクアフィテル/
-     *  リベレイター keep their dedicated skills (handled earlier). */
+     *  大剣枠 (GREATSWORD category), not here. マクアフィテル keeps
+     *  its dedicated skill (handled earlier). リベレイター alone
+     *  (fix152, no shield) is ヴォーパル・ストライク below; with
+     *  リベレイターの盾 equipped, AbilityManager routes the charge
+     *  to 神聖剣 instead and never reaches this tier. */
     private static String straightSwordTier(ItemStack stack) {
         ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
         if (id == null) {
@@ -67,7 +70,9 @@ public class SaopSkills {
                     "muramasa_f9_pink" -> "VERTICAL_SQUARE";
             // ヴォーパル・ストライク: エリュシデータ/ダークリパルサー
             // (二刀流の組み合わせはスターバーストが優先, handled first)
-            case "elucidator", "dark_repulser" -> "VORPAL_STRIKE";
+            // + リベレイター単体 (fix152; 盾と両方装備では神聖剣).
+            case "elucidator", "dark_repulser", "liberator_sword" ->
+                    "VORPAL_STRIKE";
             default -> null;
         };
     }
