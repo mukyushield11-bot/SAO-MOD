@@ -17,7 +17,10 @@ import net.minecraftforge.fml.common.Mod;
  * light silver angular frame, date/time above, name on the left
  * inside the frame, lime bar with a slanted left tip, and two small
  * silver plates below the right end ("HP / max" and "Lv.").
- * Smaller than the fix187 bar (total width 206 -> 164).
+ * Smaller than the fix187 bar (total width 206 -> 164). fix265:
+ * the right side has no lower half -- from mid-height the frame
+ * (and the inset bar) is cut away diagonally down-left, ending in
+ * a point at the right like the reference.
  * Online guild members are listed below in smaller bars (synced by
  * the server, GuildHpSync / GuildHpPacket). Empty-hand right-click
  * on air toggles this indicator ON/OFF (StaciaGestureClient); the
@@ -160,20 +163,36 @@ public final class HpHud {
         }
     }
 
-    /** Light silver frame with a stepped top-left notch and a
-     *  slanted bottom-right corner, after the reference. */
+    /** fix265: how much of the right end is cut away on a row --
+     *  nothing on the top half, then a diagonal down-left so the
+     *  right side has no lower half and ends in a point. */
+    private static int rightCut(int row, int h) {
+        int cutStart = h / 2;
+        return row <= cutStart ? 0 : (row - cutStart) * 3;
+    }
+
+    /** Light silver frame with a stepped top-left notch and the
+     *  lower half of the right side cut away diagonally (fix265),
+     *  after the reference. */
     private static void frame(GuiGraphics g, int x, int y, int w, int h) {
         for (int row = 0; row < h; row++) {
             int left = row < 3 ? 10 - row * 3 : 0;
-            int right = row > h - 4 ? (row - (h - 4)) * 2 : 0;
+            int right = rightCut(row, h);
             g.fill(x + left, y + row, x + w - right, y + row + 1,
                     0xE6C9D2D8);
+            if (right > 0) {
+                // Shade along the diagonal cut.
+                g.fill(x + w - right - 1, y + row, x + w - right,
+                        y + row + 1, 0xE68A959D);
+            }
         }
         // Top highlight + bottom shade for the metal look.
         g.fill(x + 10, y, x + w, y + 1, 0xFFF2F6F8);
-        g.fill(x, y + h - 1, x + w - 4, y + h, 0xE68A959D);
+        g.fill(x, y + h - 1, x + w - rightCut(h - 1, h), y + h,
+                0xE68A959D);
         g.fill(x, y + 3, x + 1, y + h, 0xE68A959D);
-        g.fill(x + w - 1, y, x + w, y + h - 3, 0xE68A959D);
+        // Right edge only on the top half; below it is the cut.
+        g.fill(x + w - 1, y, x + w, y + h / 2 + 1, 0xE68A959D);
     }
 
     /** Small silver plate (numbers / Lv.) with slanted corners. */
@@ -187,13 +206,24 @@ public final class HpHud {
     }
 
     /** Inset HP bar: dark track, lime fill with a slanted left tip,
-     *  green -> yellow -> red, trailing ghost. */
+     *  green -> yellow -> red, trailing ghost. fix265: the right
+     *  end follows the frame -- no lower half, cut diagonally. */
     private static void bar(GuiGraphics g, int x, int y, int w, int h,
                             float frac, float ghostFrac) {
-        g.fill(x, y, x + w, y + h, 0xC04A5450);
+        for (int row = 0; row < h; row++) {
+            g.fill(x, y + row, x + w - rightCut(row, h), y + row + 1,
+                    0xC04A5450);
+        }
         int ghostW = Math.round((w - 2) * Math.max(frac, ghostFrac));
         if (ghostW > 0 && ghostFrac > frac) {
-            g.fill(x + 1, y + 1, x + 1 + ghostW, y + h - 1, 0xAAE8E0D0);
+            for (int row = 1; row < h - 1; row++) {
+                int end = Math.min(x + 1 + ghostW,
+                        x + w - rightCut(row, h) - 1);
+                if (end > x + 1) {
+                    g.fill(x + 1, y + row, end, y + row + 1,
+                            0xAAE8E0D0);
+                }
+            }
         }
         int fillW = Math.round((w - 2) * frac);
         if (fillW > 0) {
@@ -211,9 +241,14 @@ public final class HpHud {
             for (int row = 1; row < h - 1; row++) {
                 // Slanted left tip: lower rows start further right.
                 int tip = Math.min(fillW, (h - 1 - row) / 2);
-                g.fillGradient(x + 1 + tip, y + row,
-                        x + 1 + fillW, y + row + 1,
-                        lighten(color), color);
+                // fix265: lower rows also end further left (cut).
+                int end = Math.min(x + 1 + fillW,
+                        x + w - rightCut(row, h) - 1);
+                if (end > x + 1 + tip) {
+                    g.fillGradient(x + 1 + tip, y + row,
+                            end, y + row + 1,
+                            lighten(color), color);
+                }
             }
             g.fill(x + 1, y + 1, x + 1 + fillW, y + 2, 0x55FFFFFF);
         }
