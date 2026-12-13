@@ -160,10 +160,13 @@ public class GunItem extends Item implements ChargeAbilityItem {
     private static final DustParticleOptions PREDICTION_LINE =
             new DustParticleOptions(new Vector3f(0.18F, 0.90F, 0.78F), 1.0F);
 
-    /** fix97: red tracer shown for an instant along the actual shot
-     *  path to the impact point (replaces the muzzle-flame effect). */
+    /** fix97: tracer shown for an instant along the actual shot path
+     *  to the impact point (replaces the muzzle-flame effect).
+     *  fix110: brighter orange-red and fatter than the always-on
+     *  laser-sight beam (thin deep red, client/LaserSightRenderer),
+     *  so a shot never reads as just the laser flashing. */
     private static final DustParticleOptions TRACER_LINE =
-            new DustParticleOptions(new Vector3f(1.0F, 0.08F, 0.08F), 0.6F);
+            new DustParticleOptions(new Vector3f(1.0F, 0.28F, 0.05F), 0.9F);
 
     public GunItem(Properties properties, GunClass gunClass, float damage, int intervalTicks,
                    float spreadDeg, int pellets, double range, String ammoId) {
@@ -188,6 +191,11 @@ public class GunItem extends Item implements ChargeAbilityItem {
 
     public int intervalTicks() {
         return intervalTicks;
+    }
+
+    /** Effective range in blocks (fix110: caps the laser beam). */
+    public double range() {
+        return range;
     }
 
     /** Magazine size by class (placeholder). */
@@ -256,7 +264,7 @@ public class GunItem extends Item implements ChargeAbilityItem {
         if (gunClass != GunClass.LIGHTBLADE) {
             tooltip.add(Component.literal(
                     "弾倉: " + magazineOf(stack) + " / " + magazineSize()
-                            + "（右クリック長押し=ADS / 左クリック=射撃 / R=リロード"
+                            + "（レーザーサイト常時照射 / 右クリック長押し=ADS / 左クリック=射撃 / R=リロード"
                             + (scopeType() == ScopeType.HIGH
                                     ? " / ホイール・Z=倍率切替 / Shift=息止め" : "")
                             + "）"));
@@ -580,6 +588,15 @@ public class GunItem extends Item implements ChargeAbilityItem {
         x = (x ^ (x >>> 30)) * 0xBF58476D1CE4E5B9L;
         x = (x ^ (x >>> 27)) * 0x94D049BB133111EBL;
         return x ^ (x >>> 31);
+    }
+
+    /** fix110: centre aim direction (look + bullet-circle drift),
+     *  shared by the server shot, the ADS prediction line and the
+     *  client laser-sight beam so all three point the same way. */
+    public Vec3 aimDirection(Player player, boolean ads,
+                             boolean breathHeld) {
+        return applyCircleOffset(player, player.getLookAngle(),
+                ads, breathHeld);
     }
 
     /** Rotate a look direction by the circle-centre drift (server shot
