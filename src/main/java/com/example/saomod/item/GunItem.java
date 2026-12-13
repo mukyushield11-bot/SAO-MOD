@@ -9,8 +9,6 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
-import net.minecraft.core.particles.DustParticleOptions;
-import org.joml.Vector3f;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -42,9 +40,10 @@ import net.minecraftforge.registries.ForgeRegistries;
  * spread x0.35), <b>left-click hold =
  * fire</b> (hip-fire allowed; client sends FirePacket, server enforces
  * interval), <b>R = reload</b> magazine from ammo items (creative: free).
- * fix204: the teal 弾道予測線 is shown for ~1 s after firing
- * (fix184's always-on line was not visible in practice and read as
- * smoke-like dust); no smoke / crit puff particles on shots.
+ * fix231: the teal 弾道予測線 is drawn client-side as an actual
+ * line for ~1 s after firing (ClientSetup). The fix204 server dust
+ * particles read as a row of bubbles and were removed; no smoke /
+ * crit puff particles on shots either.
  * Hitscan with spread = バレットサークル: shrinks while aiming still,
  * expands while moving; shots land randomly inside it. Recoil is
  * client-side camera kick (ClientSetup). Light blades do not shoot:
@@ -123,16 +122,6 @@ public class GunItem extends Item implements ChargeAbilityItem {
 
     private static final Map<UUID, Long> LAST_SHOT = new ConcurrentHashMap<>();
 
-    /** fix204: last shot's 弾道予測線, re-emitted for ~1 s after
-     *  firing so the trajectory is actually visible (the fix184
-     *  always-on sparse dust line was not seen in game). Direction
-     *  and origin are fixed at the shot, tracer-style. */
-    private record ShotLine(Vec3 start, Vec3 dir, double length,
-                            long untilTick) {}
-
-    private static final Map<UUID, ShotLine> SHOT_LINES =
-            new ConcurrentHashMap<>();
-
     /** fix21 server-side breath-hold cap: the client reports breathHeld,
      *  but the benefit window is enforced here -- at most ~100 ticks
      *  (5 s) of steadied shots, then an ~80 tick recovery before the
@@ -176,7 +165,6 @@ public class GunItem extends Item implements ChargeAbilityItem {
         LAST_SHOT.remove(playerId);
         RELOADS.remove(playerId);
         BREATH.remove(playerId);
-        SHOT_LINES.remove(playerId);
     }
 
     /** fix12: forget all gun state (server stop). */
@@ -184,13 +172,7 @@ public class GunItem extends Item implements ChargeAbilityItem {
         LAST_SHOT.clear();
         RELOADS.clear();
         BREATH.clear();
-        SHOT_LINES.clear();
     }
-
-    /** 弾道予測線 colour: teal between green and cyan, matches the
-     *  バレットサークル overlay (0xCC2EE6C8). */
-    private static final DustParticleOptions PREDICTION_LINE =
-            new DustParticleOptions(new Vector3f(0.18F, 0.90F, 0.78F), 1.35F);
 
     public GunItem(Properties properties, GunClass gunClass, float damage, int intervalTicks,
                    float spreadDeg, int pellets, double range, String ammoId) {
@@ -431,20 +413,9 @@ public class GunItem extends Item implements ChargeAbilityItem {
             return;
         }
         // Right-click hold = ADS. Firing is left-click
-        // (FirePacket -> tryFire). fix204: the 弾道予測線 appears
-        // after firing (see fire / inventoryTick), not while aiming.
-    }
-
-    /** fix204: emit the stored shot line (dense, thin teal dust --
-     *  no smoke-like puffs). Called once at firing and then every
-     *  2 ticks from inventoryTick until it expires (~1 s). */
-    private static void emitShotLine(ServerPlayer player, ShotLine line) {
-        ServerLevel serverLevel = player.serverLevel();
-        for (double d = 1.0; d <= line.length(); d += 1.0) {
-            Vec3 p = line.start().add(line.dir().scale(d));
-            serverLevel.sendParticles(PREDICTION_LINE, p.x, p.y, p.z,
-                    1, 0, 0, 0, 0.0);
-        }
+        // (FirePacket -> tryFire). fix231: the 弾道予測線 is a
+        // client-side line drawn after firing (ClientSetup), not
+        // while aiming and not server particles.
     }
 
     /** Left-click fire request (server): interval, reload, magazine.
@@ -543,20 +514,6 @@ public class GunItem extends Item implements ChargeAbilityItem {
                               int slotId, boolean isSelected) {
         if (level.isClientSide || !(entity instanceof ServerPlayer player)) {
             return;
-        }
-        // fix204: re-emit the last shot's 弾道予測線 for ~1 s after
-        // firing (only while that gun is still in the main hand).
-        ShotLine shotLine = SHOT_LINES.get(player.getUUID());
-        if (shotLine != null) {
-            if (level.getGameTime() > shotLine.untilTick()
-                    || !player.isAlive()) {
-                SHOT_LINES.remove(player.getUUID());
-            } else if (gunClass != GunClass.LIGHTBLADE && isSelected
-                    && player.getMainHandItem() == stack
-                    && !player.isSpectator()
-                    && level.getGameTime() % 2 == 0) {
-                emitShotLine(player, shotLine);
-            }
         }
         ReloadState reload = RELOADS.get(player.getUUID());
         if (reload == null || reload.stack() != stack) {
@@ -881,32 +838,16 @@ public class GunItem extends Item implements ChargeAbilityItem {
         for (Map.Entry<LivingEntity, Float> entry : pelletDamage.entrySet()) {
             hurtTarget(player, entry.getKey(), entry.getValue());
         }
-        // fix204: 弾道予測線 after firing -- dense teal line along
-        // the shot direction (bullet-circle centre), kept ~1 s.
-        // Length stops at the first block so it does not draw
-        // through walls.
-        Vec3 eye = player.getEyePosition();
-        double lineLength = Math.min(range(stack), 64.0);
-        HitResult lineHit = level.clip(new ClipContext(eye,
-                eye.add(baseDir.scale(lineLength)),
-                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE,
-                player));
-        if (lineHit.getType() != HitResult.Type.MISS) {
-            lineLength = Math.max(2.0,
-                    eye.distanceTo(lineHit.getLocation()));
-        }
-        ShotLine shotLine = new ShotLine(eye, baseDir, lineLength,
-                level.getGameTime() + 20L);
-        SHOT_LINES.put(player.getUUID(), shotLine);
-        emitShotLine(player, shotLine);
+        // fix231: no server particles for the 弾道予測線 -- the
+        // shooter client draws it as a real line on firing
+        // (ClientSetup.capturePredictionLine, same aim direction).
         boolean suppressed =
                 EquipmentData.hasAttachment(stack, "suppressor");
         level.playSound(null, player.blockPosition(), SoundEvents.GENERIC_EXPLODE,
                 SoundSource.PLAYERS, suppressed ? 0.12F : 0.35F,
                 suppressed ? 2.2F : 1.8F);
-        // fix142/fix204: no red tracer / laser-sight beam and no
-        // smoke-like puffs when firing -- only the teal
-        // 弾道予測線 above.
+        // fix142/fix231: no red tracer / laser-sight beam and no
+        // smoke-like / bubble-like puffs when firing.
     }
 
     private Vec3 spreadDirection(Vec3 dir, float spreadDeg, ServerLevel level) {

@@ -21,7 +21,9 @@ import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Iterator;
 import java.util.Map;
 import net.minecraft.client.KeyMapping;
@@ -40,7 +42,9 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
@@ -151,6 +155,7 @@ public class ClientSetup {
         if (mc.level != lastClientLevel) {
             lastClientLevel = mc.level;
             FROZEN_VISUAL.clear();
+            PREDICTION_LINES.clear();
             incarnationVisible = false;
             lastRecoilTick = -1000000L; // first shot in a new world recoils
         }
@@ -228,6 +233,140 @@ public class ClientSetup {
     private static float swayYawApplied;
     private static float scopeKickX; // scope jump on shot (overlay px)
     private static float scopeKickY;
+
+    // ---- fix231: 弾道予測線 drawn as a real line on firing ----
+    // The fix204 server dust particles read as a row of bubbles
+    // (泡みたい) and never looked like a line, so the shooter client
+    // now captures the shot direction at fire time and renders a
+    // thin teal ribbon for ~1 s, fading out. Client-only: no
+    // protocol change, other players do not see your line.
+    private record PredictionLine(Vec3 start, Vec3 end, long bornTick) {}
+
+    private static final List<PredictionLine> PREDICTION_LINES =
+            new ArrayList<>();
+    private static final long PREDICTION_LINE_LIFE_TICKS = 20L;
+    private static final ResourceLocation WHITE_TEXTURE =
+            new ResourceLocation("minecraft", "textures/block/white_concrete.png");
+
+    /** Capture one shot's prediction line. Gated exactly like the
+     *  recoil kick (one per shot interval, no dry fire), and called
+     *  before applyRecoil so the direction is the pre-kick aim the
+     *  server shot uses (look + bullet-circle drift). */
+    private static void capturePredictionLine(Minecraft mc) {
+        GunItem gun = heldGun(mc);
+        if (gun == null || mc.level == null || mc.player == null) {
+            return;
+        }
+        long now = mc.level.getGameTime();
+        boolean solus = GunItem.isSolus(mc.player.getMainHandItem());
+        if (now - lastRecoilTick < (solus ? 2 : gun.intervalTicks())) {
+            return;
+        }
+        if (!solus && GunItem.magazineOf(mc.player.getMainHandItem()) <= 0
+                && !mc.player.isCreative()) {
+            return; // dry fire: no line
+        }
+        Vec3 eye = mc.player.getEyePosition();
+        Vec3 dir = gun.aimDirection(mc.player, adsActive, breathHeldNow);
+        double length = Math.min(
+                gun.range(mc.player.getMainHandItem()), 64.0);
+        HitResult hit = mc.level.clip(new ClipContext(eye,
+                eye.add(dir.scale(length)), ClipContext.Block.COLLIDER,
+                ClipContext.Fluid.NONE, mc.player));
+        if (hit.getType() != HitResult.Type.MISS) {
+            length = Math.max(2.0, eye.distanceTo(hit.getLocation()));
+        }
+        Vec3 end = eye.add(dir.scale(length));
+        // Start near the muzzle (right / below / ahead of the eye)
+        // instead of at the eye, so the line is visible converging
+        // toward the bullet circle in first person instead of
+        // collapsing to a dot on the crosshair.
+        Vec3 look = mc.player.getLookAngle();
+        Vec3 right = look.cross(new Vec3(0, 1, 0));
+        if (right.lengthSqr() < 1.0E-6) {
+            right = new Vec3(1, 0, 0);
+        } else {
+            right = right.normalize();
+        }
+        Vec3 start = eye.add(right.scale(0.22))
+                .add(0, -0.18, 0).add(look.scale(0.6));
+        PREDICTION_LINES.add(new PredictionLine(start, end, now));
+        while (PREDICTION_LINES.size() > 6) {
+            PREDICTION_LINES.remove(0);
+        }
+    }
+
+    /** Render the captured prediction lines as thin teal ribbons
+     *  (camera-facing quads, both windings) fading over ~1 s. */
+    private static void renderPredictionLines(RenderLevelStageEvent event,
+                                              Minecraft mc) {
+        if (PREDICTION_LINES.isEmpty() || mc.level == null) {
+            return;
+        }
+        long now = mc.level.getGameTime();
+        float partial = event.getPartialTick();
+        Vec3 camera = event.getCamera().getPosition();
+        PoseStack pose = event.getPoseStack();
+        RenderType type = RenderType.entityTranslucent(WHITE_TEXTURE);
+        MultiBufferSource.BufferSource buffers =
+                mc.renderBuffers().bufferSource();
+        VertexConsumer consumer = buffers.getBuffer(type);
+        boolean drew = false;
+        Iterator<PredictionLine> it = PREDICTION_LINES.iterator();
+        while (it.hasNext()) {
+            PredictionLine line = it.next();
+            double age = (now - line.bornTick()) + partial;
+            if (age > PREDICTION_LINE_LIFE_TICKS) {
+                it.remove();
+                continue;
+            }
+            float fade = (float) Math.max(0.0,
+                    1.0 - age / PREDICTION_LINE_LIFE_TICKS);
+            int alpha = Math.round(215.0F * fade);
+            if (alpha <= 4) {
+                continue;
+            }
+            Vec3 a = line.start().subtract(camera);
+            Vec3 b = line.end().subtract(camera);
+            Vec3 dir = b.subtract(a);
+            if (dir.lengthSqr() < 1.0E-6) {
+                continue;
+            }
+            dir = dir.normalize();
+            // Ribbon side: perpendicular to the line and facing the
+            // camera, so the line keeps a constant screen presence.
+            Vec3 side = dir.cross(a.normalize());
+            if (side.lengthSqr() < 1.0E-6) {
+                side = dir.cross(new Vec3(0, 1, 0));
+            }
+            side = side.normalize();
+            Vec3 aSide = side.scale(0.014);
+            Vec3 bSide = side.scale(0.030);
+            Matrix4f matrix = pose.last().pose();
+            Matrix3f normal = pose.last().normal();
+            // Teal matching the bullet circle (0x2EE6C8).
+            Vec3[] quad = {
+                a.subtract(aSide), a.add(aSide),
+                b.add(bSide), b.subtract(bSide)};
+            for (int flip = 0; flip < 2; flip++) {
+                for (int v = 0; v < 4; v++) {
+                    Vec3 c = quad[flip == 0 ? v : 3 - v];
+                    consumer.vertex(matrix, (float) c.x, (float) c.y,
+                                    (float) c.z)
+                            .color(46, 230, 200, alpha)
+                            .uv(0.0F, 0.0F)
+                            .overlayCoords(OverlayTexture.NO_OVERLAY)
+                            .uv2(0xF000F0)
+                            .normal(normal, 0.0F, 1.0F, 0.0F)
+                            .endVertex();
+                }
+            }
+            drew = true;
+        }
+        if (drew) {
+            buffers.endBatch(type);
+        }
+    }
 
     @SubscribeEvent
     public static void onRegisterAdditionalModels(
@@ -1373,6 +1512,9 @@ public class ClientSetup {
         if (holdingGunItem(mc) && mc.options.keyAttack.isDown()) {
             ModNetwork.CHANNEL.sendToServer(
                     new ModNetwork.FirePacket(breathHeldNow));
+            // fix231: capture before recoil moves the camera, so
+            // the line matches the shot the server just fired.
+            capturePredictionLine(mc);
             applyRecoil(mc);
         }
         scopeKickX *= 0.70F;
@@ -1482,14 +1624,20 @@ public class ClientSetup {
      *  + corner spikes, so it reads clearly as "feet frozen in ice". */
     private static void onRenderLevelStage(RenderLevelStageEvent event) {
         com.example.saomod.fx.Bloom.render(event);
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS
-                || FROZEN_VISUAL.isEmpty()) {
+        if (event.getStage()
+                != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) {
             return;
         }
         Minecraft mc = Minecraft.getInstance();
         checkLevelChange(mc);
         if (mc.level == null) {
             FROZEN_VISUAL.clear();
+            PREDICTION_LINES.clear();
+            return;
+        }
+        // fix231: 弾道予測線 (independent of the freeze visual).
+        renderPredictionLines(event, mc);
+        if (FROZEN_VISUAL.isEmpty()) {
             return;
         }
         long now = mc.level.getGameTime();
