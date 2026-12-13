@@ -212,10 +212,34 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
                 && !WeaponCategories.isUniqueItem(stack)) {
             lines.add(Component.literal("SAOP武器 / カテゴリ: "
                     + ModSaopItems.CATEGORY.get(id.getPath())));
+            // fix116: 片手直剣は階層スキル名を表示
+            String skill = switch (id.getPath()) {
+                case "small_sword", "short_sword", "bronze_sword" ->
+                        "右長押し=ソードスキル「ソニックリープ」（上段突進・上方向可）";
+                case "steel_blade", "anneal_blade" ->
+                        "右長押し=ソードスキル「バーチカル・アーク」2連撃";
+                case "elven_stout_sword", "sword_of_eventide",
+                        "sword_of_volupta" ->
+                        "右長押し=ソードスキル「シャープネイル」3連撃";
+                case "queens_knightsword" ->
+                        "右長押し=ソードスキル「バーチカル・スクエア」4連撃";
+                case "stout_brand", "zanbatou" ->
+                        "大剣枠。右長押し=ソードスキル「ワールウィンド」";
+                case "mate_chopper" ->
+                        "専用ソードスキル「ラピッドバイト」5連撃。人を斬るほど成長（攻撃力3→10）";
+                default -> "liberator_shield".equals(id.getPath())
+                        ? "リベレイターの剣と両方装備でソードスキル「神聖剣」が使える。単体では通常の盾"
+                        : "右長押し=ソードスキル（近くの敵へ自動で飛びかかる）";
+            };
+            lines.add(Component.literal(skill));
+        }
+        if (id != null && "muramasa_f9_pink".equals(id.getPath())) {
             lines.add(Component.literal(
-                    "liberator_shield".equals(id.getPath())
-                            ? "リベレイターの剣と両方装備でソードスキル「神聖剣」が使える。単体では通常の盾"
-                            : "右長押し=ソードスキル（近くの敵へ自動で飛びかかる）"));
+                    "右長押し=ソードスキル「バーチカル・スクエア」4連撃"));
+        }
+        if (id != null && "nosada_n2".equals(id.getPath())) {
+            lines.add(Component.literal(
+                    "右長押し=ソードスキル「フォトン・スラッシュ」"));
         }
         if (stack.getItem() instanceof SilvaryEternityItem) {
             SilvaryEternityItem.Form form = SilvaryEternityItem.formOf(stack);

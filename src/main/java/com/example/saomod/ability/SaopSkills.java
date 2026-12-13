@@ -1,13 +1,24 @@
 package com.example.saomod.ability;
 
 import com.example.saomod.ModSaopItems;
+import com.example.saomod.SaoMod;
 import com.example.saomod.item.GunItem;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ShieldItem;
+import net.minecraftforge.event.entity.living.LivingEntityUseItemEvent;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
 
 /**
  * Sword skills by weapon category for SAOP weapons and light blades.
@@ -16,8 +27,211 @@ import net.minecraft.world.entity.LivingEntity;
  * on the X key. Skills lunge toward the nearest enemy (system assist),
  * except the ranged シングルシュート. Cooldowns placeholder 5-10 s,
  * creative = no cooldown (handled in AbilityManager.swordSkill).
+ *
+ * fix116: 片手直剣は武器ごとの階層スキル (下の straightSwordTier)。
+ * バニラ剣 (木/石/鉄/ダイヤ/ネザライト) にも同じ右長押し溜めを
+ * イベントで付ける (vanilla sword has no use action of its own).
  */
+@Mod.EventBusSubscriber(modid = SaoMod.MOD_ID)
 public class SaopSkills {
+
+    // ---- fix116: 片手直剣ソードスキル階層 ----
+
+    /** Straight-sword skill tier by item id, or null when the held item
+     *  is not one of the listed straight swords. Vanilla swords are
+     *  included by their minecraft: ids. スタウトブランド/斬馬刀 are
+     *  大剣枠 (GREATSWORD category), not here. マクアフィテル/
+     *  リベレイター keep their dedicated skills (handled earlier). */
+    private static String straightSwordTier(ItemStack stack) {
+        ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
+        if (id == null) {
+            return null;
+        }
+        return switch (id.getPath()) {
+            // ソニックリープ: スモール/ショート/ブロンズ + 木/石の剣
+            case "small_sword", "short_sword", "bronze_sword",
+                    "wooden_sword", "stone_sword" -> "SONIC_LEAP";
+            // バーチカル・アーク: スチールブレード/鉄の剣/アニール
+            case "steel_blade", "iron_sword", "anneal_blade" ->
+                    "VERTICAL_ARC";
+            // シャープネイル: エルブン/イヴェンタイド/ウォルプータ/ダイヤ
+            case "elven_stout_sword", "sword_of_eventide",
+                    "sword_of_volupta", "diamond_sword" -> "SHARP_NAIL";
+            // バーチカル・スクエア: ネザライト/クイーンズ/ムラマサF9
+            case "netherite_sword", "queens_knightsword",
+                    "muramasa_f9_pink" -> "VERTICAL_SQUARE";
+            // ヴォーパル・ストライク: エリュシデータ/ダークリパルサー
+            // (二刀流の組み合わせはスターバーストが優先, handled first)
+            case "elucidator", "dark_repulser" -> "VORPAL_STRIKE";
+            default -> null;
+        };
+    }
+
+    private static boolean isVanillaStraightSword(ItemStack stack) {
+        ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
+        return id != null && "minecraft".equals(id.getNamespace())
+                && straightSwordTier(stack) != null;
+    }
+
+    /** Vanilla swords have no use action, so start the same bow-like
+     *  charge the mod swords use. Sword + shield still blocks like
+     *  vanilla (plain right-hold raises the shield; sneak + right-hold
+     *  charges the skill), matching ChargeAbilityItem fix102. */
+    @SubscribeEvent
+    public static void onVanillaSwordRightClick(
+            PlayerInteractEvent.RightClickItem event) {
+        Player player = event.getEntity();
+        if (event.getHand() != InteractionHand.MAIN_HAND
+                || player.isUsingItem()
+                || !isVanillaStraightSword(event.getItemStack())) {
+            return;
+        }
+        if (!player.isShiftKeyDown()
+                && player.getOffhandItem().getItem() instanceof ShieldItem) {
+            return;
+        }
+        player.startUsingItem(event.getHand());
+        event.setCancellationResult(InteractionResult.CONSUME);
+        event.setCanceled(true);
+    }
+
+    /** Give the vanilla sword a charge duration (its own is 0). */
+    @SubscribeEvent
+    public static void onVanillaSwordUseStart(
+            LivingEntityUseItemEvent.Start event) {
+        if (event.getEntity() instanceof Player
+                && isVanillaStraightSword(event.getItem())) {
+            event.setDuration(72000);
+        }
+    }
+
+    /** Charge-complete feedback at the threshold tick, same as
+     *  ChargeAbilityItem.chargeOnUseTick. */
+    @SubscribeEvent
+    public static void onVanillaSwordUseTick(
+            LivingEntityUseItemEvent.Tick event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)
+                || !isVanillaStraightSword(event.getItem())) {
+            return;
+        }
+        if (72000 - event.getDuration() == AbilityManager.CHARGE_MIN_TICKS) {
+            player.serverLevel().playSound(null, player.blockPosition(),
+                    SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS,
+                    0.7F, 1.6F);
+            player.serverLevel().sendParticles(ParticleTypes.END_ROD,
+                    player.getX(), player.getY() + 1.2, player.getZ(),
+                    12, 0.4, 0.6, 0.4, 0.02);
+        }
+    }
+
+    /** Release: activate if charged long enough (handleChargeRelease
+     *  checks the threshold), unless the sword was swapped away. */
+    @SubscribeEvent
+    public static void onVanillaSwordUseStop(
+            LivingEntityUseItemEvent.Stop event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)
+                || !player.isAlive()
+                || !isVanillaStraightSword(event.getItem())
+                || player.getMainHandItem().getItem()
+                        != event.getItem().getItem()) {
+            return;
+        }
+        AbilityManager.handleChargeRelease(player, 72000 - event.getDuration());
+    }
+
+    /** fix116 straight-sword tier skills. Damage/cooldowns placeholder. */
+    private static boolean straightSwordSkill(ServerPlayer player, int now,
+                                              String tier) {
+        return switch (tier) {
+            // 上段突進技: rush about 10 m (system-assist lunge to an
+            // enemy within 12 m, upward when the target/look is above),
+            // then slash. No enemy: dash forward/up along the look.
+            case "SONIC_LEAP" -> AbilityManager.swordSkill(player, now,
+                    5 * 20, "ソニックリープ", p -> {
+                        AbilityManager.dash(p, 1.6, 0.35);
+                        p.fallDistance = 0.0F;
+                        AbilityManager.coneDamage(p, 7.0, 0.75, 12.0F,
+                                ParticleTypes.CRIT);
+                        AbilityManager.sound(p,
+                                SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 1.7F);
+                    });
+            // 2連撃: 斬り下ろし -> 斬り上げ (V字の軌跡).
+            case "VERTICAL_ARC" -> {
+                boolean ok = AbilityManager.multiHitCombo(player, now,
+                        6 * 20, "ソードスキル「バーチカル・アーク」",
+                        2, 7.0F, 4);
+                if (ok) {
+                    slashArc(player, 2);
+                }
+                yield ok;
+            }
+            // 3連撃: 斬り上げ -> 薙ぎ払い -> 斬り下ろし.
+            case "SHARP_NAIL" -> {
+                boolean ok = AbilityManager.multiHitCombo(player, now,
+                        7 * 20, "ソードスキル「シャープネイル」",
+                        3, 6.0F, 4);
+                if (ok) {
+                    slashArc(player, 3);
+                }
+                yield ok;
+            }
+            // 垂直4連撃: 斬り下ろし -> 斬り下ろし -> 斬り上げ -> 斬り下ろし.
+            case "VERTICAL_SQUARE" -> {
+                boolean ok = AbilityManager.multiHitCombo(player, now,
+                        8 * 20, "ソードスキル「バーチカル・スクエア」",
+                        4, 6.0F, 4);
+                if (ok) {
+                    slashArc(player, 4);
+                }
+                yield ok;
+            }
+            // 単発重攻撃: long thrust, reach over twice the blade,
+            // spear-class power. No lunge: the thrust itself reaches.
+            case "VORPAL_STRIKE" -> AbilityManager.swordSkill(player, now,
+                    8 * 20, "ヴォーパル・ストライク", p -> {
+                        AbilityManager.dash(p, 0.6, 0.1);
+                        net.minecraft.world.phys.Vec3 dir = p.getLookAngle();
+                        net.minecraft.world.phys.Vec3 start =
+                                p.getEyePosition();
+                        for (double d = 1.0; d <= 9.0; d += 0.5) {
+                            net.minecraft.world.phys.Vec3 pos =
+                                    start.add(dir.scale(d));
+                            p.serverLevel().sendParticles(
+                                    ParticleTypes.CRIT, pos.x, pos.y, pos.z,
+                                    2, 0.05, 0.05, 0.05, 0.0);
+                        }
+                        AbilityManager.coneDamage(p, 9.0, 0.97, 22.0F,
+                                ParticleTypes.CRIT);
+                        AbilityManager.sound(p,
+                                SoundEvents.PLAYER_ATTACK_CRIT, 1.0F, 0.8F);
+                    }, false);
+            default -> false;
+        };
+    }
+
+    /** Vertical slash-arc particles in front, one arc per combo hit
+     *  (alternating down/up so V字 / 3連 / 4連 read differently). */
+    private static void slashArc(ServerPlayer player, int arcs) {
+        net.minecraft.world.phys.Vec3 dir = player.getLookAngle();
+        net.minecraft.world.phys.Vec3 side =
+                dir.cross(new net.minecraft.world.phys.Vec3(0, 1, 0));
+        if (side.lengthSqr() > 0.001) {
+            side = side.normalize();
+        }
+        for (int a = 0; a < arcs; a++) {
+            double offset = (a - (arcs - 1) / 2.0) * 0.45;
+            boolean down = a % 2 == 0;
+            for (int i = 0; i < 8; i++) {
+                double f = i / 7.0;
+                double y = down ? 2.3 - f * 1.9 : 0.4 + f * 1.9;
+                net.minecraft.world.phys.Vec3 pos = player.position()
+                        .add(dir.x * 2.2 + side.x * offset, y,
+                                dir.z * 2.2 + side.z * offset);
+                player.serverLevel().sendParticles(ParticleTypes.CRIT,
+                        pos.x, pos.y, pos.z, 2, 0.08, 0.08, 0.08, 0.0);
+            }
+        }
+    }
 
     /** X key entry point for throwing weapons only （シングルシュート）. */
     public static boolean tryThrowingSwordSkill(ServerPlayer player, int now) {
@@ -41,6 +255,12 @@ public class SaopSkills {
         // routes the pair first; kept for direct callers.)
         if (DualWield.isStarburstPair(player)) {
             return AbilityManager.starburstStream(player, now);
+        }
+        // fix116: 片手直剣階層 (バニラ剣・ムラマサF9含む) が
+        // カテゴリ共通スキルより優先。メイトチョッパー専用は下。
+        String tier = straightSwordTier(player.getMainHandItem());
+        if (tier != null) {
+            return straightSwordSkill(player, now, tier);
         }
         if (player.getMainHandItem().getItem() instanceof GunItem gun
                 && gun.gunClass() == GunItem.GunClass.LIGHTBLADE) {
@@ -122,10 +342,9 @@ public class SaopSkills {
                 AbilityManager.coneDamage(p, 10.0, 0.95, 14.0F, ParticleTypes.CRIT);
             });
             case "THROWING" -> singleShoot(player, now);
-            default -> AbilityManager.swordSkill(player, now, 6 * 20, "ヴォーパル・ストライク", p -> {
-                AbilityManager.dash(p, 1.4, 0.2);
-                AbilityManager.coneDamage(p, 7.0, 0.8, 13.0F, ParticleTypes.CRIT);
-            });
+            // fix116: listed straight swords are routed by tier above;
+            // this is only a fallback for other SWORD-category items.
+            default -> straightSwordSkill(player, now, "VORPAL_STRIKE");
         };
     }
 }

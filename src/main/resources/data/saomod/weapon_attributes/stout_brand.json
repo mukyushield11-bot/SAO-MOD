@@ -1,6 +1,6 @@
 {
-  "parent": "bettercombat:sword",
+  "parent": "bettercombat:claymore",
   "attributes": {
-    "category": "sword"
+    "category": "greatsword"
   }
 }

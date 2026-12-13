@@ -47,8 +47,10 @@ public class ModSaopItems {
     // (plain right-hold raises it; sneak + right-hold charges skills).
     public static final RegistryObject<Item> LIBERATOR_SWORD = weapon("liberator_sword", "SWORD", 7.0F, -2.4F);
     public static final RegistryObject<Item> LIBERATOR_SHIELD = shield("liberator_shield");
-    public static final RegistryObject<Item> STOUT_BRAND = weapon("stout_brand", "SWORD", 5.0F, -2.4F);
-    public static final RegistryObject<Item> ZANBATOU = weapon("zanbatou", "SWORD", 5.0F, -2.4F);
+    // fix116: スタウトブランド/斬馬刀は片手直剣ではなく大剣枠
+    // (ワールウィンド + 大剣コンボ)。
+    public static final RegistryObject<Item> STOUT_BRAND = weapon("stout_brand", "GREATSWORD", 5.0F, -2.8F);
+    public static final RegistryObject<Item> ZANBATOU = weapon("zanbatou", "GREATSWORD", 5.0F, -2.8F);
     public static final RegistryObject<Item> PLAIN_RAPIER = weapon("plain_rapier", "RAPIER", 4.0F, -1.8F);
     public static final RegistryObject<Item> IRON_RAPIER = weapon("iron_rapier", "RAPIER", 4.0F, -1.8F);
     public static final RegistryObject<Item> STEEL_RAPIER = weapon("steel_rapier", "RAPIER", 4.0F, -1.8F);

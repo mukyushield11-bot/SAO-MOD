@@ -2868,6 +2868,16 @@ public class AbilityManager {
         }
     }
 
+    /** fix116: multi-hit sword skill (バーチカル・アーク 2連撃 /
+     *  シャープネイル 3連撃 / バーチカル・スクエア 4連撃) reusing the
+     *  マザーズロザリオ combo ticker. Name is shown as-is. */
+    static boolean multiHitCombo(ServerPlayer player, int now,
+                                 int cooldownTicks, String name, int hits,
+                                 float damagePerHit, int interval) {
+        return startCombo(player, now, cooldownTicks, name, hits,
+                damagePerHit, interval);
+    }
+
     private static void mothersRosario(ServerPlayer player, int now) {
         if (startCombo(player, now, 30 * 20, "マザーズロザリオ", 11, 4.0F, 4)) {
             effect(player, MobEffects.MOVEMENT_SPEED, 30 * 20, 1);
