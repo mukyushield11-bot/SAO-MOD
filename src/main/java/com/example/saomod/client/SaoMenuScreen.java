@@ -1909,8 +1909,8 @@ public class SaoMenuScreen extends Screen {
                 out.add(skill);
             }
         }
-        // fix227: 制作はツリーの連鎖順に並べる（14枠）。
-        // fix229: 採取も段階順に並べる（23枠）。
+        // fix227/234: 制作はツリーの連鎖順に並べる（8枠）。
+        // fix229/234: 採取も段階順に並べる（16枠）。
         out.sort(java.util.Comparator.comparingInt(
                 SkillTree::normalSkillOrder));
         return out;
@@ -1943,9 +1943,9 @@ public class SaoMenuScreen extends Screen {
      * ランク1）だけが選択でき、それを取ると いっぱし（ランク2）
      * が同じ行に開く、という順に進む。
      * 戦闘10行（10種×5段階=50枠）／料理10行／
-     * 採取11行（採掘・伐採・釣りの5段階を各1行＋他7種＋
-     * 採取マスター）／制作10行（制作5段階を1行＋精錬・付与・
-     * 鍛冶ほか）。保存ランク・SP・前提判定は従来通り。
+     * 採取4行（採掘・伐採・釣りの5段階を各1行＋採取マスター、
+     * 計16枠）／制作4行（制作5段階を1行＋精錬・付与・鍛冶、
+     * 計8枠）。保存ランク・SP・前提判定は従来通り。
      */
     private List<List<SkillTree.NormalSkill>> normalSkillRows() {
         List<List<SkillTree.NormalSkill>> rows = new ArrayList<>();
@@ -2128,7 +2128,7 @@ public class SaoMenuScreen extends Screen {
         };
     }
 
-    /** Meaning pictogram per normal skill (all 40, by id). */
+    /** Meaning pictogram per normal skill (by id). */
     private static int normalSkillGlyph(
             SkillTree.NormalSkill skill) {
         // fix229: 採取段階ノードは系統の絵柄、マスターは星。
@@ -2153,7 +2153,6 @@ public class SaoMenuScreen extends Screen {
             case "preservation" -> 40;     // jar
             case "mining" -> 42;           // pickaxe
             case "lumber" -> 43;           // axe
-            case "gathering" -> 35;        // sprout
             case "smithing" -> 36;         // hammer
             // fix227: 制作系5段階（修理は削除）。
             case "craft_novice" -> 69;     // plank
@@ -2161,13 +2160,11 @@ public class SaoMenuScreen extends Screen {
             case "craft_skilled" -> 46;    // up arrow
             case "craft_master" -> 36;     // hammer
             case "master_smith" -> 22;     // star
-            case "enhance" -> 46;          // up arrow
             case "acrobatics" -> 47;       // feather
             case "hiding" -> 50;           // moon
             case "nutrition" -> 39;        // apple
             case "sweets" -> 56;           // cake
             case "fishing" -> 60;          // rod and hook
-            case "hunting" -> 61;          // paw
             case "enchanting" -> 64;       // book and star
             case "smelting" -> 65;         // flame
             // fix222: 追加20種（グリフはfix212のものを再利用）。
@@ -2181,16 +2178,6 @@ public class SaoMenuScreen extends Screen {
             case "poison_tasting" -> 53;  // skull
             case "meat_cooking" -> 54;    // meat
             case "fish_cooking" -> 55;    // fish
-            case "quarrying" -> 68;       // stone
-            case "gem_mining" -> 57;      // gem
-            case "farming" -> 59;         // wheat
-            case "herbalism" -> 44;       // leaf
-            case "cave_exploration" -> 51; // torch
-            case "carpentry" -> 69;       // plank
-            case "sewing" -> 62;          // needle
-            case "jewelry" -> 58;         // ring
-            case "alchemy" -> 63;         // flask
-            case "armor_maintenance" -> 49; // chestplate
             default -> 15;               // book
         };
     }

@@ -29,12 +29,10 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.projectile.FishingHook;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.DamageTypeTags;
-import net.minecraft.world.entity.MobType;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
@@ -55,7 +53,6 @@ import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.TridentItem;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
-import net.minecraftforge.event.entity.living.LivingDropsEvent;
 import net.minecraftforge.fml.util.ObfuscationReflectionHelper;
 import java.lang.reflect.Field;
 import net.minecraftforge.event.entity.living.LivingEntityUseItemEvent;
@@ -216,7 +213,11 @@ public final class SkillTree {
      * 3系統全部取り切ると採取マスター（常時、効率強化5＋
      * 幸運5＋入れ食い5＋宝釣り5が自分に付く）。旧《採掘》
      * 《伐採》《釣り》のランクは段階へ移行して非表示にする。
-     * 採集・狩猟・採石・宝石・農業・薬草・洞窟は従来通り残す。
+     * fix234: 採集・狩猟・採石・宝石・農業・薬草・洞窟と、
+     * 制作の強化・木工・裁縫・細工・錬金・防具を削除した
+     * （割り振っていたSPは返却）。採取は採掘／伐採／釣り／
+     * 採取マスターのみ（16枠・4行）、制作は制作系／精錬／
+     * 付与／鍛冶のみ（8枠・4行）。
      * fix230: 戦闘も10枠を超え、10種×5段階=合計50枠にした。
      * 各種は段階1→2→3→4→5の連鎖で、SAOメニューでは
      * 防御1〜防御5、索敵1〜索敵5…と50行に展開する
@@ -254,17 +255,10 @@ public final class SkillTree {
                 "斧で原木を切る速度 +15%/ランク"
                         + "／Bキー: 効率強化（ランク、斧・原木）",
                 "効率強化"),
-        GATHERING("gathering", "採集", "採取",
-                "葉を壊すとリンゴが落ちることがある"
-                        + "／Bキー: 幸運バフ（葉）",
-                "幸運"),
         SMITHING("smithing", "鍛冶", "制作",
                 "リズベットの金床でハンマーが減らないことがある"
                         + "／Bキー: 耐久力バフ（両手の道具）",
                 "耐久力"),
-        ENHANCE("enhance", "強化", "制作",
-                "Bキー: ダメージ増加バフ（近接）",
-                "ダメージ増加"),
         ACROBATICS("acrobatics", "軽業", "戦闘",
                 "落下ダメージ -8%/ランク／Bキー: 跳躍バフ",
                 "跳躍"),
@@ -281,11 +275,6 @@ public final class SkillTree {
                 "Bキー: 入れ食い（ランク）"
                         + "。竿の入れ食いとは大きい方だけ",
                 "入れ食い"),
-        HUNTING("hunting", "狩猟", "採取",
-                "動物へのダメージ +5%/ランク"
-                        + "／Bキー: アイテムドロップ増加（ランク）"
-                        + "。武器のドロップ増加とは大きい方だけ",
-                "アイテムドロップ増加"),
         ENCHANTING("enchanting", "付与", "制作",
                 "Bキー: 手持ちのアイテムにランダムにエンチャントを付与"
                         + "（ランクが上がるほど良い物が付きやすい）"
@@ -337,43 +326,6 @@ public final class SkillTree {
                 "魚を食べると水中呼吸が付く"
                         + "／Bキー: 水中呼吸バフ／ランク1・3で作れる料理が増える",
                 "水中呼吸"),
-        QUARRYING("quarrying", "採石", "採取",
-                "石系ブロックをツルハシで掘る速度 +12%/ランク"
-                        + "／Bキー: 効率強化（ランク、石）",
-                "効率強化"),
-        GEM_MINING("gem_mining", "宝石", "採取",
-                "鉱石を掘ると紫水晶の欠片が出ることがある"
-                        + "／Bキー: 幸運バフ（鉱石）",
-                "幸運"),
-        FARMING("farming", "農業", "採取",
-                "作物を収穫すると種が余分に出ることがある"
-                        + "／Bキー: 幸運バフ（作物）",
-                "幸運"),
-        HERBALISM("herbalism", "薬草", "採取",
-                "花・草を壊すとスイートベリーが出ることがある"
-                        + "／Bキー: 再生バフ",
-                "再生"),
-        CAVE_EXPLORATION("cave_exploration", "洞窟", "採取",
-                "暗い場所で暗視が付く／Bキー: 暗視バフ",
-                "暗視"),
-        CARPENTRY("carpentry", "木工", "制作",
-                "原木を切ると板材が余分に出ることがある"
-                        + "／Bキー: 効率強化（ランク、斧）",
-                "効率強化"),
-        SEWING("sewing", "裁縫", "制作",
-                "革防具が少しずつ直る／Bキー: 修繕バフ（防具）",
-                "修繕"),
-        JEWELRY("jewelry", "細工", "制作",
-                "経験値オーブの獲得量 +3%/ランク"
-                        + "／Bキー: 幸運バフ",
-                "幸運"),
-        ALCHEMY("alchemy", "錬金", "制作",
-                "ポーションを飲むと回復＋悪効果が消える"
-                        + "／Bキー: 耐性＋再生バフ",
-                "耐性＋再生"),
-        ARMOR_MAINTENANCE("armor_maintenance", "防具", "制作",
-                "防具が少しずつ直る／Bキー: 防護バフ（防具）",
-                "防護"),
         // fix227: 制作系5段階（各1ランクだけ、名前の数字なし）。
         // クラフト時に素材が残る確率が段階で上がる。Bキーバフの
         // 対象にはならない常時効果。
@@ -643,6 +595,30 @@ public final class SkillTree {
                 tag.putLong("buff_until", 0L);
             }
         }
+        if (!tag.getBoolean("fix234_skill_trim")) {
+            // fix234: 採取の採集〜洞窟（7種）と制作の強化〜防具
+            // （6種）を削除。割り振っていたSPを返却し、保存ランク
+            // を消す。enumのordinalがずれるのでバフ対象／発動中は
+            // 解除する。他スキルの保存ランク（rank_<id>）は不変。
+            tag.putBoolean("fix234_skill_trim", true);
+            int refund = 0;
+            for (String id : new String[] {"gathering", "hunting",
+                    "quarrying", "gem_mining", "farming", "herbalism",
+                    "cave_exploration", "enhance", "carpentry",
+                    "sewing", "jewelry", "alchemy",
+                    "armor_maintenance"}) {
+                refund += Math.min(5,
+                        Math.max(0, tag.getInt("rank_" + id)));
+                tag.remove("rank_" + id);
+            }
+            if (refund > 0) {
+                tag.putInt("skill_points",
+                        tag.getInt("skill_points") + refund);
+            }
+            tag.putInt("buff_selected", 0);
+            tag.putInt("buff_active", -1);
+            tag.putLong("buff_until", 0L);
+        }
         if (!tag.getBoolean("fix222_skill_restore")) {
             // fix222: fix216で消した20種を全カテゴリ各10個として
             // 復活させた。fix216のSP返却を既に受けた人はランクが
@@ -811,8 +787,7 @@ public final class SkillTree {
      * 必要な前提スキル。無ければ null。制作の連鎖は
      * かけだし→精錬1→付与1→鍛冶1→いっぱし→精錬2→付与2→
      * うできき→精錬3→付与3→たつじん→精錬4→付与4→
-     * マスタースミス→精錬5→付与5。枝（木工・裁縫・強化・
-     * 防具・細工・錬金）は近い所にぶら下げる。既に割り振り済みの
+     * マスタースミス→精錬5→付与5。既に割り振り済みの
      * ランクは前提を満たしていなくても剥奪しない（次のランクを
      * 上げるときだけ判定する）。
      */
@@ -833,15 +808,7 @@ public final class SkillTree {
             case CRAFT_JOURNEYMAN -> NormalSkill.SMITHING;
             case CRAFT_SKILLED, CRAFT_MASTER, MASTER_SMITH ->
                     NormalSkill.ENCHANTING;
-            // 枝スキル（ランク1だけ前提）。
-            case CARPENTRY, SEWING -> nextRank == 1
-                    ? NormalSkill.CRAFT_NOVICE : null;
-            case ENHANCE, ARMOR_MAINTENANCE -> nextRank == 1
-                    ? NormalSkill.SMITHING : null;
-            case JEWELRY -> nextRank == 1
-                    ? NormalSkill.CRAFT_JOURNEYMAN : null;
-            case ALCHEMY -> nextRank == 1
-                    ? NormalSkill.ENCHANTING : null;
+            // fix234: 枝スキル（強化〜防具）は削除済み。
             // fix229: 採取3系統は前の段階が前提（かけだしは前提なし）。
             case MINING_IPPASHI -> NormalSkill.MINING_KAKEDASHI;
             case MINING_UDEKIKI -> NormalSkill.MINING_IPPASHI;
@@ -898,14 +865,8 @@ public final class SkillTree {
             case CRAFT_SKILLED -> 5;
             case CRAFT_MASTER -> 6;
             case MASTER_SMITH -> 7;
-            case ENHANCE -> 8;
-            case CARPENTRY -> 9;
-            case SEWING -> 10;
-            case JEWELRY -> 11;
-            case ALCHEMY -> 12;
-            case ARMOR_MAINTENANCE -> 13;
-            // fix229: 採取は3系統の段階順→残りの採取スキル→
-            // 採取マスター（計23枠、旧採掘/伐採/釣りは非表示）。
+            // fix229/234: 採取は3系統の段階順→採取マスター
+            // （計16枠、旧採掘/伐採/釣りは非表示）。
             case MINING_KAKEDASHI -> 0;
             case MINING_IPPASHI -> 1;
             case MINING_UDEKIKI -> 2;
@@ -921,14 +882,7 @@ public final class SkillTree {
             case FISHING_UDEKIKI -> 12;
             case FISHING_TATSUJIN -> 13;
             case FISHING_MASTER -> 14;
-            case GATHERING -> 15;
-            case HUNTING -> 16;
-            case QUARRYING -> 17;
-            case GEM_MINING -> 18;
-            case FARMING -> 19;
-            case HERBALISM -> 20;
-            case CAVE_EXPLORATION -> 21;
-            case GATHERING_MASTER -> 22;
+            case GATHERING_MASTER -> 15;
             default -> 100 + skill.ordinal();
         };
     }
@@ -1453,7 +1407,7 @@ public final class SkillTree {
             case LIGHT_ARMOR -> player.addEffect(new MobEffectInstance(
                     MobEffects.DAMAGE_RESISTANCE, 60,
                     level >= 4 ? 1 : 0, false, false));
-            case BATTLE_HEALING, HERBALISM ->
+            case BATTLE_HEALING ->
                     player.addEffect(new MobEffectInstance(
                             MobEffects.REGENERATION, 60,
                             level >= 5 ? 1 : 0, false, false));
@@ -1463,18 +1417,6 @@ public final class SkillTree {
             case FISH_COOKING -> player.addEffect(
                     new MobEffectInstance(MobEffects.WATER_BREATHING,
                             60, 0, false, false));
-            case CAVE_EXPLORATION -> player.addEffect(
-                    new MobEffectInstance(MobEffects.NIGHT_VISION,
-                            300, 0, false, false));
-            case JEWELRY -> player.addEffect(new MobEffectInstance(
-                    MobEffects.LUCK, 60, level - 1, false, false));
-            case ALCHEMY -> {
-                player.addEffect(new MobEffectInstance(
-                        MobEffects.DAMAGE_RESISTANCE, 60,
-                        level >= 4 ? 1 : 0, false, false));
-                player.addEffect(new MobEffectInstance(
-                        MobEffects.REGENERATION, 60, 0, false, false));
-            }
             default -> {
             }
         }
@@ -1660,38 +1602,6 @@ public final class SkillTree {
                         && now % 100 == 0) {
                     player.heal(0.2F * battleHealing);
                 }
-                // fix222: 《洞窟》暗い場所で暗視。
-                if (normalSkillRank(player,
-                        NormalSkill.CAVE_EXPLORATION) > 0
-                        && player.level().getMaxLocalRawBrightness(
-                                player.blockPosition()) <= 4) {
-                    player.addEffect(new MobEffectInstance(
-                            MobEffects.NIGHT_VISION, 300, 0,
-                            false, false));
-                }
-                // fix222: 《裁縫》革防具／《防具》防具が少しずつ直る。
-                if (now % 200 == 0) {
-                    int sewing = normalSkillRank(player,
-                            NormalSkill.SEWING);
-                    int armorCare = normalSkillRank(player,
-                            NormalSkill.ARMOR_MAINTENANCE);
-                    if (sewing > 0 || armorCare > 0) {
-                        for (ItemStack armor : player.getArmorSlots()) {
-                            if (!armor.isDamageableItem()
-                                    || armor.getDamageValue() <= 0) {
-                                continue;
-                            }
-                            int fix = armorCare;
-                            if (itemPath(armor).startsWith("leather_")) {
-                                fix += sewing;
-                            }
-                            if (fix > 0) {
-                                armor.setDamageValue(Math.max(0,
-                                        armor.getDamageValue() - fix));
-                            }
-                        }
-                    }
-                }
             }
             // fix210: スキルバフの期限・周期効果・耐久力。
             tickBuff(player, now);
@@ -1744,11 +1654,6 @@ public final class SkillTree {
                 && gameTime >= tag.getLong("buff_until")) {
             tag.putLong("buff_until", 0L);
             int ordinal = tag.getInt("buff_active");
-            if (ordinal == NormalSkill.CAVE_EXPLORATION.ordinal()
-                    && normalSkillRank(player,
-                            NormalSkill.CAVE_EXPLORATION) <= 0) {
-                player.removeEffect(MobEffects.NIGHT_VISION);
-            }
             if (ordinal >= 0
                     && ordinal < NormalSkill.values().length) {
                 player.displayClientMessage(Component.literal(
@@ -1785,8 +1690,7 @@ public final class SkillTree {
             }
             case PRESERVATION, PORTABLE_FOOD ->
                     player.getFoodData().setExhaustion(0.0F);
-            // fix222: 調味=隠し満腹度、毒味=毒・空腹・吐き気無効、
-            // 裁縫/防具=防具の修繕（修繕エンチャントとは重ねない）。
+            // fix222: 調味=隠し満腹度、毒味=毒・空腹・吐き気無効。
             case SEASONING -> {
                 if (now % 100 == 0) {
                     player.getFoodData().eat(0, 0.5F * level);
@@ -1796,25 +1700,6 @@ public final class SkillTree {
                 player.removeEffect(MobEffects.POISON);
                 player.removeEffect(MobEffects.HUNGER);
                 player.removeEffect(MobEffects.CONFUSION);
-            }
-            case SEWING, ARMOR_MAINTENANCE -> {
-                if (now % 40 == 0) {
-                    for (ItemStack armor : player.getArmorSlots()) {
-                        if (armor.isDamageableItem()
-                                && armor.getDamageValue() > 0
-                                && (active == NormalSkill
-                                                .ARMOR_MAINTENANCE
-                                        || itemPath(armor)
-                                                .startsWith("leather_"))
-                                && EnchantmentHelper
-                                        .getItemEnchantmentLevel(
-                                                Enchantments.MENDING,
-                                                armor) <= 0) {
-                            armor.setDamageValue(Math.max(0,
-                                    armor.getDamageValue() - level));
-                        }
-                    }
-                }
             }
             // fix227: 付与は即時付与（時間バフなし）、修理は削除。
             default -> {
@@ -2386,33 +2271,6 @@ public final class SkillTree {
                 boss ? PROF_PER_BOSS : PROF_PER_KILL);
     }
 
-    /** fix219: 狩猟バフ＝アイテムドロップ増加（ランク）。
-     *  武器のドロップ増加とは大きい方だけ（超過分だけ上乗せ）。
-     *  バニラのドロップ増加と同じく、ドロップ数に
-     *  0〜超過レベルの追加をランダムに足す。 */
-    @SubscribeEvent
-    public static void onLivingDrops(LivingDropsEvent event) {
-        if (event.getEntity().level().isClientSide
-                || event.getEntity() instanceof Player
-                || !(event.getSource().getEntity()
-                        instanceof ServerPlayer killer)) {
-            return;
-        }
-        int excess = buffLevel(killer, NormalSkill.HUNTING)
-                - event.getLootingLevel();
-        if (excess <= 0) {
-            return;
-        }
-        for (var drop : event.getDrops()) {
-            var stack = drop.getItem();
-            int extra = killer.getRandom().nextInt(excess + 1);
-            if (extra > 0) {
-                stack.grow(Math.min(extra,
-                        stack.getMaxStackSize() - stack.getCount()));
-            }
-        }
-    }
-
     /** fix219: 釣りバフ＝入れ食い（ランク）。投げた浮きの
      *  入れ食いレベルを、竿の入れ食いとバフの大きい方にする。
      *  fix229: 釣り段階バフ（効果1分）と、採取マスターの常時
@@ -2473,16 +2331,14 @@ public final class SkillTree {
         }
     }
 
-    /** fix211: 付呪の経験値オーブ増加。 */
+    /** fix211: 付与の経験値オーブ増加。 */
     @SubscribeEvent
     public static void onPickupXp(PlayerXpEvent.PickupXp event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) {
             return;
         }
         float bonus = 0.05F * normalSkillRank(player,
-                        NormalSkill.ENCHANTING)
-                + 0.03F * normalSkillRank(player,
-                        NormalSkill.JEWELRY);
+                NormalSkill.ENCHANTING);
         if (bonus > 0 && event.getOrb().value > 0) {
             event.getOrb().value += Math.max(1,
                     Math.round(event.getOrb().value * bonus));
@@ -2541,10 +2397,8 @@ public final class SkillTree {
             // fix210: 防護バフ。既存の防護EPFと大きい方だけが効く
             // よう、バニラの魔法吸収（EPF/25軽減）が後段で掛かる
             // 前に比率を補正する。防具を貫通するダメージには無効。
-            int protectionBuff = Math.max(
-                    buffLevel(victim, NormalSkill.WEAPON_DEFENSE),
-                    buffLevel(victim,
-                            NormalSkill.ARMOR_MAINTENANCE));
+            int protectionBuff = buffLevel(victim,
+                    NormalSkill.WEAPON_DEFENSE);
             if (event.getSource().is(DamageTypeTags.IS_EXPLOSION)) {
                 protectionBuff = Math.max(protectionBuff,
                         buffLevel(victim, NormalSkill.HEAVY_ARMOR));
@@ -2600,11 +2454,6 @@ public final class SkillTree {
                         instanceof ThrownWeaponEntity) {
             multiplier *= 1.3F;
         }
-        // fix211: 狩猟（動物）。
-        if (event.getEntity() instanceof Animal) {
-            multiplier *= 1.0F + 0.05F * normalSkillRank(attacker,
-                    NormalSkill.HUNTING);
-        }
         // fix222: 体術（素手）。バフはダメージ増加そのもの。
         if (attacker.getMainHandItem().isEmpty()
                 && event.getSource().getDirectEntity() == attacker) {
@@ -2615,33 +2464,6 @@ public final class SkillTree {
             if (martialBuff > 0) {
                 event.setAmount(event.getAmount()
                         + sharpnessBonus(martialBuff));
-            }
-        }
-        // fix210: ダメージ増加バフ（近接のみ）。剣のダメージ増加／
-        // アンデッド特効／虫特効のうち対象に効く最大レベルと
-        // バフレベルの大きい方だけを効かせる（5＋5で10にならない）。
-        int sharpnessBuff = buffLevel(attacker, NormalSkill.ENHANCE);
-        if (sharpnessBuff > 0
-                && event.getSource().getDirectEntity() == attacker) {
-            ItemStack weaponStack = attacker.getMainHandItem();
-            int existing = EnchantmentHelper.getItemEnchantmentLevel(
-                    Enchantments.SHARPNESS, weaponStack);
-            MobType mobType = event.getEntity().getMobType();
-            if (mobType == MobType.UNDEAD) {
-                existing = Math.max(existing,
-                        EnchantmentHelper.getItemEnchantmentLevel(
-                                Enchantments.SMITE, weaponStack));
-            } else if (mobType == MobType.ARTHROPOD) {
-                existing = Math.max(existing,
-                        EnchantmentHelper.getItemEnchantmentLevel(
-                                Enchantments.BANE_OF_ARTHROPODS,
-                                weaponStack));
-            }
-            int effective = Math.max(existing, sharpnessBuff);
-            if (effective > existing) {
-                event.setAmount(event.getAmount()
-                        + sharpnessBonus(effective)
-                        - sharpnessBonus(existing));
             }
         }
         if (multiplier != 1.0F) {
@@ -2661,17 +2483,6 @@ public final class SkillTree {
             return;
         }
         if (itemPath(event.getItem()).contains("potion")) {
-            // fix222: 《錬金》ポーションで回復＋悪効果打消し。
-            int alchemy = normalSkillRank(player,
-                    NormalSkill.ALCHEMY);
-            if (alchemy > 0) {
-                player.heal(alchemy);
-                player.removeEffect(MobEffects.POISON);
-                player.removeEffect(MobEffects.WEAKNESS);
-                player.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
-                player.removeEffect(MobEffects.HUNGER);
-                player.removeEffect(MobEffects.CONFUSION);
-            }
             return;
         }
         if (!event.getItem().isEdible()) {
@@ -2793,14 +2604,6 @@ public final class SkillTree {
         ItemStack held = player.getMainHandItem();
         // fix229: 旧《採掘》《伐採》の%速度は廃止し、段階の
         // 効率強化（常時、下の最大値方式）に置き換えた。
-        // fix222: 《採石》石系ブロックの速度。
-        int quarrying = normalSkillRank(player,
-                NormalSkill.QUARRYING);
-        if (quarrying > 0 && held.getItem() instanceof PickaxeItem
-                && isStoneBlock(event.getState())) {
-            event.setNewSpeed(event.getNewSpeed()
-                    * (1.0F + 0.12F * quarrying));
-        }
         // fix210: 効率強化バフ。道具の効率強化と大きい方だけ
         // （バニラの加算 Lv^2+1 の差分だけ足す）。
         int efficiencyBuff = 0;
@@ -2814,19 +2617,12 @@ public final class SkillTree {
                         gatheringStage(player, MINING_STAGES),
                         master ? 5 : 0);
             }
-            if (isStoneBlock(event.getState())) {
-                efficiencyBuff = Math.max(efficiencyBuff,
-                        buffLevel(player, NormalSkill.QUARRYING));
-            }
-        } else if (held.getItem() instanceof AxeItem) {
-            // fix222: 《木工》バフは斧全般。
+        } else if (held.getItem() instanceof AxeItem
+                && event.getState().is(BlockTags.LOGS)) {
             // fix229: 伐採段階は原木に効率強化（段階、常時）。
-            efficiencyBuff = buffLevel(player, NormalSkill.CARPENTRY);
-            if (event.getState().is(BlockTags.LOGS)) {
-                efficiencyBuff = Math.max(efficiencyBuff,
-                        Math.max(gatheringStage(player, LUMBER_STAGES),
-                                master ? 5 : 0));
-            }
+            efficiencyBuff = Math.max(
+                    gatheringStage(player, LUMBER_STAGES),
+                    master ? 5 : 0);
         }
         if (efficiencyBuff > 0
                 && held.getDestroySpeed(event.getState()) > 1.0F) {
@@ -2841,7 +2637,7 @@ public final class SkillTree {
         }
     }
 
-    /** 採取《採集》: 葉からリンゴ。幸運バフは道具の幸運を
+    /** 採取: 採掘段階／採取マスターの幸運（常時）。道具の幸運を
      *  超えた分だけ上乗せ（最大値方式）。 */
     @SubscribeEvent
     public static void onBlockBreak(BlockEvent.BreakEvent event) {
@@ -2852,22 +2648,7 @@ public final class SkillTree {
         int fortuneExisting = EnchantmentHelper
                 .getItemEnchantmentLevel(Enchantments.BLOCK_FORTUNE,
                         player.getMainHandItem());
-        if (event.getState().is(BlockTags.LEAVES)) {
-            int gathering = normalSkillRank(player,
-                    NormalSkill.GATHERING);
-            int fortuneExcess = Math.max(0,
-                    buffLevel(player, NormalSkill.GATHERING)
-                            - fortuneExisting);
-            float appleChance = gathering * 0.03F
-                    + fortuneExcess * 0.03F;
-            if (appleChance > 0 && player.getRandom().nextFloat()
-                    < appleChance) {
-                Block.popResource(player.serverLevel(), event.getPos(),
-                        new ItemStack(Items.APPLE));
-            }
-        }
-        // fix222: 宝石（鉱石）／農業（作物）／薬草（花・草）／
-        // 木工（原木）。幸運バフは道具の幸運を超えた分だけ上乗せ。
+        // 鉱石の追加ドロップ。幸運は道具の幸運を超えた分だけ。
         if (isOreBlock(event.getState())) {
             // fix229: 採掘段階／採取マスターの幸運（常時）。
             // 道具の幸運を超えた分だけ、追加ドロップで上乗せする
@@ -2908,48 +2689,6 @@ public final class SkillTree {
                 } catch (RuntimeException e) {
                     // 追加ドロップに失敗しても掘削自体は止めない。
                 }
-            }
-            float chance = normalSkillRank(player,
-                    NormalSkill.GEM_MINING) * 0.02F
-                    + Math.max(0, buffLevel(player,
-                            NormalSkill.GEM_MINING) - fortuneExisting)
-                            * 0.03F;
-            if (chance > 0 && player.getRandom().nextFloat() < chance) {
-                Block.popResource(player.serverLevel(), event.getPos(),
-                        new ItemStack(Items.AMETHYST_SHARD));
-            }
-        }
-        if (event.getState().is(BlockTags.CROPS)) {
-            float chance = normalSkillRank(player,
-                    NormalSkill.FARMING) * 0.04F
-                    + Math.max(0, buffLevel(player,
-                            NormalSkill.FARMING) - fortuneExisting)
-                            * 0.04F;
-            if (chance > 0 && player.getRandom().nextFloat() < chance) {
-                Block.popResource(player.serverLevel(), event.getPos(),
-                        new ItemStack(Items.WHEAT_SEEDS));
-            }
-        }
-        if (event.getState().is(BlockTags.FLOWERS)
-                || event.getState().is(Blocks.GRASS)
-                || event.getState().is(Blocks.TALL_GRASS)
-                || event.getState().is(Blocks.FERN)
-                || event.getState().is(Blocks.LARGE_FERN)) {
-            float chance = normalSkillRank(player,
-                    NormalSkill.HERBALISM) * 0.03F;
-            if (chance > 0 && player.getRandom().nextFloat() < chance) {
-                Block.popResource(player.serverLevel(), event.getPos(),
-                        new ItemStack(Items.SWEET_BERRIES));
-            }
-        }
-        if (event.getState().is(BlockTags.LOGS)
-                && player.getMainHandItem().getItem()
-                        instanceof AxeItem) {
-            float chance = normalSkillRank(player,
-                    NormalSkill.CARPENTRY) * 0.03F;
-            if (chance > 0 && player.getRandom().nextFloat() < chance) {
-                Block.popResource(player.serverLevel(), event.getPos(),
-                        new ItemStack(Items.OAK_PLANKS));
             }
         }
     }

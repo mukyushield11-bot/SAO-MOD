@@ -59,8 +59,11 @@ public class ModNetwork {
     // gathering tree (23 slots) -- rank array length changed again.
     // fix230: combat is 10 types x 5 stages = 50 slots and
     // SkillPointPacket carries the target stage.
+    // fix234: gathering trimmed to mining/lumber/fishing/master
+    // (16 slots) and crafting to craft stages/smelting/enchanting/
+    // smithing (8 slots) -- rank array length changed again.
     private static final String PROTOCOL_VERSION =
-            "28-combattree50-1";
+            "29-skilltrim1";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(SaoMod.MOD_ID, "main"),
             () -> PROTOCOL_VERSION,
