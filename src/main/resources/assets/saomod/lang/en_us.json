@@ -226,5 +226,9 @@
   "tooltip.saomod.liberator_shield.block": "Hold right-click: block (shield wins over sword; sneak + hold for sword skill)",
   "tooltip.saomod.liberator_shield.holy": "With Liberator sword equipped, keep blocking: Holy Sword counter stance",
   "key.saomod.race_ability": "Race ability (fairy race)",
-  "biome.saomod.fairy_forest": "Fairy Forest"
+  "biome.saomod.fairy_forest": "Fairy Forest",
+  "entity.saomod.heathcliff": "Heathcliff",
+  "item.saomod.heathcliff_spawn_egg": "Heathcliff Spawn Egg",
+  "entity.saomod.yuuki": "Yuuki",
+  "item.saomod.yuuki_spawn_egg": "Yuuki Spawn Egg"
 }

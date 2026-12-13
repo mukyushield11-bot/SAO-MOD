@@ -226,5 +226,9 @@
   "tooltip.saomod.liberator_shield.block": "右長押し: ガード（剣装備時も盾優先、スニーク+右長押しでソードスキル）",
   "tooltip.saomod.liberator_shield.holy": "リベレイターの剣と両方装備しガードを保持: ソードスキル「神聖剣」",
   "key.saomod.race_ability": "種族スキル（妖精種族）",
-  "biome.saomod.fairy_forest": "妖精の森"
+  "biome.saomod.fairy_forest": "妖精の森",
+  "entity.saomod.heathcliff": "ヒースクリフ",
+  "item.saomod.heathcliff_spawn_egg": "ヒースクリフ スポーンエッグ",
+  "entity.saomod.yuuki": "ユウキ",
+  "item.saomod.yuuki_spawn_egg": "ユウキ スポーンエッグ"
 }

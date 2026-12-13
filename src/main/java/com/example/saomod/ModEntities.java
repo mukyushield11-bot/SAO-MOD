@@ -1,6 +1,7 @@
 package com.example.saomod;
 
 import com.example.saomod.entity.BossEntity;
+import com.example.saomod.entity.SaoCharacterEntity;
 import com.example.saomod.entity.ThrownWeaponEntity;
 import java.util.ArrayList;
 import java.util.List;
@@ -47,6 +48,23 @@ public class ModEntities {
     public static final RegistryObject<EntityType<BossEntity>> SWORD_GOLEM = register(
             "sword_golem", BossEntity.Kind.SWORD_GOLEM, 3.8F, 9.0F);
 
+    /** fix163: 中立MOB ヒースクリフ (リベレイター剣+盾, no natural
+     *  spawn) / ユウキ (マクアフィテル, rare natural spawn in the
+     *  妖精の森 via biome modifier). Player-sized. */
+    public static final RegistryObject<EntityType<SaoCharacterEntity>> HEATHCLIFF =
+            registerCharacter("heathcliff", SaoCharacterEntity.Kind.HEATHCLIFF);
+    public static final RegistryObject<EntityType<SaoCharacterEntity>> YUUKI =
+            registerCharacter("yuuki", SaoCharacterEntity.Kind.YUUKI);
+
+    private static RegistryObject<EntityType<SaoCharacterEntity>> registerCharacter(
+            String id, SaoCharacterEntity.Kind kind) {
+        return ENTITIES.register(id, () ->
+                EntityType.Builder.<SaoCharacterEntity>of(
+                                (type, level) -> new SaoCharacterEntity(type, level, kind),
+                                MobCategory.CREATURE)
+                        .sized(0.6F, 1.8F).clientTrackingRange(10).build(id));
+    }
+
     /** Thrown weapon projectile (all throwing weapons share one type). */
     public static final RegistryObject<EntityType<ThrownWeaponEntity>> THROWN_WEAPON =
             ENTITIES.register("thrown_weapon", () ->
@@ -78,6 +96,11 @@ public class ModEntities {
         event.put(KAGACHI_SAMURAI_LORD.get(), BossEntity.attributes(420.0, 22.0, 0.34).build());
         event.put(ABYSSAL_HORROR.get(), BossEntity.attributes(700.0, 24.0, 0.24).build());
         event.put(SWORD_GOLEM.get(), BossEntity.attributes(550.0, 24.0, 0.28).build());
+        // fix163: strong but not boss-tier; numbers are placeholders.
+        event.put(HEATHCLIFF.get(),
+                SaoCharacterEntity.attributes(200.0, 12.0, 0.30, 8.0).build());
+        event.put(YUUKI.get(),
+                SaoCharacterEntity.attributes(150.0, 10.0, 0.36, 4.0).build());
     }
 
     /**
@@ -113,6 +136,11 @@ public class ModEntities {
                 SpawnPlacements.Type.IN_WATER, Heightmap.Types.OCEAN_FLOOR);
         placement(event, SWORD_GOLEM, BossEntity.Kind.SWORD_GOLEM,
                 SpawnPlacements.Type.ON_GROUND);
+        // fix163: ユウキ only (ヒースクリフ has no natural spawn).
+        event.register(YUUKI.get(), SpawnPlacements.Type.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                SaoCharacterEntity::checkYuukiSpawn,
+                SpawnPlacementRegisterEvent.Operation.REPLACE);
     }
 
     private static void placement(SpawnPlacementRegisterEvent event,

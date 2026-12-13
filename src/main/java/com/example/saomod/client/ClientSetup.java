@@ -487,6 +487,13 @@ public class ClientSetup {
         event.registerEntityRenderer(ModEntities.SWORD_GOLEM.get(),
                 ctx -> new BossRenderer(ctx, BossEntity.Kind.SWORD_GOLEM));
         event.registerEntityRenderer(ModEntities.THROWN_WEAPON.get(), ThrownWeaponRenderer::new);
+        // fix163: neutral characters (player model + supplied skins).
+        event.registerEntityRenderer(ModEntities.HEATHCLIFF.get(),
+                ctx -> new SaoCharacterRenderer(ctx,
+                        com.example.saomod.entity.SaoCharacterEntity.Kind.HEATHCLIFF));
+        event.registerEntityRenderer(ModEntities.YUUKI.get(),
+                ctx -> new SaoCharacterRenderer(ctx,
+                        com.example.saomod.entity.SaoCharacterEntity.Kind.YUUKI));
     }
 
     @SubscribeEvent

@@ -1,6 +1,7 @@
 package com.example.saomod;
 
 import com.example.saomod.entity.BossEntity;
+import com.example.saomod.entity.SaoCharacterEntity;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.server.level.ServerLevel;
@@ -32,6 +33,20 @@ public class ModBossItems {
     public static final RegistryObject<Item> KAGACHI_SAMURAI_LORD_SPAWN_EGG = egg("kagachi_samurai_lord_spawn_egg", ModEntities.KAGACHI_SAMURAI_LORD);
     public static final RegistryObject<Item> ABYSSAL_HORROR_SPAWN_EGG = egg("abyssal_horror_spawn_egg", ModEntities.ABYSSAL_HORROR);
     public static final RegistryObject<Item> SWORD_GOLEM_SPAWN_EGG = egg("sword_golem_spawn_egg", ModEntities.SWORD_GOLEM);
+
+    // fix163: neutral character spawn eggs.
+    public static final RegistryObject<Item> HEATHCLIFF_SPAWN_EGG =
+            characterEgg("heathcliff_spawn_egg", ModEntities.HEATHCLIFF, 0xB02020, 0xE8E0D0);
+    public static final RegistryObject<Item> YUUKI_SPAWN_EGG =
+            characterEgg("yuuki_spawn_egg", ModEntities.YUUKI, 0x5A2A7A, 0xC8A0E0);
+
+    private static RegistryObject<Item> characterEgg(String id,
+            RegistryObject<EntityType<SaoCharacterEntity>> type, int bg, int spot) {
+        RegistryObject<Item> obj = ITEMS.register(id, () -> new ForgeSpawnEggItem(
+                type, bg, spot, new Item.Properties()));
+        ALL.add(obj);
+        return obj;
+    }
 
     public static final RegistryObject<Item> TRANSFER_CRYSTAL_100 = summonCrystal(
             "transfer_crystal_100", ModEntities.INCARNATE_OF_RADIUS);
