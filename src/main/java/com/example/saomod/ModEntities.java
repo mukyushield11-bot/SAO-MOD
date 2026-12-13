@@ -65,18 +65,16 @@ public class ModEntities {
             registerCharacter("yuuki", SaoCharacterEntity.Kind.YUUKI);
 
     /** fix228: floor-1 field mobs (FieldMobs.zip). No natural spawn
-     *  placement / biome modifier: ダイアウルフ + アクアスライム are
-     *  spawned by Aincrad floor-1 code, コボルト・ウォーリア only
-     *  beside Illfang in the boss room. */
+     *  placement / biome modifier: ダイアウルフ is spawned by
+     *  Aincrad floor-1 code, コボルト・ウォーリア only beside
+     *  Illfang in the boss room. (アクアスライム: see SLIMES,
+     *  fix286.) */
     public static final RegistryObject<EntityType<FieldMobEntity>>
             KOBOLD_WARRIOR = registerFieldMob("kobold_warrior",
                     FieldMobEntity.Kind.KOBOLD_WARRIOR, 0.9F, 2.0F);
     public static final RegistryObject<EntityType<FieldMobEntity>>
             DIRE_WOLF = registerFieldMob("dire_wolf",
                     FieldMobEntity.Kind.DIRE_WOLF, 0.9F, 1.45F);
-    public static final RegistryObject<EntityType<FieldMobEntity>>
-            AQUA_SLIME = registerFieldMob("aqua_slime",
-                    FieldMobEntity.Kind.AQUA_SLIME, 1.0F, 0.92F);
 
     /** fix277: wolf family test (ナイトウルフ / フロストウルフ /
      *  《赤牙》ルグル). Spawn eggs only for now; no natural spawn
@@ -118,8 +116,8 @@ public class ModEntities {
             GOLDEN_RABBIT = registerFieldMob("golden_rabbit",
                     FieldMobEntity.Kind.GOLDEN_RABBIT, 0.6F, 0.9F);
 
-    /** fix276: slime family (27 kinds; アクアスライム stays a
-     *  FieldMobEntity). No natural spawn placement: Aincrad pools
+    /** fix276: slime family (28 kinds since fix286, incl.
+     *  アクアスライム). No natural spawn placement: Aincrad pools
      *  + spawn eggs only. Magma family is fire-immune. */
     public static final Map<SlimeMobEntity.Kind,
             RegistryObject<EntityType<SlimeMobEntity>>> SLIMES =
@@ -277,8 +275,6 @@ public class ModEntities {
                 FieldMobEntity.attributes(45.0, 7.0, 0.30, 4.0, 0.3).build());
         event.put(DIRE_WOLF.get(),
                 FieldMobEntity.attributes(30.0, 6.0, 0.38, 2.0, 0.1).build());
-        event.put(AQUA_SLIME.get(),
-                FieldMobEntity.attributes(24.0, 4.0, 0.26, 0.0, 0.4).build());
         // fix277: wolf family stats (placeholders).
         event.put(NIGHT_WOLF.get(),
                 FieldMobEntity.attributes(42.0, 8.0, 0.40, 2.0, 0.1).build());

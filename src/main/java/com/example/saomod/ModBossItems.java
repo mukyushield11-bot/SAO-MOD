@@ -42,9 +42,8 @@ public class ModBossItems {
     public static final RegistryObject<Item> DIRE_WOLF_SPAWN_EGG =
             fieldMobEgg("dire_wolf_spawn_egg",
                     ModEntities.DIRE_WOLF, 0x343047, 0xC3C7DC);
-    public static final RegistryObject<Item> AQUA_SLIME_SPAWN_EGG =
-            fieldMobEgg("aqua_slime_spawn_egg",
-                    ModEntities.AQUA_SLIME, 0x119CBA, 0x84FCFC);
+    // fix286: aqua_slime_spawn_egg is registered by the slime-egg
+    // loop below (same item id / colours as the old field-mob egg).
     // fix277: wolf family spawn eggs (test placement).
     public static final RegistryObject<Item> NIGHT_WOLF_SPAWN_EGG =
             fieldMobEgg("night_wolf_spawn_egg",

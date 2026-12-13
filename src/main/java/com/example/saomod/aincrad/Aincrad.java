@@ -5714,8 +5714,7 @@ public class Aincrad {
     // fix282: built lazily on first use, NOT in <clinit>. Aincrad is
     // an @Mod.EventBusSubscriber, so AutomaticEventSubscriber runs
     // Class.forName during CONSTRUCT, before entity registration;
-    // a static initializer calling RegistryObject.get() (slime(...)
-    // / AQUA_SLIME.get()) threw "Registry Object not present:
+    // a static initializer calling RegistryObject.get() threw "Registry Object not present:
     // saomod:poison_slime" and crashed mod loading with
     // ExceptionInInitializerError. mobTypesFor* only run at runtime,
     // after registration, so first-use construction is safe.
@@ -5740,7 +5739,7 @@ public class Aincrad {
          slime(SlimeMobEntity.Kind.CUMULUS_SLIME), EntityType.WITCH},
         // 水路・湖 (fix276: ブライン / アクア / ソルト)
         {EntityType.DROWNED, slime(SlimeMobEntity.Kind.BRINE_SLIME),
-         ModEntities.AQUA_SLIME.get(), EntityType.WITCH,
+         slime(SlimeMobEntity.Kind.AQUA_SLIME), EntityType.WITCH,
          EntityType.SPIDER, slime(SlimeMobEntity.Kind.SALT_SLIME)},
         // 古代遺跡 (fix276: クリスタル / ジオード / メタル)
         {EntityType.HUSK, slime(SlimeMobEntity.Kind.CRYSTAL_SLIME),
@@ -5785,7 +5784,7 @@ public class Aincrad {
             // only (Illfang sentinels), never field-spawned.
             case 1 -> new EntityType<?>[]{ModEntities.DIRE_WOLF.get(),
                     ModEntities.DIRE_WOLF.get(),
-                    ModEntities.AQUA_SLIME.get()};
+                    slime(SlimeMobEntity.Kind.AQUA_SLIME)};
             case 2 -> new EntityType<?>[]{EntityType.VINDICATOR, EntityType.PILLAGER, EntityType.ZOMBIE}; // トーラス族
             case 3 -> new EntityType<?>[]{EntityType.SPIDER, EntityType.CAVE_SPIDER, EntityType.WITCH};
             case 4 -> new EntityType<?>[]{EntityType.DROWNED, EntityType.SKELETON, EntityType.ZOMBIE};
@@ -6073,7 +6072,7 @@ public class Aincrad {
             // fix228: アクアスライム favour wet ground in the field
             // (plains ponds / lake shore); away from water they
             // usually become a ダイアウルフ instead.
-            if (type == ModEntities.AQUA_SLIME.get()
+            if (type == slime(SlimeMobEntity.Kind.AQUA_SLIME)
                     && random.nextFloat() < 0.7F
                     && !hasWaterNearby(level, x, z)) {
                 type = ModEntities.DIRE_WOLF.get();

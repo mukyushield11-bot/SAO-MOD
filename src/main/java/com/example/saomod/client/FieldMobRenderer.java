@@ -21,7 +21,8 @@ import org.joml.Matrix4f;
  * same vertex-colour rig pipeline as the bosses (BossRenderer), minus
  * the aura ring / heavy value curve. Rig scale is 1/16 (pixel units),
  * so the models render at their authored size: kobold ~2.0 blocks,
- * dire wolf ~1.45 high / 2.5 long, aqua slime ~0.92 high.
+ * dire wolf ~1.45 high / 2.5 long. (アクアスライム moved to
+ * SlimeMobRenderer in fix286.)
  *
  * If the .rig resource is missing (texture ZIP not uploaded yet) a
  * plain tinted box of the hitbox size is drawn instead, so the mob
@@ -46,7 +47,6 @@ public class FieldMobRenderer extends EntityRenderer<FieldMobEntity> {
             case KOBOLD_WARRIOR -> 0.55F;
             case DIRE_WOLF, NIGHT_WOLF, FROST_WOLF -> 0.65F;
             case RED_FANG_RUGUL -> 0.85F;
-            case AQUA_SLIME -> 0.55F;
             default -> 0.55F;
         };
     }
@@ -70,25 +70,12 @@ public class FieldMobRenderer extends EntityRenderer<FieldMobEntity> {
 
         pose.pushPose();
         pose.mulPose(Axis.YP.rotationDegrees(-entityYaw));
-        // Walk bob; the slime squashes instead (stretch airborne,
-        // squash on landing / idle breathing).
-        float squashY = 1.0F;
-        float squashXZ = 1.0F;
-        if (kind == FieldMobEntity.Kind.AQUA_SLIME) {
-            double vy = entity.getDeltaMovement().y;
-            if (!entity.onGround()) {
-                squashY = 1.0F + Mth.clamp((float) vy, -0.4F, 0.5F) * 0.45F;
-            } else {
-                squashY = 1.0F + Mth.sin(time * 0.25F) * 0.06F;
-            }
-            squashXZ = 1.0F / (float) Math.sqrt(Math.max(0.5F, squashY));
-        } else {
-            pose.translate(0.0F,
-                    Math.abs(Mth.sin(walkPos)) * 0.05F * walkSpeed
-                            + Mth.sin(time * 0.06F) * 0.015F,
-                    attack * 0.18F);
-            pose.mulPose(Axis.XP.rotationDegrees(attack * 8.0F));
-        }
+        // Walk bob.
+        pose.translate(0.0F,
+                Math.abs(Mth.sin(walkPos)) * 0.05F * walkSpeed
+                        + Mth.sin(time * 0.06F) * 0.015F,
+                attack * 0.18F);
+        pose.mulPose(Axis.XP.rotationDegrees(attack * 8.0F));
         if (entity.deathTime > 0) {
             pose.mulPose(Axis.XP.rotationDegrees(
                     -85.0F * Math.min(1.0F,
@@ -96,11 +83,9 @@ public class FieldMobRenderer extends EntityRenderer<FieldMobEntity> {
         }
         if (rig != null) {
             rig.pose(time, walkPos, walkSpeed, attack);
-            pose.scale(rig.scale * squashXZ, rig.scale * squashY,
-                    rig.scale * squashXZ);
+            pose.scale(rig.scale, rig.scale, rig.scale);
             drawRig(entity, rig, pose, buffers, packedLight);
         } else {
-            pose.scale(squashXZ, squashY, squashXZ);
             drawPlaceholderBox(entity, pose, buffers, packedLight);
         }
         pose.popPose();
@@ -189,7 +174,6 @@ public class FieldMobRenderer extends EntityRenderer<FieldMobEntity> {
             case NIGHT_WOLF -> 0x23263D;
             case FROST_WOLF -> 0xCFE8F0;
             case RED_FANG_RUGUL -> 0x6E2A26;
-            case AQUA_SLIME -> 0x33E5D9;
             default -> 0x888888;
         };
         boolean hurt = entity.hurtTime > 0 || entity.deathTime > 0;

@@ -773,10 +773,8 @@ public class ClientSetup {
         event.registerEntityRenderer(ModEntities.GOLDEN_RABBIT.get(),
                 ctx -> new WolfRenderer(ctx,
                         com.example.saomod.entity.FieldMobEntity.Kind.GOLDEN_RABBIT));
-        event.registerEntityRenderer(ModEntities.AQUA_SLIME.get(),
-                ctx -> new FieldMobRenderer(ctx,
-                        com.example.saomod.entity.FieldMobEntity.Kind.AQUA_SLIME));
-        // fix276: slime family (tile-atlas cube renderer).
+        // fix276: slime family (tile-atlas cube renderer; incl.
+        // アクアスライム since fix286).
         for (com.example.saomod.entity.SlimeMobEntity.Kind kind
                 : com.example.saomod.entity.SlimeMobEntity.Kind.values()) {
             event.registerEntityRenderer(

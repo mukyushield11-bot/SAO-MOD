@@ -33,8 +33,11 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * fix276: slime family enemy mobs (user-supplied
- * SAOMOD-Slimes28-PNG.zip: 28 textures; アクアスライム already
- * exists as a fix228 FieldMobEntity, so 27 new kinds live here).
+ * SAOMOD-Slimes28-PNG.zip: 28 textures). fix286: the old fix228
+ * FieldMobEntity アクアスライム was deleted and replaced by this
+ * family's アクアスライム (same entity id "aqua_slime", same
+ * HP/attack/speed/xp/egg colours as before), so all 28 kinds
+ * live here now.
  *
  * Six families of four tiers (base / variant / armored-or-static /
  * 《主》lord) plus ポイズン / メタル / クリスタル singles. The
@@ -56,7 +59,10 @@ public class SlimeMobEntity extends Monster {
     }
 
     public enum Kind {
-        // Singles.
+        // Singles. fix286: アクアスライム (15 tiles, no decor;
+        // stats carried over from the deleted fix228 field mob).
+        AQUA_SLIME("aqua_slime", Family.SINGLE, 0, Decor.NONE,
+                24, 4, 0.26, 0, 0.4, 5, 1.0F, 15, 0x119CBA, 0x84FCFC),
         POISON_SLIME("poison_slime", Family.SINGLE, 1, Decor.PUFF,
                 28, 5, 0.27, 0, 0.3, 7, 1.0F, 20, 0x80B01B, 0xD0FA2C),
         METAL_SLIME("metal_slime", Family.SINGLE, 2, Decor.PLATE,
@@ -277,7 +283,7 @@ public class SlimeMobEntity extends Monster {
             setDeltaMovement(v.x, -0.28, v.z);
         }
         // Slimes hop toward their target instead of walking
-        // (same motion as the fix228 アクアスライム).
+        // (the motion the old アクアスライム used).
         LivingEntity target = getTarget();
         if (hopCooldown > 0) {
             hopCooldown--;
@@ -371,13 +377,16 @@ public class SlimeMobEntity extends Monster {
             case MAGMA -> Items.MAGMA_CREAM;
             case CLOUD -> Items.FEATHER;
             case SINGLE -> switch (kind) {
+                // fix286: aqua keeps its old drops (slime ball +
+                // credit chance below), no family material.
+                case AQUA_SLIME -> null;
                 case POISON_SLIME -> Items.SPIDER_EYE;
                 case METAL_SLIME -> Items.IRON_NUGGET;
                 default -> Items.AMETHYST_SHARD;
             };
         };
         float chance = kind.isLord() ? 1.0F : 0.45F + kind.tier * 0.15F;
-        if (random.nextFloat() < chance) {
+        if (familyDrop != null && random.nextFloat() < chance) {
             spawnAtLocation(new ItemStack(familyDrop,
                     1 + random.nextInt(1 + looting + kind.tier)));
         }

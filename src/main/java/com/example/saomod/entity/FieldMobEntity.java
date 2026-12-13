@@ -25,15 +25,14 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.Vec3;
 
 /**
  * fix228: floor-1 field mobs from the user-supplied FieldMobs.zip
  * (rig models under assets/saomod/rig/, drawn by FieldMobRenderer).
  *
- * ダイアウルフ (forest / plains) and アクアスライム (plains, near
- * water) are the floor-1 field + labyrinth roster (see
- * Aincrad.mobTypesFor). コボルト・ウォーリア never spawns in the
+ * ダイアウルフ (forest / plains) is on the floor-1 field +
+ * labyrinth roster (see Aincrad.mobTypesFor; アクアスライム moved
+ * to SlimeMobEntity in fix286). コボルト・ウォーリア never spawns in the
  * field: it only appears beside Illfang in the boss room as his
  * sentinel (BossEntity ILLFANG special). No biome modifier / spawn
  * placement is registered for any of them, so they never appear
@@ -44,7 +43,6 @@ public class FieldMobEntity extends Monster {
     public enum Kind {
         KOBOLD_WARRIOR("kobold_warrior"),
         DIRE_WOLF("dire_wolf"),
-        AQUA_SLIME("aqua_slime"),
         // fix277: wolf family test (supplied sheets, spawn eggs;
         // no natural spawn yet except ダイアウルフ on floor 1).
         NIGHT_WOLF("night_wolf"),
@@ -80,7 +78,6 @@ public class FieldMobEntity extends Monster {
                     EntityDataSerializers.INT);
 
     private final Kind kind;
-    private int hopCooldown;
 
     public FieldMobEntity(EntityType<? extends Monster> type, Level level,
                           Kind kind) {
@@ -89,7 +86,6 @@ public class FieldMobEntity extends Monster {
         this.xpReward = switch (kind) {
             case KOBOLD_WARRIOR -> 12;
             case DIRE_WOLF -> 8;
-            case AQUA_SLIME -> 5;
             case NIGHT_WOLF -> 14;
             case FROST_WOLF -> 16;
             case RED_FANG_RUGUL -> 60;
@@ -177,22 +173,6 @@ public class FieldMobEntity extends Monster {
         if (getAttackTicks() > 0) {
             entityData.set(DATA_ATTACK_TICKS, getAttackTicks() - 1);
         }
-        // アクアスライム hops toward its target instead of walking.
-        if (kind == Kind.AQUA_SLIME && isAlive()) {
-            LivingEntity target = getTarget();
-            if (hopCooldown > 0) {
-                hopCooldown--;
-            } else if (target != null && onGround()
-                    && distanceToSqr(target) > 2.25) {
-                Vec3 dir = target.position().subtract(position());
-                dir = new Vec3(dir.x, 0.0, dir.z);
-                if (dir.lengthSqr() > 0.01) {
-                    Vec3 hop = dir.normalize().scale(0.38);
-                    setDeltaMovement(hop.x, 0.42, hop.z);
-                    hopCooldown = 14 + random.nextInt(10);
-                }
-            }
-        }
     }
 
     @Override
@@ -246,21 +226,6 @@ public class FieldMobEntity extends Monster {
     }
 
     @Override
-    public boolean canBreatheUnderwater() {
-        return kind == Kind.AQUA_SLIME
-                || super.canBreatheUnderwater();
-    }
-
-    @Override
-    public boolean causeFallDamage(float fallDistance, float multiplier,
-                                   DamageSource source) {
-        if (kind == Kind.AQUA_SLIME) {
-            return false; // jelly body
-        }
-        return super.causeFallDamage(fallDistance, multiplier, source);
-    }
-
-    @Override
     protected void dropCustomDeathLoot(DamageSource source, int looting,
                                        boolean recentlyHit) {
         super.dropCustomDeathLoot(source, looting, recentlyHit);
@@ -307,14 +272,6 @@ public class FieldMobEntity extends Monster {
                             2 + random.nextInt(3 + looting)));
                 }
             }
-            case AQUA_SLIME -> {
-                spawnAtLocation(new ItemStack(Items.SLIME_BALL,
-                        1 + random.nextInt(2 + looting)));
-                if (random.nextFloat() < 0.4F) {
-                    spawnAtLocation(new ItemStack(ModItems.CREDIT.get(),
-                            1 + random.nextInt(2)));
-                }
-            }
         }
     }
 
@@ -326,7 +283,6 @@ public class FieldMobEntity extends Monster {
                     SoundEvents.WOLF_GROWL;
             case FRENZY_BOAR, FLAME_BOAR, ARMORED_BOAR, GRADO_FOREST_TYRANT -> SoundEvents.HOGLIN_AMBIENT;
             case HORN_RABBIT, SNOW_RABBIT, BLADE_RABBIT, GOLDEN_RABBIT -> SoundEvents.RABBIT_AMBIENT;
-            case AQUA_SLIME -> SoundEvents.SLIME_SQUISH_SMALL;
         };
     }
 
@@ -338,7 +294,6 @@ public class FieldMobEntity extends Monster {
                     SoundEvents.WOLF_HURT;
             case FRENZY_BOAR, FLAME_BOAR, ARMORED_BOAR, GRADO_FOREST_TYRANT -> SoundEvents.HOGLIN_HURT;
             case HORN_RABBIT, SNOW_RABBIT, BLADE_RABBIT, GOLDEN_RABBIT -> SoundEvents.RABBIT_HURT;
-            case AQUA_SLIME -> SoundEvents.SLIME_HURT_SMALL;
         };
     }
 
@@ -350,17 +305,7 @@ public class FieldMobEntity extends Monster {
                     SoundEvents.WOLF_DEATH;
             case FRENZY_BOAR, FLAME_BOAR, ARMORED_BOAR, GRADO_FOREST_TYRANT -> SoundEvents.HOGLIN_DEATH;
             case HORN_RABBIT, SNOW_RABBIT, BLADE_RABBIT, GOLDEN_RABBIT -> SoundEvents.RABBIT_DEATH;
-            case AQUA_SLIME -> SoundEvents.SLIME_DEATH_SMALL;
         };
     }
 
-    @Override
-    protected void playStepSound(net.minecraft.core.BlockPos pos,
-                                 net.minecraft.world.level.block.state.BlockState state) {
-        if (kind == Kind.AQUA_SLIME) {
-            playSound(SoundEvents.SLIME_SQUISH_SMALL, 0.4F, 1.2F);
-        } else {
-            super.playStepSound(pos, state);
-        }
-    }
 }
