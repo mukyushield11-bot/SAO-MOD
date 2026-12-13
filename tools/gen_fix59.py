@@ -307,25 +307,53 @@ def incarnate():
             add_plate(head, [(s * (tx + w), ty), (s * (tx + w + 0.12), ty),
                              (s * (bx + 0.10), by)], 1.53 - i * 0.18,
                       HAIR_SH, thick=0.16)
-    # --- small pale face (human-like) low in the mane
-    add_plate(head, [(-0.60, 9.10), (0.60, 9.10), (0.52, 8.25),
-                     (0.22, 7.62), (0, 7.50), (-0.22, 7.62), (-0.52, 8.25)],
-              2.52, FACE, thick=0.22)
-    # fringe spikes over the forehead
-    for fx in (-0.45, -0.15, 0.15, 0.45):
-        tri(head, (fx - 0.17, 9.35), (fx + 0.17, 9.35), (fx, 8.78),
+    # --- fix63: face like reference image-06d525ae -- white face,
+    # red upturned (tsuri) eyes, red forehead/cheek markings, tiny
+    # mouth; round red eyes in the hair, no black surrounds.
+    add_plate(head, [(-0.58, 9.18), (0.58, 9.18), (0.50, 8.28),
+                     (0.20, 7.64), (0, 7.52), (-0.20, 7.64), (-0.50, 8.28)],
+              2.52, (250, 243, 240), thick=0.22)
+    # fringe spikes over the forehead (sides only, markings visible)
+    for fx in (-0.48, 0.48):
+        tri(head, (fx - 0.16, 9.38), (fx + 0.16, 9.38), (fx, 8.86),
             2.66, HAIR, thick=0.14)
-    for s in (-1, 1):  # fix61 rectangular eyes, no mouth; fix62 no black surround
-        square(head, s * 0.28, 8.42, 0.24, 2.60, RED, em=True, thick=0.06, h=0.13)
-    # --- multiple red eyes in the hair (reference arrangement)
-    for (ex, ey, d, z) in [(0, 10.72, 0.46, 2.05), (-0.92, 10.42, 0.52, 2.20),
-                           (0.92, 10.42, 0.52, 2.20), (-1.62, 9.72, 0.56, 2.35),
-                           (1.62, 9.72, 0.56, 2.35)]:
-        # fix62: no black surround, red rectangle only
-        square(head, ex, ey, d * 0.85, z + 0.04, RED, em=True, thick=0.08,
-               h=d * 0.46)
-        square(head, ex, ey, d * 0.34, z + 0.09, (255, 190, 180),
-               em=True, thick=0.05, h=d * 0.20)
+    for s in (-1, 1):
+        # red upturned eye: slanted parallelogram, outer corner raised
+        add_plate(head, [(s * 0.10, 8.34), (s * 0.42, 8.48),
+                         (s * 0.44, 8.58), (s * 0.14, 8.46)],
+                  2.62, RED, emissive=True, thick=0.06)
+        # thin red brow line above the eye, same slant
+        add_plate(head, [(s * 0.12, 8.56), (s * 0.44, 8.70),
+                         (s * 0.44, 8.75), (s * 0.14, 8.61)],
+                  2.60, RED_DK, thick=0.05)
+        # small red forehead side marks (reference: short slashes)
+        add_plate(head, [(s * 0.30, 8.98), (s * 0.36, 8.94),
+                         (s * 0.33, 8.76), (s * 0.28, 8.80)],
+                  2.60, RED, emissive=True, thick=0.05)
+    # central forehead marking: two curved red arcs meeting at top
+    for s in (-1, 1):
+        pts = [(s * 0.035, 9.02), (s * 0.13, 8.94), (s * 0.17, 8.78),
+               (s * 0.15, 8.62)]
+        for i in range(len(pts) - 1):
+            (x1, y1), (x2, y2) = pts[i], pts[i + 1]
+            add_plate(head, [(x1 - 0.028, y1), (x1 + 0.028, y1),
+                             (x2 + 0.028, y2), (x2 - 0.028, y2)],
+                      2.62, RED, emissive=True, thick=0.05)
+    # red slash marking on one cheek (reference, viewer's left)
+    add_plate(head, [(-0.50, 8.28), (-0.44, 8.30), (-0.36, 7.94),
+                     (-0.42, 7.92)], 2.60, RED, emissive=True, thick=0.05)
+    add_plate(head, [(-0.44, 8.16), (-0.39, 8.18), (-0.34, 7.98),
+                     (-0.39, 7.96)], 2.60, RED, emissive=True, thick=0.05)
+    # tiny mouth line
+    add_plate(head, [(-0.07, 7.84), (0.07, 7.84), (0.07, 7.80),
+                     (-0.07, 7.80)], 2.60, (150, 70, 80), thick=0.04)
+    # --- round red eyes in the hair (reference), no black surround
+    for (ex, ey, d, z) in [(0, 10.72, 0.42, 2.05), (-0.92, 10.42, 0.50, 2.20),
+                           (0.92, 10.42, 0.50, 2.20), (-1.62, 9.72, 0.54, 2.35),
+                           (1.62, 9.72, 0.54, 2.35)]:
+        disc(head, ex, ey, d, z + 0.04, (215, 18, 32), em=True, thick=0.10)
+        disc(head, ex - d * 0.14, ey + d * 0.16, d * 0.30, z + 0.12,
+             (255, 225, 215), em=True, thick=0.05)
 
     # --- body: white chest, gold V trim, red shoulders, robe panel
     add_plate(body, [(-0.78, 8.05), (0.78, 8.05), (0.45, 6.55),
@@ -360,8 +388,10 @@ def incarnate():
     for ji, s, ey in [(1, -1, 8.85), (2, -1, 6.45), (3, -1, 4.35),
                       (5, 1, 8.85), (6, 1, 6.45), (7, 1, 4.35)]:
         q = joints[ji]['quads']
-        # fix62: no black surround, red rectangle only
-        square(q, s * 4.35, ey, 0.44, 1.02, RED, em=True, thick=0.08, h=0.30)
+        # fix63: round red eye in the hair decoration, no black surround
+        disc(q, s * 4.35, ey, 0.46, 1.02, (215, 18, 32), em=True, thick=0.10)
+        disc(q, s * 4.35 - 0.07, ey + 0.08, 0.14, 1.10, (255, 225, 215),
+             em=True, thick=0.05)
 
     # --- two arms only: red spear blades at the shaft tips
     # shaft runs diagonally out/up to (|x|~7.14, y~7.18, z~1.37)
