@@ -12,6 +12,10 @@ that wraps back along the jaw, so the tooth row reads in 3D from
 front, diagonal and profile views (skull profile reference).
 Other bosses get the fix50 faces; Sword Golem purple
 diamond eyes. Kagachi and Abyssal Horror rigs untouched.
+fix58: every non-Golem boss eye is round like Fatal Scythe --
+black round socket + smaller glowing centre in the character
+colour (brows/fangs kept). Sword Golem keeps purple diamonds;
+Kagachi, Abyssal Horror and Fatal Scythe unchanged.
 Idempotent: reads originals from tools/rig_fix49/ (backed up on
 first run), writes to the rig resource dir. Added plates are
 extruded (front/back/side walls) so they have thickness from the side,
@@ -122,39 +126,41 @@ def darken_old_eyes(joints, eyes):
                     q[0] = ink_of((18, 14, 24))
                     break
 
+# fix58 round-eye socket diameters (rig units), tuned per boss so
+# sockets neither overlap each other nor swallow the face; multi-eye
+# bosses scale down with each eye's authored width.
+ROUND_SOCKET = {'xrphan': 0.78, 'illfang': 0.64, 'illfang2': 0.64,
+                'skull_reaper': 0.60, 'gleam_eyes': 0.66,
+                'incarnate': 0.56, 'nicholas': 0.52}
+
 def face_boss(cfg):
     name, label, centre, crop, wr, wf, eyes, eye_col, brow_col, horn_col, fangs, note = cfg
     scale, joints = load(os.path.join(BACKUP, name + '.rig'))
     head = joints[HEAD[name]]['quads']
     darken_old_eyes(joints, eyes)
     warp_all(joints, centre, wr, wf, only_joint=HEAD[name])
+    max_w = max(e[4] for e in eyes)
     for (ex, ey, ez, shape, w, h) in eyes:
         side = 1 if ex >= centre[0] else -1
         wx, wy = g.warp_pt([ex, ey, ez], centre, wr, wf)[:2]
         w2, h2 = w * 1.38, h * 1.38
-        sf = 1.12 if shape == 'diamond' else 1.38
-        sock = g.eye_shape_pts('round' if shape in ('round', 'diamond') else shape,
-                               wx, wy, w2 * sf, h2 * sf * 1.17, side)
-        add_plate(head, sock, ez + 0.05, (14, 11, 18), thick=0.10)
-        by = wy + h2 * 0.88
+        # fix58: round eyes for every boss here (Fatal-style black
+        # round socket + glowing centre), whatever the old shape was
+        sock_d = ROUND_SOCKET[name] * (w / max_w)
+        add_plate(head, g.eye_shape_pts('round', wx, wy, sock_d, sock_d, side),
+                  ez + 0.05, (10, 8, 14), thick=0.10)
+        by = wy + sock_d * 0.62
         brow = [(wx - side * w2 * 0.72, by - 0.05), (wx + side * w2 * 0.80, by + 0.16),
                 (wx + side * w2 * 0.80, by + 0.30), (wx - side * w2 * 0.72, by + 0.08)]
         if shape not in ('round', 'diamond') or name == 'skull_reaper':
             add_plate(head, brow, ez + 0.07, bright(brow_col, 1.5), thick=0.14)
-        add_plate(head, g.eye_shape_pts(shape, wx, wy, w2, h2, side),
+        add_plate(head, g.eye_shape_pts('round', wx, wy,
+                                        sock_d * 0.40, sock_d * 0.40, side),
                   ez + 0.11, eye_col, emissive=True, thick=0.08)
-        if shape == 'slit':
-            add_plate(head, g.eye_shape_pts('diamond', wx, wy, w2 * 0.16, h2 * 0.92, side),
-                      ez + 0.14, (8, 8, 12), thick=0.05)
-        elif shape == 'round':
-            add_plate(head, g.eye_shape_pts('round', wx, wy, w2 * 0.42, h2 * 0.42, side),
-                      ez + 0.14, (255, 240, 235), emissive=True, thick=0.05)
-        elif shape == 'almond':
-            add_plate(head, g.eye_shape_pts('diamond', wx, wy, w2 * 0.20, h2 * 0.85, side),
-                      ez + 0.14, (8, 16, 28), thick=0.05)
-        elif shape == 'diamond':
-            add_plate(head, g.eye_shape_pts('diamond', wx, wy, w2 * 0.4, h2 * 0.4, side),
-                      ez + 0.14, (255, 235, 240), emissive=True, thick=0.05)
+        hi = tuple(min(255, int(c + (255 - c) * 0.55)) for c in eye_col)
+        add_plate(head, g.eye_shape_pts('round', wx, wy,
+                                        sock_d * 0.18, sock_d * 0.18, side),
+                  ez + 0.14, hi, emissive=True, thick=0.05)
     if fangs:
         fy, spread, flen = fangs
         fz = max(e[2] for e in eyes) - 0.10
