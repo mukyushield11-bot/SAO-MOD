@@ -1,0 +1,19 @@
+{
+  "id": "mk_tree_93d9dfc576",
+  "name": "鋼根・絞め蔦",
+  "template": "tree",
+  "source": {
+    "category": "植物・菌類",
+    "floor": 12,
+    "area": "雨林",
+    "base": "絞め蔦",
+    "variant": 2
+  },
+  "health": 93,
+  "damage": 13,
+  "speed": 0.244,
+  "xp": 39,
+  "eyeStyle": "vanilla",
+  "width": 1.232,
+  "height": 1.344
+}

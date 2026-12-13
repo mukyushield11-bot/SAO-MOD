@@ -1,0 +1,19 @@
+{
+  "id": "mk_tree_0e97c735f0",
+  "name": "反転の逆さ樹",
+  "template": "tree",
+  "source": {
+    "category": "植物・菌類",
+    "floor": 92,
+    "area": "逆さの森",
+    "base": "逆さ樹",
+    "variant": 1
+  },
+  "health": 321,
+  "damage": 27,
+  "speed": 0.189,
+  "xp": 106,
+  "eyeStyle": "vanilla",
+  "width": 1.378,
+  "height": 2.65
+}

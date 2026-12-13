@@ -1,0 +1,19 @@
+{
+  "id": "mk_tree_47198670f8",
+  "name": "炭化樹",
+  "template": "tree",
+  "source": {
+    "category": "植物・菌類",
+    "floor": 53,
+    "area": "灰の森",
+    "base": "炭化樹",
+    "variant": 0
+  },
+  "health": 157,
+  "damage": 16,
+  "speed": 0.18,
+  "xp": 33,
+  "eyeStyle": "vanilla",
+  "width": 1.3,
+  "height": 2.4
+}

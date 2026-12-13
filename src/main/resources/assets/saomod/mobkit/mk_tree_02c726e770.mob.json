@@ -1,0 +1,19 @@
+{
+  "id": "mk_tree_02c726e770",
+  "name": "《菌糸洞の覇者》歩き茸",
+  "template": "tree",
+  "source": {
+    "category": "植物・菌類",
+    "floor": 13,
+    "area": "菌糸洞",
+    "base": "歩き茸",
+    "variant": 3
+  },
+  "health": 162,
+  "damage": 13,
+  "speed": 0.22,
+  "xp": 156,
+  "eyeStyle": "vanilla",
+  "width": 1.242,
+  "height": 1.932
+}

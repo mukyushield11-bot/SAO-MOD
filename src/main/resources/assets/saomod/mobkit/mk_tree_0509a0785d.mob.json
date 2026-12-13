@@ -1,0 +1,19 @@
+{
+  "id": "mk_tree_0509a0785d",
+  "name": "トレント",
+  "template": "tree",
+  "source": {
+    "category": "植物・菌類",
+    "floor": 3,
+    "area": "巨大樹林",
+    "base": "トレント",
+    "variant": 0
+  },
+  "health": 46,
+  "damage": 7,
+  "speed": 0.2,
+  "xp": 8,
+  "eyeStyle": "vanilla",
+  "width": 1.3,
+  "height": 2.4
+}

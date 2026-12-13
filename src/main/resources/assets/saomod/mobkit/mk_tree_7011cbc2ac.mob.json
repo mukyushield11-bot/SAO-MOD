@@ -1,0 +1,19 @@
+{
+  "id": "mk_tree_7011cbc2ac",
+  "name": "棘皮・マンイーター",
+  "template": "tree",
+  "source": {
+    "category": "植物・菌類",
+    "floor": 8,
+    "area": "毒沼",
+    "base": "マンイーター",
+    "variant": 2
+  },
+  "health": 80,
+  "damage": 14,
+  "speed": 0.169,
+  "xp": 33,
+  "eyeStyle": "vanilla",
+  "width": 1.344,
+  "height": 2.016
+}

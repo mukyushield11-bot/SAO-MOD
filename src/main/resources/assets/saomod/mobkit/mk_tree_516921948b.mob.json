@@ -1,0 +1,19 @@
+{
+  "id": "mk_tree_516921948b",
+  "name": "鋼根・天空花",
+  "template": "tree",
+  "source": {
+    "category": "植物・菌類",
+    "floor": 70,
+    "area": "雲上庭園",
+    "base": "天空花",
+    "variant": 2
+  },
+  "health": 293,
+  "damage": 24,
+  "speed": 0.282,
+  "xp": 126,
+  "eyeStyle": "vanilla",
+  "width": 1.568,
+  "height": 1.792
+}

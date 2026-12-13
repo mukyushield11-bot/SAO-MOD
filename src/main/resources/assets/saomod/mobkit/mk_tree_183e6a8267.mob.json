@@ -1,0 +1,19 @@
+{
+  "id": "mk_tree_183e6a8267",
+  "name": "《雨林の覇者》絞め蔦",
+  "template": "tree",
+  "source": {
+    "category": "植物・菌類",
+    "floor": 12,
+    "area": "雨林",
+    "base": "絞め蔦",
+    "variant": 3
+  },
+  "health": 186,
+  "damage": 19,
+  "speed": 0.26,
+  "xp": 156,
+  "eyeStyle": "vanilla",
+  "width": 1.518,
+  "height": 1.656
+}
