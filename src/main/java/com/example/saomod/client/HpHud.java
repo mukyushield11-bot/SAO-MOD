@@ -1,6 +1,8 @@
 package com.example.saomod.client;
 
 import com.example.saomod.SaoMod;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -11,14 +13,16 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * fix187: SAO HP gauge, top-left (reference image-bb935adc.png --
- * name plate + long green bar + "HP / max  Lv." plate under its
- * right end). Online guild members are listed below in smaller
- * bars (synced by the server, GuildHpSync / GuildHpPacket, so
- * members out of entity-tracking range still show). Empty-hand
- * right-click on air toggles this indicator ON/OFF
- * (StaciaGestureClient); the ステイシアの窓 itself still opens with
- * the V key / inventory S button. No Welcome banner.
+ * fix262: own HP bar after the SAO reference (image-5a4e1dee.png) --
+ * light silver angular frame, date/time above, name on the left
+ * inside the frame, lime bar with a slanted left tip, and two small
+ * silver plates below the right end ("HP / max" and "Lv.").
+ * Smaller than the fix187 bar (total width 206 -> 164).
+ * Online guild members are listed below in smaller bars (synced by
+ * the server, GuildHpSync / GuildHpPacket). Empty-hand right-click
+ * on air toggles this indicator ON/OFF (StaciaGestureClient); the
+ * ステイシアの窓 itself still opens with the V key / inventory S
+ * button. No Welcome banner.
  */
 @Mod.EventBusSubscriber(modid = SaoMod.MOD_ID, value = Dist.CLIENT,
         bus = Mod.EventBusSubscriber.Bus.MOD)
@@ -29,6 +33,10 @@ public final class HpHud {
     }
 
     private static final int MAX_MEMBERS = 6;
+    /** Total width of the own bar frame (was 206 in fix187). */
+    static final int BAR_W = 164;
+    private static final DateTimeFormatter CLOCK =
+            DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
     private static boolean enabled = true;
     private static List<Member> members = List.of();
     private static float shownFrac = -1.0F;
@@ -60,13 +68,13 @@ public final class HpHud {
         members = list == null ? List.of() : List.copyOf(list);
     }
 
-    /** Pixels occupied from y=8, so the 心意 gauge and the target
+    /** Pixels occupied from y=6, so the 心意 gauge and the target
      *  indicator can sit below instead of overlapping. */
     public static int height() {
         if (!enabled) {
             return 0;
         }
-        int h = 27;
+        int h = 34;
         int shown = Math.min(members.size(), MAX_MEMBERS);
         h += shown * 11;
         if (members.size() > MAX_MEMBERS) {
@@ -91,8 +99,8 @@ public final class HpHud {
                 || !mc.player.isAlive() || mc.player.isSpectator()) {
             return;
         }
-        int x = 8;
-        int y = 8;
+        int x = 6;
+        int y = 6;
         float max = Math.max(1.0F, mc.player.getMaxHealth());
         float hp = Math.max(0.0F, mc.player.getHealth());
         float frac = Math.min(1.0F, hp / max);
@@ -104,56 +112,85 @@ public final class HpHud {
             shownFrac = frac;
         }
 
-        // Own bar: name plate + long bar, HP/Lv plate under right end.
-        plate(g, x, y, 54, 13);
-        drawFit(g, mc, mc.player.getGameProfile().getName(),
-                x + 5, y + 3, 46, 0xFFFFFFFF);
-        bar(g, x + 56, y + 1, 150, 11, frac, shownFrac);
-        String numbers = (int) Math.ceil(hp) + " / " + (int) max
-                + "   Lv." + mc.player.experienceLevel;
-        int numW = mc.font.width(numbers) + 10;
-        plate(g, x + 206 - numW, y + 14, numW, 11);
-        g.drawString(mc.font, numbers, x + 211 - numW, y + 16,
-                0xFFFFFFFF, true);
+        // Date/time above the frame, like the reference.
+        drawSmall(g, mc, LocalDateTime.now().format(CLOCK),
+                x + 2, y, 0xFFD8E2E8);
+        int fy = y + 8;
 
-        // Guild members: smaller bars below.
-        int my = y + 29;
+        // Silver angular frame: stepped notch at the top-left, name
+        // segment on the left, lime bar inset to its right.
+        frame(g, x, fy, BAR_W, 15);
+        drawFit(g, mc, mc.player.getGameProfile().getName(),
+                x + 5, fy + 4, 40, 0xFF3A444C);
+        bar(g, x + 48, fy + 3, BAR_W - 52, 9, frac, shownFrac);
+
+        // Two silver plates below the right end: HP numbers / Lv.
+        String numbers = (int) Math.ceil(hp) + " / " + (int) max;
+        String level = "Lv." + mc.player.experienceLevel;
+        int lvW = mc.font.width(level) + 8;
+        int numW = mc.font.width(numbers) + 8;
+        int py = fy + 16;
+        plate(g, x + BAR_W - lvW, py, lvW, 11);
+        g.drawString(mc.font, level, x + BAR_W - lvW + 4, py + 2,
+                0xFF3A444C, false);
+        plate(g, x + BAR_W - lvW - 2 - numW, py, numW, 11);
+        g.drawString(mc.font, numbers,
+                x + BAR_W - lvW - 2 - numW + 4, py + 2,
+                0xFF3A444C, false);
+
+        // Guild members: smaller bars below, same silver style.
+        int my = py + 14;
         int shown = Math.min(members.size(), MAX_MEMBERS);
         for (int i = 0; i < shown; i++) {
             Member m = members.get(i);
             float mMax = Math.max(1.0F, m.maxHealth());
             float mFrac = Math.max(0.0F,
                     Math.min(1.0F, m.health() / mMax));
-            plate(g, x + 12, my, 46, 10);
-            drawFit(g, mc, m.name(), x + 16, my + 1, 38, 0xFFDCE8F0);
-            bar(g, x + 60, my + 1, 96, 7, mFrac, mFrac);
+            frame(g, x + 8, my, 132, 10);
+            drawFit(g, mc, m.name(), x + 12, my + 1, 34, 0xFF3A444C);
+            bar(g, x + 48, my + 2, 88, 6, mFrac, mFrac);
             g.drawString(mc.font,
                     (int) Math.ceil(m.health()) + "/" + (int) mMax,
-                    x + 160, my + 1, 0xFFDCE8F0, true);
+                    x + 144, my + 1, 0xFFDCE8F0, true);
             my += 11;
         }
         if (members.size() > MAX_MEMBERS) {
             g.drawString(mc.font, "+" + (members.size() - MAX_MEMBERS),
-                    x + 16, my, 0xFFDCE8F0, true);
+                    x + 12, my, 0xFFDCE8F0, true);
         }
     }
 
-    /** Dark translucent SAO plate with a slanted right edge. */
+    /** Light silver frame with a stepped top-left notch and a
+     *  slanted bottom-right corner, after the reference. */
+    private static void frame(GuiGraphics g, int x, int y, int w, int h) {
+        for (int row = 0; row < h; row++) {
+            int left = row < 3 ? 10 - row * 3 : 0;
+            int right = row > h - 4 ? (row - (h - 4)) * 2 : 0;
+            g.fill(x + left, y + row, x + w - right, y + row + 1,
+                    0xE6C9D2D8);
+        }
+        // Top highlight + bottom shade for the metal look.
+        g.fill(x + 10, y, x + w, y + 1, 0xFFF2F6F8);
+        g.fill(x, y + h - 1, x + w - 4, y + h, 0xE68A959D);
+        g.fill(x, y + 3, x + 1, y + h, 0xE68A959D);
+        g.fill(x + w - 1, y, x + w, y + h - 3, 0xE68A959D);
+    }
+
+    /** Small silver plate (numbers / Lv.) with slanted corners. */
     private static void plate(GuiGraphics g, int x, int y, int w, int h) {
         for (int row = 0; row < h; row++) {
-            int slant = (h - 1 - row) / 3;
-            g.fill(x, y + row, x + w - slant, y + row + 1, 0xB01A222B);
+            int slant = row < 2 ? 2 - row : 0;
+            g.fill(x + slant, y + row, x + w, y + row + 1, 0xE6C9D2D8);
         }
-        g.fill(x, y, x + w - h / 3, y + 1, 0xCCB8C8D4);
+        g.fill(x + 2, y, x + w, y + 1, 0xFFF2F6F8);
+        g.fill(x, y + h - 1, x + w, y + h, 0xE68A959D);
     }
 
-    /** Slanted HP bar: green -> yellow -> red, trailing ghost. */
+    /** Inset HP bar: dark track, lime fill with a slanted left tip,
+     *  green -> yellow -> red, trailing ghost. */
     private static void bar(GuiGraphics g, int x, int y, int w, int h,
                             float frac, float ghostFrac) {
-        for (int row = 0; row < h; row++) {
-            int slant = (h - 1 - row) / 2;
-            g.fill(x, y + row, x + w - slant, y + row + 1, 0xC0101418);
-        }
+        g.fill(x, y, x + w, y + h, 0xC04A5450);
         int ghostW = Math.round((w - 2) * Math.max(frac, ghostFrac));
         if (ghostW > 0 && ghostFrac > frac) {
             g.fill(x + 1, y + 1, x + 1 + ghostW, y + h - 1, 0xAAE8E0D0);
@@ -162,7 +199,7 @@ public final class HpHud {
         if (fillW > 0) {
             int color;
             if (frac > 0.5F) {
-                color = 0xFF7ED321;
+                color = 0xFF9BE815;
             } else if (frac > 0.25F) {
                 color = 0xFFF5C518;
             } else {
@@ -171,18 +208,32 @@ public final class HpHud {
                 int r = (int) (255 * pulse);
                 color = 0xFF000000 | (r << 16) | (0x30 << 8) | 0x30;
             }
-            g.fillGradient(x + 1, y + 1, x + 1 + fillW, y + h - 1,
-                    color, darken(color));
-            g.fill(x + 1, y + 1, x + 1 + fillW, y + 2, 0x66FFFFFF);
+            for (int row = 1; row < h - 1; row++) {
+                // Slanted left tip: lower rows start further right.
+                int tip = Math.min(fillW, (h - 1 - row) / 2);
+                g.fillGradient(x + 1 + tip, y + row,
+                        x + 1 + fillW, y + row + 1,
+                        lighten(color), color);
+            }
+            g.fill(x + 1, y + 1, x + 1 + fillW, y + 2, 0x55FFFFFF);
         }
-        g.fill(x, y, x + w - h / 2, y + 1, 0xCCB8C8D4);
     }
 
-    private static int darken(int color) {
-        int r = (int) (((color >> 16) & 0xFF) * 0.65F);
-        int gr = (int) (((color >> 8) & 0xFF) * 0.65F);
-        int b = (int) ((color & 0xFF) * 0.65F);
+    private static int lighten(int color) {
+        int r = Math.min(255, (int) (((color >> 16) & 0xFF) * 1.25F) + 30);
+        int gr = Math.min(255, (int) (((color >> 8) & 0xFF) * 1.25F) + 30);
+        int b = Math.min(255, (int) ((color & 0xFF) * 1.25F) + 30);
         return 0xFF000000 | (r << 16) | (gr << 8) | b;
+    }
+
+    /** 0.75-scale text for the date/time line. */
+    private static void drawSmall(GuiGraphics g, Minecraft mc, String text,
+                                  int x, int y, int color) {
+        g.pose().pushPose();
+        g.pose().translate(x, y, 0);
+        g.pose().scale(0.75F, 0.75F, 1.0F);
+        g.drawString(mc.font, text, 0, 0, color, true);
+        g.pose().popPose();
     }
 
     private static void drawFit(GuiGraphics g, Minecraft mc, String text,
@@ -191,6 +242,6 @@ public final class HpHud {
         while (shown.length() > 1 && mc.font.width(shown) > maxW) {
             shown = shown.substring(0, shown.length() - 1);
         }
-        g.drawString(mc.font, shown, x, y, color, true);
+        g.drawString(mc.font, shown, x, y, color, false);
     }
 }
