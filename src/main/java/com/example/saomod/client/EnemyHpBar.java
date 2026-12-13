@@ -21,11 +21,13 @@ import org.joml.Matrix4f;
 import org.joml.Vector4f;
 
 /**
- * fix259: SAO-style enemy HP gauge (user reference images
+ * fix259/fix261: SAO-style enemy HP gauge (user reference images
  * image-11eb0e42.png / image-e7183d55.png) instead of the vanilla
  * boss bar. Every hostile mob in view gets the red SAO cursor
- * (diamond) over its head, its name under the cursor, and a curved
- * arc gauge wrapping its right side -- green, turning yellow then
+ * (tall diamond) over its head, its name under the cursor, and a
+ * square-edged arc ribbon gauge on its right side (flat cut ends,
+ * sharp corners, black outline -- not a round dotted arc), green,
+ * turning yellow then
  * red as HP falls, with a pale trailing ghost where damage just
  * landed. Bosses stack many arc gauges (one per 100 max HP, so
  * 3-8 bars for the current 300-800 HP bosses): the lower bars stay
@@ -169,13 +171,14 @@ public final class EnemyHpBar {
         }
         GHOST.put(e.getId(), ghost);
 
-        // --- arc gauge(s) wrapping the right side ---
+        // --- square arc ribbon gauge(s) on the right side ---
         if (s.boss) {
             int bars = Math.max(1, (int) Math.ceil(maxHp / HP_PER_BAR));
-            double radius = clamp(screenH * 0.46, 16.0, 110.0);
-            double step = clamp(screenH * 0.66 / bars, 7.0, 26.0);
-            int thick = (int) clamp(step * 0.55, 3.0, 8.0);
-            double arcCx = cx + halfW + radius * 0.18;
+            double rx = clamp(screenH * 0.30, 20.0, 76.0);
+            double step = clamp(screenH * 0.62 / bars, 10.0, 30.0);
+            double ry = rx * 0.18;
+            double thick = clamp(step * 0.30, 3.5, 10.0);
+            double arcCx = cx + halfW + rx * 0.16;
             for (int i = 0; i < bars; i++) {
                 float capacity = Math.min(HP_PER_BAR,
                         maxHp - i * HP_PER_BAR);
@@ -183,27 +186,28 @@ public final class EnemyHpBar {
                 float chunkGhost = clampF(
                         (ghost - i * HP_PER_BAR) / capacity);
                 double cy = midY + ((bars - 1) / 2.0 - i) * step;
-                arc(g, arcCx, cy, radius, thick, 0.95, chunk, chunkGhost,
-                        alpha, chunk >= 1.0F);
+                squareArc(g, arcCx, cy, rx, ry, thick, 1.2, chunk,
+                        chunkGhost, alpha, chunk >= 1.0F);
             }
         } else {
-            double radius = clamp(screenH * 0.42, 13.0, 84.0);
-            int thick = (int) clamp(radius * 0.17, 3.0, 9.0);
-            arc(g, cx + halfW + radius * 0.18, midY, radius, thick, 1.25,
-                    hp / maxHp, ghost / maxHp, alpha, false);
+            double rx = clamp(screenH * 0.34, 20.0, 84.0);
+            double ry = rx * 0.26;
+            double thick = clamp(screenH * 0.055, 4.0, 14.0);
+            squareArc(g, cx + halfW + rx * 0.16, midY, rx, ry, thick,
+                    1.2, hp / maxHp, ghost / maxHp, alpha, false);
         }
 
         // --- red cursor diamond + name over the head ---
         double bob = Math.sin((mc.level.getGameTime() + partialTick)
                 * 0.18 + e.getId()) * 1.6;
-        int cursorY = (int) Math.round(top[1] - 16 + bob);
-        int cursorSize = s.boss ? 7 : 5;
+        int cursorY = (int) Math.round(top[1] - 24 + bob);
+        int cursorSize = s.boss ? 6 : 5;
         diamond(g, (int) Math.round(cx), cursorY, cursorSize, alpha);
         String name = e.getDisplayName().getString();
         float nameScale = s.boss ? 1.25F : 1.0F;
         int nameW = mc.font.width(name);
         g.pose().pushPose();
-        g.pose().translate(cx, cursorY + cursorSize + 3, 0);
+        g.pose().translate(cx, cursorY + cursorSize * 1.7 + 2, 0);
         g.pose().scale(nameScale, nameScale, 1.0F);
         g.drawString(mc.font, name, -nameW / 2, 0,
                 withAlpha(0xFFFFFFFF, alpha), true);
@@ -211,60 +215,142 @@ public final class EnemyHpBar {
     }
 
     /**
-     * One curved gauge on the right side: dark track for the whole
-     * arc, pale ghost for just-lost HP, coloured fill for what
-     * remains. The fill is anchored at the bottom of the arc and
-     * empties from the top, with a small red tip at the drain point.
+     * One square-edged arc ribbon on the right side, after the
+     * reference images: a flat band bent around the body with sharp
+     * corners, straight radial cut ends and a black outline -- not
+     * a round dotted arc. Dark track for the whole ribbon, pale
+     * ghost for just-lost HP, coloured fill anchored at the bottom
+     * end and emptying from the top, red tip at the drain point.
      */
-    private static void arc(GuiGraphics g, double cx, double cy,
-                            double radius, int thick, double halfSpan,
-                            float frac, float ghostFrac, float alpha,
-                            boolean fullGreen) {
-        int segments = 30;
-        int track = withAlpha(0xFF101418, alpha * 0.72F);
-        int ghostColor = withAlpha(0xFFE8E0D0, alpha * 0.85F);
-        int fill = withAlpha(fullGreen ? 0xFF35D13B : hpColor(frac), alpha);
-        int tip = withAlpha(0xFFFF3030, alpha);
+    private static void squareArc(GuiGraphics g, double cx, double cy,
+                                  double rx, double ry, double thick,
+                                  double halfSpan, float frac,
+                                  float ghostFrac, float alpha,
+                                  boolean fullGreen) {
+        // Black outline: same ribbon slightly fatter all round.
+        ribbon(g, cx, cy - 1.6, rx + 1.6, ry + 1.6, thick + 3.2,
+                halfSpan + 0.05, 1.0F, withAlpha(0xFF0A0A0A, alpha));
+        ribbon(g, cx, cy, rx, ry, thick, halfSpan, 1.0F,
+                withAlpha(0xFF20262B, alpha * 0.92F));
+        if (ghostFrac > frac) {
+            ribbon(g, cx, cy, rx, ry, thick, halfSpan, ghostFrac,
+                    withAlpha(0xFFD8E8EC, alpha * 0.95F));
+        }
+        if (frac > 0.0F) {
+            int fill = withAlpha(
+                    fullGreen ? 0xFF1FA83C : hpColor(frac), alpha);
+            ribbon(g, cx, cy, rx, ry, thick, halfSpan, frac, fill);
+            // Flat lighter top edge on the fill, like the reference.
+            ribbon(g, cx, cy, rx, ry, thick * 0.34,
+                    halfSpan, frac, withAlpha(0xFFFFFFFF, alpha * 0.22F));
+        }
+        // Square red drain tip where the remaining HP ends.
+        if (frac > 0.0F && frac < 1.0F) {
+            double a = halfSpan - 2.0 * halfSpan * frac;
+            double[] t0 = point(cx, cy, rx, ry, a - 0.035);
+            double[] t1 = point(cx, cy, rx, ry, a + 0.035);
+            double[][] tip = { t0, t1,
+                    { t1[0], t1[1] + thick }, { t0[0], t0[1] + thick } };
+            polygon(g, tip, withAlpha(0xFFFF2020, alpha));
+        }
+    }
+
+    /**
+     * Arc strip as one polygon, like the reference band: the top
+     * edge follows a shallow elliptical arc bulging right, the
+     * bottom edge is the same arc shifted straight down by the band
+     * thickness, and both ends are straight vertical cuts (square
+     * corners). {@code frac} 1 = whole ribbon; the fill is anchored
+     * at the bottom end.
+     */
+    private static void ribbon(GuiGraphics g, double cx, double cy,
+                               double rx, double ry, double thick,
+                               double halfSpan, float frac, int color) {
+        if (frac <= 0.0F) {
+            return;
+        }
+        double aBottom = halfSpan;
+        double aTop = halfSpan - 2.0 * halfSpan * Math.min(1.0F, frac);
+        int segments = Math.max(4, (int) Math.round(28 * frac));
+        double[][] pts = new double[(segments + 1) * 2][];
         for (int i = 0; i <= segments; i++) {
-            // t: 0 at the bottom of the arc, 1 at the top.
-            double t = (double) i / segments;
-            double angle = halfSpan - 2.0 * halfSpan * t;
-            int x = (int) Math.round(cx + Math.cos(angle) * radius);
-            int y = (int) Math.round(cy + Math.sin(angle) * radius);
-            int color;
-            if (t <= frac) {
-                color = fill;
-            } else if (t <= ghostFrac) {
-                color = ghostColor;
-            } else {
-                color = track;
+            double a = aTop + (aBottom - aTop) * i / segments;
+            double[] top = point(cx, cy, rx, ry, a);
+            pts[i] = top;
+            pts[pts.length - 1 - i] = new double[] { top[0],
+                    top[1] + thick };
+        }
+        polygon(g, pts, color);
+    }
+
+    private static double[] point(double cx, double cy, double rx,
+                                  double ry, double angle) {
+        return new double[] { cx + Math.cos(angle) * rx,
+                cy + Math.sin(angle) * ry };
+    }
+
+    /** Scanline polygon fill with axis-aligned rects (sharp edges). */
+    private static void polygon(GuiGraphics g, double[][] pts, int color) {
+        double minY = Double.MAX_VALUE;
+        double maxY = -Double.MAX_VALUE;
+        for (double[] p : pts) {
+            minY = Math.min(minY, p[1]);
+            maxY = Math.max(maxY, p[1]);
+        }
+        int y0 = (int) Math.floor(minY);
+        int y1 = (int) Math.ceil(maxY);
+        double[] xs = new double[pts.length];
+        for (int y = y0; y < y1; y++) {
+            double scan = y + 0.5;
+            int n = 0;
+            for (int i = 0; i < pts.length; i++) {
+                double[] a = pts[i];
+                double[] b = pts[(i + 1) % pts.length];
+                if ((a[1] <= scan && b[1] > scan)
+                        || (b[1] <= scan && a[1] > scan)) {
+                    xs[n++] = a[0] + (scan - a[1])
+                            * (b[0] - a[0]) / (b[1] - a[1]);
+                }
             }
-            int size = thick + 1;
-            g.fill(x - size / 2, y - size / 2,
-                    x - size / 2 + size, y - size / 2 + size, color);
-            // Red drain tip where the remaining HP ends.
-            if (frac > 0.0F && frac < 1.0F
-                    && Math.abs(t - frac) < 0.5 / segments) {
-                g.fill(x - 1, y - thick / 2 - 1,
-                        x + 2, y + thick / 2 + 2, tip);
+            if (n < 2) {
+                continue;
+            }
+            java.util.Arrays.sort(xs, 0, n);
+            for (int i = 0; i + 1 < n; i += 2) {
+                int x0 = (int) Math.round(xs[i]);
+                int x1 = (int) Math.round(xs[i + 1]);
+                if (x1 > x0) {
+                    g.fill(x0, y, x1, y + 1, color);
+                }
             }
         }
     }
 
-    /** SAO cursor: red diamond with a darker core, over the head. */
+    /**
+     * SAO cursor over the head, after the reference: a tall red
+     * diamond (taller than wide) with a faceted top and dark core.
+     */
     private static void diamond(GuiGraphics g, int cx, int cy, int size,
                                 float alpha) {
+        int halfW = size;
+        int halfH = (int) Math.round(size * 1.7);
         int outer = withAlpha(0xFFE02020, alpha);
         int inner = withAlpha(0xFF8F0E0E, alpha);
-        int shine = withAlpha(0xFFFF8A6A, alpha);
-        for (int row = -size; row <= size; row++) {
-            int half = size - Math.abs(row);
-            int color = row < 0 ? shine : outer;
+        int shine = withAlpha(0xFFFF7A4A, alpha);
+        int edge = withAlpha(0xFF5A0808, alpha);
+        for (int row = -halfH; row <= halfH; row++) {
+            int half = (int) Math.round(
+                    halfW * (1.0 - Math.abs(row) / (double) halfH));
+            int color = row < -halfH / 3 ? shine : outer;
             g.fill(cx - half, cy + row, cx + half + 1, cy + row + 1, color);
+            g.fill(cx - half, cy + row, cx - half + 1, cy + row + 1, edge);
+            g.fill(cx + half, cy + row, cx + half + 1, cy + row + 1, edge);
         }
-        int core = Math.max(1, size / 3);
-        for (int row = -core; row <= core; row++) {
-            int half = core - Math.abs(row);
+        int coreW = Math.max(1, size / 3);
+        int coreH = Math.max(2, halfH / 3);
+        for (int row = -coreH; row <= coreH; row++) {
+            int half = (int) Math.round(
+                    coreW * (1.0 - Math.abs(row) / (double) coreH));
             g.fill(cx - half, cy + row, cx + half + 1, cy + row + 1, inner);
         }
     }
