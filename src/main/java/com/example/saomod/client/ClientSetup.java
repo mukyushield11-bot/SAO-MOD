@@ -732,18 +732,44 @@ public class ClientSetup {
                 ctx -> new BossRenderer(ctx, BossEntity.Kind.SWORD_GOLEM));
         // fix288: Kobold_Pack geo models (GeoMobRenderer, no
         // GeckoLib dependency); warrior look replaced by the pack.
-        event.registerEntityRenderer(ModEntities.KOBOLD_WARRIOR.get(),
-                ctx -> new GeoMobRenderer(ctx,
-                        com.example.saomod.entity.FieldMobEntity.Kind.KOBOLD_WARRIOR));
-        event.registerEntityRenderer(ModEntities.KOBOLD_ARCHER.get(),
-                ctx -> new GeoMobRenderer(ctx,
-                        com.example.saomod.entity.FieldMobEntity.Kind.KOBOLD_ARCHER));
-        event.registerEntityRenderer(ModEntities.KOBOLD_GUARD.get(),
-                ctx -> new GeoMobRenderer(ctx,
-                        com.example.saomod.entity.FieldMobEntity.Kind.KOBOLD_GUARD));
-        event.registerEntityRenderer(ModEntities.KOBOLD_CHIEF.get(),
-                ctx -> new GeoMobRenderer(ctx,
-                        com.example.saomod.entity.FieldMobEntity.Kind.KOBOLD_CHIEF));
+        // fix290: renderer generalised over the entity type.
+        for (com.example.saomod.entity.FieldMobEntity.Kind kind
+                : new com.example.saomod.entity.FieldMobEntity.Kind[]{
+                        com.example.saomod.entity.FieldMobEntity.Kind.KOBOLD_WARRIOR,
+                        com.example.saomod.entity.FieldMobEntity.Kind.KOBOLD_ARCHER,
+                        com.example.saomod.entity.FieldMobEntity.Kind.KOBOLD_GUARD,
+                        com.example.saomod.entity.FieldMobEntity.Kind.KOBOLD_CHIEF}) {
+            int colour = switch (kind) {
+                case KOBOLD_ARCHER -> 0x6B7D55;
+                case KOBOLD_GUARD -> 0x8A8F9C;
+                case KOBOLD_CHIEF -> 0xA85A30;
+                default -> 0x9A7A55;
+            };
+            event.registerEntityRenderer(
+                    (kind == com.example.saomod.entity.FieldMobEntity.Kind.KOBOLD_WARRIOR
+                            ? ModEntities.KOBOLD_WARRIOR
+                            : kind == com.example.saomod.entity.FieldMobEntity.Kind.KOBOLD_ARCHER
+                                    ? ModEntities.KOBOLD_ARCHER
+                                    : kind == com.example.saomod.entity.FieldMobEntity.Kind.KOBOLD_GUARD
+                                            ? ModEntities.KOBOLD_GUARD
+                                            : ModEntities.KOBOLD_CHIEF).get(),
+                    ctx -> new GeoMobRenderer<>(ctx, kind.packId(),
+                            colour,
+                            com.example.saomod.entity.FieldMobEntity::getAttackTicks,
+                            com.example.saomod.entity.FieldMobEntity.ATTACK_TICKS));
+        }
+        // fix290: 昆虫・節足動物 104種 (MobKit geo models +
+        // supplied textures / glowmasks, byte-identical).
+        for (com.example.saomod.entity.InsectMobEntity.Kind kind
+                : com.example.saomod.entity.InsectMobEntity.Kind
+                        .values()) {
+            event.registerEntityRenderer(
+                    com.example.saomod.ModEntities.insect(kind).get(),
+                    ctx -> new GeoMobRenderer<>(ctx, kind.packId(),
+                            kind.eggBg(),
+                            com.example.saomod.entity.InsectMobEntity::getAttackTicks,
+                            com.example.saomod.entity.InsectMobEntity.ATTACK_TICKS));
+        }
         // fix277: wolves draw the supplied sheets as-is (WolfRenderer).
         event.registerEntityRenderer(ModEntities.DIRE_WOLF.get(),
                 ctx -> new WolfRenderer(ctx,

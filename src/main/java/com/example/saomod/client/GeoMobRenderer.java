@@ -1,7 +1,6 @@
 package com.example.saomod.client;
 
 import com.example.saomod.SaoMod;
-import com.example.saomod.entity.FieldMobEntity;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -23,7 +22,9 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
+import java.util.function.ToIntFunction;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.util.Mth;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
@@ -41,9 +42,13 @@ import org.joml.Matrix4f;
  * rotation signs are converted accordingly.
  *
  * Until the texture ZIP is uploaded a tinted box is drawn
- * instead of a missing-texture checker.
+ * instead of a missing-texture checker. fix290: generalised
+ * over the entity type (kobolds + insect family) and draws
+ * the supplied _glowmask texture full-bright on top when
+ * present (named insects glow; empty masks draw nothing).
  */
-public class GeoMobRenderer extends EntityRenderer<FieldMobEntity> {
+public class GeoMobRenderer<T extends LivingEntity>
+        extends EntityRenderer<T> {
 
     private static final ResourceLocation FALLBACK_TEXTURE =
             new ResourceLocation("minecraft", "textures/block/snow.png");
@@ -74,26 +79,38 @@ public class GeoMobRenderer extends EntityRenderer<FieldMobEntity> {
                         Map<String, Map<String, TreeMap<Float, float[]>>> bones) {
     }
 
-    private final FieldMobEntity.Kind kind;
+    private final String packId;
+    private final int placeholderColour;
+    private final ToIntFunction<T> attackTicks;
+    private final int attackTicksTotal;
     private final ResourceLocation texture;
+    private final ResourceLocation glowTexture;
     private List<Bone> roots;
     private Map<String, Anim> animations;
     private float textureWidth = 256.0F;
     private float textureHeight = 256.0F;
     private boolean loadFailed;
     private Boolean texturePresent;
+    private Boolean glowPresent;
 
     public GeoMobRenderer(EntityRendererProvider.Context context,
-                          FieldMobEntity.Kind kind) {
+                          String packId, int placeholderColour,
+                          ToIntFunction<T> attackTicks,
+                          int attackTicksTotal) {
         super(context);
-        this.kind = kind;
+        this.packId = packId;
+        this.placeholderColour = placeholderColour;
+        this.attackTicks = attackTicks;
+        this.attackTicksTotal = attackTicksTotal;
         this.texture = new ResourceLocation(SaoMod.MOD_ID,
-                "textures/entity/" + kind.packId() + ".png");
+                "textures/entity/" + packId + ".png");
+        this.glowTexture = new ResourceLocation(SaoMod.MOD_ID,
+                "textures/entity/" + packId + "_glowmask.png");
         this.shadowRadius = 0.5F;
     }
 
     @Override
-    public ResourceLocation getTextureLocation(FieldMobEntity entity) {
+    public ResourceLocation getTextureLocation(T entity) {
         return texture;
     }
 
@@ -105,8 +122,16 @@ public class GeoMobRenderer extends EntityRenderer<FieldMobEntity> {
         return texturePresent;
     }
 
+    private boolean hasGlowTexture() {
+        if (glowPresent == null) {
+            glowPresent = Minecraft.getInstance().getResourceManager()
+                    .getResource(glowTexture).isPresent();
+        }
+        return glowPresent;
+    }
+
     @Override
-    public void render(FieldMobEntity entity, float entityYaw,
+    public void render(T entity, float entityYaw,
                        float partialTick, PoseStack pose,
                        MultiBufferSource buffers, int packedLight) {
         load();
@@ -125,12 +150,20 @@ public class GeoMobRenderer extends EntityRenderer<FieldMobEntity> {
                     walkSpeed, partialTick);
             float s = 1.0F / 16.0F;
             pose.scale(s, s, s);
+            int overlay = LivingEntityRenderer.getOverlayCoords(entity, 0.0F);
             VertexConsumer vc = buffers.getBuffer(
                     RenderType.entityCutoutNoCull(texture));
-            int overlay = LivingEntityRenderer.getOverlayCoords(entity, 0.0F);
             for (Bone root : roots) {
                 drawBone(entity, root, poseMap, pose, vc, overlay,
                         packedLight, partialTick);
+            }
+            if (hasGlowTexture()) {
+                VertexConsumer glow = buffers.getBuffer(
+                        RenderType.entityCutoutNoCull(glowTexture));
+                for (Bone root : roots) {
+                    drawBone(entity, root, poseMap, pose, glow,
+                            overlay, 0xF000F0, partialTick);
+                }
             }
         } else {
             drawPlaceholderBox(entity, pose, buffers, packedLight);
@@ -143,7 +176,7 @@ public class GeoMobRenderer extends EntityRenderer<FieldMobEntity> {
     /** Idle/walk blend with the attack animation on top.
      *  Returns bone -> {rotation, position, scale} in authored
      *  degrees / pixel units. */
-    private Map<String, float[][]> blendedPose(FieldMobEntity entity,
+    private Map<String, float[][]> blendedPose(T entity,
             float age, float walkSpeed, float partialTick) {
         Map<String, float[][]> idle = sample("idle", age / 20.0F);
         Map<String, float[][]> walk = sample("walk",
@@ -157,10 +190,10 @@ public class GeoMobRenderer extends EntityRenderer<FieldMobEntity> {
             result.put(name, lerpPose(idle.get(name), walk.get(name),
                     walkAmt));
         }
-        int attackTicks = entity.getAttackTicks();
+        int attackTicks = this.attackTicks.applyAsInt(entity);
         if (attackTicks > 0) {
             float progress = 1.0F - (attackTicks - partialTick)
-                    / FieldMobEntity.ATTACK_TICKS;
+                    / attackTicksTotal;
             progress = Mth.clamp(progress, 0.0F, 1.0F);
             Anim attack = animations.get("attack");
             float time = attack == null ? progress * 0.5F
@@ -231,7 +264,7 @@ public class GeoMobRenderer extends EntityRenderer<FieldMobEntity> {
         return out;
     }
 
-    private void drawBone(FieldMobEntity entity, Bone bone,
+    private void drawBone(T entity, Bone bone,
             Map<String, float[][]> poseMap, PoseStack pose,
             VertexConsumer vc, int overlay, int packedLight,
             float partialTick) {
@@ -346,17 +379,12 @@ public class GeoMobRenderer extends EntityRenderer<FieldMobEntity> {
         pose.popPose();
     }
 
-    private void drawPlaceholderBox(FieldMobEntity entity, PoseStack pose,
+    private void drawPlaceholderBox(T entity, PoseStack pose,
                                     MultiBufferSource buffers,
                                     int packedLight) {
         float w = entity.getBbWidth() / 2.0F;
         float h = entity.getBbHeight();
-        int colour = switch (kind) {
-            case KOBOLD_ARCHER -> 0x6B7D55;
-            case KOBOLD_GUARD -> 0x8A8F9C;
-            case KOBOLD_CHIEF -> 0xA85A30;
-            default -> 0x9A7A55;
-        };
+        int colour = placeholderColour;
         int r = (colour >> 16) & 255;
         int g = (colour >> 8) & 255;
         int b = colour & 255;
@@ -408,7 +436,7 @@ public class GeoMobRenderer extends EntityRenderer<FieldMobEntity> {
     }
 
     private List<Bone> loadGeo() throws Exception {
-        String path = "/assets/saomod/geo/" + kind.packId() + ".geo.json";
+        String path = "/assets/saomod/geo/" + packId + ".geo.json";
         try (InputStream in = GeoMobRenderer.class.getResourceAsStream(path)) {
             if (in == null) {
                 throw new IllegalStateException("missing " + path);
@@ -487,7 +515,7 @@ public class GeoMobRenderer extends EntityRenderer<FieldMobEntity> {
     }
 
     private Map<String, Anim> loadAnimations() throws Exception {
-        String path = "/assets/saomod/animations/" + kind.packId()
+        String path = "/assets/saomod/animations/" + packId
                 + ".animation.json";
         Map<String, Anim> result = new HashMap<>();
         try (InputStream in = GeoMobRenderer.class.getResourceAsStream(path)) {

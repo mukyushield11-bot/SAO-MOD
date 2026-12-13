@@ -136,6 +136,35 @@ public class ModBossItems {
         return map;
     }
 
+    // fix290: 昆虫・節足動物 spawn eggs (104 kinds).
+    public static final java.util.Map<
+            com.example.saomod.entity.InsectMobEntity.Kind,
+            RegistryObject<Item>> INSECT_EGGS =
+            registerInsectEggs();
+
+    private static java.util.Map<
+            com.example.saomod.entity.InsectMobEntity.Kind,
+            RegistryObject<Item>> registerInsectEggs() {
+        java.util.Map<
+                com.example.saomod.entity.InsectMobEntity.Kind,
+                RegistryObject<Item>> map = new java.util.EnumMap<>(
+                com.example.saomod.entity.InsectMobEntity.Kind
+                        .class);
+        for (com.example.saomod.entity.InsectMobEntity.Kind kind
+                : com.example.saomod.entity.InsectMobEntity.Kind
+                        .values()) {
+            RegistryObject<Item> obj = ITEMS.register(
+                    kind.id() + "_spawn_egg",
+                    () -> new ForgeSpawnEggItem(
+                            ModEntities.insect(kind),
+                            kind.eggBg(), kind.eggSpot(),
+                            new Item.Properties()));
+            ALL.add(obj);
+            map.put(kind, obj);
+        }
+        return map;
+    }
+
     private static RegistryObject<Item> fieldMobEgg(String id,
             RegistryObject<EntityType<FieldMobEntity>> type,
             int bg, int spot) {

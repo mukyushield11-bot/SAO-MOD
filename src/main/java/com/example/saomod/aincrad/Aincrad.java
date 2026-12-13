@@ -6,6 +6,7 @@ import com.example.saomod.ModEntities;
 import com.example.saomod.SaoMod;
 import com.example.saomod.entity.BossEntity;
 import com.example.saomod.entity.DemihumanWarriorEntity;
+import com.example.saomod.entity.InsectMobEntity;
 import com.example.saomod.entity.SlimeMobEntity;
 import java.util.ArrayList;
 import java.util.List;
@@ -5877,10 +5878,11 @@ public class Aincrad {
     }
 
     /**
-     * fix289: 亜人・戦士系 join the roster of their manifest
-     * floor (36 families; floor 1 コボルト stays boss-room only).
-     * Tier 0/1/2 are common, the tier-3 《災厄》 is 1 slot in 12.
-     * Runtime only (registry objects are resolved here, never in
+     * fix289/fix290: 亜人・戦士系 and 昆虫・節足動物 join the
+     * roster of their manifest floor (36 + 26 families; floor 1
+     * コボルト stays boss-room only). Tier 0/1/2 are common,
+     * the tier-3 《災厄》 is 1 slot in 12 per family. Runtime
+     * only (registry objects are resolved here, never in
      * <clinit>; see fix282).
      */
     private static EntityType<?>[] withDemihumans(int floor,
@@ -5888,28 +5890,45 @@ public class Aincrad {
         if (floor <= 1) {
             return base;
         }
-        java.util.List<EntityType<?>> family = new java.util.ArrayList<>();
+        // Each family contributes its 4 tiers in order.
+        java.util.List<java.util.List<EntityType<?>>> families =
+                new java.util.ArrayList<>();
+        java.util.List<EntityType<?>> family =
+                new java.util.ArrayList<>();
         for (DemihumanWarriorEntity.Kind kind
                 : DemihumanWarriorEntity.Kind.values()) {
             if (kind.floor() == floor) {
                 family.add(ModEntities.demihuman(kind).get());
+                if (family.size() == 4) {
+                    families.add(family);
+                    family = new java.util.ArrayList<>();
+                }
             }
         }
-        if (family.isEmpty()) {
+        for (InsectMobEntity.Kind kind
+                : InsectMobEntity.Kind.values()) {
+            if (kind.floor() == floor) {
+                family.add(ModEntities.insect(kind).get());
+                if (family.size() == 4) {
+                    families.add(family);
+                    family = new java.util.ArrayList<>();
+                }
+            }
+        }
+        if (families.isEmpty()) {
             return base;
         }
-        // family order is tier 0..3 (two families share floor 55).
         java.util.List<EntityType<?>> out = new java.util.ArrayList<>();
-        for (int i = 0; i < family.size(); i += 4) {
-            out.add(family.get(i));
-            out.add(family.get(i));
-            out.add(family.get(i + 1));
-            out.add(family.get(i + 2));
+        for (java.util.List<EntityType<?>> fam : families) {
+            out.add(fam.get(0));
+            out.add(fam.get(0));
+            out.add(fam.get(1));
+            out.add(fam.get(2));
         }
         out.add(base[0]);
         out.add(base[1 % base.length]);
-        for (int i = 3; i < family.size(); i += 4) {
-            out.add(family.get(i));
+        for (java.util.List<EntityType<?>> fam : families) {
+            out.add(fam.get(3));
         }
         while (out.size() < 12) {
             out.add(base[out.size() % base.length]);

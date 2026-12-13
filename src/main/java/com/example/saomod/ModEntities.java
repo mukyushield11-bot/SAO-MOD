@@ -3,6 +3,7 @@ package com.example.saomod;
 import com.example.saomod.entity.BossEntity;
 import com.example.saomod.entity.FieldMobEntity;
 import com.example.saomod.entity.DemihumanWarriorEntity;
+import com.example.saomod.entity.InsectMobEntity;
 import com.example.saomod.entity.SlimeMobEntity;
 import com.example.saomod.entity.SaoCharacterEntity;
 import com.example.saomod.entity.GgoMerchantEntity;
@@ -198,6 +199,39 @@ public class ModEntities {
         return DEMIHUMANS.get(kind);
     }
 
+    /** fix290: 昆虫・節足動物 104種 (26 families x 4 tiers,
+     *  supplied MobKit geo models). No natural spawn placement:
+     *  Aincrad floor pools + eggs. */
+    public static final Map<InsectMobEntity.Kind,
+            RegistryObject<EntityType<InsectMobEntity>>>
+            INSECTS = registerInsects();
+
+    private static Map<InsectMobEntity.Kind,
+            RegistryObject<EntityType<InsectMobEntity>>>
+            registerInsects() {
+        Map<InsectMobEntity.Kind,
+                RegistryObject<EntityType<InsectMobEntity>>> map =
+                new EnumMap<>(InsectMobEntity.Kind.class);
+        for (InsectMobEntity.Kind kind
+                : InsectMobEntity.Kind.values()) {
+            map.put(kind, ENTITIES.register(kind.id(), () ->
+                    EntityType.Builder.<InsectMobEntity>of(
+                                    (type, level) ->
+                                            new InsectMobEntity(
+                                                    type, level, kind),
+                                    MobCategory.MONSTER)
+                            .sized(kind.width(), kind.height())
+                            .clientTrackingRange(10)
+                            .build(kind.id())));
+        }
+        return map;
+    }
+
+    public static RegistryObject<EntityType<InsectMobEntity>>
+            insect(InsectMobEntity.Kind kind) {
+        return INSECTS.get(kind);
+    }
+
     private static RegistryObject<EntityType<FieldMobEntity>>
             registerFieldMob(String id, FieldMobEntity.Kind kind,
                              float width, float height) {
@@ -364,6 +398,13 @@ public class ModEntities {
                 : DemihumanWarriorEntity.Kind.values()) {
             event.put(DEMIHUMANS.get(kind).get(),
                     DemihumanWarriorEntity.attributes(kind).build());
+        }
+        // fix290: 昆虫・節足動物 stats from the Kind table
+        // (supplied .mob.json HP / attack / speed).
+        for (InsectMobEntity.Kind kind
+                : InsectMobEntity.Kind.values()) {
+            event.put(INSECTS.get(kind).get(),
+                    InsectMobEntity.attributes(kind).build());
         }
         event.put(YUI.get(), YuiEntity.attributes().build());
         event.put(GGO_MERCHANT.get(), GgoMerchantEntity.attributes().build());
