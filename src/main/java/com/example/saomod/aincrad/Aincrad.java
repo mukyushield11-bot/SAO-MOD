@@ -46,10 +46,18 @@ import net.minecraftforge.registries.RegistryObject;
  * roster are all derived per-floor, not just per 10-floor band.
  *
  * Layout: 100 floating-island discs, 10x10, centres 512 apart,
- * radius 80, surface y=64. Generation is versioned with a lodestone
- * marker under the transfer gate; pre-fix190 floors regenerate once
- * on next visit (island surface is rebuilt, so player builds on the
- * island itself are overwritten).
+ * radius 80, surface y=64. Generation is versioned with a marker
+ * under the transfer gate; older floors regenerate once on next
+ * visit (island surface is rebuilt, so player builds on the island
+ * itself are overwritten).
+ *
+ * fix195: every floor gets the floor-1 transfer-gate plaza
+ * (concentric paving, obelisks, monument plaque, clock tower,
+ * colonnade ring) and the widened island is filled with outer
+ * districts (houses / stalls / towers / village clusters on three
+ * rings, themed per floor layout). Floor 1's boss arena becomes a
+ * walled kobold labyrinth dungeon far north of the town, so the
+ * boss is fought inside a dungeon away from the main town.
  */
 @Mod.EventBusSubscriber(modid = SaoMod.MOD_ID)
 public class Aincrad {
@@ -506,10 +514,11 @@ public class Aincrad {
         BlockPos c = center(floor);
         int cx = c.getX();
         int cz = c.getZ();
-        // fix194 generation marker: sea lantern three blocks under
-        // the gate (radius 48 -> 80, so old floors rebuild wider).
+        // fix195 generation marker: shroomlight three blocks under
+        // the gate (all-floor gate plaza + outer districts, so
+        // fix194 floors rebuild once with the new structures).
         if (level.getBlockState(new BlockPos(cx, SURFACE_Y - 3, cz))
-                .is(Blocks.SEA_LANTERN)) {
+                .is(Blocks.SHROOMLIGHT)) {
             return;
         }
         boolean regenerate = level.getBlockState(c.below())
@@ -517,7 +526,9 @@ public class Aincrad {
                 || level.getBlockState(new BlockPos(cx, SURFACE_Y - 2, cz))
                         .is(Blocks.LODESTONE)
                 || level.getBlockState(new BlockPos(cx, SURFACE_Y - 3, cz))
-                        .is(Blocks.TARGET);
+                        .is(Blocks.TARGET)
+                || level.getBlockState(new BlockPos(cx, SURFACE_Y - 3, cz))
+                        .is(Blocks.SEA_LANTERN);
         if (regenerate) {
             clearOldFloor(level, floor, cx, cz);
         }
@@ -526,25 +537,34 @@ public class Aincrad {
 
         buildIsland(level, floor, cx, cz, s, random);
         buildRoadsAndPlaza(level, floor, cx, cz, s);
+        // fix195: floor-1 transfer-gate plaza on every floor. Built
+        // before town houses / landmarks so each floor's own town
+        // still wins where the two overlap at the plaza edge.
+        buildTransferGatePlaza(level, cx, cz, s);
         if (floor != 1 && floor != 100) {
             buildTownHouses(level, floor, cx, cz, s, random);
         }
         scatter(level, floor, cx, cz, s, random);
         buildFeature(level, floor, cx, cz, s, random);
+        buildLandmark(level, floor, cx, cz, s, random);
+        // fix195: fill the widened island with outer districts,
+        // then field terrain (which only touches open ground) and
+        // the boss arena / dungeon last.
+        int outer = buildOuterDistricts(level, floor, cx, cz, s, random);
         buildFieldTerrain(level, floor, cx, cz, s, random);
         buildBossArena(level, floor, cx, cz, s);
-        buildLandmark(level, floor, cx, cz, s, random);
 
         // Transfer gate last so landmarks never overwrite it.
-        set(level, cx, SURFACE_Y - 3, cz, Blocks.SEA_LANTERN);
+        set(level, cx, SURFACE_Y - 3, cz, Blocks.SHROOMLIGHT);
         set(level, cx, SURFACE_Y - 2, cz, Blocks.LODESTONE);
         set(level, cx, SURFACE_Y - 1, cz, Blocks.CHISELED_QUARTZ_BLOCK);
         set(level, cx, SURFACE_Y, cz, Blocks.QUARTZ_PILLAR);
         set(level, cx, SURFACE_Y + 1, cz, ModBlocks.AINCRAD_GATE.get());
         placeGateCrystal(level, floor, cx, cz);
         spawnAmbient(level, floor, cx, cz, s);
-        SaoMod.LOGGER.info("Aincrad floor {} generated (fix194) at {},{}",
-                floor, cx, cz);
+        SaoMod.LOGGER.info(
+                "Aincrad floor {} generated (fix195, {} outer buildings) at {},{}",
+                floor, outer, cx, cz);
     }
 
     /**
@@ -765,16 +785,8 @@ public class Aincrad {
                 set(level, cx + dx, SURFACE_Y, cz + dz, paving);
             }
         }
-        // Plaza lamps.
-        int lampR = Math.max(5, s.plazaR - 2);
-        for (int[] lamp : new int[][]{{lampR, lampR}, {lampR, -lampR},
-                {-lampR, lampR}, {-lampR, -lampR}}) {
-            if (floor == 1) {
-                continue; // colonnade lamps instead
-            }
-            set(level, cx + lamp[0], SURFACE_Y + 1, cz + lamp[1], Blocks.OAK_FENCE);
-            set(level, cx + lamp[0], SURFACE_Y + 2, cz + lamp[1], s.lamp);
-        }
+        // Plaza lamps are part of the transfer-gate plaza now
+        // (obelisks + colonnade, fix195), on every floor.
     }
 
     private static void buildTownHouses(ServerLevel level, int floor,
@@ -1018,6 +1030,13 @@ public class Aincrad {
                 if (!level.getBlockState(new BlockPos(x, SURFACE_Y + 1, z)).isAir()) {
                     continue;
                 }
+                // Only open ground: never rework building floors,
+                // roads or plaza paving (fix195 outer districts).
+                var ground = level.getBlockState(new BlockPos(x, SURFACE_Y, z));
+                if (!ground.is(s.surface) && !ground.is(s.sub)
+                        && !ground.is(s.accent)) {
+                    continue;
+                }
                 switch (floor) {
                     case 1 -> { // west field / south forest edge
                         if (dx < -20 && hash < 40) {
@@ -1091,7 +1110,7 @@ public class Aincrad {
             int x = cx + (int) Math.round(Math.cos(angle) * dist);
             int z = cz + (int) Math.round(Math.sin(angle) * dist);
             int[] fc = featureCenter(floor, cx, cz);
-            if (Math.abs(x - cx) <= 3 || Math.abs(z - cz) <= 3
+            if (dist < 19 || Math.abs(x - cx) <= 3 || Math.abs(z - cz) <= 3
                     || Math.hypot(x - cx, z - (cz - ARENA_DZ)) < 18
                     || (s.feature != F_CHANNEL
                             && Math.hypot(x - fc[0], z - fc[1]) < 12)
@@ -1831,20 +1850,104 @@ public class Aincrad {
     }
 
     /**
-     * Floor 1 はじまりの街 from the reference images: concentric
-     * transfer plaza, monument + clock tower (bell, copper dome),
-     * arched colonnade, 黒鉄宮 dome with twin spires to the north,
-     * market street with striped awnings, terracotta-roof houses.
+     * fix195: the floor-1 transfer gate, built on every floor.
+     * Concentric-circle plaza (r15), monument platform, four
+     * obelisks, 生命の碑 plaque, clock tower to the north and the
+     * arched colonnade ring. The transfer-gate block itself is
+     * embedded in the central monument: a small quartz/sandstone
+     * shrine with the gate set into its back wall, the transfer
+     * crystal floating inside it, and a south arch opening facing
+     * the arrival point so the gate stays right-clickable.
      */
-    private static void buildFloor1(ServerLevel level, int cx, int cz, Style s) {
-        // Monument platform + four obelisks around the gate.
+    private static void buildTransferGatePlaza(ServerLevel level,
+                                               int cx, int cz, Style s) {
+        // Concentric paving, same rings as floor 1.
+        for (int dx = -15; dx <= 15; dx++) {
+            for (int dz = -15; dz <= 15; dz++) {
+                if (dx * dx + dz * dz > 15 * 15) {
+                    continue;
+                }
+                int ring = (int) Math.round(Math.hypot(dx, dz));
+                set(level, cx + dx, SURFACE_Y, cz + dz,
+                        ring % 4 == 0 ? Blocks.STONE_BRICKS
+                                : ring % 4 == 2 ? Blocks.POLISHED_ANDESITE
+                                : Blocks.SMOOTH_STONE);
+            }
+        }
+        // Monument platform border.
         for (int dx = -5; dx <= 5; dx++) {
             for (int dz = -5; dz <= 5; dz++) {
                 if (Math.max(Math.abs(dx), Math.abs(dz)) == 5) {
-                    set(level, cx + dx, SURFACE_Y, cz + dz, Blocks.POLISHED_ANDESITE);
+                    set(level, cx + dx, SURFACE_Y, cz + dz,
+                            Blocks.POLISHED_ANDESITE);
                 }
             }
         }
+        // Central monument with the gate block embedded in it.
+        for (int dx = -3; dx <= 3; dx++) {
+            for (int dz = -3; dz <= 3; dz++) {
+                if (Math.max(Math.abs(dx), Math.abs(dz)) == 3) {
+                    set(level, cx + dx, SURFACE_Y, cz + dz,
+                            Blocks.POLISHED_ANDESITE);
+                }
+            }
+        }
+        // Corner pillars.
+        for (int[] pillar : new int[][]{{-2, -2}, {2, -2}, {-2, 2}, {2, 2}}) {
+            for (int y = 1; y <= 7; y++) {
+                set(level, cx + pillar[0], SURFACE_Y + y, cz + pillar[1],
+                        Blocks.QUARTZ_PILLAR);
+            }
+            set(level, cx + pillar[0], SURFACE_Y + 8, cz + pillar[1],
+                    Blocks.SMOOTH_QUARTZ);
+        }
+        // North back wall (the gate is set into this wall) and
+        // side walls with a window slit; south side stays open.
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int y = 1; y <= 7; y++) {
+                set(level, cx + dx, SURFACE_Y + y, cz - 2,
+                        y == 7 ? Blocks.SMOOTH_QUARTZ
+                                : Blocks.POLISHED_BLACKSTONE);
+            }
+        }
+        for (int side = -2; side <= 2; side += 4) {
+            for (int dz = -1; dz <= 1; dz++) {
+                for (int y = 1; y <= 5; y++) {
+                    set(level, cx + side, SURFACE_Y + y, cz + dz,
+                            dz == 0 && y == 3 ? Blocks.GLASS_PANE
+                                    : Blocks.SANDSTONE);
+                }
+            }
+        }
+        // Arch lintel over the south opening + side beams.
+        for (int dx = -2; dx <= 2; dx++) {
+            set(level, cx + dx, SURFACE_Y + 6, cz + 2, Blocks.CUT_SANDSTONE);
+            set(level, cx + dx, SURFACE_Y + 7, cz + 2, Blocks.SMOOTH_QUARTZ);
+        }
+        for (int side = -2; side <= 2; side += 4) {
+            for (int dz = -1; dz <= 1; dz++) {
+                set(level, cx + side, SURFACE_Y + 6, cz + dz,
+                        Blocks.CUT_SANDSTONE);
+                set(level, cx + side, SURFACE_Y + 7, cz + dz,
+                        Blocks.SMOOTH_QUARTZ);
+            }
+        }
+        // Pyramid roof + finial.
+        box(level, cx - 2, SURFACE_Y + 8, cz - 2,
+                cx + 2, SURFACE_Y + 8, cz + 2, Blocks.CUT_SANDSTONE);
+        box(level, cx - 1, SURFACE_Y + 9, cz - 1,
+                cx + 1, SURFACE_Y + 9, cz + 1, Blocks.DEEPSLATE_TILES);
+        set(level, cx, SURFACE_Y + 10, cz, Blocks.DEEPSLATE_TILES);
+        set(level, cx, SURFACE_Y + 11, cz, Blocks.END_ROD);
+        // Interior glow rods flanking the embedded gate.
+        set(level, cx - 1, SURFACE_Y + 5, cz - 1, Blocks.END_ROD);
+        set(level, cx + 1, SURFACE_Y + 5, cz - 1, Blocks.END_ROD);
+        // 生命の碑 plaque behind the monument.
+        box(level, cx - 3, SURFACE_Y + 1, cz - 3, cx + 3, SURFACE_Y + 3, cz - 3,
+                Blocks.POLISHED_BLACKSTONE);
+        box(level, cx - 3, SURFACE_Y + 4, cz - 3, cx + 3, SURFACE_Y + 4, cz - 3,
+                Blocks.SMOOTH_QUARTZ);
+        // Four obelisks around the monument.
         for (int[] ob : new int[][]{{-4, -4}, {4, -4}, {-4, 4}, {4, 4}}) {
             int x = cx + ob[0];
             int z = cz + ob[1];
@@ -1854,14 +1957,135 @@ public class Aincrad {
             set(level, x, SURFACE_Y + 4, z, Blocks.SMOOTH_QUARTZ);
             set(level, x, SURFACE_Y + 5, z, Blocks.END_ROD);
         }
-        // 生命の碑 plaque behind the gate.
-        box(level, cx - 3, SURFACE_Y + 1, cz - 3, cx + 3, SURFACE_Y + 3, cz - 3,
-                Blocks.POLISHED_BLACKSTONE);
-        box(level, cx - 3, SURFACE_Y + 4, cz - 3, cx + 3, SURFACE_Y + 4, cz - 3,
-                Blocks.SMOOTH_QUARTZ);
-
         buildClockTower(level, cx, cz - 8);
         buildColonnade(level, cx, cz, 16, s, false);
+    }
+
+    /**
+     * fix195: outer districts filling the widened (r80) island.
+     * Candidate plots on three rings around the town; each plot is
+     * checked against the arena/dungeon sector, the landmark
+     * feature, roads/water and anything already standing there, so
+     * buildings never overwrite the town, feature or dungeon.
+     * Building type rotates and follows the floor layout (hollow
+     * trees on the forest floor, cube houses on the puzzle floor,
+     * tall canal houses, ...). Returns how many were placed.
+     */
+    private static int buildOuterDistricts(ServerLevel level, int floor,
+                                           int cx, int cz, Style s,
+                                           Random random) {
+        int layout = configFor(floor).layout();
+        int[] feature = featureCenter(floor, cx, cz);
+        int placed = 0;
+        int[][] rings = {{42, 8}, {54, 10}, {68, 12}};
+        int index = 0;
+        for (int[] ring : rings) {
+            for (int i = 0; i < ring[1]; i++, index++) {
+                double angle = (floor % 12) * Math.PI / 12.0
+                        + i * Math.PI * 2 / ring[1]
+                        + (ring[0] == 54 ? Math.PI / ring[1] : 0);
+                int x = cx + (int) Math.round(Math.cos(angle) * ring[0]);
+                int z = cz + (int) Math.round(Math.sin(angle) * ring[0]);
+                int type = Math.floorMod(index * 3 + floor, 7);
+                int footprint = type == 4 ? 9 : type == 3 ? 4 : 5;
+                if (ring[0] == 68 && type == 4) {
+                    type = 0; // village cluster does not fit the rim
+                    footprint = 5;
+                }
+                if (!plotClear(level, floor, cx, cz, s, x, z, footprint,
+                        feature)) {
+                    continue;
+                }
+                int seed = floor * 31 + index;
+                switch (type) {
+                    case 2 -> buildStall(level, x, z, seed);
+                    case 3 -> buildSpireTower(level, x, z, s);
+                    case 4 -> buildVillageCluster(level, x, z, s, seed);
+                    case 6 -> buildCastle(level, x, z, s, floor == 65);
+                    default -> {
+                        if (layout == L_TREE) {
+                            buildHollowTree(level, x, z, s);
+                        } else if (layout == L_PUZZLE) {
+                            buildCubeHouse(level, x, z, seed);
+                        } else if (layout == L_CANAL) {
+                            buildHouse(level, x, z, s, 1, 2, 3, 5);
+                        } else {
+                            buildHouse(level, x, z, s,
+                                    Math.floorMod(seed, 4),
+                                    3 + (seed % 2), 2 + (seed % 3),
+                                    s.houseHeight + (type == 5 ? 2 : 0));
+                        }
+                    }
+                }
+                placed++;
+            }
+        }
+        // Street lamps along the avenues out to the districts.
+        for (int d : new int[]{-68, -54, -42, 42, 54, 68}) {
+            for (int[] lamp : new int[][]{{cx + 3, cz + d}, {cx - 3, cz + d},
+                    {cx + d, cz + 3}, {cx + d, cz - 3}}) {
+                if (level.getBlockState(new BlockPos(lamp[0],
+                        SURFACE_Y + 1, lamp[1])).isAir()
+                        && !level.getBlockState(new BlockPos(lamp[0],
+                                SURFACE_Y, lamp[1])).is(Blocks.WATER)) {
+                    lampPost(level, lamp[0], lamp[1]);
+                }
+            }
+        }
+        return placed;
+    }
+
+    /** True if an outer-district plot is free to build on. */
+    private static boolean plotClear(ServerLevel level, int floor,
+                                     int cx, int cz, Style s, int x, int z,
+                                     int footprint, int[] feature) {
+        int dx = x - cx;
+        int dz = z - cz;
+        if (Math.hypot(dx, dz) + footprint > RADIUS - 3) {
+            return false;
+        }
+        // Keep the boss arena / dungeon sector and the landmark
+        // feature clear, and stay off the avenue axes.
+        if (Math.hypot(dx, dz + ARENA_DZ) < footprint + 19
+                || (floor != 1 && floor != 100
+                        && Math.hypot(x - feature[0], z - feature[1])
+                                < footprint + 15)
+                || Math.abs(dx) <= footprint + 3
+                || Math.abs(dz) <= footprint + 3) {
+            return false;
+        }
+        for (int ox = -footprint; ox <= footprint; ox++) {
+            for (int oz = -footprint; oz <= footprint; oz++) {
+                BlockPos ground = new BlockPos(x + ox, SURFACE_Y, z + oz);
+                var groundState = level.getBlockState(ground);
+                if (groundState.is(Blocks.WATER) || groundState.is(s.road)) {
+                    return false;
+                }
+                for (int y = 1; y <= 6; y++) {
+                    var state = level.getBlockState(
+                            new BlockPos(x + ox, SURFACE_Y + y, z + oz));
+                    // Flowers / grass / carpets have no collision
+                    // and may be built over; anything solid may not.
+                    if (!state.isAir() && !state.getCollisionShape(level,
+                            new BlockPos(x + ox, SURFACE_Y + y, z + oz))
+                            .isEmpty()) {
+                        return false;
+                    }
+                }
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Floor 1 はじまりの街 from the reference images: concentric
+     * transfer plaza, monument + clock tower (bell, copper dome),
+     * arched colonnade, 黒鉄宮 dome with twin spires to the north,
+     * market street with striped awnings, terracotta-roof houses.
+     */
+    private static void buildFloor1(ServerLevel level, int cx, int cz, Style s) {
+        // Transfer-gate plaza core is shared with every floor
+        // (buildTransferGatePlaza, fix195); floor 1 adds 黒鉄宮.
         buildBlackIronPalace(level, cx, cz);
 
         // Market street east + south-east, striped awnings.
@@ -1966,7 +2190,7 @@ public class Aincrad {
         for (int dx = -17; dx <= 17; dx++) {
             for (int y = 1; y <= 9; y++) {
                 if (Math.abs(dx) <= 2 && y <= 6) {
-                    continue; // arch opening (boss gate stands here)
+                    continue; // arch opening onto the labyrinth road
                 }
                 if (Math.abs(dx) <= 3 && y == 7) {
                     continue;
@@ -2092,6 +2316,103 @@ public class Aincrad {
             set(level, cx + pillar[0], SURFACE_Y + 6, az + pillar[1], s.lamp);
         }
         set(level, cx, SURFACE_Y + 1, az + arenaR + 3, ModBlocks.BOSS_GATE.get());
+        if (floor == 1) {
+            // Floor 1's boss is fought inside a dungeon far from
+            // the town, not in an open arena (fix195).
+            buildKoboldLabyrinth(level, cx, az);
+        }
+    }
+
+    /**
+     * Floor 1 kobold labyrinth: a walled dungeon enclosing the
+     * boss arena at the north end of the island, well away from
+     * はじまりの街. Outer ring wall with corner towers and a
+     * partial roof ring (centre open so the boss and camera fit),
+     * plus a torch-lit entrance corridor from the south with the
+     * boss gate standing in it.
+     */
+    private static void buildKoboldLabyrinth(ServerLevel level, int cx, int az) {
+        int wallR = 17;
+        for (int dx = -wallR - 1; dx <= wallR + 1; dx++) {
+            for (int dz = -wallR - 1; dz <= wallR + 1; dz++) {
+                double r = Math.hypot(dx, dz);
+                if (r < wallR - 0.5 || r > wallR + 1) {
+                    continue;
+                }
+                if (dz > 0 && Math.abs(dx) <= 2) {
+                    continue; // entrance corridor opening
+                }
+                for (int y = 1; y <= 12; y++) {
+                    set(level, cx + dx, SURFACE_Y + y, az + dz,
+                            y == 12 ? Blocks.MOSSY_STONE_BRICKS
+                                    : y % 4 == 0 ? Blocks.CRACKED_STONE_BRICKS
+                                    : Blocks.STONE_BRICKS);
+                }
+                if (((dx + dz) & 1) == 0) {
+                    set(level, cx + dx, SURFACE_Y + 13, az + dz,
+                            Blocks.STONE_BRICK_WALL);
+                }
+            }
+        }
+        // Partial roof ring over the arena wall walk.
+        for (int dx = -wallR; dx <= wallR; dx++) {
+            for (int dz = -wallR; dz <= wallR; dz++) {
+                double r = Math.hypot(dx, dz);
+                if (r >= 13.5 && r <= wallR + 0.5
+                        && !(dz > 0 && Math.abs(dx) <= 2)) {
+                    set(level, cx + dx, SURFACE_Y + 13, az + dz,
+                            Blocks.DEEPSLATE_TILES);
+                }
+            }
+        }
+        // Corner towers.
+        for (int[] tower : new int[][]{{-12, -12}, {12, -12},
+                {-12, 12}, {12, 12}}) {
+            int x = cx + tower[0];
+            int z = az + tower[1];
+            box(level, x - 2, SURFACE_Y + 1, z - 2,
+                    x + 2, SURFACE_Y + 15, z + 2, Blocks.STONE_BRICKS);
+            box(level, x - 3, SURFACE_Y + 16, z - 3,
+                    x + 3, SURFACE_Y + 16, z + 3, Blocks.DEEPSLATE_TILES);
+            box(level, x - 1, SURFACE_Y + 17, z - 1,
+                    x + 1, SURFACE_Y + 19, z + 1, Blocks.DEEPSLATE_TILES);
+            set(level, x, SURFACE_Y + 20, z, Blocks.SOUL_LANTERN);
+            set(level, x, SURFACE_Y + 8, z + (tower[1] > 0 ? 3 : -3),
+                    Blocks.RED_BANNER);
+        }
+        // Entrance corridor south, boss gate standing inside it.
+        for (int dz = wallR - 1; dz <= wallR + 10; dz++) {
+            for (int side = -3; side <= 3; side += 6) {
+                for (int y = 1; y <= 6; y++) {
+                    set(level, cx + side, SURFACE_Y + y, az + dz,
+                            y == 6 ? Blocks.MOSSY_STONE_BRICKS
+                                    : Blocks.STONE_BRICKS);
+                }
+            }
+            for (int dx = -3; dx <= 3; dx++) {
+                set(level, cx + dx, SURFACE_Y + 7, az + dz,
+                        Blocks.DEEPSLATE_TILES);
+                set(level, cx + dx, SURFACE_Y, az + dz,
+                        Blocks.POLISHED_BLACKSTONE_BRICKS);
+            }
+            if (dz % 4 == 0) {
+                set(level, cx - 2, SURFACE_Y + 4, az + dz, Blocks.LANTERN);
+                set(level, cx + 2, SURFACE_Y + 4, az + dz, Blocks.LANTERN);
+            }
+        }
+        // Entrance arch + kobold banners at the corridor mouth.
+        for (int dx = -4; dx <= 4; dx++) {
+            for (int y = 7; y <= 9; y++) {
+                if (Math.abs(dx) <= 2 && y == 7) {
+                    continue;
+                }
+                set(level, cx + dx, SURFACE_Y + y, az + wallR + 10,
+                        Blocks.STONE_BRICKS);
+            }
+        }
+        set(level, cx - 4, SURFACE_Y + 6, az + wallR + 11, Blocks.RED_BANNER);
+        set(level, cx + 4, SURFACE_Y + 6, az + wallR + 11, Blocks.RED_BANNER);
+        set(level, cx, SURFACE_Y + 10, az + wallR + 10, Blocks.SOUL_LANTERN);
     }
 
     // ---- bosses ----------------------------------------------------
