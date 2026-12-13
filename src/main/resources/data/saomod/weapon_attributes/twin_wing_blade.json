@@ -1,7 +1,3 @@
 {
-  "parent": "bettercombat:dagger",
-  "attributes": {
-    "category": "twin_wing_blade",
-    "range_bonus": 0.0
-  }
+  "parent": "saomod:disabled"
 }

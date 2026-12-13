@@ -1,6 +1,3 @@
 {
-  "parent": "bettercombat:scythe",
-  "attributes": {
-    "category": "scythe"
-  }
+  "parent": "saomod:disabled"
 }

@@ -792,9 +792,9 @@ public class ClientSetup {
             ModNetwork.CHANNEL.sendToServer(new ModNetwork.FirePacket(false));
             return;
         }
-        // fix88/98: built-in Better Combat-style combo combat. When
-        // Better Combat is installed it owns left-click (fix48 data)
-        // and this interception stands down. fix98: the old gate also
+        // fix88/98: built-in combo combat (fix136: Better Combat
+        // integration removed, this always owns left-click). fix98:
+        // the old gate also
         // stood down whenever the crosshair touched a block, which in
         // normal play (looking slightly down, fighting near the
         // ground) meant the combo almost never fired and only the

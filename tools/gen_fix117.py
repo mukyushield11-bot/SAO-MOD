@@ -3,7 +3,7 @@
 
 16x16 pixel-art held texture (fix106 rapier style, grip on hand) +
 64x64 icon (nearest upscale of the same art) + held/base models +
-recipes + bettercombat weapon_attributes. Idempotent.
+recipes + disabled weapon_attributes (fix136). Idempotent.
 Note: vanilla_iron_rapier is 鉄のレイピア, distinct from the SAO
 iron_rapier (アイアン・レイピア, リニアー tier).
 """
@@ -88,8 +88,7 @@ def main():
         }
         (RECIPE / f"{name}.json").write_text(json.dumps(recipe, indent=2) + "\n")
         (ATTR / f"{name}.json").write_text(json.dumps(
-            {"parent": "bettercombat:rapier",
-             "attributes": {"category": "rapier"}}, indent=2) + "\n")
+            {"parent": "saomod:disabled"}, indent=2) + "\n")
         results.append((name, tex))
         print(name, "elements", len(model["elements"]))
     # preview

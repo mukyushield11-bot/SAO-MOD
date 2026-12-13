@@ -1,6 +1,3 @@
 {
-  "parent": "bettercombat:glaive",
-  "attributes": {
-    "category": "flag"
-  }
+  "parent": "saomod:disabled"
 }

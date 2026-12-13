@@ -3,8 +3,7 @@
 Mikazuki Munechika, Odenta Mitsuyo, Juzumaru Tsunetsugu).
 
 16x16 pixel-art held texture (curved blade, grip on hand) + 64x64 icon
-(nearest upscale) + held/base models + recipes + bettercombat
-weapon_attributes (katana). Idempotent.
+(nearest upscale) + held/base models + recipes + disabled weapon_attributes (fix136). Idempotent.
 Recipes: katana = iron x2 diagonal + stick; named swords = shapeless
 katana + signature material (gold/diamond/netherite/emerald/amethyst).
 """
@@ -118,8 +117,7 @@ def main():
             }
         (RECIPE / f"{name}.json").write_text(json.dumps(recipe, indent=2) + "\n")
         (ATTR / f"{name}.json").write_text(json.dumps(
-            {"parent": "bettercombat:katana",
-             "attributes": {"category": "katana"}}, indent=2) + "\n")
+            {"parent": "saomod:disabled"}, indent=2) + "\n")
         results.append((name, tex))
         print(name, "elements", len(model["elements"]))
     cell = 210

@@ -30,26 +30,20 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.network.PacketDistributor;
 
 /**
- * fix88: Better Combat-style combo combat, implemented in this mod so it
- * works WITHOUT Better Combat installed.
+ * fix88: built-in combo combat, implemented in this mod.
+ * fix136: Better Combat integration removed; this system always runs.
  *
  * <p>Left-click (or hold) with a saomod melee weapon plays a category
  * combo (e.g. sword: slash -> backslash -> thrust -> overhead) instead
  * of the vanilla single swing. The server is authoritative: it tracks
  * the combo step / cooldown per player, resolves an arc hit (reach and
- * arc by weapon category, like Better Combat), applies damage /
+ * arc by weapon category), applies damage /
  * knockback / durability, and broadcasts the motion so every client
  * renders the same first-person and third-person animation.
- *
- * <p>When Better Combat IS installed this system stands down entirely
- * (client does not intercept clicks, server rejects combo packets) and
- * the fix48 {@code weapon_attributes} data drives Better Combat's own
- * animations instead -- never both at once.
  *
  * <p>Scope: saomod melee weapons only (the 70 fix48 weapons minus the
  * two bows, plus light blades). Guns, bows, アニヒレート・レイ and
@@ -66,11 +60,6 @@ import net.minecraftforge.network.PacketDistributor;
 public final class CombatManager {
 
     private CombatManager() {}
-
-    /** True when Better Combat is installed: it owns combo combat then. */
-    public static boolean betterCombatLoaded() {
-        return ModList.get().isLoaded("bettercombat");
-    }
 
     /** One swing motion. Ordinal is sent to clients; do not reorder. */
     public enum Motion {
@@ -198,8 +187,7 @@ public final class CombatManager {
 
     /** Client gate: combo combat applies to this player right now. */
     public static boolean comboActive(Player player) {
-        return !betterCombatLoaded()
-                && categoryOf(player.getMainHandItem()) != null;
+        return categoryOf(player.getMainHandItem()) != null;
     }
 
     // ------------------------------------------------------- server state
@@ -225,7 +213,7 @@ public final class CombatManager {
     }
 
     /** Swing duration / cooldown factor per motion (thrusts are quick,
-     *  overheads and spins commit longer, like Better Combat). */
+     *  overheads and spins commit longer, ). */
     public static float motionSpeedFactor(Motion motion) {
         return switch (motion) {
             case THRUST -> 0.8F;
@@ -242,9 +230,9 @@ public final class CombatManager {
      * than a normal click could.
      */
     public static void handleComboAttack(ServerPlayer player) {
-        if (betterCombatLoaded() || !player.isAlive() || player.isSpectator()
+        if (!player.isAlive() || player.isSpectator()
                 || player.isUsingItem()) {
-            return; // Better Combat owns combat / charging an art
+            return; // charging an art
         }
         ItemStack main = player.getMainHandItem();
         if (categoryOf(main) == null) {
@@ -330,7 +318,7 @@ public final class CombatManager {
     }
 
     /** Arc hit: every living entity inside reach + arc takes the swing,
-     *  like Better Combat's cleave. Damage follows the dual-wield
+     *  Damage follows the dual-wield
      *  conventions (weapon damage + enchantment bonus + strength). */
     private static void resolveArcHit(ServerPlayer player, ItemStack stack,
                                       InteractionHand hand, Category category,

@@ -1,6 +1,3 @@
 {
-  "parent": "bettercombat:rapier",
-  "attributes": {
-    "category": "rapier"
-  }
+  "parent": "saomod:disabled"
 }

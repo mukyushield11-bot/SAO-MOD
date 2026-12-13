@@ -1,6 +1,3 @@
 {
-  "parent": "bettercombat:spear",
-  "attributes": {
-    "category": "lance"
-  }
+  "parent": "saomod:disabled"
 }

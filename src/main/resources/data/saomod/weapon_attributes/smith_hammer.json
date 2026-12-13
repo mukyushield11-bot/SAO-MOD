@@ -1,6 +1,3 @@
 {
-  "parent": "bettercombat:hammer",
-  "attributes": {
-    "category": "hammer"
-  }
+  "parent": "saomod:disabled"
 }

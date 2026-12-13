@@ -1,6 +1,3 @@
 {
-  "parent": "bettercombat:claymore",
-  "attributes": {
-    "category": "greatsword"
-  }
+  "parent": "saomod:disabled"
 }

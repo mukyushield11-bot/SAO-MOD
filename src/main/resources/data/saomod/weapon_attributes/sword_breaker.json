@@ -1,6 +1,3 @@
 {
-  "parent": "bettercombat:dagger",
-  "attributes": {
-    "category": "dagger"
-  }
+  "parent": "saomod:disabled"
 }

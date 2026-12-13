@@ -1,6 +1,3 @@
 {
-  "parent": "bettercombat:katana",
-  "attributes": {
-    "category": "katana"
-  }
+  "parent": "saomod:disabled"
 }

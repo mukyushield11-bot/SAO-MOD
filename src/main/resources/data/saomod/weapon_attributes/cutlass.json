@@ -1,6 +1,3 @@
 {
-  "parent": "bettercombat:cutlass",
-  "attributes": {
-    "category": "curved"
-  }
+  "parent": "saomod:disabled"
 }
