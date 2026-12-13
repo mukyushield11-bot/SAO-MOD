@@ -4,6 +4,7 @@ import com.example.saomod.entity.BossEntity;
 import com.example.saomod.entity.FieldMobEntity;
 import com.example.saomod.entity.SaoCharacterEntity;
 import com.example.saomod.entity.GgoMerchantEntity;
+import com.example.saomod.entity.SinonEntity;
 import com.example.saomod.entity.YuiEntity;
 import com.example.saomod.entity.ThrownWeaponEntity;
 import java.util.ArrayList;
@@ -93,6 +94,16 @@ public class ModEntities {
                             .sized(0.5F, 1.5F).clientTrackingRange(10)
                             .build("yui"));
 
+    /** fix269: 特殊NPC シノン (総督府; talking unlocks
+     *  GGOカスタマイズ). Placed beside the merchants by
+     *  GgoCustomize.onPlayerTick; no natural spawn. */
+    public static final RegistryObject<EntityType<SinonEntity>> SINON =
+            ENTITIES.register("sinon", () ->
+                    EntityType.Builder.<SinonEntity>of(SinonEntity::new,
+                                    MobCategory.CREATURE)
+                            .sized(0.6F, 1.8F).clientTrackingRange(10)
+                            .build("sinon"));
+
     /** fix166: 総督府 GGO shop NPC (weapon / ammo / item kinds). */
     public static final RegistryObject<EntityType<GgoMerchantEntity>> GGO_MERCHANT =
             ENTITIES.register("ggo_merchant", () ->
@@ -156,6 +167,7 @@ public class ModEntities {
                 FieldMobEntity.attributes(24.0, 4.0, 0.26, 0.0, 0.4).build());
         event.put(YUI.get(), YuiEntity.attributes().build());
         event.put(GGO_MERCHANT.get(), GgoMerchantEntity.attributes().build());
+        event.put(SINON.get(), SinonEntity.attributes().build());
     }
 
     /**

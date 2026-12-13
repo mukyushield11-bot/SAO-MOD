@@ -308,5 +308,7 @@
   "item.saomod.meat_plate": "肉盛りプレート",
   "item.saomod.prime_steak": "極上ステーキ",
   "item.saomod.grilled_fish_set": "焼き魚定食",
-  "item.saomod.seafood_bowl": "海鮮丼"
+  "item.saomod.seafood_bowl": "海鮮丼",
+  "entity.saomod.sinon": "シノン",
+  "item.saomod.sinon_spawn_egg": "シノンのスポーンエッグ"
 }

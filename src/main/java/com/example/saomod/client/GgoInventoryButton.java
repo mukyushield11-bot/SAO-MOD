@@ -30,8 +30,16 @@ public final class GgoInventoryButton extends AbstractButton {
 
     private GgoInventoryButton(int x, int y) {
         super(x, y, 20, 20, Component.literal("G"));
-        setTooltip(Tooltip.create(Component.literal(
-                "GGOカスタマイズ（アタッチメント／強化／修理）")));
+        // fix269: locked until シノン at the 総督府 unlocks it.
+        setTooltip(Tooltip.create(Component.literal(locked()
+                ? "GGOカスタマイズ（未開放：総督府のシノンに話しかけよう）"
+                : "GGOカスタマイズ（アタッチメント／強化／修理）")));
+    }
+
+    private static boolean locked() {
+        var player = Minecraft.getInstance().player;
+        return !GgoClientState.unlocked()
+                && (player == null || !player.isCreative());
     }
 
     @SubscribeEvent
@@ -60,7 +68,7 @@ public final class GgoInventoryButton extends AbstractButton {
         // fix178 GGO palette: smoky black chip, sky-blue frame.
         int bg = isHoveredOrFocused() ? 0xF2143A52 : 0xE80A0E14;
         g.fill(getX(), getY(), getX() + width, getY() + height, bg);
-        int frame = 0xFF35B6F2;
+        int frame = locked() ? 0xFF6A737D : 0xFF35B6F2;
         g.fill(getX(), getY(), getX() + width, getY() + 1, frame);
         g.fill(getX(), getY() + height - 1, getX() + width,
                 getY() + height, frame);

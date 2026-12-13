@@ -56,19 +56,32 @@ import org.lwjgl.glfw.GLFW;
  */
 public class SaoMenuScreen extends Screen {
 
-    /** Cascade row; children non-empty = opens a second cascade. */
+    /** Cascade row; children non-empty = opens a second cascade.
+     *  fix269: locked rows render grey with a padlock (GGO
+     *  カスタマイズ before シノン unlocks it). */
     private record Row(String label, int glyph, Runnable action,
-                       String right, List<Row> children) {
+                       String right, List<Row> children,
+                       boolean locked) {
         Row(String label, int glyph, Runnable action) {
-            this(label, glyph, action, null, List.of());
+            this(label, glyph, action, null, List.of(), false);
         }
 
         Row(String label, int glyph, String right) {
-            this(label, glyph, null, right, List.of());
+            this(label, glyph, null, right, List.of(), false);
         }
 
         Row(String label, int glyph, List<Row> children) {
-            this(label, glyph, null, null, children);
+            this(label, glyph, null, null, children, false);
+        }
+
+        Row(String label, int glyph, Runnable action, String right,
+            List<Row> children) {
+            this(label, glyph, action, right, children, false);
+        }
+
+        static Row locked(String label, int glyph, Runnable action) {
+            return new Row(label, glyph, action, "未開放",
+                    List.of(), true);
         }
     }
 
@@ -1437,17 +1450,38 @@ public class SaoMenuScreen extends Screen {
             case PROFILE -> {
                 rows.add(new Row("Equipment", 1,
                         InvMoveClient::openVanillaInventory));
-                rows.add(new Row("Items", 1, List.of(
+                // fix269: Items -> Customize. GGOカスタマイズ is
+                // locked (grey + padlock) until シノン at the
+                // 総督府 unlocks it; creative bypasses.
+                boolean ggoUnlocked = GgoClientState.unlocked()
+                        || (minecraft != null
+                                && minecraft.player != null
+                                && minecraft.player.isCreative());
+                rows.add(new Row("Customize", 1, List.of(
                         new Row("ステイシアの窓", 5,
                                 () -> ModNetwork.CHANNEL
                                         .sendToServer(
                                                 new ModNetwork
                                                         .OpenStaciaPacket())),
-                        new Row("GGOカスタマイズ", 7,
-                                () -> ModNetwork.CHANNEL
-                                        .sendToServer(
-                                                new ModNetwork
-                                                        .OpenGgoPacket())))));
+                        ggoUnlocked
+                                ? new Row("GGOカスタマイズ", 7,
+                                        () -> ModNetwork.CHANNEL
+                                                .sendToServer(
+                                                        new ModNetwork
+                                                                .OpenGgoPacket()))
+                                : Row.locked("GGOカスタマイズ", 7,
+                                        () -> {
+                                            if (minecraft != null
+                                                    && minecraft.player
+                                                            != null) {
+                                                minecraft.player
+                                                        .displayClientMessage(
+                                                                Component
+                                                                        .literal(
+                                                                                "GGOカスタマイズは未開放。総督府のシノンに話しかけよう"),
+                                                                true);
+                                            }
+                                        }))));
                 rows.add(new Row("Skills", 13, List.of(
                         new Row("ソードスキル", 14, () -> {
                             skillPanel = SkillPanel.SWORD_CATEGORIES;
@@ -1719,7 +1753,8 @@ public class SaoMenuScreen extends Screen {
                     argb(0x000000, p * 0.22F));
             g.fill(x, y, x + ROW_W, y + ROW_H,
                     argb(active ? ORANGE : PAPER, p * 0.95F));
-            int ink = active ? 0xFFFFFF
+            int ink = row.locked() ? DISABLED
+                    : active ? 0xFFFFFF
                     : row.action() == null
                             && row.children().isEmpty()
                             ? DISABLED : TEXT;
@@ -1731,9 +1766,13 @@ public class SaoMenuScreen extends Screen {
                     argb(ink, p), false);
             if (row.right() != null) {
                 int tw = font.width(row.right());
-                g.drawString(font, row.right(),
-                        x + ROW_W - 6 - tw, y + 5,
+                int rightX = x + ROW_W - 6 - tw
+                        - (row.locked() ? 14 : 0);
+                g.drawString(font, row.right(), rightX, y + 5,
                         argb(ink, p), false);
+                if (row.locked()) {
+                    padlock(g, x + ROW_W - 9, y + ROW_H / 2);
+                }
             }
         }
     }

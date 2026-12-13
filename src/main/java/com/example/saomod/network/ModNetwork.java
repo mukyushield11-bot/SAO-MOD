@@ -42,7 +42,9 @@ public class ModNetwork {
     // fix187: GuildHpPacket (guild members' HP for the top-left gauge).
     // fix188: OpenGgoPacket (inventory G tab / ステイシアの窓 GGO icon).
     // fix191: MotionSkillPacket (left-click sword skill in non-NORMAL
-    // motions: sprint / air / sneak / fall).
+    // motions: sprint / air / sneak / fall). fix270: fall merged
+    // into the air slot (空中・落下), so SkillSyncPacket's sets
+    // array shrinks 5 -> 4; protocol bumped again.
     // fix194: OpenGateSelectPacket + GateTeleportPacket (transfer
     // gate floor-select screen).
     // fix201: proficiency categories (max 2000) + skill points --
@@ -68,8 +70,10 @@ public class ModNetwork {
     // in the server tick loop at the 10th starburst hit (exit -1).
     // Registered at the end so existing packet ids do not shift;
     // protocol bumped so mismatched jars are refused up front.
+    // fix269: GgoUnlockSyncPacket added (GGOカスタマイズ unlock
+    // flag for the menu lock display); appended last.
     private static final String PROTOCOL_VERSION =
-            "30-starburstspin1";
+            "32-airfall1";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(SaoMod.MOD_ID, "main"),
             () -> PROTOCOL_VERSION,
@@ -182,6 +186,12 @@ public class ModNetwork {
         CHANNEL.registerMessage(nextId++, StarburstSpinPacket.class,
                 StarburstSpinPacket::encode, StarburstSpinPacket::decode,
                 StarburstSpinPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        // fix269: GGOカスタマイズ unlock flag (server -> client).
+        CHANNEL.registerMessage(nextId++, GgoUnlockSyncPacket.class,
+                GgoUnlockSyncPacket::encode,
+                GgoUnlockSyncPacket::decode,
+                GgoUnlockSyncPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     }
 
@@ -1050,7 +1060,16 @@ public class ModNetwork {
             NetworkEvent.Context ctx = ctxSupplier.get();
             ctx.enqueueWork(() -> {
                 ServerPlayer player = ctx.getSender();
+                // fix269: locked until シノン at the 総督府
+                // unlocks GGOカスタマイズ for this player.
                 if (player != null && player.isAlive()
+                        && !com.example.saomod.ggo.GgoCustomize
+                                .isUnlocked(player)) {
+                    player.displayClientMessage(
+                            net.minecraft.network.chat.Component.literal(
+                                    com.example.saomod.ggo.GgoCustomize
+                                            .LOCKED_MESSAGE), true);
+                } else if (player != null && player.isAlive()
                         && !(player.containerMenu
                                 instanceof com.example.saomod.menu
                                         .GgoWorkbenchMenu)) {
@@ -1080,6 +1099,36 @@ public class ModNetwork {
                             });
                 }
             });
+            ctx.setPacketHandled(true);
+        }
+    }
+
+    /** fix269: server -> client, GGOカスタマイズ unlock flag
+     *  (menu / G tab lock display). Sent on login, respawn and
+     *  when シノン unlocks it. */
+    public static class GgoUnlockSyncPacket {
+        private final boolean unlocked;
+
+        public GgoUnlockSyncPacket(boolean unlocked) {
+            this.unlocked = unlocked;
+        }
+
+        public static void encode(GgoUnlockSyncPacket packet,
+                                  FriendlyByteBuf buf) {
+            buf.writeBoolean(packet.unlocked);
+        }
+
+        public static GgoUnlockSyncPacket decode(FriendlyByteBuf buf) {
+            return new GgoUnlockSyncPacket(buf.readBoolean());
+        }
+
+        public static void handle(GgoUnlockSyncPacket packet,
+                                  Supplier<NetworkEvent.Context> ctxSupplier) {
+            NetworkEvent.Context ctx = ctxSupplier.get();
+            ctx.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(
+                    Dist.CLIENT,
+                    () -> () -> com.example.saomod.client
+                            .GgoClientState.apply(packet.unlocked)));
             ctx.setPacketHandled(true);
         }
     }

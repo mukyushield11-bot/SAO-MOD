@@ -38,6 +38,13 @@ public class GgoWorkbenchBlock extends Block {
         if (level.isClientSide) {
             return InteractionResult.SUCCESS;
         }
+        // fix269: locked until シノン unlocks GGOカスタマイズ.
+        if (!com.example.saomod.ggo.GgoCustomize.isUnlocked(player)) {
+            player.displayClientMessage(Component.literal(
+                    com.example.saomod.ggo.GgoCustomize
+                            .LOCKED_MESSAGE), true);
+            return InteractionResult.CONSUME;
+        }
         MenuProvider provider = new SimpleMenuProvider(
                 (containerId, inventory, p) -> new GgoWorkbenchMenu(
                         containerId, inventory,

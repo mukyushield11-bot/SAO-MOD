@@ -308,5 +308,7 @@
   "item.saomod.meat_plate": "Meat Plate",
   "item.saomod.prime_steak": "Prime Steak",
   "item.saomod.grilled_fish_set": "Grilled Fish Set",
-  "item.saomod.seafood_bowl": "Seafood Bowl"
+  "item.saomod.seafood_bowl": "Seafood Bowl",
+  "entity.saomod.sinon": "Sinon",
+  "item.saomod.sinon_spawn_egg": "Sinon Spawn Egg"
 }

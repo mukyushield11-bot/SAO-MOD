@@ -105,12 +105,13 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
     private static final int WING_BTN_X = WING_X + 10, WING_BTN_Y = WING_Y + 62;
     private static final int WING_BTN_W = 72, WING_BTN_H = 16;
     // fix263/fix266: sword-skill set UI. The strip freed by
-    // fix254 holds five motion-slot chips (short label + set/empty
+    // fix254 holds four motion-slot chips (fix270: 空中と落下は
+    // 一つの枠。short label + set/empty
     // only -- no truncated skill names); learned (開放) skills are
     // icons in the empty bottom-right panel, dragged onto a chip.
     private static final int SET_X = 114, SET_Y = 148;
     private static final int SET_W = 252, SET_H = 26;
-    private static final int CHIP_W = 48, CHIP_GAP = 2;
+    private static final int CHIP_W = 60, CHIP_GAP = 2;
     // fix266: learned-skill icon tray, bottom-right empty area
     // (right of the inventory, level with the WINGS panel).
     private static final int TRAY_X = 276, TRAY_Y = 176;
@@ -692,9 +693,8 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
         return switch (slot) {
             case NORMAL -> "通常";
             case SPRINT -> "走り";
-            case AIR -> "空中";
+            case AIR -> "空中・落下";
             case SNEAK -> "スニーク";
-            case FALL -> "落下";
         };
     }
 
@@ -1532,7 +1532,7 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
         if (EquipmentData.isAttachableGun(stack)) {
             var installed = EquipmentData.attachments(stack);
             lines.add(Component.literal(installed.isEmpty()
-                    ? "アタッチメント: なし（Eメニュー Items／Gタブ／総督府で付け替え）"
+                    ? "アタッチメント: なし（Eメニュー Customize／Gタブ／総督府で付け替え）"
                     : "アタッチメント: " + installed.stream()
                             .map(a -> a.getDescription().getString())
                             .collect(java.util.stream.Collectors

@@ -63,6 +63,18 @@ public class ModBossItems {
     // fix165: ユイ spawn egg (debug / placement).
     public static final RegistryObject<Item> YUI_SPAWN_EGG = npcEgg();
 
+    // fix269: シノン spawn egg (debug / placement).
+    public static final RegistryObject<Item> SINON_SPAWN_EGG =
+            sinonEgg();
+
+    private static RegistryObject<Item> sinonEgg() {
+        RegistryObject<Item> obj = ITEMS.register("sinon_spawn_egg",
+                () -> new ForgeSpawnEggItem(ModEntities.SINON,
+                        0x2E8C8C, 0xE8F4F4, new Item.Properties()));
+        ALL.add(obj);
+        return obj;
+    }
+
     // fix166: 総督府 GGO merchant spawn egg (debug / placement).
     public static final RegistryObject<Item> GGO_MERCHANT_SPAWN_EGG =
             merchantEgg();

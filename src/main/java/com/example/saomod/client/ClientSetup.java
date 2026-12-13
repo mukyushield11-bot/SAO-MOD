@@ -753,6 +753,9 @@ public class ClientSetup {
         // fix166: 総督府 GGO merchant.
         event.registerEntityRenderer(ModEntities.GGO_MERCHANT.get(),
                 GgoMerchantRenderer::new);
+        // fix269: 特殊NPC シノン (総督府).
+        event.registerEntityRenderer(ModEntities.SINON.get(),
+                SinonRenderer::new);
     }
 
     @SubscribeEvent
@@ -1368,7 +1371,7 @@ public class ClientSetup {
             ModNetwork.CHANNEL.sendToServer(new ModNetwork.FirePacket(false));
             return;
         }
-        // fix191: non-NORMAL motions （走り / 空中 / スニーク / 落下中）
+        // fix191: non-NORMAL motions （走り / 空中・落下 / スニーク）
         // fire that motion's sword skill on left-click instead of the
         // vanilla attack/mining (and instead of the dual-wield normal
         // attack). The swing itself is left on so weapon parry

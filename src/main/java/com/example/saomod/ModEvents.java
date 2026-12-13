@@ -37,7 +37,9 @@ public class ModEvents {
                 // fix221: boss-cleared floor awaiting gate activation.
                 com.example.saomod.aincrad.Aincrad.TAG_CLEARED,
                 // fix182: skill tree (learned / sets / unique progress).
-                com.example.saomod.ability.SkillTree.TAG}) {
+                com.example.saomod.ability.SkillTree.TAG,
+                // fix269: GGOカスタマイズ unlock survives death.
+                com.example.saomod.ggo.GgoCustomize.TAG}) {
             if (original.contains(key)) {
                 event.getEntity().getPersistentData().put(key,
                         original.get(key).copy());
