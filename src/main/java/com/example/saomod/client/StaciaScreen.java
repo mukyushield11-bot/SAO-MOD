@@ -68,12 +68,11 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
     private SwordSkill.Category selectedCategory =
             SwordSkill.Category.ONE_HAND_SWORD;
     private int skillScroll;
+    // fix198: no SKILL / GGO icons in this window any more (they
+    // live in the SAO menu). These coords are only the ITEM back
+    // button shown on the SKILL page, which the menu opens onto.
     private static final int SKILL_BTN_X = 14, SKILL_BTN_Y = 8;
     private static final int SKILL_BTN_W = 34, SKILL_BTN_H = 22;
-    // fix188: GGO icon inside the window (top right of the header,
-    // left of the close X). Opens the GGO CUSTOMIZE GUI.
-    private static final int GGO_BTN_X = 274, GGO_BTN_Y = 8;
-    private static final int GGO_BTN_W = 62, GGO_BTN_H = 22;
     private static final int SLOT_PANEL_X = 14, SLOT_PANEL_Y = 38;
     private static final int SLOT_PANEL_W = 150;
     private static final int SLOT_ROW_Y = 54, SLOT_ROW_H = 16;
@@ -105,41 +104,6 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
     private static final int WING_BTN_W = 72, WING_BTN_H = 16;
 
 
-    /** fix188: GGO icon chip (black / sky-blue, crosshair ticks),
-     *  drawn on both the item page and the SKILL page. */
-    private void drawGgoIcon(GuiGraphics g, int x, int y, boolean hover) {
-        g.fill(x + GGO_BTN_X, y + GGO_BTN_Y,
-                x + GGO_BTN_X + GGO_BTN_W, y + GGO_BTN_Y + GGO_BTN_H,
-                hover ? 0xF2143A52 : 0xE80A0E14);
-        frame(g, x + GGO_BTN_X, y + GGO_BTN_Y,
-                GGO_BTN_W, GGO_BTN_H, 0xFF35B6F2, 1);
-        int tick = 0xFF8FE3FF;
-        int cx = x + GGO_BTN_X + 12;
-        int cy = y + GGO_BTN_Y + GGO_BTN_H / 2;
-        g.fill(cx - 6, cy, cx - 2, cy + 1, tick);
-        g.fill(cx + 3, cy, cx + 7, cy + 1, tick);
-        g.fill(cx, cy - 6, cx + 1, cy - 2, tick);
-        g.fill(cx, cy + 3, cx + 1, cy + 7, tick);
-        g.fill(cx, cy, cx + 1, cy + 1, 0xFFF2FAFF);
-        g.drawString(font, "GGO", x + GGO_BTN_X + 24, y + GGO_BTN_Y + 7,
-                TEXT, false);
-    }
-
-    private boolean overGgoIcon(double rx, double ry) {
-        return rx >= GGO_BTN_X && rx < GGO_BTN_X + GGO_BTN_W
-                && ry >= GGO_BTN_Y && ry < GGO_BTN_Y + GGO_BTN_H;
-    }
-
-    private boolean overSkillIcon(double rx, double ry) {
-        return rx >= SKILL_BTN_X && rx < SKILL_BTN_X + SKILL_BTN_W
-                && ry >= SKILL_BTN_Y && ry < SKILL_BTN_Y + SKILL_BTN_H;
-    }
-
-    private void openGgo() {
-        com.example.saomod.network.ModNetwork.CHANNEL.sendToServer(
-                new com.example.saomod.network.ModNetwork.OpenGgoPacket());
-    }
-
     @Override
     protected void renderBg(GuiGraphics g, float partialTick,
                             int mouseX, int mouseY) {
@@ -163,21 +127,15 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
         corner(g, x + imageWidth - 9, y + imageHeight - 9, -1, -1);
 
         // Header plaque: STACIA SYSTEM WINDOW / UNIT TYPE.
-        g.fill(x + 52, y + 8, x + 268, y + 34, PANEL);
-        frame(g, x + 52, y + 8, 216, 26, FRAME, 1);
-        g.fill(x + 52, y + 8, x + 268, y + 10, 0x66FF8AF2);
+        // fix198: widened over the removed SKILL / GGO icon spots.
+        g.fill(x + 14, y + 8, x + 338, y + 34, PANEL);
+        frame(g, x + 14, y + 8, 324, 26, FRAME, 1);
+        g.fill(x + 14, y + 8, x + 338, y + 10, 0x66FF8AF2);
         // Close X button (top right).
         g.fill(x + imageWidth - 34, y + 8, x + imageWidth - 12, y + 30,
                 0xD86E5C7E);
         frame(g, x + imageWidth - 34, y + 8, 22, 22, FRAME_DIM, 1);
         drawX(g, x + imageWidth - 28, y + 14, 10, TEXT);
-        // fix182: SKILL page button (top left).
-        g.fill(x + SKILL_BTN_X, y + SKILL_BTN_Y,
-                x + SKILL_BTN_X + SKILL_BTN_W,
-                y + SKILL_BTN_Y + SKILL_BTN_H, 0xD83B2E8F);
-        frame(g, x + SKILL_BTN_X, y + SKILL_BTN_Y,
-                SKILL_BTN_W, SKILL_BTN_H, CYAN, 1);
-        drawGgoIcon(g, x, y, overGgoIcon(mouseX - x, mouseY - y));
 
         // Left UNIT card (magenta gradient) + inspection slot.
         gradient(g, x + CARD_X, y + CARD_Y, CARD_W, CARD_H,
@@ -268,10 +226,9 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
     protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
         ItemStack stack = menu.staciaStack();
         // Header.
-        drawCentered(g, "SKILL", SKILL_BTN_X + SKILL_BTN_W / 2, 15, TEXT);
-        g.drawString(font, "STACIA SYSTEM WINDOW", 62, 11, TEXT, false);
+        g.drawString(font, "STACIA SYSTEM WINDOW", 24, 11, TEXT, false);
         g.drawString(font, "UNIT TYPE: OBJECT / " + unitType(stack),
-                62, 22, TEXT_DIM, false);
+                24, 22, TEXT_DIM, false);
         // Left card: UNIT ID + item name under the slot.
         drawCentered(g, "UNIT ID:", CARD_X + CARD_W / 2, CARD_Y + 8, TEXT);
         drawCentered(g, "[" + unitId(stack) + "]",
@@ -579,17 +536,6 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
             }
             return true;
         }
-        if (button == 0 && rx >= SKILL_BTN_X
-                && rx < SKILL_BTN_X + SKILL_BTN_W
-                && ry >= SKILL_BTN_Y && ry < SKILL_BTN_Y + SKILL_BTN_H) {
-            skillPage = true;
-            skillScroll = 0;
-            return true;
-        }
-        if (button == 0 && overGgoIcon(rx, ry)) {
-            openGgo();
-            return true;
-        }
         boolean closeX = rx >= imageWidth - 34 && rx < imageWidth - 12
                 && ry >= 8 && ry < 30;
         boolean closeBtn = rx >= 150 && rx < 230
@@ -631,16 +577,14 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
         } else {
             renderTooltip(g, mouseX, mouseY);
         }
-        // fix188: icon tooltips (skill tree / GGO customize).
+        // fix198: only the ITEM back button (SKILL page) keeps a
+        // tooltip; the SKILL / GGO icons are gone from this window.
         double rx = mouseX - leftPos;
         double ry = mouseY - topPos;
-        if (overGgoIcon(rx, ry)) {
-            g.renderTooltip(font, Component.literal(
-                    "GGOカスタマイズ（アタッチメント／強化／修理）"),
-                    mouseX, mouseY);
-        } else if (overSkillIcon(rx, ry)) {
-            g.renderTooltip(font, Component.literal(skillPage
-                    ? "アイテム詳細に戻る" : "スキルツリー／ソードスキルセット"),
+        if (skillPage && rx >= SKILL_BTN_X
+                && rx < SKILL_BTN_X + SKILL_BTN_W
+                && ry >= SKILL_BTN_Y && ry < SKILL_BTN_Y + SKILL_BTN_H) {
+            g.renderTooltip(font, Component.literal("アイテム詳細に戻る"),
                     mouseX, mouseY);
         }
     }
@@ -685,12 +629,11 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
                 SKILL_BTN_W, SKILL_BTN_H, FRAME, 1);
         drawCentered(g, "ITEM", x + SKILL_BTN_X + SKILL_BTN_W / 2,
                 y + 15, TEXT);
-        g.fill(x + 52, y + 8, x + 268, y + 34, PANEL);
-        frame(g, x + 52, y + 8, 216, 26, FRAME, 1);
+        g.fill(x + 52, y + 8, x + 338, y + 34, PANEL);
+        frame(g, x + 52, y + 8, 286, 26, FRAME, 1);
         g.drawString(font, "SKILL TREE", x + 62, y + 11, TEXT, false);
         g.drawString(font, "動作にセット（通常=右長押し／他=左クリック）",
                 x + 62, y + 22, TEXT_DIM, false);
-        drawGgoIcon(g, x, y, overGgoIcon(mouseX - x, mouseY - y));
 
         // Motion slots.
         panel(g, x + SLOT_PANEL_X, y + SLOT_PANEL_Y, SLOT_PANEL_W, 112);
@@ -897,10 +840,6 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
     }
 
     private void skillPageClicked(double rx, double ry) {
-        if (overGgoIcon(rx, ry)) {
-            openGgo();
-            return;
-        }
         // Back to the item page.
         if (rx >= SKILL_BTN_X && rx < SKILL_BTN_X + SKILL_BTN_W
                 && ry >= SKILL_BTN_Y && ry < SKILL_BTN_Y + SKILL_BTN_H) {
