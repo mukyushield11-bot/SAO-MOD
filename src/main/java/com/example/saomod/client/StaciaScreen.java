@@ -4,7 +4,6 @@ import com.example.saomod.ModItems;
 import com.example.saomod.ModSaopItems;
 import com.example.saomod.WeaponCategories;
 import com.example.saomod.equipment.EquipmentData;
-import com.example.saomod.item.GunAttachmentItem;
 import com.example.saomod.item.AbilityBowItem;
 import com.example.saomod.item.AbilitySwordItem;
 import com.example.saomod.item.BlueRoseSwordItem;
@@ -191,28 +190,11 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
         frame(g, x + WING_BTN_X, y + WING_BTN_Y,
                 WING_BTN_W, WING_BTN_H, FRAME, 1);
 
-        // fix171: attachment slot backdrops (gun in the slot only).
-        // fix175: CUSTOMIZE GUI mix. fix178: near-black chips
-        // with blue/slate frames and a dim slate X while empty,
-        // matching the GGO black/blue workbench.
-        for (int i = 0; i < GunAttachmentItem.Slot.values().length; i++) {
-            int ax = x + StaciaMenu.ATTACH_X + i * StaciaMenu.ATTACH_DX;
-            int ay = y + StaciaMenu.ATTACH_Y;
-            g.fill(ax - 5, ay - 5, ax + 21, ay + 21, 0xE0141D24);
-            frame(g, ax - 5, ay - 5, 26, 26,
-                    EquipmentData.isAttachableGun(stack)
-                            ? 0xFF35B6F2 : 0xFF35505E, 1);
-            if (!menu.slots.get(1 + i).hasItem()) {
-                for (int d = 0; d < 20; d++) {
-                    g.fill(ax - 2 + d, ay - 2 + d, ax + d, ay + d,
-                            0xFF546E7A);
-                    g.fill(ax + 18 - d, ay - 2 + d, ax + 20 - d, ay + d,
-                            0xFF546E7A);
-                }
-            }
-        }
+        // fix254: gun-customize (attachment) slots removed from
+        // this window; customization is in the SAO menu Items /
+        // inventory G tab / 総督府 workbench only.
         // Inventory slot backdrops along the bottom.
-        for (int i = 6; i < menu.slots.size(); i++) {
+        for (int i = 1; i < menu.slots.size(); i++) {
             var slot = menu.slots.get(i);
             g.fill(x + slot.x - 1, y + slot.y - 1,
                     x + slot.x + 17, y + slot.y + 17, SLOT_BG);
@@ -297,19 +279,6 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
             g.drawString(font, hint,
                     RIGHT_X + RIGHT_W - 8 - font.width(hint),
                     DETAIL_Y + DETAIL_H - 11, TEXT_DIM, false);
-        }
-        // fix171: attachment slot labels. fix175: English
-        // CUSTOMIZE GUI captions (SIGHTS / BARREL / UNDER / BULLET
-        // / STOCK); Japanese names stay in the item tooltips.
-        String[] slotEn = {"SIGHTS", "BARREL", "UNDER", "BULLET", "STOCK"};
-        for (GunAttachmentItem.Slot slot
-                : GunAttachmentItem.Slot.values()) {
-            int cx = StaciaMenu.ATTACH_X
-                    + slot.ordinal() * StaciaMenu.ATTACH_DX + 8;
-            drawCentered(g, slotEn[slot.ordinal()], cx,
-                    StaciaMenu.ATTACH_Y - 12,
-                    EquipmentData.isAttachableGun(stack)
-                            ? TEXT_DIM : 0xFF7A5C94);
         }
         drawCentered(g, "[ CLOSE ]", imageWidth / 2,
                 imageHeight - 12, TEXT);

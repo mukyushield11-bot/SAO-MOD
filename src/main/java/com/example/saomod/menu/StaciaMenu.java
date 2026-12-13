@@ -3,8 +3,6 @@ package com.example.saomod.menu;
 import com.example.saomod.ModMenus;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
-import com.example.saomod.equipment.EquipmentData;
-import com.example.saomod.item.GunAttachmentItem;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -13,9 +11,12 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * fix22 ステイシアの窓: one inspection slot + the player inventory.
- * fix171: five gun-attachment slots under the detail panels --
- * attachments swap here as well as at the 総督府 workbench
- * (AttachmentSlots; the slots view the gun's NBT).
+ * fix254: the five gun-attachment (customize) slots that fix171 put
+ * under the detail panels are removed from this window -- gun
+ * customization lives in the SAO menu Items / inventory G tab /
+ * 総督府 workbench (GgoWorkbenchMenu) only. AttachmentSlots is
+ * still used here just for the inspection slot + save callback;
+ * its attachment view is never exposed as menu slots.
  *
  * <p>The slot holds a real item (max 1). The server copy is the single
  * source of truth: it is loaded from the player's persistent data when
@@ -34,17 +35,12 @@ public class StaciaMenu extends AbstractContainerMenu {
     /** Slot / inventory layout, shared with StaciaScreen. */
     public static final int SLOT_X = 52;
     public static final int SLOT_Y = 94;
-    // fix171: attachment row under the right-hand detail panels.
-    public static final int ATTACH_X = 186;
-    public static final int ATTACH_Y = 152;
-    public static final int ATTACH_DX = 36;
     public static final int INV_X = 109;
     public static final int INV_Y = 178;
 
     public static final int SLOT_EQUIPMENT = AttachmentSlots.EQUIPMENT;
-    public static final int SLOT_FIRST_ATTACHMENT =
-            AttachmentSlots.FIRST_ATTACHMENT;
-    private static final int INV_START = AttachmentSlots.COUNT;
+    // fix254: no attachment slots in this window any more.
+    private static final int INV_START = 1;
 
     private final AttachmentSlots attachments =
             new AttachmentSlots(stack -> true, this::save);
@@ -66,19 +62,14 @@ public class StaciaMenu extends AbstractContainerMenu {
                 if (stored.getCount() > 1) {
                     stored.setCount(1); // slot holds exactly one item
                 }
-                // Also populates the attachment view from the gun.
                 attachments.setInitialEquipment(stored);
             }
             // Write back on every change, not only on close (Codex review:
             // a stale menu must never overwrite newer state, and logout /
             // dimension change must not depend on removed() running).
-            // AttachmentSlots calls save() on equipment/attachment edits.
+            // AttachmentSlots calls save() on equipment edits.
         }
         addSlot(attachments.equipmentSlot(SLOT_X, SLOT_Y));
-        for (GunAttachmentItem.Slot slot : GunAttachmentItem.Slot.values()) {
-            addSlot(attachments.attachmentSlot(slot,
-                    ATTACH_X + slot.ordinal() * ATTACH_DX, ATTACH_Y));
-        }
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
                 addSlot(new Slot(inventory, col + row * 9 + 9,
@@ -131,17 +122,8 @@ public class StaciaMenu extends AbstractContainerMenu {
         ItemStack stack = slot.getItem();
         ItemStack copy = stack.copy();
         if (index < INV_START) {
-            // Inspection / attachment slot -> player inventory.
-            // Taking an attachment out uninstalls it.
+            // Inspection slot -> player inventory.
             if (!moveItemStackTo(stack, INV_START, slots.size(), true)) {
-                return ItemStack.EMPTY;
-            }
-        } else if (stack.getItem() instanceof GunAttachmentItem attachment
-                && EquipmentData.isAttachableGun(staciaStack())) {
-            // Player inventory -> matching attachment slot (install).
-            int target = SLOT_FIRST_ATTACHMENT + attachment.slot().ordinal();
-            if (slots.get(target).hasItem()
-                    || !moveItemStackTo(stack, target, target + 1, false)) {
                 return ItemStack.EMPTY;
             }
         } else {
