@@ -1,14 +1,20 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    "IDI",
-    "IFI",
-    "III"
+    "DDD",
+    "DFD",
+    "DDD"
   ],
   "key": {
-    "I": { "item": "minecraft:iron_ingot" },
-    "D": { "item": "minecraft:diamond" },
-    "F": { "item": "minecraft:blast_furnace" }
+    "D": {
+      "item": "minecraft:diamond"
+    },
+    "F": {
+      "item": "minecraft:furnace"
+    }
   },
-  "result": { "item": "saomod:lisbeth_furnace", "count": 1 }
+  "result": {
+    "item": "saomod:lisbeth_furnace",
+    "count": 1
+  }
 }
