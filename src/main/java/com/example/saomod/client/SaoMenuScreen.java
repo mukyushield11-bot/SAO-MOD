@@ -978,8 +978,21 @@ public class SaoMenuScreen extends Screen {
                     right = locked ? "" : "習得済";
                 }
                 case NORMAL_CATEGORIES -> {
+                    // fix211: each category has 10 normal skills;
+                    // show unlocked / 10 like the sword categories.
                     label = NORMAL_GROUPS.get(index);
-                    right = "›";
+                    long unlocked = 0;
+                    long total = 0;
+                    for (SkillTree.NormalSkill skill
+                            : SkillTree.NormalSkill.values()) {
+                        if (skill.group.equals(label)) {
+                            total++;
+                            if (SkillClientState.rank(skill) > 0) {
+                                unlocked++;
+                            }
+                        }
+                    }
+                    right = unlocked + "/" + total + " ›";
                 }
                 case NORMAL_SKILLS -> {
                     SkillTree.NormalSkill skill =

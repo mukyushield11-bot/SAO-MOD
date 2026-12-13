@@ -1925,8 +1925,25 @@ public final class SkillTree {
     @SubscribeEvent
     public static void onUseItemFinish(
             LivingEntityUseItemEvent.Finish event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)
-                || !event.getItem().isEdible()) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) {
+            return;
+        }
+        // fix211: 錬金術（ポーションを飲んだとき）。
+        if (itemPath(event.getItem()).contains("potion")) {
+            int alchemy = normalSkillRank(player,
+                    NormalSkill.ALCHEMY);
+            if (alchemy > 0) {
+                player.heal(0.5F * alchemy);
+                if (player.getRandom().nextFloat()
+                        < alchemy * 0.15F) {
+                    player.removeEffect(MobEffects.POISON);
+                    player.removeEffect(MobEffects.WEAKNESS);
+                    player.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
+                }
+            }
+            return;
+        }
+        if (!event.getItem().isEdible()) {
             return;
         }
         int cooking = normalSkillRank(player, NormalSkill.COOKING);
@@ -1946,6 +1963,63 @@ public final class SkillTree {
             if (!player.getInventory().add(back)) {
                 player.drop(back, false);
             }
+        }
+        // fix211: 新規料理系スキル。
+        String food = itemPath(event.getItem());
+        int seasoning = normalSkillRank(player,
+                NormalSkill.SEASONING);
+        if (seasoning > 0) {
+            player.getFoodData().eat(0, 0.3F * seasoning);
+        }
+        int portable = normalSkillRank(player,
+                NormalSkill.PORTABLE_FOOD);
+        if (portable > 0
+                && player.getRandom().nextFloat() < portable * 0.08F) {
+            player.getFoodData().eat(1, 0.2F);
+        }
+        int poisonTasting = normalSkillRank(player,
+                NormalSkill.POISON_TASTING);
+        if (poisonTasting > 0 && player.getRandom().nextFloat()
+                < poisonTasting * 0.15F) {
+            player.removeEffect(MobEffects.POISON);
+            player.removeEffect(MobEffects.WITHER);
+            player.removeEffect(MobEffects.HUNGER);
+        }
+        int nutrition = normalSkillRank(player,
+                NormalSkill.NUTRITION);
+        if (nutrition > 0) {
+            player.addEffect(new MobEffectInstance(
+                    MobEffects.ABSORPTION, 200,
+                    nutrition >= 4 ? 1 : 0, false, false));
+        }
+        int meat = normalSkillRank(player, NormalSkill.MEAT_COOKING);
+        if (meat > 0 && (food.contains("beef")
+                || food.contains("pork") || food.contains("chicken")
+                || food.contains("mutton") || food.contains("rabbit")
+                || food.contains("steak"))) {
+            player.heal(0.3F * meat);
+            if (meat >= 3) {
+                player.addEffect(new MobEffectInstance(
+                        MobEffects.DAMAGE_BOOST, 200, 0,
+                        false, false));
+            }
+        }
+        int fish = normalSkillRank(player, NormalSkill.FISH_COOKING);
+        if (fish > 0 && (food.contains("cod")
+                || food.contains("salmon") || food.contains("fish")
+                || food.contains("puffer"))) {
+            player.addEffect(new MobEffectInstance(
+                    MobEffects.WATER_BREATHING,
+                    100 + 100 * fish, 0, false, false));
+        }
+        int sweets = normalSkillRank(player, NormalSkill.SWEETS);
+        if (sweets > 0 && (food.contains("cake")
+                || food.contains("cookie") || food.contains("pie")
+                || food.contains("honey")
+                || food.contains("sweet_berries"))) {
+            player.addEffect(new MobEffectInstance(
+                    MobEffects.MOVEMENT_SPEED, 100 + 40 * sweets,
+                    sweets >= 4 ? 1 : 0, false, false));
         }
     }
 
@@ -1967,14 +2041,33 @@ public final class SkillTree {
             event.setNewSpeed(event.getNewSpeed()
                     * (1.0F + 0.15F * lumber));
         }
+        // fix211: 採石（石系ブロック）。
+        int quarrying = normalSkillRank(player,
+                NormalSkill.QUARRYING);
+        boolean stone = event.getState()
+                .is(BlockTags.BASE_STONE_OVERWORLD)
+                || event.getState().is(BlockTags.BASE_STONE_NETHER)
+                || event.getState().is(BlockTags.STONE_BRICKS);
+        if (quarrying > 0 && stone
+                && held.getItem() instanceof PickaxeItem) {
+            event.setNewSpeed(event.getNewSpeed()
+                    * (1.0F + 0.10F * quarrying));
+        }
         // fix210: 効率強化バフ。道具の効率強化と大きい方だけ
         // （バニラの加算 Lv^2+1 の差分だけ足す）。
         int efficiencyBuff = 0;
         if (held.getItem() instanceof PickaxeItem) {
             efficiencyBuff = buffLevel(player, NormalSkill.MINING);
-        } else if (held.getItem() instanceof AxeItem
-                && event.getState().is(BlockTags.LOGS)) {
-            efficiencyBuff = buffLevel(player, NormalSkill.LUMBER);
+            if (stone) {
+                efficiencyBuff = Math.max(efficiencyBuff,
+                        buffLevel(player, NormalSkill.QUARRYING));
+            }
+        } else if (held.getItem() instanceof AxeItem) {
+            efficiencyBuff = buffLevel(player, NormalSkill.CARPENTRY);
+            if (event.getState().is(BlockTags.LOGS)) {
+                efficiencyBuff = Math.max(efficiencyBuff,
+                        buffLevel(player, NormalSkill.LUMBER));
+            }
         }
         if (efficiencyBuff > 0
                 && held.getDestroySpeed(event.getState()) > 1.0F) {
@@ -1989,27 +2082,80 @@ public final class SkillTree {
         }
     }
 
-    /** 採取系《採集》: 葉からリンゴ。 */
+    /** 採取系《採集》: 葉からリンゴ。fix211で宝石採掘／農業／
+     *  薬草／木工の追加ドロップもここで判定する。幸運バフは
+     *  道具の幸運を超えた分だけ上乗せ（最大値方式）。 */
     @SubscribeEvent
     public static void onBlockBreak(BlockEvent.BreakEvent event) {
         if (!(event.getPlayer() instanceof ServerPlayer player)
-                || player.isCreative()
-                || !event.getState().is(BlockTags.LEAVES)) {
+                || player.isCreative()) {
             return;
         }
-        int gathering = normalSkillRank(player, NormalSkill.GATHERING);
-        // fix210: 幸運バフは道具の幸運を超えた分だけ上乗せ。
         int fortuneExisting = EnchantmentHelper
                 .getItemEnchantmentLevel(Enchantments.BLOCK_FORTUNE,
                         player.getMainHandItem());
-        int fortuneExcess = Math.max(0,
-                buffLevel(player, NormalSkill.GATHERING)
-                        - fortuneExisting);
-        float appleChance = gathering * 0.03F + fortuneExcess * 0.03F;
-        if (appleChance > 0
-                && player.getRandom().nextFloat() < appleChance) {
-            Block.popResource(player.serverLevel(), event.getPos(),
-                    new ItemStack(Items.APPLE));
+        ResourceLocation blockId = BuiltInRegistries.BLOCK
+                .getKey(event.getState().getBlock());
+        String block = blockId == null ? "" : blockId.getPath();
+        if (event.getState().is(BlockTags.LEAVES)) {
+            int gathering = normalSkillRank(player,
+                    NormalSkill.GATHERING);
+            int fortuneExcess = Math.max(0,
+                    buffLevel(player, NormalSkill.GATHERING)
+                            - fortuneExisting);
+            float appleChance = gathering * 0.03F
+                    + fortuneExcess * 0.03F;
+            if (appleChance > 0 && player.getRandom().nextFloat()
+                    < appleChance) {
+                Block.popResource(player.serverLevel(), event.getPos(),
+                        new ItemStack(Items.APPLE));
+            }
+        }
+        if (block.contains("_ore")) {
+            int gem = normalSkillRank(player,
+                    NormalSkill.GEM_MINING);
+            int fortuneExcess = Math.max(0,
+                    buffLevel(player, NormalSkill.GEM_MINING)
+                            - fortuneExisting);
+            if (player.getRandom().nextFloat()
+                    < gem * 0.02F + fortuneExcess * 0.02F) {
+                Block.popResource(player.serverLevel(), event.getPos(),
+                        new ItemStack(Items.EMERALD));
+            }
+        }
+        if (event.getState().is(BlockTags.CROPS)) {
+            int farming = normalSkillRank(player,
+                    NormalSkill.FARMING);
+            int fortuneExcess = Math.max(0,
+                    buffLevel(player, NormalSkill.FARMING)
+                            - fortuneExisting);
+            if (player.getRandom().nextFloat()
+                    < farming * 0.05F + fortuneExcess * 0.05F) {
+                Block.popResource(player.serverLevel(), event.getPos(),
+                        new ItemStack(Items.WHEAT_SEEDS));
+            }
+        }
+        if (event.getState().is(BlockTags.FLOWERS)
+                || block.equals("short_grass")
+                || block.equals("tall_grass")
+                || block.equals("fern")) {
+            int herbalism = normalSkillRank(player,
+                    NormalSkill.HERBALISM);
+            if (herbalism > 0 && player.getRandom().nextFloat()
+                    < herbalism * 0.05F) {
+                Block.popResource(player.serverLevel(), event.getPos(),
+                        new ItemStack(player.getRandom().nextBoolean()
+                                ? Items.DANDELION : Items.POPPY));
+            }
+        }
+        if (event.getState().is(BlockTags.LOGS)) {
+            int carpentry = normalSkillRank(player,
+                    NormalSkill.CARPENTRY);
+            if (carpentry > 0 && player.getRandom().nextFloat()
+                    < carpentry * 0.04F) {
+                Block.popResource(player.serverLevel(), event.getPos(),
+                        new ItemStack(Items.OAK_PLANKS));
+            }
         }
     }
 }
