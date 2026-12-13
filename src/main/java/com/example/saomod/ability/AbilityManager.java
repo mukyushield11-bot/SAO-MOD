@@ -61,7 +61,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
-import net.minecraftforge.event.entity.living.LivingShieldBlockEvent;
+import net.minecraftforge.event.entity.living.ShieldBlockEvent;
 import net.minecraftforge.event.entity.player.ArrowLooseEvent;
 import net.minecraftforge.event.entity.player.AttackEntityEvent;
 import net.minecraftforge.event.entity.ProjectileImpactEvent;
@@ -2958,7 +2958,7 @@ public class AbilityManager {
     /** Fully blocked hits never reach LivingHurtEvent, so counter
      *  them from the shield-block event instead (Codex fix90). */
     @SubscribeEvent
-    public static void onShieldBlock(LivingShieldBlockEvent event) {
+    public static void onShieldBlock(ShieldBlockEvent event) {
         if (applyingCounter || event.getBlockedDamage() <= 0
                 || !(event.getEntity() instanceof ServerPlayer player)) {
             return;
