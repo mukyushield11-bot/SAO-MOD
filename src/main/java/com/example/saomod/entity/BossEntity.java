@@ -9,13 +9,9 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.RandomSource;
-import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.BossEvent;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -45,7 +41,8 @@ import net.minecraft.world.phys.Vec3;
 /**
  * Shared SAO boss framework. All 10 bosses use this class with per-kind
  * stats/specials; each kind has a custom vanilla-code model + procedural
- * animation (client/model/BossModel). Boss bar, multiplayer-safe.
+ * animation (client/model/BossModel). HP is shown SAO-style by the
+ * client EnemyHpBar arc gauges (fix259), not the vanilla boss bar.
  * Natural spawns come from forge biome modifiers (data/.../biome_modifier)
  * gated by {@link #checkNaturalSpawn}; ラディウス and ソードゴーレム are
  * summon-only (no biome modifier). Bosses never despawn
@@ -68,12 +65,11 @@ public class BossEntity extends Monster {
             SynchedEntityData.defineId(BossEntity.class, EntityDataSerializers.BOOLEAN);
 
     private final Kind kind;
-    private final ServerBossEvent bossEvent;
     /** fix41/fix244: シルヴァリー杖形態の記憶解放術で召喚された
      *  友好MOBソードゴーレムの所有者。Persistent data so it survives
      *  reload; allied golems follow their owner, attack hostile mobs
      *  only (never players/allies), are recognised as an enemy by
-     *  nearby hostile mobs, drop nothing and show no boss bar. */
+     *  nearby hostile mobs, drop nothing and show no HP gauge. */
     public static final String ALLY_OWNER_TAG = "saomod_ally_owner";
     public static final String ALLY_EXPIRY_TAG = "saomod_ally_expiry";
 
@@ -93,9 +89,6 @@ public class BossEntity extends Monster {
     public BossEntity(EntityType<? extends Monster> type, Level level, Kind kind) {
         super(type, level);
         this.kind = kind;
-        this.bossEvent = new ServerBossEvent(
-                Component.translatable("entity.saomod." + bossId(kind)),
-                BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.NOTCHED_10);
         this.setPersistenceRequired();
         if (isFlying()) {
             this.setNoGravity(true);
@@ -226,20 +219,6 @@ public class BossEntity extends Monster {
     }
 
     @Override
-    public void startSeenByPlayer(ServerPlayer player) {
-        super.startSeenByPlayer(player);
-        if (!isAlliedSummon()) {
-            bossEvent.addPlayer(player);
-        }
-    }
-
-    @Override
-    public void stopSeenByPlayer(ServerPlayer player) {
-        super.stopSeenByPlayer(player);
-        bossEvent.removePlayer(player);
-    }
-
-    @Override
     public boolean canAttack(LivingEntity target) {
         if (isAlliedSummon()) {
             // 友好MOB: 敵対MOBだけが攻撃対象。プレイヤー・住人・
@@ -306,7 +285,6 @@ public class BossEntity extends Monster {
         if (getAttackTicks() > 0) {
             entityData.set(DATA_ATTACK_TICKS, getAttackTicks() - 1);
         }
-        bossEvent.setProgress(Math.max(0.0F, this.getHealth() / this.getMaxHealth()));
         if (isAlliedSummon()) {
             long expiry = getPersistentData().getLong(ALLY_EXPIRY_TAG);
             if (expiry > 0 && level().getGameTime() > expiry) {
