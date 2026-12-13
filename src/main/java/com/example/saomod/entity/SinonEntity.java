@@ -3,6 +3,7 @@ package com.example.saomod.entity;
 import com.example.saomod.ModItems;
 import com.example.saomod.ggo.GgoCustomize;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -25,24 +26,50 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 /**
- * fix269: 特殊NPC シノン. She stands by the merchants of the
- * 総督府 (SBC Glocken) with her ヘカートⅡ; talking to her
+ * fix269/fix274: 特殊NPC シノン. She stands by the merchants of
+ * the 総督府 (SBC Glocken) holding her ヘカートⅡ, wearing the
+ * supplied skin (textures/entity/sinon.png); talking to her
  * (right-click) unlocks GGOカスタマイズ for that player
- * ({@link GgoCustomize}). Peaceful and invulnerable, never
- * despawns. Placement is ensured by GgoCustomize.onPlayerTick so
- * already-generated cities get her too.
+ * ({@link GgoCustomize}).
+ *
+ * <p>fix274: she is a friendly mob -- no attack or retaliation
+ * goals at all -- and she can be defeated, but she never drops
+ * the ヘカートⅡ (or anything else): every equipment slot has a
+ * 0% drop chance and {@link #dropCustomDeathLoot} is empty, and
+ * there is no loot table. If she is killed, GgoCustomize's
+ * placement check puts a new シノン by the merchants again, so
+ * the customize unlock can never be lost. Placement is ensured
+ * by GgoCustomize.onPlayerTick so already-generated cities get
+ * her too.
  */
 public class SinonEntity extends PathfinderMob {
 
     public SinonEntity(EntityType<? extends PathfinderMob> type,
                        Level level) {
         super(type, level);
-        setInvulnerable(true);
         setPersistenceRequired();
         setCanPickUpLoot(false);
+        equipFixedGear();
+    }
+
+    /** Fixed gear: ヘカートⅡ in hand, and nothing she wears or
+     *  holds ever drops (fix274). */
+    private void equipFixedGear() {
         setItemSlot(EquipmentSlot.MAINHAND,
                 new ItemStack(ModItems.HECATE_II.get()));
-        setDropChance(EquipmentSlot.MAINHAND, 0.0F);
+        for (EquipmentSlot slot : EquipmentSlot.values()) {
+            setDropChance(slot, 0.0F);
+        }
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        // fix274 migration: a シノン saved by fix269 carries
+        // Invulnerable=1 in her NBT; she is a friendly, defeatable
+        // mob now, so clear it (and re-assert gear / no drops).
+        setInvulnerable(false);
+        equipFixedGear();
     }
 
     public static AttributeSupplier.Builder attributes() {
@@ -55,6 +82,8 @@ public class SinonEntity extends PathfinderMob {
 
     @Override
     protected void registerGoals() {
+        // Friendly (fix274): no melee/ranged attack goal and no
+        // HurtByTargetGoal, so she never fights or retaliates.
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(6,
                 new LookAtPlayerGoal(this, Player.class, 10.0F));
@@ -92,9 +121,14 @@ public class SinonEntity extends PathfinderMob {
         return InteractionResult.CONSUME;
     }
 
+    /** fix274: no death loot at all -- in particular the
+     *  ヘカートⅡ never drops, whoever or whatever kills her and
+     *  regardless of ドロップ増加 (Looting). */
     @Override
-    public boolean hurt(DamageSource source, float amount) {
-        return false;
+    protected void dropCustomDeathLoot(DamageSource source,
+                                       int looting,
+                                       boolean recentlyHit) {
+        // Intentionally empty; equipment drop chances are 0% too.
     }
 
     @Override

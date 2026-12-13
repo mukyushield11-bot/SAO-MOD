@@ -9,9 +9,9 @@ import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * fix269: シノン renderer -- slim player model with a teal-hair
- * skin (textures/entity/sinon.png, procedural placeholder until a
- * supplied skin replaces it).
+ * fix269/fix274: シノン renderer -- slim player model with the
+ * supplied skin (textures/entity/sinon.png, 64x64, applied
+ * as-is in fix274; shipped in the fix274 texture ZIP).
  */
 public class SinonRenderer
         extends HumanoidMobRenderer<SinonEntity,
