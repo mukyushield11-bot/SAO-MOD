@@ -340,16 +340,16 @@ def incarnate():
                              (x2 + 0.028, y2), (x2 - 0.028, y2)],
                       2.62, RED, emissive=True, thick=0.05)
     # fix65: no red slash on the left cheek (removed per user).
-    # fix67: nose and mouth exactly like the user's sketch
-    # image-cf561c2a -- nose is one vertical line, mouth is one
-    # horizontal line. Nothing else. Upper face / hair unchanged.
+    # fix68: nose/mouth like the user's sketch image-cf561c2a
+    # (nose vertical line, mouth horizontal line) but much
+    # smaller -- barely visible unless zoomed in.
     LINE = (74, 62, 66)
-    # nose: single vertical line down the centre of the face
-    add_plate(head, [(-0.016, 8.30), (0.016, 8.30), (0.016, 7.98),
-                     (-0.016, 7.98)], 2.62, LINE, thick=0.04)
-    # mouth: single horizontal line
-    add_plate(head, [(-0.150, 7.845), (0.150, 7.845), (0.150, 7.815),
-                     (-0.150, 7.815)], 2.62, LINE, thick=0.04)
+    # nose: tiny vertical line
+    add_plate(head, [(-0.007, 8.16), (0.007, 8.16), (0.007, 8.04),
+                     (-0.007, 8.04)], 2.62, LINE, thick=0.04)
+    # mouth: tiny horizontal line
+    add_plate(head, [(-0.055, 7.845), (0.055, 7.845), (0.055, 7.825),
+                     (-0.055, 7.825)], 2.62, LINE, thick=0.04)
     # --- round red eyes in the hair (reference), no black surround
     for (ex, ey, d, z) in [(0, 10.72, 0.42, 2.05), (-0.92, 10.42, 0.50, 2.20),
                            (0.92, 10.42, 0.50, 2.20), (-1.62, 9.72, 0.54, 2.35),
