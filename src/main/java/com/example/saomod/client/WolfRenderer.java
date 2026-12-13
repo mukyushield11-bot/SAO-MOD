@@ -9,7 +9,7 @@ import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.HoglinModel;
-import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.model.RabbitModel;
 import net.minecraft.client.model.WolfModel;
 import net.minecraft.client.model.geom.ModelPart;
@@ -41,7 +41,7 @@ public class WolfRenderer extends
 
     public WolfRenderer(EntityRendererProvider.Context context,
                         FieldMobEntity.Kind kind) {
-        super(context, new SheetModel(kind), shadow(kind));
+        super(context, new SheetModel(context, kind), shadow(kind));
         this.kind = kind;
     }
 
@@ -116,26 +116,44 @@ public class WolfRenderer extends
         private final Map<String, ModelPart> parts = new HashMap<>();
         private final FieldMobEntity.Kind kind;
 
-        SheetModel(FieldMobEntity.Kind kind) {
+        SheetModel(EntityRendererProvider.Context context,
+                   FieldMobEntity.Kind kind) {
             this.kind = kind;
-            var layer = switch (kind) {
-                case FRENZY_BOAR, FLAME_BOAR, ARMORED_BOAR,
-                        GRADO_FOREST_TYRANT -> HoglinModel.createBodyLayer();
-                case HORN_RABBIT, SNOW_RABBIT, BLADE_RABBIT,
-                        GOLDEN_RABBIT -> RabbitModel.createBodyLayer();
-                case KOBOLD_WARRIOR -> HumanoidModel.createBodyLayer(
-                        CubeDeformation.NONE, 0.0F);
-                default -> WolfModel.createBodyLayer();
-            };
-            this.root = layer.bakeRoot();
+            // Humanoid/Player createBodyLayer are not public in
+            // vanilla; bake the registered player layer instead.
+            this.root = kind == FieldMobEntity.Kind.KOBOLD_WARRIOR
+                    ? context.bakeLayer(ModelLayers.PLAYER)
+                    : (switch (kind) {
+                        case FRENZY_BOAR, FLAME_BOAR, ARMORED_BOAR,
+                                GRADO_FOREST_TYRANT ->
+                                HoglinModel.createBodyLayer();
+                        case HORN_RABBIT, SNOW_RABBIT, BLADE_RABBIT,
+                                GOLDEN_RABBIT ->
+                                RabbitModel.createBodyLayer();
+                        default -> WolfModel.createBodyLayer();
+                    }).bakeRoot();
             collect(root);
         }
 
+        // ModelPart.children is private in vanilla; walk the known
+        // part names of the wolf / rabbit / hoglin / player layers
+        // via hasChild/getChild instead.
+        private static final String[] PART_NAMES = {
+                "head", "real_head", "hat", "body", "jacket", "tail",
+                "mane", "nose", "right_arm", "left_arm",
+                "right_sleeve", "left_sleeve", "right_leg", "left_leg",
+                "right_pants", "left_pants", "right_front_leg",
+                "left_front_leg", "right_hind_leg", "left_hind_leg",
+                "right_ear", "left_ear", "ear_right", "ear_left"};
+
         private void collect(ModelPart part) {
-            part.children.forEach((name, child) -> {
-                parts.put(name, child);
-                collect(child);
-            });
+            for (String name : PART_NAMES) {
+                if (part.hasChild(name)) {
+                    ModelPart child = part.getChild(name);
+                    parts.putIfAbsent(name, child);
+                    collect(child);
+                }
+            }
         }
 
         @Override

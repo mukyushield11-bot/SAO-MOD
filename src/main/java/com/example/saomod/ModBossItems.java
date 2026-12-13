@@ -126,6 +126,29 @@ public class ModBossItems {
         return obj;
     }
 
+    // fix280: SAO NPC spawn eggs (debug / placement).
+    public static final java.util.Map<
+            com.example.saomod.entity.SaoNpcEntity.Kind,
+            RegistryObject<Item>> NPC_EGGS = registerNpcEggs();
+
+    private static java.util.Map<
+            com.example.saomod.entity.SaoNpcEntity.Kind,
+            RegistryObject<Item>> registerNpcEggs() {
+        java.util.Map<com.example.saomod.entity.SaoNpcEntity.Kind,
+                RegistryObject<Item>> map = new java.util.EnumMap<>(
+                com.example.saomod.entity.SaoNpcEntity.Kind.class);
+        for (com.example.saomod.entity.SaoNpcEntity.Kind kind
+                : com.example.saomod.entity.SaoNpcEntity.Kind.values()) {
+            RegistryObject<Item> obj = ITEMS.register(
+                    kind.id() + "_spawn_egg",
+                    () -> new ForgeSpawnEggItem(ModEntities.npc(kind),
+                            0x2A2E33, 0xC8A040, new Item.Properties()));
+            ALL.add(obj);
+            map.put(kind, obj);
+        }
+        return map;
+    }
+
     // fix166: 総督府 GGO merchant spawn egg (debug / placement).
     public static final RegistryObject<Item> GGO_MERCHANT_SPAWN_EGG =
             merchantEgg();

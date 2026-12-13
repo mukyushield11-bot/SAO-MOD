@@ -799,6 +799,13 @@ public class ClientSetup {
         // fix269: 特殊NPC シノン (総督府).
         event.registerEntityRenderer(ModEntities.SINON.get(),
                 SinonRenderer::new);
+        // fix280: SAO NPC 11人 (player model + supplied skins).
+        for (com.example.saomod.entity.SaoNpcEntity.Kind kind
+                : com.example.saomod.entity.SaoNpcEntity.Kind.values()) {
+            event.registerEntityRenderer(
+                    com.example.saomod.ModEntities.npc(kind).get(),
+                    ctx -> new SaoNpcRenderer(ctx, kind));
+        }
     }
 
     @SubscribeEvent

@@ -5,6 +5,7 @@ import com.example.saomod.entity.FieldMobEntity;
 import com.example.saomod.entity.SlimeMobEntity;
 import com.example.saomod.entity.SaoCharacterEntity;
 import com.example.saomod.entity.GgoMerchantEntity;
+import com.example.saomod.entity.SaoNpcEntity;
 import com.example.saomod.entity.SinonEntity;
 import com.example.saomod.entity.YuiEntity;
 import com.example.saomod.entity.ThrownWeaponEntity;
@@ -182,6 +183,41 @@ public class ModEntities {
                             .sized(0.6F, 1.8F).clientTrackingRange(10)
                             .build("sinon"));
 
+    /** fix280: SAO NPC 11人 (キリト/アスナ/クライン/エギル/
+     *  リズベット/シリカ/ユイ(SAO)/アルゴ = Aincrad only,
+     *  シノン(ALO)/リーファ(ALO) = fairy village, all friendly;
+     *  デスガン = hostile in the desert, neutral in the 総督府).
+     *  Placement ensured by SaoNpcPlacement; only the hostile
+     *  desert デスガン has a natural spawn (biome modifier). */
+    public static final Map<SaoNpcEntity.Kind,
+            RegistryObject<EntityType<SaoNpcEntity>>> NPCS =
+            registerNpcs();
+
+    private static Map<SaoNpcEntity.Kind,
+            RegistryObject<EntityType<SaoNpcEntity>>> registerNpcs() {
+        Map<SaoNpcEntity.Kind,
+                RegistryObject<EntityType<SaoNpcEntity>>> map =
+                new EnumMap<>(SaoNpcEntity.Kind.class);
+        for (SaoNpcEntity.Kind kind : SaoNpcEntity.Kind.values()) {
+            map.put(kind, ENTITIES.register(kind.id(), () ->
+                    EntityType.Builder.<SaoNpcEntity>of(
+                                    (type, level) -> new SaoNpcEntity(
+                                            type, level, kind),
+                                    kind.behavior()
+                                            == SaoNpcEntity.Behavior.HOSTILE
+                                            ? MobCategory.MONSTER
+                                            : MobCategory.CREATURE)
+                            .sized(0.6F, 1.8F).clientTrackingRange(10)
+                            .build(kind.id())));
+        }
+        return map;
+    }
+
+    public static RegistryObject<EntityType<SaoNpcEntity>> npc(
+            SaoNpcEntity.Kind kind) {
+        return NPCS.get(kind);
+    }
+
     /** fix166: 総督府 GGO shop NPC (weapon / ammo / item kinds). */
     public static final RegistryObject<EntityType<GgoMerchantEntity>> GGO_MERCHANT =
             ENTITIES.register("ggo_merchant", () ->
@@ -275,6 +311,11 @@ public class ModEntities {
         event.put(YUI.get(), YuiEntity.attributes().build());
         event.put(GGO_MERCHANT.get(), GgoMerchantEntity.attributes().build());
         event.put(SINON.get(), SinonEntity.attributes().build());
+        // fix280: SAO NPC stats from the Kind table (placeholders).
+        for (SaoNpcEntity.Kind kind : SaoNpcEntity.Kind.values()) {
+            event.put(NPCS.get(kind).get(),
+                    SaoNpcEntity.attributes(kind).build());
+        }
     }
 
     /**
@@ -317,6 +358,13 @@ public class ModEntities {
                 SpawnPlacementRegisterEvent.Operation.REPLACE);
         // fix165: ユイ natural spawn (biome modifier + village override;
         // predicate caps her to one per wide area).
+        // fix280: hostile desert デスガン natural spawn (desert
+        // biome modifier; predicate keeps him out of the 総督府).
+        event.register(NPCS.get(SaoNpcEntity.Kind.DEATH_GUN).get(),
+                SpawnPlacements.Type.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                SaoNpcEntity::checkDeathGunSpawn,
+                SpawnPlacementRegisterEvent.Operation.REPLACE);
         event.register(YUI.get(), SpawnPlacements.Type.ON_GROUND,
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 YuiEntity::checkSpawn,
