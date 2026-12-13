@@ -173,7 +173,11 @@ public final class CombatManager {
         }
         String saop = ModSaopItems.CATEGORY.get(id.getPath());
         if (saop == null) {
-            return null;
+            // fix98: any other saomod sword (new unique weapons etc.)
+            // still combos as a plain sword instead of silently
+            // falling back to the vanilla swing.
+            return stack.getItem() instanceof net.minecraft.world.item.SwordItem
+                    ? Category.SWORD : null;
         }
         return switch (saop) {
             case "SWORD" -> Category.SWORD;
@@ -221,7 +225,7 @@ public final class CombatManager {
 
     /** Swing duration / cooldown factor per motion (thrusts are quick,
      *  overheads and spins commit longer, like Better Combat). */
-    private static float motionSpeedFactor(Motion motion) {
+    public static float motionSpeedFactor(Motion motion) {
         return switch (motion) {
             case THRUST -> 0.8F;
             case SLASH_RIGHT, SLASH_LEFT -> 1.0F;
@@ -301,6 +305,21 @@ public final class CombatManager {
                 new ModNetwork.ComboAnimPacket(player.getId(),
                         hand == InteractionHand.MAIN_HAND,
                         motion.ordinal(), duration));
+        // fix98: visible slash arc so the combo step reads clearly in
+        // first and third person (the arm pose alone was too subtle /
+        // got overwritten by vanilla setupAnim in third person).
+        Vec3 arcPos = player.getEyePosition()
+                .add(player.getLookAngle().scale(1.9));
+        double sideOff = motion == Motion.SLASH_RIGHT ? 0.7
+                : motion == Motion.SLASH_LEFT ? -0.7 : 0.0;
+        Vec3 sideVec = new Vec3(-player.getLookAngle().z, 0,
+                player.getLookAngle().x).normalize().scale(sideOff);
+        player.serverLevel().sendParticles(
+                net.minecraft.core.particles.ParticleTypes.SWEEP_ATTACK,
+                arcPos.x + sideVec.x,
+                arcPos.y + (motion == Motion.OVERHEAD ? 0.5
+                        : motion == Motion.UPPERCUT ? -0.5 : 0.0),
+                arcPos.z + sideVec.z, 1, 0.0, 0.0, 0.0, 0.0);
         player.resetAttackStrengthTicker();
         player.serverLevel().playSound(null, player.blockPosition(),
                 SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS,

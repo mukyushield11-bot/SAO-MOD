@@ -298,6 +298,7 @@ public class ClientSetup {
         // fix88: built-in combo combat motions (first + third person).
         MinecraftForge.EVENT_BUS.addListener(CombatAnimations::onRenderHand);
         MinecraftForge.EVENT_BUS.addListener(CombatAnimations::onRenderLiving);
+        MinecraftForge.EVENT_BUS.addListener(CombatAnimations::onRenderLivingPost);
         MinecraftForge.EVENT_BUS.addListener(
                 (RenderGuiEvent.Pre guiEvent) -> renderingGui = true);
         MinecraftForge.EVENT_BUS.addListener(
@@ -629,18 +630,23 @@ public class ClientSetup {
             ModNetwork.CHANNEL.sendToServer(new ModNetwork.FirePacket(false));
             return;
         }
-        // fix88: built-in Better Combat-style combo combat. When Better
-        // Combat is installed it owns left-click (fix48 data) and this
-        // interception stands down. Clicks aimed at a block stay vanilla
-        // so mining with a sword still works; entity / air clicks swing
-        // the combo (server validates and resolves the arc hit).
+        // fix88/98: built-in Better Combat-style combo combat. When
+        // Better Combat is installed it owns left-click (fix48 data)
+        // and this interception stands down. fix98: the old gate also
+        // stood down whenever the crosshair touched a block, which in
+        // normal play (looking slightly down, fighting near the
+        // ground) meant the combo almost never fired and only the
+        // vanilla swing showed. Now the combo always fires with a
+        // combo weapon; sneak + aim at a block is the mining escape.
         if (mc.player != null && !mc.player.isUsingItem()
                 && com.example.saomod.ability.CombatManager
                         .comboActive(mc.player)
-                && (mc.hitResult == null || mc.hitResult.getType()
-                        != net.minecraft.world.phys.HitResult.Type.BLOCK)) {
+                && !(mc.player.isShiftKeyDown() && mc.hitResult != null
+                        && mc.hitResult.getType()
+                                == net.minecraft.world.phys.HitResult.Type.BLOCK)) {
             event.setSwingHand(false);
             event.setCanceled(true);
+            CombatAnimations.predictLocal();
             ModNetwork.CHANNEL.sendToServer(
                     new ModNetwork.ComboAttackPacket());
             return;
@@ -741,8 +747,10 @@ public class ClientSetup {
         if (mc.options.keyAttack.isDown() && !mc.player.isUsingItem()
                 && com.example.saomod.ability.CombatManager
                         .comboActive(mc.player)
-                && (mc.hitResult == null || mc.hitResult.getType()
-                        != net.minecraft.world.phys.HitResult.Type.BLOCK)) {
+                && !(mc.player.isShiftKeyDown() && mc.hitResult != null
+                        && mc.hitResult.getType()
+                                == net.minecraft.world.phys.HitResult.Type.BLOCK)) {
+            CombatAnimations.predictLocal();
             ModNetwork.CHANNEL.sendToServer(
                     new ModNetwork.ComboAttackPacket());
         }

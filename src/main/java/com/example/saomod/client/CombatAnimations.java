@@ -6,8 +6,6 @@ import com.mojang.math.Axis;
 import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.model.PlayerModel;
-import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
@@ -48,8 +46,17 @@ public final class CombatAnimations {
             lastLevel = mc.level;
             ANIMS.clear();
         }
-        ANIMS.put(entityId, new Anim(mc.level.getGameTime(),
-                Math.max(3, durationTicks), mainHand, motion));
+        // fix98: the local player predicts the swing immediately on
+        // click (predictLocal); the server echo of the same swing must
+        // not restart it, or the motion stutters / looks vanilla.
+        Anim existing = ANIMS.get(entityId);
+        long nowTick = mc.level.getGameTime();
+        if (existing == null || existing.motion != motion
+                || existing.mainHand != mainHand
+                || nowTick - existing.startTick > existing.durationTicks) {
+            ANIMS.put(entityId, new Anim(nowTick,
+                    Math.max(3, durationTicks), mainHand, motion));
+        }
         // Drive the vanilla swing too: third-person arm motion then
         // shows even if a renderer path re-runs setupAnim after our
         // pose is applied; our pose replaces it when it runs last.
@@ -87,6 +94,70 @@ public final class CombatAnimations {
         // Ease-out cubic: most of the travel happens early (the cut),
         // the rest is recovery back toward the guard pose.
         return 1.0F - (float) Math.pow(1.0F - t, 3.0);
+    }
+
+    // ------------------------------------------------- local prediction
+
+    private static int predictStep;
+    private static long predictLastTick = -100000L;
+    private static long predictNextAllowedTick;
+    private static boolean predictNextMainHand = true;
+    private static CombatManager.Category predictCategory;
+
+    /**
+     * fix98: start the local swing the moment the click happens,
+     * mirroring the server's step / cooldown logic, instead of waiting
+     * for the ComboAnimPacket round-trip (which made the first-person
+     * motion start late and read as the vanilla swing). The server
+     * packet still arrives and confirms; start() ignores the echo of
+     * the same motion. No-op while the predicted swing is recovering,
+     * so holding left-click predicts at the same rate the server
+     * accepts swings.
+     */
+    public static void predictLocal() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.level == null
+                || !CombatManager.comboActive(mc.player)) {
+            return;
+        }
+        long now = mc.level.getGameTime();
+        if (now < predictNextAllowedTick) {
+            return;
+        }
+        boolean dual = com.example.saomod.ability.DualWield
+                .isDualWielding(mc.player);
+        boolean mainHand = !(dual && !predictNextMainHand);
+        net.minecraft.world.item.ItemStack stack = mainHand
+                ? mc.player.getMainHandItem()
+                : mc.player.getOffhandItem();
+        CombatManager.Category category = CombatManager.categoryOf(stack);
+        if (category == null) {
+            mainHand = true;
+            stack = mc.player.getMainHandItem();
+            category = CombatManager.categoryOf(stack);
+            if (category == null) {
+                return;
+            }
+        }
+        float periodTicks = 20.0F / com.example.saomod.ability.DualWield
+                .weaponAttackSpeed(stack);
+        int comboWindow = Math.max(24, (int) (periodTicks * 3.0F));
+        if (predictCategory != category
+                || now - predictLastTick > comboWindow) {
+            predictStep = 0;
+        }
+        CombatManager.Motion motion =
+                category.combo[predictStep % category.combo.length];
+        int duration = Math.max(4, Math.round(periodTicks
+                * CombatManager.motionSpeedFactor(motion)));
+        predictStep++;
+        predictCategory = category;
+        predictLastTick = now;
+        predictNextAllowedTick = now + duration;
+        if (dual) {
+            predictNextMainHand = !predictNextMainHand;
+        }
+        start(mc.player.getId(), mainHand, motion.ordinal(), duration);
     }
 
     // ------------------------------------------------------- first person
@@ -153,64 +224,58 @@ public final class CombatAnimations {
 
     // ------------------------------------------------------- third person
 
-    /** Pose the swinging arm (and twist the body) for any player the
-     *  server told us is mid-combo, including the local player in
-     *  third person. Runs after vanilla setupAnim, before rendering,
-     *  so these rotations replace the vanilla swing pose. */
+    /** fix98: third-person pose. The old version set arm/body
+     *  rotations on the model in RenderLivingEvent.Pre, but vanilla
+     *  LivingEntityRenderer calls model.setupAnim AFTER the Pre event,
+     *  so every rotation was overwritten and third person showed the
+     *  plain vanilla swing -- "bettercombatが実装できてないように見える".
+     *  What setupAnim does NOT overwrite: the body yaw the renderer
+     *  reads from the entity, and the swing progress it derives from
+     *  swingTime. So twist yBodyRot into the swing (direction and
+     *  amount by motion) and stretch swingTime over the combo
+     *  duration; originals are restored in onRenderLivingPost. */
+    private static final Map<Integer, float[]> BODY_YAW_BACKUP =
+            new HashMap<>();
+
     public static void onRenderLiving(RenderLivingEvent.Pre<?, ?> event) {
-        // The event bus does not filter by the generic type: every
-        // living entity fires this, so check at runtime.
-        if (!(event.getEntity() instanceof AbstractClientPlayer player)
-                || !(event.getRenderer().getModel()
-                        instanceof PlayerModel<?> rawModel)) {
+        if (!(event.getEntity() instanceof AbstractClientPlayer player)) {
             return;
         }
-        @SuppressWarnings("unchecked")
-        PlayerModel<AbstractClientPlayer> model =
-                (PlayerModel<AbstractClientPlayer>) rawModel;
         Anim anim = current(player.getId(), event.getPartialTick());
         if (anim == null) {
             return;
         }
         float p = progress(anim, event.getPartialTick());
         float swing = (float) Math.sin(p * Math.PI);
-        ModelPart arm = anim.mainHand ? model.rightArm : model.leftArm;
         float side = anim.mainHand ? 1.0F : -1.0F;
-        // Body twist into the swing, like Better Combat.
-        model.body.yRot += side * 0.45F * swing
-                * (anim.motion == CombatManager.Motion.SLASH_LEFT
-                        ? -1.0F : 1.0F);
-        switch (anim.motion) {
-            case SLASH_RIGHT -> {
-                arm.xRot = -1.5F * swing;
-                arm.yRot = -1.1F * side * swing;
-                arm.zRot = 0.9F * side * swing;
-            }
-            case SLASH_LEFT -> {
-                arm.xRot = -1.5F * swing;
-                arm.yRot = 1.1F * side * swing;
-                arm.zRot = -0.9F * side * swing;
-            }
-            case THRUST -> {
-                arm.xRot = -1.65F * swing;
-                arm.yRot = -0.25F * side * swing;
-                arm.zRot = 0.15F * side * swing;
-            }
-            case OVERHEAD -> {
-                // Raise high, then chop down through the swing.
-                arm.xRot = (float) (-2.6F * Math.sin(p * Math.PI * 0.7F)
-                        + 1.4F * p);
-                arm.zRot = 0.25F * side * swing;
-            }
-            case UPPERCUT -> {
-                arm.xRot = 0.6F * swing - 2.0F * p;
-                arm.zRot = 0.7F * side * swing;
-            }
-            case SPIN -> {
-                arm.xRot = -1.57F;
-                arm.zRot = side * (1.2F - 2.4F * p);
-                model.body.yRot += side * 2.2F * p;
-            }
+        float twist = switch (anim.motion) {
+            case SLASH_RIGHT -> -38.0F * side * swing;
+            case SLASH_LEFT -> 38.0F * side * swing;
+            case THRUST -> -14.0F * side * swing;
+            case OVERHEAD -> -20.0F * side * swing;
+            case UPPERCUT -> 24.0F * side * swing;
+            case SPIN -> -160.0F * side * p;
+        };
+        BODY_YAW_BACKUP.put(player.getId(),
+                new float[] {player.yBodyRot, player.yBodyRotO});
+        player.yBodyRot += twist;
+        player.yBodyRotO += twist;
+        // Stretch the vanilla arm swing over the combo duration so the
+        // arm follows the combo step instead of finishing in 6 ticks.
+        player.swinging = true;
+        player.swingingArm = anim.mainHand
+                ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
+        player.swingTime = Math.round(p * 6.0F);
+    }
+
+    /** Restore the body yaw twisted in onRenderLiving (same frame). */
+    public static void onRenderLivingPost(
+            RenderLivingEvent.Post<?, ?> event) {
+        float[] backup = BODY_YAW_BACKUP.remove(event.getEntity().getId());
+        if (backup != null
+                && event.getEntity() instanceof AbstractClientPlayer player) {
+            player.yBodyRot = backup[0];
+            player.yBodyRotO = backup[1];
         }
     }
 }
