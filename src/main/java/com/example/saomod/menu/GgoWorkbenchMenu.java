@@ -26,18 +26,19 @@ import net.minecraft.world.item.ItemStack;
  */
 public class GgoWorkbenchMenu extends AbstractContainerMenu {
 
-    /** Slot layout, shared with GgoWorkbenchScreen. fix175:
-     *  CUSTOMIZE GUI layout -- equipment (gun) in the centre,
-     *  attachment slots around it (optic above, stock left,
-     *  underbarrel / magazine below, barrel right -- the gun icon
-     *  is diagonal, rotated horizontal muzzle-right), after the
-     *  user's reference image image-ac033df1.png. */
+    /** Slot layout, shared with GgoWorkbenchScreen. fix272:
+     *  the user's sketch (image-9d6d58af.png) -- a dedicated
+     *  gun window in the centre (the 3D gun lives there), the
+     *  attachment slots around that window (optic above it,
+     *  stock upper-left, magazine lower-left, muzzle right,
+     *  underbarrel below it) and the inventory as one wide
+     *  strip along the bottom. */
     public static final int EQUIP_X = 182;
     public static final int EQUIP_Y = 88;
     /** Per GunAttachmentItem.Slot ordinal: optic, muzzle,
      *  underbarrel, magazine, stock. */
     public static final int[][] ATTACH_POS = {
-            {170, 54}, {330, 84}, {250, 124}, {150, 124}, {30, 84}};
+            {182, 26}, {316, 88}, {238, 146}, {48, 108}, {48, 62}};
     public static final int INV_X = 109;
     public static final int INV_Y = 178;
 

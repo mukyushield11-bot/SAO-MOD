@@ -10,7 +10,9 @@ import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.client.resources.model.ModelResourceLocation;
@@ -47,7 +49,16 @@ import net.minecraftforge.registries.ForgeRegistries;
  * ({@code <item>_3d}, the saomod:held override model) rendered
  * directly, slowly swaying so its thickness shows, instead of
  * the flat diagonal icon rotated horizontal. Non-gun equipment
- * keeps the flat icon.
+ * keeps the flat icon. fix272: layout follows the user's
+ * sketch (image-9d6d58af.png) -- a dedicated framed gun window
+ * in the centre holding the 3D gun, attachment slots around
+ * that window (optic above, stock upper-left, magazine
+ * lower-left, muzzle right, underbarrel below) and the
+ * inventory as one wide framed strip along the bottom.
+ * Installed attachments are drawn as 3D parts on the gun in
+ * the window (scope / suppressor / grip / magazine / stock),
+ * so putting one in a slot visibly decorates the gun and
+ * taking it out removes the part again.
  */
 public class GgoWorkbenchScreen
         extends AbstractContainerScreen<GgoWorkbenchMenu> {
@@ -68,34 +79,41 @@ public class GgoWorkbenchScreen
     private static final int SLOT_EDGE = 0xFF8AA5B2;
     private static final int INK = 0xFFF2F7FA;
     private static final int INK_DIM = 0xFF9FB4C0;
-    private static final int WIRE = 0xFF3E7E9E;
     private static final int LEADER = 0xFF35B6F2;
     private static final int EMPTY_X = 0xFF546E7A;
 
-    private static final int PANEL_X = 14;
-    private static final int PANEL_Y = 42;
-    private static final int PANEL_W = 352;
-    private static final int PANEL_H = 130;
+    /** fix272: the dedicated gun window in the centre. */
+    private static final int WIN_X = 104;
+    private static final int WIN_Y = 48;
+    private static final int WIN_W = 172;
+    private static final int WIN_H = 96;
     private static final int GUN_CX = 190;
     private static final int GUN_CY = 96;
     /** fix264: centre icon scale for non-gun equipment. */
     private static final float GUN_SCALE = 4.5F;
-    /** fix267: centre 3D gun width in GUI pixels (model is 1
-     *  unit long, stock left / muzzle right). Kept inside the
-     *  leader-line span so captions stay readable (fix264). */
-    private static final float GUN_3D_SCALE = 90.0F;
-    private static final int BTN_Y = 150;
-    private static final int BTN_W = 118;
+    /** fix272: 3D gun width in GUI pixels (model is 1 unit
+     *  long, stock left / muzzle right). Sized so the gun plus
+     *  its attachment parts (suppressor past the muzzle, stock
+     *  past the butt, scope above, long magazine below) stay
+     *  inside the gun window. */
+    private static final float GUN_3D_SCALE = 104.0F;
+    private static final int BTN_Y = 148;
+    private static final int BTN_W = 96;
     private static final int BTN_H = 18;
     private static final int BTN_L_X = 14;
-    private static final int BTN_R_X = 248;
+    private static final int BTN_R_X = 270;
+    /** fix272: inventory strip frame along the bottom. */
+    private static final int INV_FRAME_X = 100;
+    private static final int INV_FRAME_Y = 174;
+    private static final int INV_FRAME_W = 180;
+    private static final int INV_FRAME_H = 90;
 
     /** English slot captions from the reference, per slot ordinal. */
     private static final String[] SLOT_EN = {
             "SIGHTS", "BARREL", "UNDER BARREL", "BULLET", "STOCK"};
     /** Leader-line target points on the gun, per slot ordinal. */
     private static final int[][] LEADER_TO = {
-            {188, 86}, {232, 94}, {214, 102}, {182, 104}, {150, 94}};
+            {190, 64}, {244, 92}, {226, 114}, {174, 118}, {136, 94}};
 
     public GgoWorkbenchScreen(GgoWorkbenchMenu menu, Inventory inventory,
                               Component title) {
@@ -117,42 +135,45 @@ public class GgoWorkbenchScreen
         frame(g, x, y, imageWidth, imageHeight, FRAME_DIM, 2);
         frame(g, x + 4, y + 4, imageWidth - 8, imageHeight - 8, FRAME, 1);
 
-        // Header: bright blue bar (white title) over a dark strip,
-        // like the blue selection bars in the reference.
-        g.fill(x + 52, y + 8, x + 328, y + 24, BLUE_BAR);
-        g.fill(x + 52, y + 24, x + 328, y + 34, PANEL);
-        frame(g, x + 52, y + 8, 276, 26, FRAME_DIM, 1);
-        frame(g, x + 60, y + 12, 8, 8, TEXT, 1);
+        // Header: bright blue bar (white title), compact so the
+        // optic slot fits between it and the gun window.
+        g.fill(x + 52, y + 5, x + 328, y + 21, BLUE_BAR);
+        frame(g, x + 52, y + 5, 276, 16, FRAME_DIM, 1);
+        frame(g, x + 60, y + 9, 8, 8, TEXT, 1);
 
-        // fix176: no centre panel -- faint green grid and corner
-        // brackets only, gun directly on the dark background.
-        for (int gx = PANEL_X + 24; gx < PANEL_X + PANEL_W; gx += 24) {
-            g.fill(x + gx, y + PANEL_Y + 2, x + gx + 1,
-                    y + PANEL_Y + PANEL_H - 2, 0x1435B6F2);
+        // fix272: the dedicated gun window -- its own framed
+        // panel in the centre with a faint grid, holding only
+        // the 3D gun (and its attachment parts).
+        g.fill(x + WIN_X, y + WIN_Y, x + WIN_X + WIN_W,
+                y + WIN_Y + WIN_H, 0xE80A1016);
+        for (int gx = WIN_X + 21; gx < WIN_X + WIN_W; gx += 21) {
+            g.fill(x + gx, y + WIN_Y + 2, x + gx + 1,
+                    y + WIN_Y + WIN_H - 2, 0x1435B6F2);
         }
-        for (int gy = PANEL_Y + 24; gy < PANEL_Y + PANEL_H; gy += 24) {
-            g.fill(x + PANEL_X + 2, y + gy,
-                    x + PANEL_X + PANEL_W - 2, y + gy + 1, 0x1435B6F2);
+        for (int gy = WIN_Y + 19; gy < WIN_Y + WIN_H; gy += 19) {
+            g.fill(x + WIN_X + 2, y + gy,
+                    x + WIN_X + WIN_W - 2, y + gy + 1, 0x1435B6F2);
         }
-        cornerBrackets(g, x + PANEL_X, y + PANEL_Y, PANEL_W, PANEL_H);
-        gunWireframe(g, x, y);
+        frame(g, x + WIN_X, y + WIN_Y, WIN_W, WIN_H, FRAME_DIM, 1);
+        cornerBrackets(g, x + WIN_X, y + WIN_Y, WIN_W, WIN_H);
 
         ItemStack stack = menu.equipmentStack();
         boolean gun = EquipmentData.isAttachableGun(stack);
 
-        // Leader lines from each slot to its gun part.
+        // Leader lines from each slot to its gun part; a filled
+        // slot's line is bright (its part is on the gun).
         for (int i = 0; i < GunAttachmentItem.Slot.values().length; i++) {
             int[] pos = GgoWorkbenchMenu.ATTACH_POS[i];
+            boolean filled = menu.slots.get(1 + i).hasItem();
             line(g, x + pos[0] + 8, y + pos[1] + 8,
                     x + LEADER_TO[i][0], y + LEADER_TO[i][1],
-                    gun ? LEADER : 0xFF35505E);
+                    gun && filled ? LEADER : 0xFF35505E);
         }
 
-        // Equipment slot frame at the gun centre.
-        int sx = x + GgoWorkbenchMenu.EQUIP_X;
-        int sy = y + GgoWorkbenchMenu.EQUIP_Y;
-        frame(g, sx - 10, sy - 10, 36, 36, FRAME_DIM, 1);
+        // Empty gun window: X at its centre.
         if (stack.isEmpty()) {
+            int sx = x + GgoWorkbenchMenu.EQUIP_X;
+            int sy = y + GgoWorkbenchMenu.EQUIP_Y;
             g.fill(sx - 5, sy - 5, sx + 21, sy + 21, SLOT_FILL);
             emptyX(g, sx - 5, sy - 5, 26);
         }
@@ -179,6 +200,14 @@ public class GgoWorkbenchScreen
         button(g, x + BTN_L_X, y + BTN_Y, canEnhance);
         button(g, x + BTN_R_X, y + BTN_Y, canRepair);
 
+        // fix272: inventory as one wide framed strip along the
+        // bottom (the sketch's bottom rectangle).
+        g.fill(x + INV_FRAME_X, y + INV_FRAME_Y,
+                x + INV_FRAME_X + INV_FRAME_W,
+                y + INV_FRAME_Y + INV_FRAME_H, PANEL);
+        frame(g, x + INV_FRAME_X, y + INV_FRAME_Y,
+                INV_FRAME_W, INV_FRAME_H, FRAME_DIM, 1);
+
         // Inventory slot backdrops.
         for (int i = 6; i < menu.slots.size(); i++) {
             var slot = menu.slots.get(i);
@@ -187,35 +216,6 @@ public class GgoWorkbenchScreen
             frame(g, x + slot.x - 1, y + slot.y - 1, 18, 18,
                     FRAME_DIM, 1);
         }
-    }
-
-    /** Cyan wireframe gun silhouette behind the real gun
-     *  (muzzle right, matching the rotated icon). fix264: shrunk
-     *  with the gun so it no longer runs under the captions. */
-    private static void gunWireframe(GuiGraphics g, int x, int y) {
-        int cy = y + GUN_CY;
-        // Stock + receiver + handguard + barrel outline.
-        rect(g, x + 150, cy - 5, 88, 9);
-        line(g, x + 150, cy - 5, x + 128, cy - 1, WIRE);
-        line(g, x + 128, cy - 1, x + 128, cy + 8, WIRE);
-        line(g, x + 128, cy + 8, x + 150, cy + 4, WIRE);
-        // Front sight + rear sight.
-        line(g, x + 232, cy - 5, x + 232, cy - 11, WIRE);
-        line(g, x + 188, cy - 5, x + 188, cy - 10, WIRE);
-        line(g, x + 180, cy - 10, x + 196, cy - 10, WIRE);
-        // Magazine + grip.
-        line(g, x + 182, cy + 4, x + 187, cy + 20, WIRE);
-        line(g, x + 187, cy + 20, x + 177, cy + 21, WIRE);
-        line(g, x + 177, cy + 21, x + 172, cy + 4, WIRE);
-        line(g, x + 164, cy + 4, x + 168, cy + 16, WIRE);
-        line(g, x + 168, cy + 16, x + 161, cy + 17, WIRE);
-        line(g, x + 161, cy + 17, x + 158, cy + 4, WIRE);
-        // Trigger guard.
-        line(g, x + 164, cy + 8, x + 172, cy + 8, WIRE);
-    }
-
-    private static void rect(GuiGraphics g, int x, int y, int w, int h) {
-        frame(g, x, y, w, h, WIRE, 2);
     }
 
     private static void emptyX(GuiGraphics g, int x, int y, int size) {
@@ -261,15 +261,19 @@ public class GgoWorkbenchScreen
     @Override
     protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
         ItemStack stack = menu.equipmentStack();
-        // Header: big CUSTOMIZE GUI over the facility name.
+        // Header title in the blue bar.
         g.pose().pushPose();
-        g.pose().translate(imageWidth / 2.0F, 10, 0);
-        g.pose().scale(1.5F, 1.5F, 1.0F);
+        g.pose().translate(imageWidth / 2.0F, 7, 0);
+        g.pose().scale(1.25F, 1.25F, 1.0F);
         String title = "CUSTOMIZE GUI";
         g.drawString(font, title, -font.width(title) / 2, 0, TEXT, false);
         g.pose().popPose();
-        drawCentered(g, "総督府 装備強化施設 / GGO EQUIPMENT WORKBENCH",
-                imageWidth / 2, 25, TEXT_DIM);
+        // Gun-window label, top-left inside the window.
+        g.drawString(font, "GUN / 銃", WIN_X + 5, WIN_Y + 4,
+                TEXT_DIM, false);
+        // Inventory strip label above its frame.
+        g.drawString(font, "インベントリ", INV_FRAME_X + 2,
+                INV_FRAME_Y - 10, INK_DIM, false);
 
         // The gun in the centre (over its 16px slot icon):
         // fix267 renders the real 3D held model for guns;
@@ -287,36 +291,27 @@ public class GgoWorkbenchScreen
             drawCentered(g, "装備を置く", GUN_CX, GUN_CY + 24, INK_DIM);
         }
 
-        // Equipment info, top-left of the customize area.
+        // Equipment info on the line under the header, left;
+        // the swap note right (the optic slot sits between).
         if (!stack.isEmpty()) {
             String name = stack.getHoverName().getString();
-            if (font.width(name) > 96) {
-                name = font.plainSubstrByWidth(name, 90) + "…";
+            if (font.width(name) > 66) {
+                name = font.plainSubstrByWidth(name, 60) + "…";
             }
-            g.drawString(font, name, PANEL_X + 8, PANEL_Y + 6, INK, false);
             int level = EquipmentData.enhanceLevel(stack);
-            g.drawString(font, "強化 +" + level + " / +"
-                    + EquipmentData.MAX_ENHANCE,
-                    PANEL_X + 8, PANEL_Y + 18,
-                    level > 0 ? ACCENT : INK_DIM, false);
-            for (int i = 0; i < EquipmentData.MAX_ENHANCE; i++) {
-                int px = PANEL_X + 8 + i * 7;
-                g.fill(px, PANEL_Y + 29, px + 5, PANEL_Y + 32,
-                        i < level ? ACCENT : 0xFF35505E);
-            }
-            if (stack.isDamageableItem()) {
-                g.drawString(font, "耐久 "
-                        + (stack.getMaxDamage() - stack.getDamageValue())
-                        + " / " + stack.getMaxDamage(),
-                        PANEL_X + 8, PANEL_Y + 36, INK_DIM, false);
-            }
+            g.drawString(font, name + "  強化 +" + level + "/+"
+                            + EquipmentData.MAX_ENHANCE,
+                    14, 26, level > 0 ? ACCENT : INK, false);
         }
-        g.drawString(font, EquipmentData.isAttachableGun(stack)
-                        ? "アタッチメント付け替え自由"
-                        : "銃を置くと付け替え可能",
-                PANEL_X + PANEL_W - 8
-                        - font.width("アタッチメント付け替え自由"),
-                PANEL_Y + 6, INK_DIM, false);
+        String note = (stack.isDamageableItem()
+                        ? "耐久 " + (stack.getMaxDamage()
+                                - stack.getDamageValue())
+                                + "/" + stack.getMaxDamage() + "  "
+                        : "")
+                + (EquipmentData.isAttachableGun(stack)
+                        ? "付け替え自由" : "銃を置くと付け替え可能");
+        g.drawString(font, note, imageWidth - 14 - font.width(note),
+                26, INK_DIM, false);
 
         // Slot captions: English from the reference + Japanese.
         for (GunAttachmentItem.Slot slot
@@ -325,18 +320,27 @@ public class GgoWorkbenchScreen
             int cx = pos[0] + 8;
             String en = SLOT_EN[slot.ordinal()];
             if (slot == GunAttachmentItem.Slot.OPTIC) {
-                // No room above (panel edge): caption left of the box.
-                g.drawString(font, en, pos[0] - 8 - font.width(en),
+                // Above the window: caption left of the box.
+                g.drawString(font, en, pos[0] - 10 - font.width(en),
                         pos[1] + 1, INK, false);
                 g.drawString(font, slot.label,
-                        pos[0] - 8 - font.width(slot.label),
+                        pos[0] - 10 - font.width(slot.label),
                         pos[1] + 10, INK_DIM, false);
                 continue;
             }
-            // Stock caption under its box (info text is top-left),
-            // the rest above theirs (buttons at the bottom corners).
-            int ly = slot == GunAttachmentItem.Slot.STOCK
-                    ? pos[1] + 24 : pos[1] - 18;
+            if (slot == GunAttachmentItem.Slot.UNDERBARREL) {
+                // Below the window: one line under the box, above
+                // the inventory strip.
+                drawCentered(g, "UNDER " + slot.label, cx,
+                        pos[1] + 20, INK);
+                continue;
+            }
+            // Stock / muzzle captions above their boxes, magazine
+            // below its box.
+            int ly = slot == GunAttachmentItem.Slot.MAGAZINE
+                    ? pos[1] + 20
+                    : slot == GunAttachmentItem.Slot.STOCK
+                            ? pos[1] - 26 : pos[1] - 20;
             drawCentered(g, en, cx, ly, INK);
             drawCentered(g, slot.label, cx, ly + 9, INK_DIM);
         }
@@ -346,26 +350,21 @@ public class GgoWorkbenchScreen
                 ? "[ 強化 ]"
                 : enhanceCost < 0 ? "[ 最大強化 ]"
                 : "[ 強化 +" + (EquipmentData.enhanceLevel(stack) + 1)
-                        + " : " + enhanceCost + "クレジット ]";
+                        + " : " + enhanceCost + "cr ]";
         drawCentered(g, enhanceLabel, BTN_L_X + BTN_W / 2, BTN_Y + 5, TEXT);
         int repairCost = EquipmentData.repairCost(stack);
         drawCentered(g, repairCost < 0 ? "[ 修理 ]"
-                        : "[ 修理 : " + repairCost + "クレジット ]",
+                        : "[ 修理 : " + repairCost + "cr ]",
                 BTN_R_X + BTN_W / 2, BTN_Y + 5, TEXT);
 
-        // Short effect summary between the buttons.
+        // Short effect summary along the gun window's bottom.
         String effect = effectLine(stack);
         if (!effect.isEmpty()) {
-            if (font.width(effect) > 112) {
-                effect = font.plainSubstrByWidth(effect, 106) + "…";
+            if (font.width(effect) > 160) {
+                effect = font.plainSubstrByWidth(effect, 154) + "…";
             }
-            drawCentered(g, effect, imageWidth / 2, BTN_Y + 1, INK);
+            drawCentered(g, effect, GUN_CX, WIN_Y + WIN_H - 12, INK);
         }
-        // fix264: "ステイシアでも可" removed (fix254 deleted the
-        // Stacia gun-customize route); the short note fits the
-        // gap between the buttons without overlapping them.
-        drawCentered(g, "商人で購入",
-                imageWidth / 2, BTN_Y + 11, INK_DIM);
     }
 
     /**
@@ -378,7 +377,7 @@ public class GgoWorkbenchScreen
      * the top and thickness. Returns false (flat-icon fallback)
      * if the model is missing.
      */
-    private static boolean renderGun3d(GuiGraphics g, ItemStack stack) {
+    private boolean renderGun3d(GuiGraphics g, ItemStack stack) {
         Minecraft mc = Minecraft.getInstance();
         ResourceLocation id = ForgeRegistries.ITEMS.getKey(stack.getItem());
         if (id == null) {
@@ -406,10 +405,158 @@ public class GgoWorkbenchScreen
         mc.getItemRenderer().render(stack, ItemDisplayContext.GUI,
                 false, g.pose(), buffers, 15728880,
                 OverlayTexture.NO_OVERLAY, model);
+        // fix272: installed attachments as 3D parts on the gun,
+        // in the same pose, so they sway with it. Read from the
+        // menu slots, so a part appears the moment it is put in
+        // and disappears the moment it is taken out.
+        renderAttachmentParts(g, buffers);
         buffers.endBatch();
         Lighting.setupForFlatItems();
         g.pose().popPose();
         return true;
+    }
+
+    /** White texture tinted per part (same trick as the
+     *  prediction line in ClientSetup). */
+    private static final ResourceLocation PART_TEXTURE =
+            new ResourceLocation("minecraft",
+                    "textures/block/white_concrete.png");
+
+    /**
+     * fix272: draw each installed attachment as boxes in gun
+     * model space (0..16, stock at x=0, muzzle at x=16, up is
+     * +y, thickness centred on z=8 -- the space every
+     * {@code <item>_3d} model is built in). One recognisable
+     * part per attachment kind, so swapping kinds (red dot vs
+     * scope, suppressor vs compensator, ...) also reads on
+     * the gun. Empty slot = no part.
+     */
+    private void renderAttachmentParts(GuiGraphics g,
+                                       MultiBufferSource buffers) {
+        VertexConsumer vc = buffers.getBuffer(
+                RenderType.entityCutoutNoCull(PART_TEXTURE));
+        for (GunAttachmentItem.Slot slot
+                : GunAttachmentItem.Slot.values()) {
+            ItemStack part = menu.slots.get(1 + slot.ordinal())
+                    .getItem();
+            if (part.isEmpty()) {
+                continue;
+            }
+            ResourceLocation id =
+                    ForgeRegistries.ITEMS.getKey(part.getItem());
+            if (id == null) {
+                continue;
+            }
+            switch (id.getPath()) {
+                case "red_dot_sight" -> {
+                    box(g, vc, 7.2, 11.1, 7.4, 8.8, 11.7, 8.6, 0x2A2E33);
+                    box(g, vc, 7.3, 11.7, 7.4, 7.7, 13.2, 8.6, 0x2A2E33);
+                    box(g, vc, 8.3, 11.7, 7.4, 8.7, 13.2, 8.6, 0x2A2E33);
+                    box(g, vc, 7.3, 12.9, 7.4, 8.7, 13.3, 8.6, 0x2A2E33);
+                    box(g, vc, 7.9, 11.8, 7.5, 8.1, 12.9, 8.5, 0xE83A30);
+                }
+                case "variable_scope" -> {
+                    box(g, vc, 6.8, 11.0, 7.5, 7.3, 11.9, 8.5, 0x2A2E33);
+                    box(g, vc, 8.7, 11.0, 7.5, 9.2, 11.9, 8.5, 0x2A2E33);
+                    box(g, vc, 6.2, 11.9, 7.4, 9.8, 13.1, 8.6, 0x33404C);
+                    box(g, vc, 9.3, 11.7, 7.2, 10.2, 13.3, 8.8, 0x33404C);
+                    box(g, vc, 5.7, 11.8, 7.3, 6.4, 13.2, 8.7, 0x232A31);
+                    box(g, vc, 7.6, 13.1, 7.6, 8.4, 13.9, 8.4, 0x232A31);
+                    box(g, vc, 10.2, 12.0, 7.5, 10.35, 13.0, 8.5, 0x35B6F2);
+                }
+                case "suppressor" -> {
+                    box(g, vc, 15.8, 8.7, 7.1, 19.2, 10.5, 8.9, 0x3A3F45);
+                    box(g, vc, 16.2, 8.55, 6.95, 16.6, 10.65, 9.05, 0x2A2E33);
+                    box(g, vc, 18.6, 8.55, 6.95, 19.0, 10.65, 9.05, 0x2A2E33);
+                    box(g, vc, 19.2, 9.3, 7.7, 19.35, 9.9, 8.3, 0x101214);
+                }
+                case "compensator" -> {
+                    box(g, vc, 15.8, 8.8, 7.2, 17.4, 10.4, 8.8, 0x8A9299);
+                    box(g, vc, 16.2, 10.4, 7.5, 16.5, 10.75, 8.5, 0x5A6167);
+                    box(g, vc, 16.8, 10.4, 7.5, 17.1, 10.75, 8.5, 0x5A6167);
+                    box(g, vc, 17.4, 9.3, 7.7, 17.55, 9.9, 8.3, 0x101214);
+                }
+                case "vertical_grip" -> {
+                    box(g, vc, 10.8, 7.6, 7.4, 11.8, 8.4, 8.6, 0x2A2E33);
+                    box(g, vc, 11.0, 5.2, 7.4, 11.7, 7.8, 8.6, 0x3A3F45);
+                    box(g, vc, 10.9, 4.9, 7.3, 11.8, 5.3, 8.7, 0x2A2E33);
+                }
+                case "bipod" -> {
+                    box(g, vc, 12.2, 7.6, 7.4, 13.2, 8.4, 8.6, 0x2A2E33);
+                    box(g, vc, 12.5, 6.2, 6.7, 13.0, 7.8, 7.2, 0x3A3F45);
+                    box(g, vc, 12.5, 6.2, 8.8, 13.0, 7.8, 9.3, 0x3A3F45);
+                    box(g, vc, 12.5, 4.6, 5.9, 13.0, 6.4, 6.4, 0x3A3F45);
+                    box(g, vc, 12.5, 4.6, 9.6, 13.0, 6.4, 10.1, 0x3A3F45);
+                    box(g, vc, 12.3, 4.3, 5.7, 13.2, 4.7, 6.6, 0x2A2E33);
+                    box(g, vc, 12.3, 4.3, 9.4, 13.2, 4.7, 10.3, 0x2A2E33);
+                }
+                case "extended_magazine" -> {
+                    box(g, vc, 7.0, 3.2, 7.3, 8.6, 7.6, 8.7, 0x3A3F45);
+                    box(g, vc, 7.3, 1.2, 7.3, 8.9, 3.4, 8.7, 0x3A3F45);
+                    box(g, vc, 6.95, 5.6, 7.25, 8.65, 5.85, 8.75, 0x2A2E33);
+                    box(g, vc, 6.95, 4.0, 7.25, 8.65, 4.25, 8.75, 0x2A2E33);
+                    box(g, vc, 7.25, 2.4, 7.25, 8.95, 2.65, 8.75, 0x2A2E33);
+                    box(g, vc, 7.1, 0.9, 7.2, 9.0, 1.3, 8.8, 0x2A2E33);
+                }
+                case "quickdraw_magazine" -> {
+                    box(g, vc, 7.1, 3.8, 7.3, 8.5, 7.6, 8.7, 0x4A5058);
+                    box(g, vc, 7.05, 4.6, 7.25, 8.55, 5.4, 8.75, 0xE8A33D);
+                    box(g, vc, 7.0, 3.5, 7.2, 8.6, 3.9, 8.8, 0x2A2E33);
+                }
+                case "tactical_stock" -> {
+                    box(g, vc, 1.2, 9.2, 7.5, 2.6, 9.9, 8.5, 0x2A2E33);
+                    box(g, vc, -1.8, 7.8, 7.2, 1.2, 10.8, 8.8, 0x3A3F45);
+                    box(g, vc, -1.6, 10.8, 7.4, 0.8, 11.5, 8.6, 0x2A2E33);
+                    box(g, vc, -2.2, 7.4, 7.1, -1.8, 11.2, 8.9, 0x101214);
+                }
+                case "lightweight_stock" -> {
+                    box(g, vc, -1.8, 10.0, 7.4, 1.4, 10.7, 8.6, 0x9A8F7A);
+                    box(g, vc, -1.8, 7.9, 7.4, 1.0, 8.5, 8.6, 0x9A8F7A);
+                    box(g, vc, -2.1, 7.7, 7.3, -1.7, 10.9, 8.7, 0x7A705C);
+                }
+                default -> {
+                    // Unknown attachment kind: no part drawn.
+                }
+            }
+        }
+    }
+
+    /** One shaded box in gun model space (see
+     *  {@link #renderAttachmentParts}). Model units map to the
+     *  item renderer's local space the same way the baked
+     *  model does (gui display scale 0.95, centred on 8). */
+    private static void box(GuiGraphics g, VertexConsumer vc,
+                            double x0, double y0, double z0,
+                            double x1, double y1, double z1, int rgb) {
+        double[][] c = {
+                {x0, y0, z0}, {x1, y0, z0}, {x1, y1, z0}, {x0, y1, z0},
+                {x0, y0, z1}, {x1, y0, z1}, {x1, y1, z1}, {x0, y1, z1}};
+        int[][] faces = {
+                {4, 5, 6, 7}, {1, 0, 3, 2}, {5, 1, 2, 6},
+                {0, 4, 7, 3}, {7, 6, 2, 3}, {0, 1, 5, 4}};
+        float[][] normals = {
+                {0, 0, 1}, {0, 0, -1}, {1, 0, 0},
+                {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}};
+        float[] shade = {1.0F, 0.55F, 0.8F, 0.65F, 1.12F, 0.45F};
+        var pose = g.pose().last();
+        for (int f = 0; f < faces.length; f++) {
+            int r = Math.min(255, (int) (((rgb >> 16) & 0xFF) * shade[f]));
+            int gg = Math.min(255, (int) (((rgb >> 8) & 0xFF) * shade[f]));
+            int b = Math.min(255, (int) ((rgb & 0xFF) * shade[f]));
+            for (int v : faces[f]) {
+                vc.vertex(pose.pose(),
+                                (float) (c[v][0] / 16.0 * 0.95 - 0.5),
+                                (float) (c[v][1] / 16.0 * 0.95 - 0.5),
+                                (float) (c[v][2] / 16.0 * 0.95 - 0.5))
+                        .color(r, gg, b, 255)
+                        .uv(0.5F, 0.5F)
+                        .overlayCoords(OverlayTexture.NO_OVERLAY)
+                        .uv2(15728880)
+                        .normal(pose.normal(), normals[f][0],
+                                normals[f][1], normals[f][2])
+                        .endVertex();
+            }
+        }
     }
 
     private static String effectLine(ItemStack stack) {
@@ -475,7 +622,7 @@ public class GgoWorkbenchScreen
                 return true;
             }
         }
-        // Enlarged click areas: the whole gun silhouette acts as the
+        // Enlarged click areas: the whole gun window acts as the
         // equipment slot, each 26px slot frame as its attachment slot.
         if (button == 0 || button == 1) {
             for (int i = 0; i < GunAttachmentItem.Slot.values().length; i++) {
@@ -489,8 +636,8 @@ public class GgoWorkbenchScreen
                     return true;
                 }
             }
-            if (rx >= GUN_CX - 45 && rx < GUN_CX + 45
-                    && ry >= GUN_CY - 18 && ry < GUN_CY + 22
+            if (rx >= WIN_X && rx < WIN_X + WIN_W
+                    && ry >= WIN_Y && ry < WIN_Y + WIN_H
                     && !(rx >= GgoWorkbenchMenu.EQUIP_X
                             && rx < GgoWorkbenchMenu.EQUIP_X + 16
                             && ry >= GgoWorkbenchMenu.EQUIP_Y
