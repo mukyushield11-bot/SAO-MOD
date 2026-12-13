@@ -180,6 +180,9 @@ def town_center():
         p.set(sx + 2, 1, 9, "minecraft:barrel", {"facing": "up", "open": "false"})
     loot_chest(p, 8, 1, 8, "east")
     loot_chest(p, 26, 1, 8, "west")
+    # fix171: equipment enhancement facility (workbenches, hall sides)
+    p.set(8, 1, 17, "saomod:ggo_workbench")
+    p.set(26, 1, 17, "saomod:ggo_workbench")
     # hall furnishing: benches, lamps, residents
     for (x, z) in [(10, 20), (24, 20), (10, 24), (24, 24)]:
         p.set(x, 1, z, "minecraft:polished_blackstone_stairs", stairs("north"))
@@ -356,7 +359,8 @@ def building(variant):
                                   "saomod:mp7a1", "saomod:ksg"]):
             gun_frame(p, 8.97, 3.5, 3.5 + i, 4, item)
         loot_chest(p, 8, 1, 2, "west")
-        p.set(3, 1, 2, "minecraft:anvil", {"facing": "east"})
+        # fix171: shop equipment workbench (enhance / attachments)
+        p.set(3, 1, 2, "saomod:ggo_workbench")
         p.set(3, 1, 8, "minecraft:grindstone", {"facing": "east", "face": "wall"})
         p.set(8, 1, 8, "minecraft:barrel", {"facing": "up", "open": "false"})
         p.set(5, 4, 5, "minecraft:lantern", {"hanging": "true", "waterlogged": "false"})

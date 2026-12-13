@@ -1,5 +1,6 @@
 package com.example.saomod;
 
+import com.example.saomod.menu.GgoWorkbenchMenu;
 import com.example.saomod.menu.LisbethAnvilMenu;
 import com.example.saomod.menu.LisbethFurnaceMenu;
 import com.example.saomod.menu.StaciaMenu;
@@ -23,6 +24,11 @@ public class ModMenus {
     public static final RegistryObject<MenuType<LisbethFurnaceMenu>> LISBETH_FURNACE =
             MENUS.register("lisbeth_furnace",
                     () -> IForgeMenuType.create(LisbethFurnaceMenu::new));
+
+    /** fix171: 総督府装備強化施設UI (強化/修理/アタッチメント). */
+    public static final RegistryObject<MenuType<GgoWorkbenchMenu>> GGO_WORKBENCH =
+            MENUS.register("ggo_workbench",
+                    () -> IForgeMenuType.create(GgoWorkbenchMenu::new));
 
     public static final RegistryObject<MenuType<StaciaMenu>> STACIA =
             MENUS.register("stacia",

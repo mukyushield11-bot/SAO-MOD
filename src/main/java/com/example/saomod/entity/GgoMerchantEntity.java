@@ -1,7 +1,9 @@
 package com.example.saomod.entity;
 
+import com.example.saomod.ModAttachmentItems;
 import com.example.saomod.ModGunItems;
 import com.example.saomod.ModItems;
+import com.example.saomod.item.GunAttachmentItem;
 import com.example.saomod.item.GunItem;
 import java.util.Locale;
 import javax.annotation.Nullable;
@@ -332,6 +334,13 @@ public class GgoMerchantEntity extends PathfinderMob implements Merchant {
                 offers.add(sell(Items.IRON_LEGGINGS, 1, 20));
                 offers.add(sell(Items.IRON_BOOTS, 1, 12));
                 offers.add(sell(Items.DIAMOND_CHESTPLATE, 1, 48));
+                // fix171: gun attachments (swap in ステイシアの窓 or
+                // at the 総督府 equipment workbench).
+                for (RegistryObject<Item> obj : ModAttachmentItems.ALL) {
+                    int price = obj.get() instanceof GunAttachmentItem a
+                            ? a.price() : 20;
+                    offers.add(sell(obj.get(), 1, price));
+                }
             }
         }
         return offers;

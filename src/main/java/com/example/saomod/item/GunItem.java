@@ -1,6 +1,7 @@
 package com.example.saomod.item;
 
 import com.example.saomod.SaoMod;
+import com.example.saomod.equipment.EquipmentData;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Optional;
@@ -73,6 +74,18 @@ public class GunItem extends Item implements ChargeAbilityItem {
         };
     }
 
+    /** fix171: fitted optic overrides the class scope on any gun:
+     *  variable scope = HIGH, red dot = DOT (even on a sniper). */
+    public ScopeType scopeType(ItemStack stack) {
+        if (EquipmentData.hasAttachment(stack, "variable_scope")) {
+            return ScopeType.HIGH;
+        }
+        if (EquipmentData.hasAttachment(stack, "red_dot_sight")) {
+            return ScopeType.DOT;
+        }
+        return scopeType();
+    }
+
     /** ADS spread multiplier by scope (was a flat x0.35 for all guns). */
     public float adsSpreadFactor() {
         return switch (scopeType()) {
@@ -80,6 +93,22 @@ public class GunItem extends Item implements ChargeAbilityItem {
             case DOT -> 0.28F;
             case IRON -> 0.35F;
         };
+    }
+
+    public float adsSpreadFactor(ItemStack stack) {
+        float factor = switch (scopeType(stack)) {
+            case HIGH -> 0.18F;
+            case DOT -> 0.28F;
+            case IRON -> 0.35F;
+        };
+        if (EquipmentData.hasAttachment(stack, "red_dot_sight")
+                || EquipmentData.hasAttachment(stack, "variable_scope")) {
+            factor *= 0.92F;
+        }
+        if (EquipmentData.hasAttachment(stack, "tactical_stock")) {
+            factor *= 0.94F;
+        }
+        return factor;
     }
 
     private final GunClass gunClass;
@@ -181,6 +210,16 @@ public class GunItem extends Item implements ChargeAbilityItem {
         return damage;
     }
 
+    /** fix171: damage with attachments + enhancement level. */
+    public float gunDamage(ItemStack stack) {
+        float result = damage
+                * (1.0F + 0.05F * EquipmentData.enhanceLevel(stack));
+        if (EquipmentData.hasAttachment(stack, "suppressor")) {
+            result *= 0.97F;
+        }
+        return result;
+    }
+
     public int intervalTicks() {
         return intervalTicks;
     }
@@ -188,6 +227,18 @@ public class GunItem extends Item implements ChargeAbilityItem {
     /** Effective range in blocks. */
     public double range() {
         return range;
+    }
+
+    /** fix171: range with attachments fitted. */
+    public double range(ItemStack stack) {
+        double result = range;
+        if (EquipmentData.hasAttachment(stack, "variable_scope")) {
+            result *= 1.10;
+        }
+        if (EquipmentData.hasAttachment(stack, "suppressor")) {
+            result *= 0.95;
+        }
+        return result;
     }
 
     /** Magazine size by class (placeholder). */
@@ -205,6 +256,16 @@ public class GunItem extends Item implements ChargeAbilityItem {
         };
     }
 
+    /** fix171: magazine size with attachments fitted. */
+    public int magazineSize(ItemStack stack) {
+        int size = magazineSize();
+        if (size > 0
+                && EquipmentData.hasAttachment(stack, "extended_magazine")) {
+            size = (int) Math.ceil(size * 1.5);
+        }
+        return size;
+    }
+
     /** Reload duration in ticks by class (placeholder). */
     public int reloadTicks() {
         return switch (gunClass) {
@@ -218,6 +279,22 @@ public class GunItem extends Item implements ChargeAbilityItem {
             case LMG -> 90;
             case LIGHTBLADE -> 0;
         };
+    }
+
+    /** fix171: reload duration with attachments + enhancement. */
+    public int reloadTicks(ItemStack stack) {
+        float factor = 1.0F
+                - 0.015F * EquipmentData.enhanceLevel(stack);
+        if (EquipmentData.hasAttachment(stack, "quickdraw_magazine")) {
+            factor *= 0.70F;
+        }
+        if (EquipmentData.hasAttachment(stack, "extended_magazine")) {
+            factor *= 1.10F;
+        }
+        if (EquipmentData.hasAttachment(stack, "lightweight_stock")) {
+            factor *= 0.90F;
+        }
+        return Math.max(5, Math.round(reloadTicks() * factor));
     }
 
     /** Camera recoil kick in degrees per shot (placeholder, client). */
@@ -236,12 +313,31 @@ public class GunItem extends Item implements ChargeAbilityItem {
         };
     }
 
+    /** fix171: recoil with attachments + enhancement (client kick). */
+    public float recoilDeg(ItemStack stack) {
+        float factor = (float) Math.pow(0.98,
+                EquipmentData.enhanceLevel(stack));
+        if (EquipmentData.hasAttachment(stack, "compensator")) {
+            factor *= 0.70F;
+        }
+        if (EquipmentData.hasAttachment(stack, "vertical_grip")) {
+            factor *= 0.82F;
+        }
+        if (EquipmentData.hasAttachment(stack, "tactical_stock")) {
+            factor *= 0.85F;
+        }
+        if (EquipmentData.hasAttachment(stack, "suppressor")) {
+            factor *= 0.90F;
+        }
+        return recoilDeg() * factor;
+    }
+
     /** Rounds currently in the magazine (no NBT tag = full, placeholder). */
     public static int magazineOf(ItemStack stack) {
         if (stack.getItem() instanceof GunItem gun) {
             return stack.hasTag() && stack.getTag().contains("Magazine")
                     ? stack.getTag().getInt("Magazine")
-                    : gun.magazineSize();
+                    : gun.magazineSize(stack);
         }
         return 0;
     }
@@ -255,11 +351,29 @@ public class GunItem extends Item implements ChargeAbilityItem {
                                 List<Component> tooltip, TooltipFlag flag) {
         if (gunClass != GunClass.LIGHTBLADE) {
             tooltip.add(Component.literal(
-                    "弾倉: " + magazineOf(stack) + " / " + magazineSize()
+                    "弾倉: " + magazineOf(stack) + " / " + magazineSize(stack)
                             + "（右クリック長押し=ADS / 左クリック=射撃 / R=リロード"
-                            + (scopeType() == ScopeType.HIGH
+                            + (scopeType(stack) == ScopeType.HIGH
                                     ? " / ホイール・Z=倍率切替 / Shift=息止め" : "")
                             + "）"));
+            int enhanceLevel = EquipmentData.enhanceLevel(stack);
+            if (enhanceLevel > 0) {
+                tooltip.add(Component.literal("強化 +" + enhanceLevel
+                        + "（威力 " + String.format("%.1f", gunDamage(stack))
+                        + "）"));
+            }
+            var attachments = EquipmentData.attachments(stack);
+            if (!attachments.isEmpty()) {
+                StringBuilder line = new StringBuilder("アタッチメント: ");
+                for (int i = 0; i < attachments.size(); i++) {
+                    if (i > 0) {
+                        line.append(" / ");
+                    }
+                    line.append(attachments.get(i).getDescription()
+                            .getString());
+                }
+                tooltip.add(Component.literal(line.toString()));
+            }
         }
     }
 
@@ -322,10 +436,11 @@ public class GunItem extends Item implements ChargeAbilityItem {
         if (usedTicks % 4 == 0) {
             ServerLevel serverLevel = player.serverLevel();
             Vec3 start = player.getEyePosition();
-            Vec3 dir = applyCircleOffset(player, player.getLookAngle(),
-                    true, scopeType() != ScopeType.IRON
+            Vec3 dir = applyCircleOffset(player, stack,
+                    player.getLookAngle(),
+                    true, scopeType(stack) != ScopeType.IRON
                             && breathWindowActive(player));
-            for (double d = 2.0; d <= Math.min(range, 24.0); d += 2.0) {
+            for (double d = 2.0; d <= Math.min(range(stack), 24.0); d += 2.0) {
                 Vec3 p = start.add(dir.scale(d));
                 serverLevel.sendParticles(PREDICTION_LINE, p.x, p.y, p.z,
                         1, 0, 0, 0, 0.0);
@@ -379,7 +494,7 @@ public class GunItem extends Item implements ChargeAbilityItem {
         boolean ads = player.isUsingItem() && player.getUseItem() == stack;
         int aimTicks = ads ? player.getTicksUsingItem() : 0;
         fire(player, aimTicks, ads, ads
-                && scopeType() != ScopeType.IRON
+                && scopeType(stack) != ScopeType.IRON
                 && breathBenefit(player, breathHeld));
         if (!solus) {
             stack.hurtAndBreak(1, player, p -> p.broadcastBreakEvent(InteractionHand.MAIN_HAND));
@@ -394,7 +509,7 @@ public class GunItem extends Item implements ChargeAbilityItem {
             return;
         }
         ItemStack stack = player.getMainHandItem();
-        if (magazineOf(stack) >= magazineSize()) {
+        if (magazineOf(stack) >= magazineSize(stack)) {
             player.displayClientMessage(Component.literal("弾倉は満タン"), true);
             return;
         }
@@ -403,7 +518,7 @@ public class GunItem extends Item implements ChargeAbilityItem {
             return;
         }
         RELOADS.put(player.getUUID(), new ReloadState(
-                player.serverLevel().getGameTime() + reloadTicks(),
+                player.serverLevel().getGameTime() + reloadTicks(stack),
                 player.getInventory().selected, stack));
         player.serverLevel().playSound(null, player.blockPosition(),
                 SoundEvents.CROSSBOW_LOADING_MIDDLE, SoundSource.PLAYERS, 0.7F, 1.1F);
@@ -442,13 +557,13 @@ public class GunItem extends Item implements ChargeAbilityItem {
         }
         if (level.getGameTime() >= reload.doneTick()) {
             RELOADS.remove(player.getUUID());
-            int need = magazineSize() - magazineOf(stack);
+            int need = magazineSize(stack) - magazineOf(stack);
             int loaded = player.isCreative() ? need : consumeAmmo(player, need);
             setMagazine(stack, magazineOf(stack) + loaded);
             level.playSound(null, player.blockPosition(),
                     SoundEvents.CROSSBOW_LOADING_END, SoundSource.PLAYERS, 0.8F, 1.2F);
             player.displayClientMessage(Component.literal(
-                    "装填完了: " + magazineOf(stack) + " / " + magazineSize()), true);
+                    "装填完了: " + magazineOf(stack) + " / " + magazineSize(stack)), true);
         }
     }
 
@@ -467,6 +582,15 @@ public class GunItem extends Item implements ChargeAbilityItem {
 
     public float currentSpreadDeg(Player player, int usedTicks, boolean ads,
                                   boolean breathHeld) {
+        return currentSpreadDeg(player, player.getMainHandItem(),
+                usedTicks, ads, breathHeld);
+    }
+
+    /** fix171: spread with the fitted attachments + enhancement of
+     *  the given stack (client circle and server shot share this). */
+    public float currentSpreadDeg(Player player, ItemStack stack,
+                                  int usedTicks, boolean ads,
+                                  boolean breathHeld) {
         // fix22: guns are weakened through handling, not stats -- damage /
         // range / interval are untouched, but moving (especially sprinting
         // or airborne) blows the bullet circle up and stops it shrinking,
@@ -483,9 +607,32 @@ public class GunItem extends Item implements ChargeAbilityItem {
         if (player.isCrouching() && player.onGround()) {
             moveFactor *= 0.55F; // sneaking: steadier than standing
         }
-        float factor = ads ? adsSpreadFactor() : 1.0F;
-        if (ads && breathHeld && scopeType() != ScopeType.IRON) {
+        float factor = ads ? adsSpreadFactor(stack) : 1.0F;
+        if (ads && breathHeld && scopeType(stack) != ScopeType.IRON) {
             factor *= 0.5F; // breath held: steadier shot
+        }
+        // fix171 attachments + enhancement.
+        factor *= (float) Math.pow(0.98,
+                EquipmentData.enhanceLevel(stack));
+        if (EquipmentData.hasAttachment(stack, "suppressor")) {
+            factor *= 0.92F;
+        }
+        if (EquipmentData.hasAttachment(stack, "compensator")) {
+            factor *= 1.05F;
+        }
+        if (EquipmentData.hasAttachment(stack, "laser_sight")) {
+            factor *= ads ? 0.95F : 0.72F;
+        }
+        if (EquipmentData.hasAttachment(stack, "vertical_grip")) {
+            factor *= moveAmp > 0.3F ? 0.85F : 0.95F;
+        }
+        if (EquipmentData.hasAttachment(stack, "lightweight_stock")
+                && moveAmp > 0.3F) {
+            factor *= 0.94F;
+        }
+        if (EquipmentData.hasAttachment(stack, "bipod")) {
+            factor *= player.isCrouching() && player.onGround()
+                    && moveAmp < 0.3F ? 0.62F : 1.08F;
         }
         return spreadDeg * aimFactor * moveFactor * factor;
     }
@@ -528,7 +675,23 @@ public class GunItem extends Item implements ChargeAbilityItem {
      *  converge it to ~0; gun stats are untouched. */
     public double[] circleOffsetDeg(Player player, boolean ads,
                                     boolean breathHeld) {
+        return circleOffsetDeg(player, player.getMainHandItem(),
+                ads, breathHeld);
+    }
+
+    /** fix171: grip / laser / stock steady the wandering centre. */
+    public double[] circleOffsetDeg(Player player, ItemStack stack,
+                                    boolean ads, boolean breathHeld) {
         float amp = movementAmp(player, ads, breathHeld);
+        if (EquipmentData.hasAttachment(stack, "vertical_grip")) {
+            amp *= 0.75F;
+        }
+        if (EquipmentData.hasAttachment(stack, "laser_sight")) {
+            amp *= 0.80F;
+        }
+        if (EquipmentData.hasAttachment(stack, "tactical_stock")) {
+            amp *= 0.85F;
+        }
         if (amp < 0.03F) {
             return new double[]{0.0, 0.0};
         }
@@ -586,16 +749,17 @@ public class GunItem extends Item implements ChargeAbilityItem {
      *  the server shot and the ADS prediction line. */
     public Vec3 aimDirection(Player player, boolean ads,
                              boolean breathHeld) {
-        return applyCircleOffset(player, player.getLookAngle(),
-                ads, breathHeld);
+        return applyCircleOffset(player, player.getMainHandItem(),
+                player.getLookAngle(), ads, breathHeld);
     }
 
     /** Rotate a look direction by the circle-centre drift (server shot
      *  direction and prediction line; yaw right / pitch down positive,
      *  matching the overlay pixel offset). */
-    private Vec3 applyCircleOffset(Player player, Vec3 dir, boolean ads,
+    private Vec3 applyCircleOffset(Player player, ItemStack stack,
+                                   Vec3 dir, boolean ads,
                                    boolean breathHeld) {
-        double[] offset = circleOffsetDeg(player, ads, breathHeld);
+        double[] offset = circleOffsetDeg(player, stack, ads, breathHeld);
         if (offset[0] == 0.0 && offset[1] == 0.0) {
             return dir;
         }
@@ -610,26 +774,31 @@ public class GunItem extends Item implements ChargeAbilityItem {
     private void fire(ServerPlayer player, int usedTicks, boolean ads,
                       boolean breathHeld) {
         ServerLevel level = player.serverLevel();
-        float spread = currentSpreadDeg(player, usedTicks, ads, breathHeld);
+        ItemStack stack = player.getMainHandItem();
+        float spread = currentSpreadDeg(player, stack, usedTicks, ads,
+                breathHeld);
         // fix12: aggregate pellets per target into one hurt() per shot;
         // same-tick repeat hurts were eaten by invulnerableTime, so a
         // shotgun blast only ever dealt one pellet of damage.
         Map<LivingEntity, Float> pelletDamage = new HashMap<>();
-        Vec3 baseDir = applyCircleOffset(player, player.getLookAngle(),
-                ads, breathHeld);
+        Vec3 baseDir = applyCircleOffset(player, stack,
+                player.getLookAngle(), ads, breathHeld);
         for (int i = 0; i < pellets; i++) {
             Vec3 dir = spreadDirection(baseDir, spread, level);
-            LivingEntity hit = hitscan(player, dir);
+            LivingEntity hit = hitscan(player, stack, dir);
             if (hit != null) {
-                float dmg = isSolus(player.getMainHandItem()) ? 50.0F : damage;
+                float dmg = isSolus(stack) ? 50.0F : gunDamage(stack);
                 pelletDamage.merge(hit, dmg, Float::sum);
             }
         }
         for (Map.Entry<LivingEntity, Float> entry : pelletDamage.entrySet()) {
             hurtTarget(player, entry.getKey(), entry.getValue());
         }
+        boolean suppressed =
+                EquipmentData.hasAttachment(stack, "suppressor");
         level.playSound(null, player.blockPosition(), SoundEvents.GENERIC_EXPLODE,
-                SoundSource.PLAYERS, 0.35F, 1.8F);
+                SoundSource.PLAYERS, suppressed ? 0.12F : 0.35F,
+                suppressed ? 2.2F : 1.8F);
         // fix142: no red tracer / laser-sight beam when firing --
         // the teal 弾道予測線 during ADS is the only line shown.
     }
@@ -650,14 +819,16 @@ public class GunItem extends Item implements ChargeAbilityItem {
     }
 
     /** @return entity hit (damage applied by caller, aggregated), or null. */
-    private LivingEntity hitscan(ServerPlayer player, Vec3 dir) {
+    private LivingEntity hitscan(ServerPlayer player, ItemStack stack,
+                                 Vec3 dir) {
         ServerLevel level = player.serverLevel();
+        double effectiveRange = range(stack);
         Vec3 start = player.getEyePosition();
-        Vec3 end = start.add(dir.scale(range));
+        Vec3 end = start.add(dir.scale(effectiveRange));
         HitResult blockHit = level.clip(new ClipContext(start, end,
                 ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
         double maxDist = blockHit.getType() == HitResult.Type.MISS
-                ? range : start.distanceTo(blockHit.getLocation());
+                ? effectiveRange : start.distanceTo(blockHit.getLocation());
         Vec3 hitPoint = start.add(dir.scale(maxDist));
 
         AABB search = new AABB(start, end).inflate(1.0);
@@ -684,7 +855,7 @@ public class GunItem extends Item implements ChargeAbilityItem {
             for (LivingEntity t : level.getEntitiesOfClass(LivingEntity.class,
                     new AABB(hitPoint, hitPoint).inflate(4.0),
                     e -> e.isAlive() && e != player)) {
-                hurtTarget(player, t, damage);
+                hurtTarget(player, t, gunDamage(stack));
             }
             level.sendParticles(ParticleTypes.EXPLOSION, hitPoint.x, hitPoint.y, hitPoint.z,
                     3, 0.5, 0.5, 0.5, 0.0);

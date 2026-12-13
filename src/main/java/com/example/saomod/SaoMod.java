@@ -18,6 +18,7 @@ public class SaoMod {
         ModBlockEntities.BLOCK_ENTITIES.register(modEventBus);
         ModItems.ITEMS.register(modEventBus);
         ModGunItems.ITEMS.register(modEventBus);
+        ModAttachmentItems.ITEMS.register(modEventBus);
         ModSaopItems.ITEMS.register(modEventBus);
         ModEntities.ENTITIES.register(modEventBus);
         ModBossItems.ITEMS.register(modEventBus);

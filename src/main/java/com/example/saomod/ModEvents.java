@@ -1,9 +1,11 @@
 package com.example.saomod;
 
 import com.example.saomod.item.BlueRoseSwordItem;
+import com.example.saomod.equipment.EquipmentData;
 import com.example.saomod.item.GunItem;
 import com.example.saomod.item.RedRoseSwordItem;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
@@ -65,7 +67,32 @@ public class ModEvents {
         if (event.getEntity().level().isClientSide) {
             return;
         }
+        // fix171: enhancement level of non-gun equipment. Guns apply
+        // their own bonus in GunItem (hitscan), so they are excluded
+        // here to avoid double-counting.
         float amount = event.getAmount();
+        if (event.getSource().getEntity() instanceof Player attacker
+                && !(attacker.getMainHandItem().getItem()
+                        instanceof GunItem)) {
+            int level = EquipmentData.enhanceLevel(
+                    attacker.getMainHandItem());
+            if (level > 0) {
+                amount *= 1.0F + 0.04F * level;
+            }
+        }
+        if (event.getEntity() instanceof Player victim) {
+            int armorLevels = 0;
+            for (EquipmentSlot slot : new EquipmentSlot[] {
+                    EquipmentSlot.HEAD, EquipmentSlot.CHEST,
+                    EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
+                armorLevels += EquipmentData.enhanceLevel(
+                        victim.getItemBySlot(slot));
+            }
+            if (armorLevels > 0) {
+                amount *= Math.max(0.60F, 1.0F - 0.01F * armorLevels);
+            }
+        }
+        event.setAmount(amount);
         if (amount <= 0) {
             return;
         }

@@ -3,8 +3,8 @@ package com.example.saomod.menu;
 import com.example.saomod.ModMenus;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.Container;
-import net.minecraft.world.SimpleContainer;
+import com.example.saomod.equipment.EquipmentData;
+import com.example.saomod.item.GunAttachmentItem;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -13,6 +13,9 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * fix22 ステイシアの窓: one inspection slot + the player inventory.
+ * fix171: five gun-attachment slots under the detail panels --
+ * attachments swap here as well as at the 総督府 workbench
+ * (AttachmentSlots; the slots view the gun's NBT).
  *
  * <p>The slot holds a real item (max 1). The server copy is the single
  * source of truth: it is loaded from the player's persistent data when
@@ -31,10 +34,20 @@ public class StaciaMenu extends AbstractContainerMenu {
     /** Slot / inventory layout, shared with StaciaScreen. */
     public static final int SLOT_X = 52;
     public static final int SLOT_Y = 94;
+    // fix171: attachment row under the right-hand detail panels.
+    public static final int ATTACH_X = 186;
+    public static final int ATTACH_Y = 152;
+    public static final int ATTACH_DX = 36;
     public static final int INV_X = 109;
     public static final int INV_Y = 178;
 
-    private final SimpleContainer container = new SimpleContainer(1);
+    public static final int SLOT_EQUIPMENT = AttachmentSlots.EQUIPMENT;
+    public static final int SLOT_FIRST_ATTACHMENT =
+            AttachmentSlots.FIRST_ATTACHMENT;
+    private static final int INV_START = AttachmentSlots.COUNT;
+
+    private final AttachmentSlots attachments =
+            new AttachmentSlots(stack -> true, this::save);
     private final ServerPlayer serverPlayer; // null on the client
 
     /** Client constructor (menu type factory). */
@@ -53,24 +66,19 @@ public class StaciaMenu extends AbstractContainerMenu {
                 if (stored.getCount() > 1) {
                     stored.setCount(1); // slot holds exactly one item
                 }
-                container.setItem(0, stored);
+                // Also populates the attachment view from the gun.
+                attachments.setInitialEquipment(stored);
             }
             // Write back on every change, not only on close (Codex review:
             // a stale menu must never overwrite newer state, and logout /
             // dimension change must not depend on removed() running).
-            container.addListener(c -> save());
+            // AttachmentSlots calls save() on equipment/attachment edits.
         }
-        addSlot(new Slot(container, 0, SLOT_X, SLOT_Y) {
-            @Override
-            public int getMaxStackSize() {
-                return 1;
-            }
-
-            @Override
-            public int getMaxStackSize(ItemStack stack) {
-                return 1;
-            }
-        });
+        addSlot(attachments.equipmentSlot(SLOT_X, SLOT_Y));
+        for (GunAttachmentItem.Slot slot : GunAttachmentItem.Slot.values()) {
+            addSlot(attachments.attachmentSlot(slot,
+                    ATTACH_X + slot.ordinal() * ATTACH_DX, ATTACH_Y));
+        }
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
                 addSlot(new Slot(inventory, col + row * 9 + 9,
@@ -87,7 +95,7 @@ public class StaciaMenu extends AbstractContainerMenu {
         if (serverPlayer == null) {
             return;
         }
-        ItemStack stack = container.getItem(0);
+        ItemStack stack = attachments.equipment();
         CompoundTag data = serverPlayer.getPersistentData();
         if (stack.isEmpty()) {
             data.remove(TAG);
@@ -98,7 +106,7 @@ public class StaciaMenu extends AbstractContainerMenu {
 
     /** The inspected item (client: synced slot contents). */
     public ItemStack staciaStack() {
-        return container.getItem(0);
+        return attachments.equipment();
     }
 
     @Override
@@ -122,19 +130,28 @@ public class StaciaMenu extends AbstractContainerMenu {
         }
         ItemStack stack = slot.getItem();
         ItemStack copy = stack.copy();
-        if (index == 0) {
-            // Stacia slot -> player inventory.
-            if (!moveItemStackTo(stack, 1, slots.size(), true)) {
+        if (index < INV_START) {
+            // Inspection / attachment slot -> player inventory.
+            // Taking an attachment out uninstalls it.
+            if (!moveItemStackTo(stack, INV_START, slots.size(), true)) {
+                return ItemStack.EMPTY;
+            }
+        } else if (stack.getItem() instanceof GunAttachmentItem attachment
+                && EquipmentData.isAttachableGun(staciaStack())) {
+            // Player inventory -> matching attachment slot (install).
+            int target = SLOT_FIRST_ATTACHMENT + attachment.slot().ordinal();
+            if (slots.get(target).hasItem()
+                    || !moveItemStackTo(stack, target, target + 1, false)) {
                 return ItemStack.EMPTY;
             }
         } else {
-            // Player inventory -> stacia slot: exactly one item.
+            // Player inventory -> inspection slot: exactly one item.
             // moveItemStackTo does not reliably respect a slot's max
             // stack size for empty slots, so split explicitly.
-            if (slots.get(0).hasItem()) {
+            if (slots.get(SLOT_EQUIPMENT).hasItem()) {
                 return ItemStack.EMPTY;
             }
-            slots.get(0).setByPlayer(stack.split(1));
+            slots.get(SLOT_EQUIPMENT).setByPlayer(stack.split(1));
         }
         if (stack.isEmpty()) {
             slot.setByPlayer(ItemStack.EMPTY);
@@ -143,4 +160,5 @@ public class StaciaMenu extends AbstractContainerMenu {
         }
         return copy;
     }
+
 }

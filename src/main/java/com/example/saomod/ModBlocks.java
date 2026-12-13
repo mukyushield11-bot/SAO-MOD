@@ -1,6 +1,7 @@
 package com.example.saomod;
 
 import com.example.saomod.block.FlagOfValorBlock;
+import com.example.saomod.block.GgoWorkbenchBlock;
 import com.example.saomod.block.LisbethAnvilBlock;
 import com.example.saomod.block.LisbethFurnaceBlock;
 import net.minecraft.world.level.block.Block;
@@ -27,6 +28,14 @@ public class ModBlocks {
                     .strength(3.5F, 6.0F)
                     .sound(SoundType.STONE)
                     .lightLevel(state -> 7)
+                    .requiresCorrectToolForDrops()));
+
+    // fix171: 総督府 equipment workbench （装備強化施設）.
+    public static final RegistryObject<Block> GGO_WORKBENCH = BLOCKS.register("ggo_workbench",
+            () -> new GgoWorkbenchBlock(BlockBehaviour.Properties.copy(Blocks.SMITHING_TABLE)
+                    .strength(3.5F, 6.0F)
+                    .sound(SoundType.METAL)
+                    .lightLevel(state -> 5)
                     .requiresCorrectToolForDrops()));
 
     // fix132: フラグ・オブ・バラー -- placeable guild banner.

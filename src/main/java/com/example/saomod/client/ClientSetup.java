@@ -239,6 +239,10 @@ public class ClientSetup {
             net.minecraft.client.gui.screens.MenuScreens.register(
                     com.example.saomod.ModMenus.LISBETH_FURNACE.get(),
                     LisbethFurnaceScreen::new);
+            // fix171: 総督府装備強化施設 screen.
+            net.minecraft.client.gui.screens.MenuScreens.register(
+                    com.example.saomod.ModMenus.GGO_WORKBENCH.get(),
+                    GgoWorkbenchScreen::new);
             // 金木犀の剣: while petals are out the blade renders transparent.
             // The flag is an NBT tag set server-side, so it syncs to everyone.
             ItemProperties.register(
@@ -554,8 +558,8 @@ public class ClientSetup {
                         return;
                     }
                     int usedTicks = adsActive ? mc.player.getTicksUsingItem() : 0;
-                    float spread = gun.currentSpreadDeg(mc.player, usedTicks,
-                            adsActive, breathHeldNow);
+                    float spread = gun.currentSpreadDeg(mc.player, heldStack,
+                            usedTicks, adsActive, breathHeldNow);
                     // Project degrees to pixels through the current
                     // (possibly scope-zoomed) FOV so the circle matches
                     // the real angular spread at any zoom/screen size.
@@ -568,7 +572,7 @@ public class ClientSetup {
                     // fix22: while moving the circle centre drifts off
                     // the crosshair (same offset the server applies to
                     // the shot direction, GunItem.circleOffsetDeg).
-                    double[] offset = gun.circleOffsetDeg(mc.player,
+                    double[] offset = gun.circleOffsetDeg(mc.player, heldStack,
                             adsActive, breathHeldNow);
                     int cx = screenWidth / 2 + Math.round(scopeKickX)
                             + (int) Math.round(offset[0] * pxPerDeg);
@@ -582,7 +586,7 @@ public class ClientSetup {
                     }
                     // Centre dot while ADS (iron sights only; scope/dot
                     // reticles already draw their own centre mark).
-                    if (adsActive && gun.scopeType() == GunItem.ScopeType.IRON) {
+                    if (adsActive && gun.scopeType(heldStack) == GunItem.ScopeType.IRON) {
                         guiGraphics.fill(cx - 1, cy - 1, cx + 1, cy + 1,
                                 BULLET_CIRCLE_COLOR);
                     }
@@ -731,6 +735,11 @@ public class ClientSetup {
         return null;
     }
 
+    /** fix171: scope of the held gun with its fitted optic. */
+    private static GunItem.ScopeType heldScope(Minecraft mc, GunItem gun) {
+        return gun.scopeType(mc.player.getMainHandItem());
+    }
+
     /** FOV multiplier while ADS (lower = more zoom), by fitted scope.
      *  HIGH scopes have two stages (wheel / Z while aiming). */
     private static float adsZoomFactor(Minecraft mc) {
@@ -738,7 +747,7 @@ public class ClientSetup {
         if (gun == null) {
             return 1.0F;
         }
-        return switch (gun.scopeType()) {
+        return switch (heldScope(mc, gun)) {
             case HIGH -> gun.gunClass() == GunItem.GunClass.ANTIMATERIEL
                     ? (scopeZoomStage == 0 ? 0.30F : 0.15F)
                     : (scopeZoomStage == 0 ? 0.35F : 0.18F);
@@ -764,7 +773,7 @@ public class ClientSetup {
         int cx = w / 2 + Math.round(scopeKickX);
         int cy = h / 2 + Math.round(scopeKickY);
         float a = Math.min(1.0F, adsBlend);
-        switch (gun.scopeType()) {
+        switch (heldScope(mc, gun)) {
             case HIGH -> {
                 int r = (int) (Math.min(w, h) * 0.46F);
                 int mask = ((int) (255 * a) << 24);
@@ -868,7 +877,7 @@ public class ClientSetup {
         Minecraft mc = Minecraft.getInstance();
         GunItem gun = heldGun(mc);
         if (!adsActive || gun == null
-                || gun.scopeType() != GunItem.ScopeType.HIGH
+                || heldScope(mc, gun) != GunItem.ScopeType.HIGH
                 || event.getScrollDelta() == 0) {
             return;
         }
@@ -1121,7 +1130,7 @@ public class ClientSetup {
         while (SCOPE_ZOOM_KEY.consumeClick()) {
             GunItem gun = heldGun(mc);
             if (adsActive && gun != null
-                    && gun.scopeType() == GunItem.ScopeType.HIGH) {
+                    && heldScope(mc, gun) == GunItem.ScopeType.HIGH) {
                 scopeZoomStage = scopeZoomStage == 0 ? 1 : 0;
             }
         }
@@ -1158,7 +1167,8 @@ public class ClientSetup {
             return; // dry fire: no kick
         }
         lastRecoilTick = now;
-        float kick = gun.recoilDeg() * (adsActive ? 0.75F : 1.0F);
+        float kick = gun.recoilDeg(mc.player.getMainHandItem())
+                * (adsActive ? 0.75F : 1.0F);
         mc.player.setXRot(mc.player.getXRot() - kick);
         mc.player.setYRot(mc.player.getYRot()
                 + (mc.level.random.nextFloat() - 0.5F) * kick * 0.35F);
@@ -1166,7 +1176,7 @@ public class ClientSetup {
         recoilKick = Math.min(2.0F, recoilKick + kick * 0.55F);
         // fix21: scope jump -- overlay/reticle/bullet circle kick up and
         // settle back (scopeKick decays in the client tick).
-        if (adsActive && gun.scopeType() != GunItem.ScopeType.IRON) {
+        if (adsActive && heldScope(mc, gun) != GunItem.ScopeType.IRON) {
             scopeKickY -= kick * 4.0F;
             scopeKickX += (mc.level.random.nextFloat() - 0.5F) * kick * 2.0F;
         }
@@ -1181,7 +1191,7 @@ public class ClientSetup {
     private static void updateScopeState(Minecraft mc) {
         GunItem gun = heldGun(mc);
         boolean scoped = adsActive && gun != null
-                && gun.scopeType() != GunItem.ScopeType.IRON
+                && heldScope(mc, gun) != GunItem.ScopeType.IRON
                 && mc.options.getCameraType()
                         == net.minecraft.client.CameraType.FIRST_PERSON;
         boolean wantBreath = scoped && mc.options.keyShift.isDown()
@@ -1206,7 +1216,7 @@ public class ClientSetup {
             double speed = mc.player.getDeltaMovement().horizontalDistance();
             double move = Math.min(2.5, speed * 8.0);
             swayPhase += 0.045 + move * 0.05;
-            float amp = (gun.scopeType() == GunItem.ScopeType.HIGH
+            float amp = (heldScope(mc, gun) == GunItem.ScopeType.HIGH
                     ? 0.35F : 0.15F) * (1.0F + (float) move);
             targetPitch = (float) Math.sin(swayPhase) * amp;
             targetYaw = (float) Math.cos(swayPhase * 0.83) * amp;
