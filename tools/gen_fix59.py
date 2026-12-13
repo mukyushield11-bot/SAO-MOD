@@ -45,6 +45,27 @@ def tri(quads, a, b, c, z, rgb, thick=0.14):
     add_plate(quads, [a, b, c], z, rgb, thick=thick)
 
 
+def plate3(quads, pts, rgb, em=False):
+    """Single-sided 3D polygon (fan), for side-of-head plates."""
+    ink = ink_of(rgb, em)
+    n = g52.normal_of(pts[0], pts[1], pts[2])
+    for i in range(1, len(pts) - 1):
+        tri_pts = [pts[0], pts[i], pts[i + 1]]
+        quads.append([ink, list(n) + [v for p in tri_pts for v in p]
+                      + list(tri_pts[2])])
+        tri_b = [pts[0], pts[i + 1], pts[i]]
+        quads.append([ink, [-c for c in n]
+                      + [v for p in tri_b for v in p] + list(tri_b[2])])
+
+
+def square(quads, cx, cy, w, z, rgb, em=False, thick=0.08, h=None):
+    """fix60: square eye plate (Radius eyes are square, hair unchanged)."""
+    hh = h or w
+    add_plate(quads, [(cx - w / 2, cy - hh / 2), (cx + w / 2, cy - hh / 2),
+                      (cx + w / 2, cy + hh / 2), (cx - w / 2, cy + hh / 2)],
+              z, rgb, emissive=em, thick=thick)
+
+
 # ---------------------------------------------------------------- Xrphan
 def xr_transform(ji, v):
     x, y, z = v
@@ -81,8 +102,8 @@ def xrphan():
         new = []
         for ink, p in j['quads']:
             rgb, em = rgb_of(ink)
-            if em and ji == 1:
-                rgb, em = (90, 140, 175), False   # old red eyes muted
+            if ji == 1 and (em or rgb in ((10, 8, 14), (4, 3, 6))):
+                continue          # old round eyes + sockets dropped
             elif not em:
                 rgb = xr_recolor(ji, rgb)
             q = list(p)
@@ -108,42 +129,76 @@ def xrphan():
     for sx, sy, h in [(0, 8.9, 1.5), (0, 8.2, 1.3), (0, 7.5, 1.1)]:
         tri(body, (sx - 0.28, sy), (sx + 0.28, sy), (sx, sy + h),
             -0.6, (70, 125, 180), thick=0.22)
-    # head plates; face front after transform is z~5.0, plates sit
-    # just in front of the local surface
+    # fix60: Ender-Dragon-like head (user: gag face no, ender dragon
+    # face yes). Reshape the original head geometry itself: long
+    # tapering snout pushed forward, jaw dropped open, then small
+    # side-set eyes (light-blue rectangle + black square kept),
+    # swept-back horns, teeth along the jaw. No huge front eyes,
+    # no boxy front snout, no cheek spikes.
     head = joints[1]['quads']
+    for ink, p in head:
+        for k in range(4):
+            x, y, z = p[3 + k * 3:6 + k * 3]
+            t = max(0.0, min(1.0, (z - 2.6) / 2.4))
+            z += 1.7 * t * t
+            x *= 1.0 - 0.44 * t
+            if abs(x) > 1.2:  # tame the original side spikes
+                x = (1 if x > 0 else -1) * (1.2 + (abs(x) - 1.2) * 0.55)
+            if y < 6.9:
+                y -= 0.32 * t                      # jaw hangs open
+            else:
+                y = 7.85 + (y - 7.85) * (1.0 - 0.16 * t)
+            p[3 + k * 3:6 + k * 3] = [x, y, z]
+        # recompute the stored normal after reshaping (lighting)
+        pts = [p[3 + k * 3:6 + k * 3] for k in range(4)]
+        if max(pts[k][2] for k in range(4)) > 2.6:
+            p[0:3] = g52.normal_of(pts[0], pts[1], pts[2])
     for s in (-1, 1):
-        tri(head, (s * 0.55, 8.95), (s * 2.15, 10.05), (s * 0.95, 8.55),
-            4.55, (225, 240, 250), thick=0.20)          # swept-back horn
-        tri(head, (s * 0.85, 8.55), (s * 2.35, 9.05), (s * 1.05, 8.15),
-            4.50, (185, 215, 238), thick=0.18)
-        add_plate(head, [(s * 0.15, 8.62), (s * 1.45, 8.86),
-                         (s * 1.5, 8.55), (s * 0.28, 8.32)],
-                  5.02, (80, 135, 185), thick=0.16)     # brow ridge
-        ex, ey = s * 0.82, 8.12
-        add_plate(head, [(ex - 0.43, ey - 0.28), (ex + 0.43, ey - 0.28),
-                         (ex + 0.43, ey + 0.28), (ex - 0.43, ey + 0.28)],
-                  5.06, (18, 42, 66), thick=0.12)          # dark outline
-        add_plate(head, [(ex - 0.37, ey - 0.22), (ex + 0.37, ey - 0.22),
-                         (ex + 0.37, ey + 0.22), (ex - 0.37, ey + 0.22)],
-                  5.14, (135, 228, 255), emissive=True, thick=0.08)
-        add_plate(head, [(ex - 0.12, ey - 0.12), (ex + 0.12, ey - 0.12),
-                         (ex + 0.12, ey + 0.12), (ex - 0.12, ey + 0.12)],
-                  5.22, (4, 6, 10), thick=0.06)            # black square
-        tri(head, (s * 1.0, 7.7), (s * 2.1, 7.95), (s * 1.05, 7.35),
-            4.80, (190, 222, 244), thick=0.16)          # cheek spike
-        tri(head, (s * 0.30, 7.05), (s * 0.62, 7.05), (s * 0.48, 6.28),
-            5.10, (250, 248, 240), thick=0.14)          # upper fang
-        tri(head, (s * 0.05, 7.02), (s * 0.26, 7.02), (s * 0.16, 6.55),
-            5.10, (240, 238, 230), thick=0.12)
-        tri(head, (s * 0.58, 6.05), (s * 0.86, 6.10), (s * 0.74, 6.72),
-            5.06, (245, 243, 235), thick=0.14)          # lower fang
-        disc(head, s * 0.24, 7.42, 0.16, 5.12, (10, 18, 28), thick=0.08)
-    add_plate(head, [(-0.72, 7.08), (0.72, 7.08), (0.58, 6.02),
-                     (-0.58, 6.02)], 5.00, (28, 10, 18), thick=0.14)
-    add_plate(head, [(-0.34, 6.28), (0.34, 6.28), (0.22, 6.02),
-                     (-0.22, 6.02)], 5.08, (165, 55, 75), thick=0.10)
-    tri(head, (-0.18, 6.02), (0.18, 6.02), (0, 5.55),
-        4.95, (170, 210, 238), thick=0.16)              # chin spike
+        # swept-back horns + ear fin, set at the back of the skull
+        tri(head, (s * 0.45, 9.05), (s * 2.05, 10.35), (s * 0.90, 8.60),
+            3.75, (225, 240, 250), thick=0.20)
+        tri(head, (s * 0.80, 8.65), (s * 2.30, 9.30), (s * 1.00, 8.20),
+            3.70, (185, 215, 238), thick=0.18)
+        tri(head, (s * 0.85, 8.15), (s * 2.15, 8.55), (s * 0.95, 7.45),
+            3.65, (170, 208, 236), thick=0.14)     # ear fin
+        # eye: small light-blue rectangle + black square centre,
+        # set into the skull above the long snout (ender placement)
+        ex, ey = s * 0.62, 8.28
+        add_plate(head, [(ex - 0.32, ey - 0.19), (ex + 0.32, ey - 0.19),
+                         (ex + 0.32, ey + 0.19), (ex - 0.32, ey + 0.19)],
+                  5.28, (20, 44, 68), thick=0.10)
+        add_plate(head, [(ex - 0.27, ey - 0.145), (ex + 0.27, ey - 0.145),
+                         (ex + 0.27, ey + 0.145), (ex - 0.27, ey + 0.145)],
+                  5.36, (135, 228, 255), emissive=True, thick=0.07)
+        add_plate(head, [(ex - 0.09, ey - 0.09), (ex + 0.09, ey - 0.09),
+                         (ex + 0.09, ey + 0.09), (ex - 0.09, ey + 0.09)],
+                  5.43, (4, 6, 10), thick=0.05)
+        # teeth along the side of the upper jaw
+        for tz in (5.15, 5.65, 6.12):
+            plate3(head, [(s * 0.52, 6.92, tz), (s * 0.50, 6.92, tz + 0.34),
+                          (s * 0.51, 6.52, tz + 0.17)],
+                   (250, 248, 240))
+        # lower fang at the front corner of the jaw
+        tri(head, (s * 0.34, 6.02), (s * 0.56, 6.06), (s * 0.46, 6.62),
+            6.45, (245, 243, 235), thick=0.12)
+        # nostril on top of the snout tip
+        add_plate(head, [(s * 0.18 - 0.055, 7.62), (s * 0.18 + 0.055, 7.62),
+                         (s * 0.18 + 0.055, 7.52), (s * 0.18 - 0.055, 7.52)],
+                  6.62, (52, 84, 112), thick=0.06)
+    # snout top ridge running to the tip
+    plate3(head, [(-0.20, 8.30, 4.45), (0.20, 8.30, 4.45),
+                  (0.13, 7.80, 6.58), (-0.13, 7.80, 6.58)],
+           (120, 175, 215))
+    # open mouth at the snout tip: dark interior + tongue + tooth row
+    add_plate(head, [(-0.40, 7.00), (0.40, 7.00), (0.34, 6.28),
+                     (-0.34, 6.28)], 6.55, (28, 10, 18), thick=0.14)
+    add_plate(head, [(-0.30, 6.45), (0.30, 6.45), (0.20, 6.24),
+                     (-0.20, 6.24)], 6.62, (165, 55, 75), thick=0.10)
+    for tx in (-0.28, -0.14, 0.0, 0.14, 0.28):
+        tri(head, (tx - 0.075, 7.04), (tx + 0.075, 7.04), (tx, 6.68),
+            6.66, (250, 248, 240), thick=0.10)
+    tri(head, (-0.15, 6.05), (0.15, 6.05), (0, 5.68),
+        6.25, (170, 210, 238), thick=0.14)          # chin spike
     save(os.path.join(RIGDIR, 'xrphan.rig'), scale, joints)
     return sum(len(j['quads']) for j in joints)
 
@@ -251,19 +306,19 @@ def incarnate():
     for fx in (-0.45, -0.15, 0.15, 0.45):
         tri(head, (fx - 0.17, 9.35), (fx + 0.17, 9.35), (fx, 8.78),
             2.66, HAIR, thick=0.14)
-    for s in (-1, 1):
-        disc(head, s * 0.28, 8.42, 0.27, 2.68, (8, 6, 12), thick=0.08)
-        disc(head, s * 0.28, 8.42, 0.15, 2.74, RED, em=True, thick=0.06)
+    for s in (-1, 1):  # fix60: square eyes
+        square(head, s * 0.28, 8.42, 0.27, 2.68, (8, 6, 12), thick=0.08)
+        square(head, s * 0.28, 8.42, 0.16, 2.74, RED, em=True, thick=0.06)
     add_plate(head, [(-0.13, 7.92), (0.13, 7.92), (0.07, 7.80),
                      (-0.07, 7.80)], 2.68, (90, 40, 48), thick=0.06)
     # --- multiple red eyes in the hair (reference arrangement)
     for (ex, ey, d, z) in [(0, 10.72, 0.46, 2.05), (-0.92, 10.42, 0.52, 2.20),
                            (0.92, 10.42, 0.52, 2.20), (-1.62, 9.72, 0.56, 2.35),
                            (1.62, 9.72, 0.56, 2.35)]:
-        disc(head, ex, ey, d, z, (10, 6, 12), thick=0.12)
-        disc(head, ex, ey, d * 0.52, z + 0.08, RED, em=True, thick=0.08)
-        disc(head, ex, ey, d * 0.20, z + 0.13, (255, 190, 180),
-             em=True, thick=0.05)
+        square(head, ex, ey, d, z, (10, 6, 12), thick=0.12)
+        square(head, ex, ey, d * 0.55, z + 0.08, RED, em=True, thick=0.08)
+        square(head, ex, ey, d * 0.22, z + 0.13, (255, 190, 180),
+               em=True, thick=0.05)
 
     # --- body: white chest, gold V trim, red shoulders, robe panel
     add_plate(body, [(-0.78, 8.05), (0.78, 8.05), (0.45, 6.55),
@@ -298,8 +353,8 @@ def incarnate():
     for ji, s, ey in [(1, -1, 8.85), (2, -1, 6.45), (3, -1, 4.35),
                       (5, 1, 8.85), (6, 1, 6.45), (7, 1, 4.35)]:
         q = joints[ji]['quads']
-        disc(q, s * 4.35, ey, 0.72, 0.98, (10, 6, 12), thick=0.12, h=0.50)
-        disc(q, s * 4.35, ey, 0.42, 1.06, RED, em=True, thick=0.08, h=0.30)
+        square(q, s * 4.35, ey, 0.72, 0.98, (10, 6, 12), thick=0.12, h=0.50)
+        square(q, s * 4.35, ey, 0.44, 1.06, RED, em=True, thick=0.08, h=0.30)
 
     # --- two arms only: red spear blades at the shaft tips
     # shaft runs diagonally out/up to (|x|~7.14, y~7.18, z~1.37)
@@ -322,7 +377,10 @@ def skull_reaper():
     head = joints[50]
     head['quads'] = [
         [ink, p] for ink, p in head['quads']
-        if max(p[3 + k * 3 + 1] for k in range(4)) <= 10.85]
+        if max(p[3 + k * 3 + 1] for k in range(4)) <= 10.85
+        # fix60: strip the square brow bars over the eyes
+        # (fix50 brow plate colours, front of the eye sockets)
+        and (ink & 0xffffff) not in (0x877861, 0x3c362b)]
     q = head['quads']
     add_plate(q, [(-1.02, 10.05), (-0.72, 10.72), (-0.3, 11.02),
                   (0.3, 11.02), (0.72, 10.72), (1.02, 10.05),

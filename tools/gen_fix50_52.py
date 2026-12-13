@@ -152,7 +152,9 @@ def face_boss(cfg):
         by = wy + sock_d * 0.62
         brow = [(wx - side * w2 * 0.72, by - 0.05), (wx + side * w2 * 0.80, by + 0.16),
                 (wx + side * w2 * 0.80, by + 0.30), (wx - side * w2 * 0.72, by + 0.08)]
-        if shape not in ('round', 'diamond') or name == 'skull_reaper':
+        # fix60: no brow bar on Skull Reaper (user: square line over
+        # the eyes, remove it); round/diamond-eye bosses get no brow
+        if shape not in ('round', 'diamond'):
             add_plate(head, brow, ez + 0.07, bright(brow_col, 1.5), thick=0.14)
         add_plate(head, g.eye_shape_pts('round', wx, wy,
                                         sock_d * 0.40, sock_d * 0.40, side),
