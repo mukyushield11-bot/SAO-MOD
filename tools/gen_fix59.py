@@ -365,9 +365,7 @@ def incarnate():
     # fix69: nose/mouth smaller and paler/thinner, like the
     # reference -- only really visible when zoomed in.
     LINE = (168, 140, 146)
-    # nose: tiny thin vertical line
-    add_plate(head, [(-0.004, 8.13), (0.004, 8.13), (0.004, 8.05),
-                     (-0.004, 8.05)], 2.62, LINE, thick=0.03)
+    # fix70: no nose vertical line (removed per user).
     # mouth: tiny thin horizontal line, pale
     add_plate(head, [(-0.042, 7.84), (0.042, 7.84), (0.042, 7.83),
                      (-0.042, 7.83)], 2.62, LINE, thick=0.03)
