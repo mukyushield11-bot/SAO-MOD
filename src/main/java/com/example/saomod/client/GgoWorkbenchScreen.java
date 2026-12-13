@@ -28,7 +28,10 @@ import net.minecraft.world.item.ItemStack;
  * wireframe and grid, dim slate empty-slot X. The whole gun
  * silhouette and the enlarged slot
  * frames are clickable (forwarded to the real 16px slots).
- * Drawn entirely in code.
+ * Drawn entirely in code. fix264: the centre gun was so large
+ * it covered the slot captions / info text, so it (and its
+ * wireframe) shrank from scale 8.0 to 4.5, and the stale
+ * "ステイシアでも可" note (fix254 removed that route) is gone.
  */
 public class GgoWorkbenchScreen
         extends AbstractContainerScreen<GgoWorkbenchMenu> {
@@ -59,6 +62,8 @@ public class GgoWorkbenchScreen
     private static final int PANEL_H = 130;
     private static final int GUN_CX = 190;
     private static final int GUN_CY = 96;
+    /** fix264: centre gun icon scale (was 8.0, covering text). */
+    private static final float GUN_SCALE = 4.5F;
     private static final int BTN_Y = 150;
     private static final int BTN_W = 118;
     private static final int BTN_H = 18;
@@ -70,7 +75,7 @@ public class GgoWorkbenchScreen
             "SIGHTS", "BARREL", "UNDER BARREL", "BULLET", "STOCK"};
     /** Leader-line target points on the gun, per slot ordinal. */
     private static final int[][] LEADER_TO = {
-            {182, 80}, {276, 92}, {240, 106}, {176, 110}, {112, 92}};
+            {188, 86}, {232, 94}, {214, 102}, {182, 104}, {150, 94}};
 
     public GgoWorkbenchScreen(GgoWorkbenchMenu menu, Inventory inventory,
                               Component title) {
@@ -164,28 +169,29 @@ public class GgoWorkbenchScreen
         }
     }
 
-    /** Yellow-green wireframe gun silhouette behind the real gun
-     *  (muzzle right, matching the rotated icon). */
+    /** Cyan wireframe gun silhouette behind the real gun
+     *  (muzzle right, matching the rotated icon). fix264: shrunk
+     *  with the gun so it no longer runs under the captions. */
     private static void gunWireframe(GuiGraphics g, int x, int y) {
         int cy = y + GUN_CY;
         // Stock + receiver + handguard + barrel outline.
-        rect(g, x + 126, cy - 8, 150, 14);
-        line(g, x + 126, cy - 8, x + 88, cy - 2, WIRE);
-        line(g, x + 88, cy - 2, x + 88, cy + 12, WIRE);
-        line(g, x + 88, cy + 12, x + 126, cy + 6, WIRE);
+        rect(g, x + 150, cy - 5, 88, 9);
+        line(g, x + 150, cy - 5, x + 128, cy - 1, WIRE);
+        line(g, x + 128, cy - 1, x + 128, cy + 8, WIRE);
+        line(g, x + 128, cy + 8, x + 150, cy + 4, WIRE);
         // Front sight + rear sight.
-        line(g, x + 268, cy - 8, x + 268, cy - 18, WIRE);
-        line(g, x + 174, cy - 8, x + 174, cy - 16, WIRE);
-        line(g, x + 160, cy - 16, x + 184, cy - 16, WIRE);
+        line(g, x + 232, cy - 5, x + 232, cy - 11, WIRE);
+        line(g, x + 188, cy - 5, x + 188, cy - 10, WIRE);
+        line(g, x + 180, cy - 10, x + 196, cy - 10, WIRE);
         // Magazine + grip.
-        line(g, x + 172, cy + 6, x + 180, cy + 34, WIRE);
-        line(g, x + 180, cy + 34, x + 164, cy + 36, WIRE);
-        line(g, x + 164, cy + 36, x + 156, cy + 6, WIRE);
-        line(g, x + 142, cy + 6, x + 148, cy + 26, WIRE);
-        line(g, x + 148, cy + 26, x + 136, cy + 28, WIRE);
-        line(g, x + 136, cy + 28, x + 132, cy + 6, WIRE);
+        line(g, x + 182, cy + 4, x + 187, cy + 20, WIRE);
+        line(g, x + 187, cy + 20, x + 177, cy + 21, WIRE);
+        line(g, x + 177, cy + 21, x + 172, cy + 4, WIRE);
+        line(g, x + 164, cy + 4, x + 168, cy + 16, WIRE);
+        line(g, x + 168, cy + 16, x + 161, cy + 17, WIRE);
+        line(g, x + 161, cy + 17, x + 158, cy + 4, WIRE);
         // Trigger guard.
-        line(g, x + 142, cy + 12, x + 156, cy + 12, WIRE);
+        line(g, x + 164, cy + 8, x + 172, cy + 8, WIRE);
     }
 
     private static void rect(GuiGraphics g, int x, int y, int w, int h) {
@@ -256,7 +262,7 @@ public class GgoWorkbenchScreen
                 g.pose().mulPose(
                         com.mojang.math.Axis.ZP.rotationDegrees(45.0F));
             }
-            g.pose().scale(8.0F, 8.0F, 1.0F);
+            g.pose().scale(GUN_SCALE, GUN_SCALE, 1.0F);
             g.renderItem(stack, -8, -8);
             g.pose().popPose();
         } else {
@@ -337,7 +343,10 @@ public class GgoWorkbenchScreen
             }
             drawCentered(g, effect, imageWidth / 2, BTN_Y + 1, INK);
         }
-        drawCentered(g, "商人で購入 / ステイシアでも可",
+        // fix264: "ステイシアでも可" removed (fix254 deleted the
+        // Stacia gun-customize route); the short note fits the
+        // gap between the buttons without overlapping them.
+        drawCentered(g, "商人で購入",
                 imageWidth / 2, BTN_Y + 11, INK_DIM);
     }
 
@@ -418,8 +427,8 @@ public class GgoWorkbenchScreen
                     return true;
                 }
             }
-            if (rx >= GUN_CX - 70 && rx < GUN_CX + 70
-                    && ry >= GUN_CY - 26 && ry < GUN_CY + 30
+            if (rx >= GUN_CX - 45 && rx < GUN_CX + 45
+                    && ry >= GUN_CY - 18 && ry < GUN_CY + 22
                     && !(rx >= GgoWorkbenchMenu.EQUIP_X
                             && rx < GgoWorkbenchMenu.EQUIP_X + 16
                             && ry >= GgoWorkbenchMenu.EQUIP_Y
