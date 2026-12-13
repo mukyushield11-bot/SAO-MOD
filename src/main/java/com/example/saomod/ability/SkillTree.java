@@ -73,9 +73,10 @@ import net.minecraftforge.network.PacketDistributor;
  *
  * <p>ソードスキルは武器固定ではなく「自分にセット」する形になった
  * （未セットの動作は従来の武器割当のまま）。セットはステイシアの窓の
- * SKILLページで行い、動作スロットは 通常 / 走り / ジャンプ・空中 /
- * スニーク / 落下中 の5つ。溜め開始〜離すまでの動作を記録し
- * （優先度 落下&gt;空中&gt;走り&gt;スニーク&gt;通常）。fix191:
+ * SKILLページで行い、動作スロットは 通常 / 走り / 空中・落下 /
+ * スニーク の4つ（fix270: 落下と空中は同じ動作として一つに
+ * 統合）。溜め開始〜離すまでの動作を記録し
+ * （優先度 空中・落下&gt;走り&gt;スニーク&gt;通常）。fix191:
  * 通常スロットだけ右長押し離し、それ以外の動作は左クリックで
  * その動作にセットされた技が発動する。武器カテゴリが合わない技は
  * 発動せず従来割当に落ちる。神器の武装完全支配術や専用武器
@@ -125,9 +126,10 @@ public final class SkillTree {
     public enum MotionSlot {
         NORMAL("通常", 0),
         SPRINT("走り", 2),
-        AIR("ジャンプ・空中", 3),
-        SNEAK("スニーク", 1),
-        FALL("落下中", 4);
+        // fix270: 落下も空中と同じ動作枠（ジャンプ上昇中も
+        // 落下中もこの枠にセットした技が出る）。
+        AIR("空中・落下", 3),
+        SNEAK("スニーク", 1);
 
         public final String label;
         /** Capture priority while charging (higher wins). */
@@ -652,6 +654,17 @@ public final class SkillTree {
             tag.putInt("buff_selected", 0);
             tag.putInt("buff_active", -1);
             tag.putLong("buff_until", 0L);
+        }
+        if (!tag.getBoolean("fix270_air_fall_merge")) {
+            // fix270: 落下枠を空中枠へ統合。空中が空きで落下に
+            // セットがあった人は、その技を空中・落下枠へ引き継ぐ
+            // （両方セット済みなら空中側を優先）。旧落下キーは消す。
+            tag.putBoolean("fix270_air_fall_merge", true);
+            if (tag.getString("set_AIR").isEmpty()
+                    && !tag.getString("set_FALL").isEmpty()) {
+                tag.putString("set_AIR", tag.getString("set_FALL"));
+            }
+            tag.remove("set_FALL");
         }
         return tag;
     }
@@ -1533,13 +1546,10 @@ public final class SkillTree {
 
     /** Current motion slot (fix191: shared by the client left-click
      *  prediction and the server validation, so both agree on what
-     *  counts as 通常 vs 走り / 空中 / スニーク / 落下中). */
+     *  counts as 通常 vs 走り / 空中・落下 / スニーク). */
     public static MotionSlot motionOf(Player player) {
         if (!player.onGround()) {
-            if (player.fallDistance > 3.0F
-                    && player.getDeltaMovement().y < -0.1) {
-                return MotionSlot.FALL;
-            }
+            // fix270: 上昇中も落下中も同じ空中・落下枠。
             return MotionSlot.AIR;
         }
         if (player.isSprinting()) {

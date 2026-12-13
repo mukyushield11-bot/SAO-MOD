@@ -86,7 +86,7 @@ import net.minecraftforge.network.PacketDistributor;
  * Controls (revised 2026-12-12, fix6; fix191 motion split):
  *  - ソードスキル: 通常時は hold right-click to charge (bow pose,
  *    movement slows), release after CHARGE_MIN_TICKS to activate;
- *    走り / ジャンプ・空中 / スニーク / 落下中は左クリックで即発動
+ *    走り / 空中・落下 / スニークは左クリックで即発動
  *    (MotionSkillPacket, client cancels the vanilla attack/mining).
  *    武装完全支配術 stays on right-click charge in every motion;
  *    ハンマー鍛冶撃 keeps its 2 s charge in every motion.
@@ -577,7 +577,7 @@ public class AbilityManager {
 
     /**
      * fix191: left-click sword skill for non-NORMAL motions
-     * （走り / ジャンプ・空中 / スニーク / 落下中）. The client cancels
+     * （走り / 空中・落下 / スニーク）. The client cancels
      * the vanilla attack/mining and sends MotionSkillPacket; the
      * server re-validates the motion (with a few ticks of landing /
      * sprint-stop grace) and fires the same route a NORMAL right-hold
