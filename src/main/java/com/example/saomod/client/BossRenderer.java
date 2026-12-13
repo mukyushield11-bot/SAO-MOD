@@ -39,7 +39,9 @@ import org.joml.Matrix4f;
  *
  * fix50-52: character faces baked into the rigs (tools/gen_fix50_52.py;
  * extruded eye/brow/fang plates on the head joint), Sword Golem purple
- * diamond eyes, Fatal Scythe v3 body (x1.22, huge hood, tattered robe,
+ * fix55: rig texture is vanilla snow sampled at one texel (no
+ * missing-texture checker), Fatal eyes back to black round socket +
+ * red centre, Fatal values lifted. fix50-52: diamond eyes, Fatal v3 (x1.22, hood, robe,
  * skull plate, red dot-glow eyes with no black pupil, jagged chipped
  * teeth) with the current scythe shape/grip kept. Kagachi and Abyssal
  * Horror rigs untouched.
@@ -51,9 +53,15 @@ public class BossRenderer extends EntityRenderer<BossEntity> {
             WAVE = 5, LEG_L = 6, LEG_R = 7, TAIL = 8, SLAM_L = 9, SLAM_R = 10,
             HEAD = 11, SWAY = 12, PULSE = 13;
 
-    /** Vertex colours carry the model colours; texture is plain white. */
+    /**
+     * fix55: vertex colours carry the model colours; the texture only
+     * needs one near-white texel. Use a vanilla texture (sampled at a
+     * fixed UV) so a missing mod PNG can never turn bosses into the
+     * magenta/black missing-texture checker again -- rig_white.png was
+     * not in the repository, which is exactly what happened.
+     */
     private static final ResourceLocation RIG_TEXTURE =
-            new ResourceLocation(SaoMod.MOD_ID, "textures/entity/rig_white.png");
+            new ResourceLocation("minecraft", "textures/block/snow.png");
 
     /** fix49 aura ring colour per boss; Kagachi is the untouched reference. */
     private static int auraColour(BossEntity.Kind kind) {
@@ -232,6 +240,13 @@ public class BossRenderer extends EntityRenderer<BossEntity> {
                         b *= f;
                     }
                 }
+                if (kind == BossEntity.Kind.FATAL_SCYTHE && !emissive) {
+                    // fix55: Fatal read as solid black in game; lift the
+                    // robe/skull values so the pale skull stays readable.
+                    r = clamp255(r * 1.30F + 26.0F);
+                    g = clamp255(g * 1.30F + 26.0F);
+                    b = clamp255(b * 1.30F + 34.0F);
+                }
                 if (hurt) {
                     g = g * 110 / 255;
                     b = b * 110 / 255;
@@ -240,7 +255,7 @@ public class BossRenderer extends EntityRenderer<BossEntity> {
                     int base = q + 3 + j * 3;
                     vc.vertex(matrix, points[base], points[base + 1], points[base + 2])
                             .color((int) clamp255(r), (int) clamp255(g), (int) clamp255(b), 255)
-                            .uv(j == 0 || j == 3 ? 0 : 1, j < 2 ? 0 : 1)
+                            .uv(0.5F, 0.5F)
                             .overlayCoords(overlay)
                             .uv2(light)
                             .normal(normalMatrix, points[q], points[q + 1], points[q + 2])

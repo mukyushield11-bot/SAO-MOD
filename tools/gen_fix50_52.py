@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""fix50-52: boss faces + Fatal Scythe v3 (B eyes), baked into rigs.
+"""fix50-52: boss faces + Fatal Scythe v3 (fix55 black round socket + red centre eyes), baked into rigs.
 
 User decisions: Fatal eye variant B (red dot glow, no black pupil);
 scythe shape/grip stay current (no v3 oversized scythe, no new bone
@@ -277,10 +277,10 @@ def fatal_clean():
               2.05, (66, 76, 104) if i % 2 else (108, 122, 152), thick=0.12)
 
     # ---- skull plate (fix51) with B eyes + jagged chipped teeth ----
-    BONE_HI = (196, 212, 236); BONE = (156, 174, 202); BONE_MID = (122, 142, 172)
-    BONE_SH = (96, 114, 148); BONE_DK = (56, 68, 98)
+    BONE_HI = (224, 236, 252); BONE = (192, 208, 232); BONE_MID = (160, 178, 208)
+    BONE_SH = (128, 146, 182); BONE_DK = (84, 100, 136)
     SOCKET = (8, 6, 12); RED = (255, 36, 28); RED_HI = (255, 110, 70)
-    TEETH = (208, 220, 238); TEETH_SH = (140, 156, 184); GUM = (34, 30, 52)
+    TEETH = (232, 240, 252); TEETH_SH = (172, 188, 216); GUM = (34, 30, 52)
     cx = 0.02
     def circle(ccx, ccy, r, n=24):
         return [(ccx + r * math.cos(a), ccy + r * math.sin(a))
@@ -453,12 +453,13 @@ def fatal_clean():
             plate(head, [(a[0] - 0.018, a[1]), (a[0] + 0.018, a[1]),
                          (b[0] + 0.018, b[1]), (b[0] - 0.018, b[1])],
                   2.54, BONE_DK, thick=0.05)
-    # B eyes: dark socket + solid red dot glow, NO black pupil
+    # fix55 eyes: big black round socket + red centre (user reference
+    # image-a849c7b4, the earlier look), socket clearly readable.
     for s in (-1, 1):
-        ex, ey = cx + s * 0.36, 8.52
-        plate(head, circle(ex, ey, 0.255, 26), 2.53, SOCKET, thick=0.08)
-        plate(head, circle(ex, ey, 0.105, 26), 2.56, RED, em=True, thick=0.06)
-        plate(head, circle(ex, ey, 0.055, 22), 2.58, RED_HI, em=True, thick=0.04)
+        ex, ey = cx + s * 0.37, 8.52
+        plate(head, circle(ex, ey, 0.31, 28), 2.53, (4, 4, 8), thick=0.08)
+        plate(head, circle(ex, ey, 0.145, 26), 2.56, RED, em=True, thick=0.06)
+        plate(head, circle(ex, ey, 0.070, 22), 2.58, RED_HI, em=True, thick=0.04)
     save(os.path.join(RIGDIR, 'fatal_scythe.rig'), scale, joints)
     return sum(len(j['quads']) for j in joints)
 
