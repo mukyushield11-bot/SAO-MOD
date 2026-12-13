@@ -1,0 +1,19 @@
+{
+  "id": "mk_tree_84fd7b3507",
+  "name": "寄生・逆さ樹",
+  "template": "tree",
+  "source": {
+    "category": "植物・菌類",
+    "floor": 92,
+    "area": "逆さの森",
+    "base": "逆さ樹",
+    "variant": 2
+  },
+  "health": 413,
+  "damage": 33,
+  "speed": 0.169,
+  "xp": 159,
+  "eyeStyle": "vanilla",
+  "width": 1.456,
+  "height": 2.8
+}

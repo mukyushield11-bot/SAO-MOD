@@ -1,0 +1,19 @@
+{
+  "id": "mk_tree_297ea56714",
+  "name": "毒胞子の歩き茸",
+  "template": "tree",
+  "source": {
+    "category": "植物・菌類",
+    "floor": 13,
+    "area": "菌糸洞",
+    "base": "歩き茸",
+    "variant": 1
+  },
+  "health": 63,
+  "damage": 7,
+  "speed": 0.231,
+  "xp": 26,
+  "eyeStyle": "vanilla",
+  "width": 0.954,
+  "height": 1.484
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_tree_1c9c0d7e5b",
+  "name": "王樹トレント",
+  "template": "tree",
+  "source": {
+    "category": "植物・菌類",
+    "floor": 3,
+    "area": "巨大樹林",
+    "base": "トレント",
+    "variant": 3
+  },
+  "health": 165,
+  "damage": 15,
+  "speed": 0.2,
+  "xp": 96,
+  "eyeStyle": "vanilla",
+  "width": 1.794,
+  "height": 3.312
+}

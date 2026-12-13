@@ -1,0 +1,19 @@
+{
+  "id": "mk_tree_10b6656e98",
+  "name": "棘鎧トレント",
+  "template": "tree",
+  "source": {
+    "category": "植物・菌類",
+    "floor": 3,
+    "area": "巨大樹林",
+    "base": "トレント",
+    "variant": 2
+  },
+  "health": 83,
+  "damage": 11,
+  "speed": 0.188,
+  "xp": 24,
+  "eyeStyle": "vanilla",
+  "width": 1.456,
+  "height": 2.688
+}

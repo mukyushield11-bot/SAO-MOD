@@ -1,0 +1,19 @@
+{
+  "id": "mk_tree_09639f67af",
+  "name": "豪雨の絞め蔦",
+  "template": "tree",
+  "source": {
+    "category": "植物・菌類",
+    "floor": 12,
+    "area": "雨林",
+    "base": "絞め蔦",
+    "variant": 1
+  },
+  "health": 72,
+  "damage": 11,
+  "speed": 0.273,
+  "xp": 26,
+  "eyeStyle": "vanilla",
+  "width": 1.166,
+  "height": 1.272
+}
