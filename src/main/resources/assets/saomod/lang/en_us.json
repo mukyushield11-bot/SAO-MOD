@@ -252,5 +252,9 @@
   "item.saomod.lightweight_stock": "Lightweight Stock",
   "merchant.saomod.weapon": "Glocken Weapon Merchant",
   "merchant.saomod.ammo": "Glocken Ammo Merchant",
-  "merchant.saomod.item": "Glocken Item Merchant"
+  "merchant.saomod.item": "Glocken Item Merchant",
+  "block.saomod.aincrad_gate": "Aincrad Transfer Gate",
+  "item.saomod.aincrad_gate": "Aincrad Transfer Gate",
+  "block.saomod.boss_gate": "Labyrinth Boss Gate",
+  "item.saomod.boss_gate": "Labyrinth Boss Gate"
 }

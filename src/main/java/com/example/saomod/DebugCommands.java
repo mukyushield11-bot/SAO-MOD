@@ -1,6 +1,7 @@
 package com.example.saomod;
 
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.datafixers.util.Pair;
@@ -67,12 +68,18 @@ public class DebugCommands {
                         .then(Commands.literal("glocken")
                                 .executes(ctx -> tpStructure(ctx, GLOCKEN, "総督府")))
                         .then(Commands.literal("soutokufu")
-                                .executes(ctx -> tpStructure(ctx, GLOCKEN, "総督府")))));
+                                .executes(ctx -> tpStructure(ctx, GLOCKEN, "総督府")))
+                        .then(Commands.literal("aincrad")
+                                .executes(ctx -> tpAincrad(ctx, 1))
+                                .then(Commands.argument("floor",
+                                                IntegerArgumentType.integer(1, 100))
+                                        .executes(ctx -> tpAincrad(ctx,
+                                                IntegerArgumentType.getInteger(ctx, "floor")))))));
     }
 
     private static int help(CommandContext<CommandSourceStack> ctx) {
         ctx.getSource().sendSuccess(() -> Component.literal(
-                "デバッグ: /saomod tp fairy_forest（妖精の森） / glocken（総督府） / "
+                "デバッグ: /saomod tp aincrad [1-100]（アインクラッド） / fairy_forest（妖精の森） / glocken（総督府） / "
                         + "/saomod tp fairy_village（妖精の村）"), false);
         return 1;
     }
@@ -80,6 +87,12 @@ public class DebugCommands {
     private static int fail(CommandContext<CommandSourceStack> ctx, String message) {
         ctx.getSource().sendFailure(Component.literal(message));
         return 0;
+    }
+
+    private static int tpAincrad(CommandContext<CommandSourceStack> ctx, int floor)
+            throws CommandSyntaxException {
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
+        return com.example.saomod.aincrad.Aincrad.teleportToFloor(player, floor) ? 1 : 0;
     }
 
     private static int tpBiome(CommandContext<CommandSourceStack> ctx)

@@ -1,5 +1,6 @@
 package com.example.saomod;
 
+import com.example.saomod.block.AincradGateBlock;
 import com.example.saomod.block.FlagOfValorBlock;
 import com.example.saomod.block.GgoWorkbenchBlock;
 import com.example.saomod.block.LisbethAnvilBlock;
@@ -37,6 +38,16 @@ public class ModBlocks {
                     .sound(SoundType.METAL)
                     .lightLevel(state -> 5)
                     .requiresCorrectToolForDrops()));
+
+    // fix174: アインクラッド転移門 / 迷宮区の門 (boss gate).
+    public static final RegistryObject<Block> AINCRAD_GATE = BLOCKS.register("aincrad_gate",
+            () -> new AincradGateBlock(BlockBehaviour.Properties.copy(Blocks.QUARTZ_BLOCK)
+                    .strength(3.0F, 6.0F).sound(SoundType.STONE)
+                    .lightLevel(state -> 12), false));
+    public static final RegistryObject<Block> BOSS_GATE = BLOCKS.register("boss_gate",
+            () -> new AincradGateBlock(BlockBehaviour.Properties.copy(Blocks.POLISHED_BLACKSTONE_BRICKS)
+                    .strength(3.0F, 6.0F).sound(SoundType.STONE)
+                    .lightLevel(state -> 8), true));
 
     // fix132: フラグ・オブ・バラー -- placeable guild banner.
     public static final RegistryObject<Block> FLAG_OF_VALOR = BLOCKS.register("flag_of_valor",

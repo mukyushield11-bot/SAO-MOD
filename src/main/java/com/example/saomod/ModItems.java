@@ -118,4 +118,9 @@ public class ModItems {
     // fix171: 総督府 equipment workbench （装備強化施設）.
     public static final RegistryObject<Item> GGO_WORKBENCH = ITEMS.register("ggo_workbench",
             () -> new BlockItem(ModBlocks.GGO_WORKBENCH.get(), new Item.Properties()));
+    // fix174: アインクラッド転移門 / 迷宮区の門.
+    public static final RegistryObject<Item> AINCRAD_GATE = ITEMS.register("aincrad_gate",
+            () -> new BlockItem(ModBlocks.AINCRAD_GATE.get(), new Item.Properties()));
+    public static final RegistryObject<Item> BOSS_GATE = ITEMS.register("boss_gate",
+            () -> new BlockItem(ModBlocks.BOSS_GATE.get(), new Item.Properties()));
 }

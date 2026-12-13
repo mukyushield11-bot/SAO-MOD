@@ -142,6 +142,10 @@ public class BossEntity extends Monster {
                 && spawnType != MobSpawnType.CHUNK_GENERATION) {
             return true;
         }
+        // fix174: implemented enemy mobs only appear in Aincrad.
+        if (!com.example.saomod.aincrad.Aincrad.isAincrad(level.getLevel())) {
+            return false;
+        }
         // Never two of the same boss near each other (they never despawn).
         boolean duplicateNearby = !level.getLevel().getEntitiesOfClass(
                 BossEntity.class, new AABB(pos).inflate(128.0),

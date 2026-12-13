@@ -1,0 +1,18 @@
+{
+  "type": "saomod:aincrad",
+  "generator": {
+    "type": "minecraft:flat",
+    "settings": {
+      "biome": "saomod:aincrad",
+      "lakes": false,
+      "features": false,
+      "structure_overrides": [],
+      "layers": [
+        {
+          "block": "minecraft:bedrock",
+          "height": 1
+        }
+      ]
+    }
+  }
+}

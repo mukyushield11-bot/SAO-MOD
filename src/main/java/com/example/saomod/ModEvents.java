@@ -32,7 +32,8 @@ public class ModEvents {
                 com.example.saomod.race.RaceManager.TAG_WINGS,
                 com.example.saomod.race.RaceManager.TAG_WINGS_ON,
                 com.example.saomod.race.RaceManager.TAG_WING_XP,
-                com.example.saomod.race.RaceManager.TAG_WING_FLIGHT}) {
+                com.example.saomod.race.RaceManager.TAG_WING_FLIGHT,
+                com.example.saomod.aincrad.Aincrad.TAG_UNLOCKED}) {
             if (original.contains(key)) {
                 event.getEntity().getPersistentData().put(key,
                         original.get(key).copy());

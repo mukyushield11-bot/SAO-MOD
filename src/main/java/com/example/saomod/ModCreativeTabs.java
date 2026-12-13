@@ -56,6 +56,8 @@ public class ModCreativeTabs {
                         output.accept(ModItems.CRYSTALLITE_INGOT.get());
                         output.accept(ModItems.CREDIT.get());
                         output.accept(ModItems.GGO_WORKBENCH.get());
+                        output.accept(ModItems.AINCRAD_GATE.get());
+                        output.accept(ModItems.BOSS_GATE.get());
                         ModAttachmentItems.ALL.forEach(obj -> output.accept(obj.get()));
                         ModGunItems.ALL_GUNS.forEach(obj -> output.accept(obj.get()));
                         ModGunItems.ALL_AMMO.forEach(obj -> output.accept(obj.get()));
