@@ -7,6 +7,7 @@ import java.util.Optional;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import org.joml.Vector3f;
@@ -279,7 +280,24 @@ public class GunItem extends Item implements ChargeAbilityItem {
 
     @Override
     public UseAnim getUseAnimation(ItemStack stack) {
-        return UseAnim.BOW;
+        // fix99: guns ADS with a dedicated two-handed pose (right hand
+        // grip + left hand support, client/GunAdsPose) instead of the
+        // bow pose. NONE lets PlayerRenderer fall through to the
+        // IClientItemExtensions arm pose, and first person uses the
+        // plain arm transform that ClientSetup offsets per ADS blend.
+        // Light blades keep the bow charge pose.
+        return gunClass == GunClass.LIGHTBLADE
+                ? UseAnim.BOW : UseAnim.NONE;
+    }
+
+    /** fix99: client-only arm pose (see GunAdsPose). This method is
+     *  only invoked on the client, so the client class referenced in
+     *  its body is never loaded on a dedicated server. */
+    @Override
+    public void initializeClient(
+            Consumer<net.minecraftforge.client.extensions.common
+                    .IClientItemExtensions> consumer) {
+        consumer.accept(new com.example.saomod.client.GunAdsPose());
     }
 
     @Override
