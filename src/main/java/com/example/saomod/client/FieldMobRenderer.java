@@ -44,7 +44,8 @@ public class FieldMobRenderer extends EntityRenderer<FieldMobEntity> {
         this.kind = kind;
         this.shadowRadius = switch (kind) {
             case KOBOLD_WARRIOR -> 0.55F;
-            case DIRE_WOLF -> 0.65F;
+            case DIRE_WOLF, NIGHT_WOLF, FROST_WOLF -> 0.65F;
+            case RED_FANG_RUGUL -> 0.85F;
             case AQUA_SLIME -> 0.55F;
         };
     }
@@ -184,6 +185,9 @@ public class FieldMobRenderer extends EntityRenderer<FieldMobEntity> {
         int colour = switch (kind) {
             case KOBOLD_WARRIOR -> 0xC55526;
             case DIRE_WOLF -> 0x514F63;
+            case NIGHT_WOLF -> 0x23263D;
+            case FROST_WOLF -> 0xCFE8F0;
+            case RED_FANG_RUGUL -> 0x6E2A26;
             case AQUA_SLIME -> 0x33E5D9;
         };
         boolean hurt = entity.hurtTime > 0 || entity.deathTime > 0;

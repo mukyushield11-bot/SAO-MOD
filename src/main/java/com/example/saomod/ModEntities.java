@@ -77,6 +77,19 @@ public class ModEntities {
             AQUA_SLIME = registerFieldMob("aqua_slime",
                     FieldMobEntity.Kind.AQUA_SLIME, 1.0F, 0.92F);
 
+    /** fix277: wolf family test (ナイトウルフ / フロストウルフ /
+     *  《赤牙》ルグル). Spawn eggs only for now; no natural spawn
+     *  placement, so they appear only where placed / summoned. */
+    public static final RegistryObject<EntityType<FieldMobEntity>>
+            NIGHT_WOLF = registerFieldMob("night_wolf",
+                    FieldMobEntity.Kind.NIGHT_WOLF, 0.95F, 1.52F);
+    public static final RegistryObject<EntityType<FieldMobEntity>>
+            FROST_WOLF = registerFieldMob("frost_wolf",
+                    FieldMobEntity.Kind.FROST_WOLF, 1.0F, 1.60F);
+    public static final RegistryObject<EntityType<FieldMobEntity>>
+            RED_FANG_RUGUL = registerFieldMob("red_fang_rugul",
+                    FieldMobEntity.Kind.RED_FANG_RUGUL, 1.25F, 1.95F);
+
     /** fix276: slime family (27 kinds; アクアスライム stays a
      *  FieldMobEntity). No natural spawn placement: Aincrad pools
      *  + spawn eggs only. Magma family is fire-immune. */
@@ -203,6 +216,13 @@ public class ModEntities {
                 FieldMobEntity.attributes(30.0, 6.0, 0.38, 2.0, 0.1).build());
         event.put(AQUA_SLIME.get(),
                 FieldMobEntity.attributes(24.0, 4.0, 0.26, 0.0, 0.4).build());
+        // fix277: wolf family stats (placeholders).
+        event.put(NIGHT_WOLF.get(),
+                FieldMobEntity.attributes(42.0, 8.0, 0.40, 2.0, 0.1).build());
+        event.put(FROST_WOLF.get(),
+                FieldMobEntity.attributes(48.0, 8.0, 0.36, 4.0, 0.2).build());
+        event.put(RED_FANG_RUGUL.get(),
+                FieldMobEntity.attributes(180.0, 14.0, 0.38, 6.0, 0.5).build());
         // fix276: slime family stats from the Kind table.
         for (SlimeMobEntity.Kind kind : SlimeMobEntity.Kind.values()) {
             event.put(SLIMES.get(kind).get(),

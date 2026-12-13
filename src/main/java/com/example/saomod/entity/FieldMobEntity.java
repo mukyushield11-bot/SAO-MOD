@@ -44,7 +44,12 @@ public class FieldMobEntity extends Monster {
     public enum Kind {
         KOBOLD_WARRIOR("kobold_warrior"),
         DIRE_WOLF("dire_wolf"),
-        AQUA_SLIME("aqua_slime");
+        AQUA_SLIME("aqua_slime"),
+        // fix277: wolf family test (supplied sheets, spawn eggs;
+        // no natural spawn yet except ダイアウルフ on floor 1).
+        NIGHT_WOLF("night_wolf"),
+        FROST_WOLF("frost_wolf"),
+        RED_FANG_RUGUL("red_fang_rugul");
 
         private final String id;
 
@@ -75,11 +80,21 @@ public class FieldMobEntity extends Monster {
             case KOBOLD_WARRIOR -> 12;
             case DIRE_WOLF -> 8;
             case AQUA_SLIME -> 5;
+            case NIGHT_WOLF -> 14;
+            case FROST_WOLF -> 16;
+            case RED_FANG_RUGUL -> 60;
         };
     }
 
     public Kind kind() {
         return kind;
+    }
+
+    /** fix277: the four wolf kinds share pack / pounce behaviour. */
+    public boolean isWolf() {
+        return kind == Kind.DIRE_WOLF || kind == Kind.NIGHT_WOLF
+                || kind == Kind.FROST_WOLF
+                || kind == Kind.RED_FANG_RUGUL;
     }
 
     public int getAttackTicks() {
@@ -107,12 +122,12 @@ public class FieldMobEntity extends Monster {
     @Override
     protected void registerGoals() {
         this.goalSelector.addGoal(0, new FloatGoal(this));
-        if (kind == Kind.DIRE_WOLF) {
+        if (isWolf()) {
             // Pouncing wolf: leap at the target from a few blocks out.
             this.goalSelector.addGoal(1, new LeapAtTargetGoal(this, 0.4F));
         }
         this.goalSelector.addGoal(2, new MeleeAttackGoal(this,
-                kind == Kind.DIRE_WOLF ? 1.15 : 1.0, true));
+                isWolf() ? 1.15 : 1.0, true));
         this.goalSelector.addGoal(5,
                 new WaterAvoidingRandomStrollGoal(this, 0.8));
         this.goalSelector.addGoal(6, new LookAtPlayerGoal(this,
@@ -155,6 +170,19 @@ public class FieldMobEntity extends Monster {
         boolean hit = super.doHurtTarget(target);
         if (hit && !level().isClientSide) {
             entityData.set(DATA_ATTACK_TICKS, ATTACK_TICKS);
+            // fix277 placeholders: frost bite slows, Rugul's bite
+            // weakens. Numbers are provisional.
+            if (target instanceof LivingEntity living) {
+                if (kind == Kind.FROST_WOLF) {
+                    living.addEffect(new net.minecraft.world.effect
+                            .MobEffectInstance(net.minecraft.world.effect
+                            .MobEffects.MOVEMENT_SLOWDOWN, 60, 1));
+                } else if (kind == Kind.RED_FANG_RUGUL) {
+                    living.addEffect(new net.minecraft.world.effect
+                            .MobEffectInstance(net.minecraft.world.effect
+                            .MobEffects.WEAKNESS, 100, 0));
+                }
+            }
         }
         return hit;
     }
@@ -164,13 +192,13 @@ public class FieldMobEntity extends Monster {
         boolean hurt = super.hurt(source, amount);
         // ダイアウルフ hunt as a pack: nearby wolves turn on the
         // attacker (kobolds/slimes do not alert their own kind).
-        if (hurt && kind == Kind.DIRE_WOLF && !level().isClientSide
+        if (hurt && isWolf() && !level().isClientSide
                 && source.getEntity() instanceof LivingEntity attacker
                 && attacker.isAlive()) {
             for (FieldMobEntity wolf : level().getEntitiesOfClass(
                     FieldMobEntity.class, getBoundingBox().inflate(16.0),
                     e -> e != this && e.isAlive()
-                            && e.kind() == Kind.DIRE_WOLF
+                            && e.kind() == kind
                             && e.getTarget() == null)) {
                 wolf.setTarget(attacker);
             }
@@ -205,12 +233,16 @@ public class FieldMobEntity extends Monster {
                             1 + random.nextInt(2 + looting)));
                 }
             }
-            case DIRE_WOLF -> {
+            case DIRE_WOLF, NIGHT_WOLF, FROST_WOLF, RED_FANG_RUGUL -> {
                 spawnAtLocation(new ItemStack(Items.LEATHER,
                         1 + random.nextInt(2 + looting)));
                 if (random.nextFloat() < 0.6F) {
                     spawnAtLocation(new ItemStack(Items.BONE,
                             1 + random.nextInt(1 + looting)));
+                }
+                if (kind == Kind.RED_FANG_RUGUL) {
+                    spawnAtLocation(new ItemStack(ModItems.CREDIT.get(),
+                            8 + random.nextInt(9 + looting * 2)));
                 }
             }
             case AQUA_SLIME -> {
@@ -228,7 +260,8 @@ public class FieldMobEntity extends Monster {
     protected SoundEvent getAmbientSound() {
         return switch (kind) {
             case KOBOLD_WARRIOR -> SoundEvents.ZOMBIE_AMBIENT;
-            case DIRE_WOLF -> SoundEvents.WOLF_GROWL;
+            case DIRE_WOLF, NIGHT_WOLF, FROST_WOLF, RED_FANG_RUGUL ->
+                    SoundEvents.WOLF_GROWL;
             case AQUA_SLIME -> SoundEvents.SLIME_SQUISH_SMALL;
         };
     }
@@ -237,7 +270,8 @@ public class FieldMobEntity extends Monster {
     protected SoundEvent getHurtSound(DamageSource source) {
         return switch (kind) {
             case KOBOLD_WARRIOR -> SoundEvents.ZOMBIE_HURT;
-            case DIRE_WOLF -> SoundEvents.WOLF_HURT;
+            case DIRE_WOLF, NIGHT_WOLF, FROST_WOLF, RED_FANG_RUGUL ->
+                    SoundEvents.WOLF_HURT;
             case AQUA_SLIME -> SoundEvents.SLIME_HURT_SMALL;
         };
     }
@@ -246,7 +280,8 @@ public class FieldMobEntity extends Monster {
     protected SoundEvent getDeathSound() {
         return switch (kind) {
             case KOBOLD_WARRIOR -> SoundEvents.ZOMBIE_DEATH;
-            case DIRE_WOLF -> SoundEvents.WOLF_DEATH;
+            case DIRE_WOLF, NIGHT_WOLF, FROST_WOLF, RED_FANG_RUGUL ->
+                    SoundEvents.WOLF_DEATH;
             case AQUA_SLIME -> SoundEvents.SLIME_DEATH_SMALL;
         };
     }

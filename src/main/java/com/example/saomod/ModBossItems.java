@@ -45,6 +45,16 @@ public class ModBossItems {
     public static final RegistryObject<Item> AQUA_SLIME_SPAWN_EGG =
             fieldMobEgg("aqua_slime_spawn_egg",
                     ModEntities.AQUA_SLIME, 0x119CBA, 0x84FCFC);
+    // fix277: wolf family spawn eggs (test placement).
+    public static final RegistryObject<Item> NIGHT_WOLF_SPAWN_EGG =
+            fieldMobEgg("night_wolf_spawn_egg",
+                    ModEntities.NIGHT_WOLF, 0x14151F, 0x8A90B8);
+    public static final RegistryObject<Item> FROST_WOLF_SPAWN_EGG =
+            fieldMobEgg("frost_wolf_spawn_egg",
+                    ModEntities.FROST_WOLF, 0xDFF4FA, 0x6FC7E8);
+    public static final RegistryObject<Item> RED_FANG_RUGUL_SPAWN_EGG =
+            fieldMobEgg("red_fang_rugul_spawn_egg",
+                    ModEntities.RED_FANG_RUGUL, 0x4A2320, 0xC22A2A);
 
     // fix276: slime family spawn eggs (debug / placement).
     public static final java.util.Map<

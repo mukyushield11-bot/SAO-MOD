@@ -734,9 +734,19 @@ public class ClientSetup {
         event.registerEntityRenderer(ModEntities.KOBOLD_WARRIOR.get(),
                 ctx -> new FieldMobRenderer(ctx,
                         com.example.saomod.entity.FieldMobEntity.Kind.KOBOLD_WARRIOR));
+        // fix277: wolves draw the supplied sheets as-is (WolfRenderer).
         event.registerEntityRenderer(ModEntities.DIRE_WOLF.get(),
-                ctx -> new FieldMobRenderer(ctx,
+                ctx -> new WolfRenderer(ctx,
                         com.example.saomod.entity.FieldMobEntity.Kind.DIRE_WOLF));
+        event.registerEntityRenderer(ModEntities.NIGHT_WOLF.get(),
+                ctx -> new WolfRenderer(ctx,
+                        com.example.saomod.entity.FieldMobEntity.Kind.NIGHT_WOLF));
+        event.registerEntityRenderer(ModEntities.FROST_WOLF.get(),
+                ctx -> new WolfRenderer(ctx,
+                        com.example.saomod.entity.FieldMobEntity.Kind.FROST_WOLF));
+        event.registerEntityRenderer(ModEntities.RED_FANG_RUGUL.get(),
+                ctx -> new WolfRenderer(ctx,
+                        com.example.saomod.entity.FieldMobEntity.Kind.RED_FANG_RUGUL));
         event.registerEntityRenderer(ModEntities.AQUA_SLIME.get(),
                 ctx -> new FieldMobRenderer(ctx,
                         com.example.saomod.entity.FieldMobEntity.Kind.AQUA_SLIME));
