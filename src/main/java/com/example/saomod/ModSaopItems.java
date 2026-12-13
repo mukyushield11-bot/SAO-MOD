@@ -6,6 +6,7 @@ import com.example.saomod.item.HammerItem;
 import com.example.saomod.item.ConsumableThrowingWeaponItem;
 import com.example.saomod.item.LiberatorShieldItem;
 import com.example.saomod.item.MateChopperItem;
+import com.example.saomod.item.ObjectEraserToolItem;
 import com.example.saomod.item.ReturningThrowingWeaponItem;
 import com.example.saomod.item.ThrowingWeaponItem;
 import java.util.ArrayList;
@@ -148,6 +149,22 @@ public class ModSaopItems {
     // back (ReturningThrowingWeaponItem). Category SCYTHE keeps the
     // scythe combo and excludes dual wield / X single-shoot.
     public static final RegistryObject<Item> VARIABLE_SICKLE = variableSickle();
+    // fix185: オブジェクト・イレイザー・ツール. Creative-only admin
+    // sword: no recipe/loot/trade, creative tab only. Blade always
+    // wreathed in flame; a creative player's hit erases the target
+    // (ObjectEraserToolItem). Category GREATSWORD for the held model
+    // and アバランシュ charge skill.
+    public static final RegistryObject<Item> OBJECT_ERASER_TOOL =
+            objectEraserTool();
+
+    private static RegistryObject<Item> objectEraserTool() {
+        CATEGORY.put("object_eraser_tool", "GREATSWORD");
+        RegistryObject<Item> obj = ITEMS.register("object_eraser_tool",
+                () -> new ObjectEraserToolItem(tier(),
+                        new Item.Properties()));
+        ALL.add(obj);
+        return obj;
+    }
 
     private static RegistryObject<Item> variableSickle() {
         CATEGORY.put("variable_sickle", "SCYTHE");
