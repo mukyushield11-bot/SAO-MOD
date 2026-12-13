@@ -41,7 +41,7 @@ public class RaceSelectScreen extends Screen {
         g.drawCenteredString(font, "妖精種族を選択", width / 2, gridY() - 34,
                 0xFFFFFFFF);
         g.drawCenteredString(font,
-                "見た目は種族色の羽だけ / 空中でジャンプ長押し=飛行 / G=種族スキル",
+                "選ぶと羽がもらえる / ジャンプ2回で飛行 / ステイシアの窓で羽ON/OFF・レベル確認 / G=種族スキル",
                 width / 2, gridY() - 20, 0xFFC9A6E8);
         FairyRace current = minecraft != null && minecraft.player != null
                 ? FairyWingLayer.raceOf(minecraft.player.getUUID()) : null;

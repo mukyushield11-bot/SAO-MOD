@@ -39,6 +39,16 @@ public class ModBossItems {
             characterEgg("heathcliff_spawn_egg", ModEntities.HEATHCLIFF, 0xB02020, 0xE8E0D0);
     public static final RegistryObject<Item> YUUKI_SPAWN_EGG =
             characterEgg("yuuki_spawn_egg", ModEntities.YUUKI, 0x5A2A7A, 0xC8A0E0);
+    // fix165: ユイ spawn egg (debug / placement).
+    public static final RegistryObject<Item> YUI_SPAWN_EGG = npcEgg();
+
+    private static RegistryObject<Item> npcEgg() {
+        RegistryObject<Item> obj = ITEMS.register("yui_spawn_egg",
+                () -> new ForgeSpawnEggItem(ModEntities.YUI,
+                        0xF2E8FF, 0x8A6CFF, new Item.Properties()));
+        ALL.add(obj);
+        return obj;
+    }
 
     private static RegistryObject<Item> characterEgg(String id,
             RegistryObject<EntityType<SaoCharacterEntity>> type, int bg, int spot) {

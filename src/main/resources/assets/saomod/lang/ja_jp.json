@@ -230,5 +230,7 @@
   "entity.saomod.heathcliff": "ヒースクリフ",
   "item.saomod.heathcliff_spawn_egg": "ヒースクリフ スポーンエッグ",
   "entity.saomod.yuuki": "ユウキ",
-  "item.saomod.yuuki_spawn_egg": "ユウキ スポーンエッグ"
+  "item.saomod.yuuki_spawn_egg": "ユウキ スポーンエッグ",
+  "entity.saomod.yui": "ユイ",
+  "item.saomod.yui_spawn_egg": "ユイ スポーンエッグ"
 }

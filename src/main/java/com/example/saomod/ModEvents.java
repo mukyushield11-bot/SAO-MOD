@@ -24,12 +24,17 @@ public class ModEvents {
     @SubscribeEvent
     public static void onPlayerClone(PlayerEvent.Clone event) {
         var original = event.getOriginal().getPersistentData();
-        // fix158: fairy race survives death.
-        if (original.contains(com.example.saomod.race.RaceManager.TAG)) {
-            event.getEntity().getPersistentData().putString(
-                    com.example.saomod.race.RaceManager.TAG,
-                    original.getString(
-                            com.example.saomod.race.RaceManager.TAG));
+        // fix158: fairy race survives death; fix165: wings + level too.
+        for (String key : new String[] {
+                com.example.saomod.race.RaceManager.TAG,
+                com.example.saomod.race.RaceManager.TAG_WINGS,
+                com.example.saomod.race.RaceManager.TAG_WINGS_ON,
+                com.example.saomod.race.RaceManager.TAG_WING_XP,
+                com.example.saomod.race.RaceManager.TAG_WING_FLIGHT}) {
+            if (original.contains(key)) {
+                event.getEntity().getPersistentData().put(key,
+                        original.get(key).copy());
+            }
         }
         if (original.contains(com.example.saomod.menu.StaciaMenu.TAG)) {
             event.getEntity().getPersistentData().put(

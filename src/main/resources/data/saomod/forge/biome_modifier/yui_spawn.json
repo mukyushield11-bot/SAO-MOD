@@ -1,0 +1,14 @@
+{
+  "type": "forge:add_spawns",
+  "biomes": [
+    "saomod:fairy_forest"
+  ],
+  "spawners": [
+    {
+      "type": "saomod:yui",
+      "weight": 3,
+      "minCount": 1,
+      "maxCount": 1
+    }
+  ]
+}

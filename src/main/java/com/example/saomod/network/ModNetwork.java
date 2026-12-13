@@ -34,7 +34,10 @@ public class ModNetwork {
     // fix137: SkillGlowPacket added (sword-skill blade glow).
     // fix151: IncarnationPacket added (心意 gauge HUD, top-left).
     // fix158: fairy race packets (select / ability / flight / sync / open UI).
-    private static final String PROTOCOL_VERSION = "14-race1";
+    // fix165: ユイ NPC + wings -- FlightPacket removed (creative-style
+    // flight), RaceSyncPacket carries wing ON/level, WingTogglePacket
+    // added (ステイシアの窓 ON/OFF).
+    private static final String PROTOCOL_VERSION = "15-yui1";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(SaoMod.MOD_ID, "main"),
             () -> PROTOCOL_VERSION,
@@ -88,9 +91,9 @@ public class ModNetwork {
                 RaceAbilityPacket::encode, RaceAbilityPacket::decode,
                 RaceAbilityPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_SERVER));
-        CHANNEL.registerMessage(nextId++, FlightPacket.class,
-                FlightPacket::encode, FlightPacket::decode,
-                FlightPacket::handle,
+        CHANNEL.registerMessage(nextId++, WingTogglePacket.class,
+                WingTogglePacket::encode, WingTogglePacket::decode,
+                WingTogglePacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_SERVER));
         CHANNEL.registerMessage(nextId++, RaceSyncPacket.class,
                 RaceSyncPacket::encode, RaceSyncPacket::decode,
@@ -428,6 +431,13 @@ public class ModNetwork {
                     return;
                 }
                 com.example.saomod.race.FairyRace race = races[packet.ordinal];
+                // fix165: selection is granted by talking to ユイ.
+                if (!com.example.saomod.race.RaceManager.canSelect(player)) {
+                    player.sendSystemMessage(net.minecraft.network.chat
+                            .Component.literal(
+                                    "ユイに話しかけてから種族を選んでね（妖精の森／妖精の村）"));
+                    return;
+                }
                 String error = com.example.saomod.race.RaceManager
                         .select(player, race);
                 if (error != null) {
@@ -436,7 +446,7 @@ public class ModNetwork {
                 } else {
                     player.sendSystemMessage(net.minecraft.network.chat.Component
                             .literal(race.title + " " + race.displayName
-                                    + " になった（G=種族スキル、空中でジャンプ長押し=飛行）"));
+                                    + " になった。羽をもらった！（ジャンプ2回で飛行、ステイシアの窓で羽ON/OFF・レベル確認、G=種族スキル）"));
                 }
             });
             ctx.setPacketHandled(true);
@@ -466,24 +476,24 @@ public class ModNetwork {
         }
     }
 
-    /** fix158: jump held while airborne, sent every client tick;
-     *  server enforces the flight gauge. No payload. */
-    public static class FlightPacket {
-        public FlightPacket() {}
+    /** fix165: ステイシアの窓 wing ON/OFF button. No payload;
+     *  server validates the player actually has wings. */
+    public static class WingTogglePacket {
+        public WingTogglePacket() {}
 
-        public static void encode(FlightPacket packet, FriendlyByteBuf buf) {}
+        public static void encode(WingTogglePacket packet, FriendlyByteBuf buf) {}
 
-        public static FlightPacket decode(FriendlyByteBuf buf) {
-            return new FlightPacket();
+        public static WingTogglePacket decode(FriendlyByteBuf buf) {
+            return new WingTogglePacket();
         }
 
-        public static void handle(FlightPacket packet,
+        public static void handle(WingTogglePacket packet,
                                   Supplier<NetworkEvent.Context> ctxSupplier) {
             NetworkEvent.Context ctx = ctxSupplier.get();
             ctx.enqueueWork(() -> {
                 ServerPlayer player = ctx.getSender();
                 if (player != null) {
-                    com.example.saomod.race.RaceManager.handleFlight(player);
+                    com.example.saomod.race.RaceManager.toggleWings(player);
                 }
             });
             ctx.setPacketHandled(true);
@@ -491,23 +501,31 @@ public class ModNetwork {
     }
 
     /** fix158: server -> clients, one player's race for the wings
-     *  (ordinal, -1 = none). */
+     *  (ordinal, -1 = none). fix165: also wing ON/OFF + level. */
     public static class RaceSyncPacket {
         private final java.util.UUID uuid;
         private final int ordinal;
+        private final boolean wingsOn;
+        private final int level;
 
-        public RaceSyncPacket(java.util.UUID uuid, int ordinal) {
+        public RaceSyncPacket(java.util.UUID uuid, int ordinal,
+                              boolean wingsOn, int level) {
             this.uuid = uuid;
             this.ordinal = ordinal;
+            this.wingsOn = wingsOn;
+            this.level = level;
         }
 
         public static void encode(RaceSyncPacket packet, FriendlyByteBuf buf) {
             buf.writeUUID(packet.uuid);
             buf.writeVarInt(packet.ordinal);
+            buf.writeBoolean(packet.wingsOn);
+            buf.writeVarInt(packet.level);
         }
 
         public static RaceSyncPacket decode(FriendlyByteBuf buf) {
-            return new RaceSyncPacket(buf.readUUID(), buf.readVarInt());
+            return new RaceSyncPacket(buf.readUUID(), buf.readVarInt(),
+                    buf.readBoolean(), buf.readVarInt());
         }
 
         public static void handle(RaceSyncPacket packet,
@@ -515,7 +533,8 @@ public class ModNetwork {
             NetworkEvent.Context ctx = ctxSupplier.get();
             ctx.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
                     () -> () -> com.example.saomod.client.FairyWingLayer
-                            .setRace(packet.uuid, packet.ordinal)));
+                            .setState(packet.uuid, packet.ordinal,
+                                    packet.wingsOn, packet.level)));
             ctx.setPacketHandled(true);
         }
     }

@@ -2,6 +2,7 @@ package com.example.saomod;
 
 import com.example.saomod.entity.BossEntity;
 import com.example.saomod.entity.SaoCharacterEntity;
+import com.example.saomod.entity.YuiEntity;
 import com.example.saomod.entity.ThrownWeaponEntity;
 import java.util.ArrayList;
 import java.util.List;
@@ -56,6 +57,14 @@ public class ModEntities {
     public static final RegistryObject<EntityType<SaoCharacterEntity>> YUUKI =
             registerCharacter("yuuki", SaoCharacterEntity.Kind.YUUKI);
 
+    /** fix165: 特殊NPC ユイ (race + wings grantor, 妖精の森/村). */
+    public static final RegistryObject<EntityType<YuiEntity>> YUI =
+            ENTITIES.register("yui", () ->
+                    EntityType.Builder.<YuiEntity>of(YuiEntity::new,
+                                    MobCategory.CREATURE)
+                            .sized(0.5F, 1.5F).clientTrackingRange(10)
+                            .build("yui"));
+
     private static RegistryObject<EntityType<SaoCharacterEntity>> registerCharacter(
             String id, SaoCharacterEntity.Kind kind) {
         return ENTITIES.register(id, () ->
@@ -101,6 +110,7 @@ public class ModEntities {
                 SaoCharacterEntity.attributes(200.0, 12.0, 0.30, 8.0).build());
         event.put(YUUKI.get(),
                 SaoCharacterEntity.attributes(150.0, 10.0, 0.36, 4.0).build());
+        event.put(YUI.get(), YuiEntity.attributes().build());
     }
 
     /**
@@ -140,6 +150,12 @@ public class ModEntities {
         event.register(YUUKI.get(), SpawnPlacements.Type.ON_GROUND,
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 SaoCharacterEntity::checkYuukiSpawn,
+                SpawnPlacementRegisterEvent.Operation.REPLACE);
+        // fix165: ユイ natural spawn (biome modifier + village override;
+        // predicate caps her to one per wide area).
+        event.register(YUI.get(), SpawnPlacements.Type.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                YuiEntity::checkSpawn,
                 SpawnPlacementRegisterEvent.Operation.REPLACE);
     }
 

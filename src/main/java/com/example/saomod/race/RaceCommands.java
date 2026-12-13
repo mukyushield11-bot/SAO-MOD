@@ -62,7 +62,7 @@ public class RaceCommands {
     }
 
     private static int list(CommandContext<CommandSourceStack> ctx) {
-        StringBuilder sb = new StringBuilder("妖精種族（/race で選択UI、G=種族スキル、空中でジャンプ長押し=飛行）:");
+        StringBuilder sb = new StringBuilder("妖精種族（妖精の森／村のユイに話しかけて選択＋羽、ジャンプ2回で飛行、G=種族スキル）:");
         for (FairyRace race : FairyRace.values()) {
             sb.append("\n").append(race.title).append(" ").append(race.displayName)
                     .append(" (").append(race.id).append("): ").append(race.trait);
@@ -81,7 +81,9 @@ public class RaceCommands {
             return ok(ctx, "種族未選択（/race で選択）");
         }
         return ok(ctx, race.title + " " + race.displayName + ": " + race.trait
-                + " / " + race.ability);
+                + " / " + race.ability
+                + " / 羽Lv." + RaceManager.wingLevel(player)
+                + (RaceManager.wingsOn(player) ? "（ON）" : "（OFF）"));
     }
 
     private static int select(CommandContext<CommandSourceStack> ctx, String id)
@@ -90,6 +92,9 @@ public class RaceCommands {
         FairyRace race = FairyRace.byId(id);
         if (race == null) {
             return fail(ctx, "その種族はない（/race list）");
+        }
+        if (!RaceManager.canSelect(player)) {
+            return fail(ctx, "ユイに話しかけてから種族を選んでね（妖精の森／妖精の村）");
         }
         String error = RaceManager.select(player, race);
         if (error != null) {
@@ -102,6 +107,6 @@ public class RaceCommands {
             throws CommandSyntaxException {
         ServerPlayer player = ctx.getSource().getPlayerOrException();
         RaceManager.select(player, null);
-        return ok(ctx, "種族を未選択に戻した（/race で再選択）");
+        return ok(ctx, "種族を未選択に戻した（ユイに話しかけて再選択）");
     }
 }

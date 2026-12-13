@@ -494,6 +494,8 @@ public class ClientSetup {
         event.registerEntityRenderer(ModEntities.YUUKI.get(),
                 ctx -> new SaoCharacterRenderer(ctx,
                         com.example.saomod.entity.SaoCharacterEntity.Kind.YUUKI));
+        // fix165: 特殊NPC ユイ.
+        event.registerEntityRenderer(ModEntities.YUI.get(), YuiRenderer::new);
     }
 
     @SubscribeEvent
@@ -1014,11 +1016,7 @@ public class ClientSetup {
             while (RACE_KEY.consumeClick()) {
             ModNetwork.CHANNEL.sendToServer(new ModNetwork.RaceAbilityPacket());
         }
-        // fix158: wing flight -- jump held while airborne.
-        if (mc.options.keyJump.isDown() && !mc.player.onGround()
-                && !mc.player.isInWater() && !mc.player.isFallFlying()) {
-            ModNetwork.CHANNEL.sendToServer(new ModNetwork.FlightPacket());
-        }
+        // fix165: wing flight is creative-style (mayfly); no packet.
         while (RELOAD_KEY.consumeClick()) {
                 // discard
             }
@@ -1068,11 +1066,7 @@ public class ClientSetup {
         while (RACE_KEY.consumeClick()) {
             ModNetwork.CHANNEL.sendToServer(new ModNetwork.RaceAbilityPacket());
         }
-        // fix158: wing flight -- jump held while airborne.
-        if (mc.options.keyJump.isDown() && !mc.player.onGround()
-                && !mc.player.isInWater() && !mc.player.isFallFlying()) {
-            ModNetwork.CHANNEL.sendToServer(new ModNetwork.FlightPacket());
-        }
+        // fix165: wing flight is creative-style (mayfly); no packet.
         while (RELOAD_KEY.consumeClick()) {
             if (holdingGunItem(mc)) {
                 ModNetwork.CHANNEL.sendToServer(new ModNetwork.ReloadPacket());

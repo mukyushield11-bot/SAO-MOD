@@ -37,19 +37,30 @@ import net.minecraftforge.network.PacketDistributor;
  * clone in ModEvents, so death keeps it) and synced to every client
  * for the coloured wings (client/FairyWingLayer).
  *
- * <p>Common: limited flight -- hold jump while airborne to climb on
- * the wings; the gauge (per race) drains while flying and refills
- * on the ground. G key = race active ability (cooldown per player).
- * Passives are refreshed once a second with hidden particles.
- * Numbers are placeholders.
+ * <p>fix165: race + wings are granted by talking to the special NPC
+ * ユイ (entity/YuiEntity, in the 妖精の森 / 妖精の村). With the wings
+ * ON the player can fly creative-style (double-tap jump); wings are
+ * toggled and their level checked in ステイシアの窓. Wing level grows
+ * with time spent flying (cap 10) and raises flight speed slightly.
+ * G key = race active ability (cooldown per player). Passives are
+ * refreshed once a second with hidden particles. Numbers are
+ * placeholders.
  */
 @Mod.EventBusSubscriber(modid = SaoMod.MOD_ID)
 public class RaceManager {
 
     public static final String TAG = "saomod_race";
+    /** fix165: wings granted by ユイ / wings switched on / wing level
+     *  progress (ticks flown) / mayfly granted by us (so toggling off
+     *  never strips flight from another source). */
+    public static final String TAG_WINGS = "saomod_wings";
+    public static final String TAG_WINGS_ON = "saomod_wings_on";
+    public static final String TAG_WING_XP = "saomod_wing_xp";
+    public static final String TAG_WING_FLIGHT = "saomod_wing_flight";
+    public static final int WING_LEVEL_CAP = 10;
+    /** Ticks of flight per wing level (5 minutes). */
+    private static final int XP_PER_LEVEL = 20 * 60 * 5;
 
-    private static final Map<UUID, Integer> FLIGHT_LEFT = new HashMap<>();
-    private static final Map<UUID, Long> FLIGHT_ACTIVE_UNTIL = new HashMap<>();
     private static final Map<UUID, Long> ABILITY_READY_AT = new HashMap<>();
 
     public static FairyRace raceOf(Player player) {
@@ -64,20 +75,106 @@ public class RaceManager {
         }
         if (race == null) {
             player.getPersistentData().remove(TAG);
+            player.getPersistentData().remove(TAG_WINGS);
+            player.getPersistentData().remove(TAG_WINGS_ON);
         } else {
             player.getPersistentData().putString(TAG, race.id);
+            // fix165: choosing a race (via ユイ) grants the wings, ON.
+            player.getPersistentData().putBoolean(TAG_WINGS, true);
+            player.getPersistentData().putBoolean(TAG_WINGS_ON, true);
         }
-        FLIGHT_LEFT.remove(player.getUUID());
+        applyFlight(player);
         sync(player);
         return null;
     }
 
-    /** Broadcast one player's race to everyone (wings). */
+    /** Broadcast one player's race + wing state to everyone. */
     public static void sync(ServerPlayer player) {
         FairyRace race = raceOf(player);
         ModNetwork.CHANNEL.send(PacketDistributor.ALL.noArg(),
                 new ModNetwork.RaceSyncPacket(player.getUUID(),
-                        race == null ? -1 : race.ordinal()));
+                        race == null ? -1 : race.ordinal(),
+                        wingsOn(player), wingLevel(player)));
+    }
+
+    public static boolean hasWings(Player player) {
+        return raceOf(player) != null
+                && player.getPersistentData().getBoolean(TAG_WINGS);
+    }
+
+    public static boolean wingsOn(Player player) {
+        return hasWings(player)
+                && player.getPersistentData().getBoolean(TAG_WINGS_ON);
+    }
+
+    public static int wingLevel(Player player) {
+        int xp = player.getPersistentData().getInt(TAG_WING_XP);
+        return Math.min(WING_LEVEL_CAP, 1 + xp / XP_PER_LEVEL);
+    }
+
+    /** fix165: race selection happens by talking to ユイ (creative
+     *  players may select anywhere, for debugging). */
+    public static boolean canSelect(ServerPlayer player) {
+        if (player.isCreative()) {
+            return true;
+        }
+        return !player.level().getEntitiesOfClass(
+                com.example.saomod.entity.YuiEntity.class,
+                player.getBoundingBox().inflate(10.0),
+                e -> e.isAlive() && e.distanceTo(player) <= 10.0).isEmpty();
+    }
+
+    /** fix165: ステイシアの窓 wing ON/OFF toggle. */
+    public static void toggleWings(ServerPlayer player) {
+        if (!hasWings(player)) {
+            player.displayClientMessage(Component.literal(
+                    "羽を持っていない（妖精の森／妖精の村のユイに話しかけよう）"), true);
+            return;
+        }
+        boolean on = !wingsOn(player);
+        player.getPersistentData().putBoolean(TAG_WINGS_ON, on);
+        applyFlight(player);
+        sync(player);
+        player.displayClientMessage(Component.literal(
+                on ? "羽 ON（ジャンプ2回で飛行）" : "羽 OFF"), true);
+    }
+
+    /**
+     * fix165: creative-style flight while the wings are ON.
+     * Only flight we granted (TAG_WING_FLIGHT) is ever taken away, and
+     * creative / spectator flight is never touched.
+     */
+    public static void applyFlight(ServerPlayer player) {
+        var abilities = player.getAbilities();
+        boolean changed = false;
+        if (wingsOn(player)) {
+            if (!abilities.mayfly) {
+                abilities.mayfly = true;
+                changed = true;
+            }
+            player.getPersistentData().putBoolean(TAG_WING_FLIGHT, true);
+            float speed = (raceOf(player) == FairyRace.SYLPH ? 0.065F : 0.05F)
+                    * (1.0F + 0.03F * (wingLevel(player) - 1));
+            if (abilities.getFlyingSpeed() != speed) {
+                abilities.setFlyingSpeed(speed);
+                changed = true;
+            }
+        } else if (player.getPersistentData().getBoolean(TAG_WING_FLIGHT)
+                && !player.isCreative() && !player.isSpectator()) {
+            if (abilities.mayfly || abilities.flying) {
+                abilities.mayfly = false;
+                abilities.flying = false;
+                changed = true;
+            }
+            if (abilities.getFlyingSpeed() != 0.05F) {
+                abilities.setFlyingSpeed(0.05F);
+                changed = true;
+            }
+            player.getPersistentData().remove(TAG_WING_FLIGHT);
+        }
+        if (changed) {
+            player.onUpdateAbilities();
+        }
     }
 
     // ---- lifecycle -------------------------------------------------
@@ -92,79 +189,63 @@ public class RaceManager {
             FairyRace race = raceOf(other);
             ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player),
                     new ModNetwork.RaceSyncPacket(other.getUUID(),
-                            race == null ? -1 : race.ordinal()));
+                            race == null ? -1 : race.ordinal(),
+                            wingsOn(other), wingLevel(other)));
         }
+        applyFlight(player);
         sync(player);
         if (raceOf(player) == null) {
-            // First login (or after /race clear): offer the selection UI.
-            ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player),
-                    new ModNetwork.OpenRaceSelectPacket());
+            // fix165: no auto UI any more -- find ユイ in the fairy
+            // forest / fairy village and talk to her.
+            player.displayClientMessage(Component.literal(
+                    "妖精の森／妖精の村にいるユイに話しかけると、妖精の種族と羽がもらえる"),
+                    false);
         }
     }
 
     @SubscribeEvent
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-        UUID uuid = event.getEntity().getUUID();
-        FLIGHT_LEFT.remove(uuid);
-        FLIGHT_ACTIVE_UNTIL.remove(uuid);
-        ABILITY_READY_AT.remove(uuid);
+        ABILITY_READY_AT.remove(event.getEntity().getUUID());
     }
 
-    // ---- flight ------------------------------------------------------
+    @SubscribeEvent
+    public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            applyFlight(player);
+            sync(player);
+        }
+    }
 
-    /** Client reports jump held while airborne (every tick). */
-    public static void handleFlight(ServerPlayer player) {
-        FairyRace race = raceOf(player);
-        if (race == null || player.isCreative() || player.isSpectator()
-                || player.onGround() || player.isInWater()
-                || player.isFallFlying() || player.isPassenger()) {
+    // ---- wing level --------------------------------------------------
+
+    /** Wing level grows while actually flying; level-up is announced
+     *  and re-synced (Stacia window + wing size / flight speed). */
+    private static void tickWingLevel(ServerPlayer player) {
+        if (!wingsOn(player) || !player.getAbilities().flying
+                || player.onGround()) {
             return;
         }
-        FLIGHT_ACTIVE_UNTIL.put(player.getUUID(),
-                player.level().getGameTime() + 3);
-    }
-
-    private static int flightCapacity(ServerPlayer player, FairyRace race) {
-        int capacity = race.flightTicks;
-        // インプ: night flight lasts much longer.
-        if (race == FairyRace.IMP && player.level().isNight()) {
-            capacity *= 2;
+        int before = wingLevel(player);
+        if (before >= WING_LEVEL_CAP) {
+            return;
         }
-        return capacity;
-    }
-
-    private static void tickFlight(ServerPlayer player, FairyRace race) {
-        UUID uuid = player.getUUID();
-        int capacity = flightCapacity(player, race);
-        int left = FLIGHT_LEFT.getOrDefault(uuid, capacity);
-        long now = player.level().getGameTime();
-        boolean flying = FLIGHT_ACTIVE_UNTIL.getOrDefault(uuid, 0L) >= now
-                && !player.onGround() && !player.isInWater()
-                && !player.isFallFlying() && !player.isPassenger()
-                && !player.isCreative() && !player.isSpectator();
-        if (flying && left > 0) {
-            left--;
-            double lift = race == FairyRace.SYLPH ? 0.42 : 0.34;
-            Vec3 motion = player.getDeltaMovement();
-            double vy = Math.min(motion.y + 0.14, lift);
-            // シルフ: faster horizontal flight too.
-            double boost = race == FairyRace.SYLPH ? 1.04 : 1.0;
-            player.setDeltaMovement(motion.x * boost, vy, motion.z * boost);
-            player.fallDistance = 0.0F;
-            player.hurtMarked = true;
-            if (player.tickCount % 4 == 0 && player.level() instanceof ServerLevel level) {
-                level.sendParticles(ParticleTypes.END_ROD,
-                        player.getX(), player.getY() + 1.2, player.getZ(),
-                        2, 0.5, 0.3, 0.5, 0.01);
-            }
-            if (left == 0) {
-                player.displayClientMessage(
-                        Component.literal("飛行ゲージが切れた"), true);
-            }
-        } else if (player.onGround()) {
-            left = Math.min(capacity, left + 4);
+        int xp = player.getPersistentData().getInt(TAG_WING_XP) + 1;
+        player.getPersistentData().putInt(TAG_WING_XP, xp);
+        if (wingLevel(player) > before) {
+            player.displayClientMessage(Component.literal(
+                    "羽のレベルが " + wingLevel(player) + " になった"), false);
+            player.level().playSound(null, player.blockPosition(),
+                    SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS,
+                    0.7F, 1.4F);
+            applyFlight(player);
+            sync(player);
         }
-        FLIGHT_LEFT.put(uuid, Math.min(left, capacity));
+        if (player.tickCount % 4 == 0
+                && player.level() instanceof ServerLevel level) {
+            level.sendParticles(ParticleTypes.END_ROD,
+                    player.getX(), player.getY() + 1.2, player.getZ(),
+                    2, 0.5, 0.3, 0.5, 0.01);
+        }
     }
 
     // ---- passives ----------------------------------------------------
@@ -240,8 +321,11 @@ public class RaceManager {
         if (race == null) {
             return;
         }
-        tickFlight(player, race);
+        tickWingLevel(player);
         if (player.tickCount % 20 == 0) {
+            // Keep creative-style flight in step with the wing state
+            // (gamemode changes, respawn, other mods touching mayfly).
+            applyFlight(player);
             tickPassives(player, race);
         }
     }

@@ -64,6 +64,10 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
     private static final int BOX_X = 114, BOX_W = 56;
     private static final int RIGHT_X = 178, RIGHT_W = 188;
     private static final int DETAIL_Y = 122, DETAIL_H = 44;
+    // fix165: wing panel bottom-left, beside the inventory.
+    private static final int WING_X = 14, WING_Y = 172, WING_W = 92, WING_H = 88;
+    private static final int WING_BTN_X = WING_X + 10, WING_BTN_Y = WING_Y + 62;
+    private static final int WING_BTN_W = 72, WING_BTN_H = 16;
 
     @Override
     protected void renderBg(GuiGraphics g, float partialTick,
@@ -120,6 +124,33 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
         panel(g, x + RIGHT_X, y + 82, RIGHT_W, 34);
         panel(g, x + RIGHT_X, y + DETAIL_Y, RIGHT_W, DETAIL_H);
         durabilityBar(g, x + RIGHT_X + 8, y + 102, RIGHT_W - 16, stack);
+
+        // fix165: WINGS panel (race wing art + ON/OFF button).
+        panel(g, x + WING_X, y + WING_Y, WING_W, WING_H);
+        FairyWingLayer.WingState wing = wingState();
+        if (wing != null) {
+            String base = FairyWingLayer.textureBase(wing.race());
+            int alpha = wing.on() ? 0xFF : 0x55;
+            g.setColor(1.0F, 1.0F, 1.0F, alpha / 255.0F);
+            g.blit(FairyWingLayer.wingTexture(base, true),
+                    x + WING_X + 6, y + WING_Y + 16, 40, 40,
+                    0.0F, 28.0F, 64, 64, 64, 128);
+            g.blit(FairyWingLayer.wingTexture(base, false),
+                    x + WING_X + 46, y + WING_Y + 16, 40, 40,
+                    0.0F, 28.0F, 64, 64, 64, 128);
+            g.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+            // Level pips (10 = cap).
+            for (int i = 0; i < 10; i++) {
+                int px = x + WING_X + 11 + i * 7;
+                g.fill(px, y + WING_Y + 56, px + 5, y + WING_Y + 59,
+                        i < wing.level() ? CYAN : 0x664A1668);
+            }
+        }
+        g.fill(x + WING_BTN_X, y + WING_BTN_Y,
+                x + WING_BTN_X + WING_BTN_W, y + WING_BTN_Y + WING_BTN_H,
+                wing != null && wing.on() ? 0xD81E7A5C : 0xD86E5C7E);
+        frame(g, x + WING_BTN_X, y + WING_BTN_Y,
+                WING_BTN_W, WING_BTN_H, FRAME, 1);
 
         // Inventory slot backdrops along the bottom.
         for (int i = 1; i < menu.slots.size(); i++) {
@@ -207,6 +238,31 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
         }
         drawCentered(g, "[ CLOSE ]", imageWidth / 2,
                 imageHeight - 12, TEXT);
+        // fix165: wing panel labels.
+        FairyWingLayer.WingState wing = wingState();
+        g.drawString(font, "WINGS", WING_X + 8, WING_Y + 5, TEXT, false);
+        if (wing != null) {
+            String lv = "Lv." + wing.level();
+            g.drawString(font, lv, WING_X + WING_W - 8 - font.width(lv),
+                    WING_Y + 5, CYAN, false);
+            drawCentered(g, wing.race().title + " " + wing.race().displayName,
+                    WING_X + WING_W / 2, WING_Y + 44, TEXT_DIM);
+            drawCentered(g, wing.on() ? "[ 羽 ON ]" : "[ 羽 OFF ]",
+                    WING_BTN_X + WING_BTN_W / 2, WING_BTN_Y + 4, TEXT);
+        } else {
+            drawCentered(g, "羽なし", WING_X + WING_W / 2,
+                    WING_Y + 30, TEXT_DIM);
+            drawCentered(g, "ユイに話しかけよう", WING_X + WING_W / 2,
+                    WING_Y + 44, TEXT_DIM);
+            drawCentered(g, "[ - ]", WING_BTN_X + WING_BTN_W / 2,
+                    WING_BTN_Y + 4, TEXT_DIM);
+        }
+    }
+
+    /** fix165: local player's synced wing state (race / ON / level). */
+    private FairyWingLayer.WingState wingState() {
+        return minecraft != null && minecraft.player != null
+                ? FairyWingLayer.stateOf(minecraft.player.getUUID()) : null;
     }
 
     private void drawCentered(GuiGraphics g, String text, int cx, int y,
@@ -407,6 +463,14 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
                 && ry >= imageHeight - 14 && ry < imageHeight - 2;
         if (button == 0 && (closeX || closeBtn)) {
             onClose();
+            return true;
+        }
+        // fix165: wing ON/OFF toggle (server validates + re-syncs).
+        boolean wingBtn = rx >= WING_BTN_X && rx < WING_BTN_X + WING_BTN_W
+                && ry >= WING_BTN_Y && ry < WING_BTN_Y + WING_BTN_H;
+        if (button == 0 && wingBtn && wingState() != null) {
+            com.example.saomod.network.ModNetwork.CHANNEL.sendToServer(
+                    new com.example.saomod.network.ModNetwork.WingTogglePacket());
             return true;
         }
         return super.mouseClicked(mouseX, mouseY, button);
