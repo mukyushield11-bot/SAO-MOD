@@ -269,8 +269,10 @@ public class AbilityManager {
     /** Combo presentation. LAMBENT_STAR_SPLASH is the ランベントライト
      *  dedicated 8-hit sequence (fix120); シルヴァリー rapier form keeps
      *  the plain GENERIC presentation so the two are distinguishable
-     *  even though both skills share the name スター・スプラッシュ. */
-    private enum ComboStyle { GENERIC, LAMBENT_STAR_SPLASH }
+     *  even though both skills share the name スター・スプラッシュ.
+     *  MOTHERS_ROSARIO is the fix122 11-hit sequence shared by
+     *  マクアフィテル and ラディアント・ライト. */
+    private enum ComboStyle { GENERIC, LAMBENT_STAR_SPLASH, MOTHERS_ROSARIO }
 
     private static class Combo {
         final UUID targetId; final ServerLevel level; final Item held;
@@ -414,6 +416,13 @@ public class AbilityManager {
             return;
         }
         Weapon weapon = Weapon.fromHeld(player);
+        // fix123: 夜空の剣 サイクロン (旋回斬り) on sneak + right-charge
+        // only; plain right-charge stays 武装完全支配術, X stays 記憶解放術.
+        if (weapon == Weapon.NIGHT_SKY && player.isShiftKeyDown()
+                && !STATES.containsKey(player.getUUID())) {
+            SaopSkills.nightSkyCyclone(player, now);
+            return;
+        }
         if (weapon == Weapon.FROST_WHIP) {
             frostWhipAttack(player, now); // 右長押し = 長リーチ攻撃
             return;
@@ -2851,6 +2860,11 @@ public class AbilityManager {
                 for (int i = 0; i < hits; i++) {
                     lambentStarSplashFx(player, null, i);
                 }
+            } else if (style == ComboStyle.MOTHERS_ROSARIO) {
+                // No target: still show the full 11-hit sequence in front.
+                for (int i = 0; i < hits; i++) {
+                    mothersRosarioFx(player, null, i);
+                }
             }
             coneDamage(player, 6.0, 0.8, damagePerHit * 2, ParticleTypes.CRIT);
             return true;
@@ -2889,6 +2903,8 @@ public class AbilityManager {
             damage(player, target, combo.damage);
             if (combo.style == ComboStyle.LAMBENT_STAR_SPLASH) {
                 lambentStarSplashFx(player, target, hitIndex);
+            } else if (combo.style == ComboStyle.MOTHERS_ROSARIO) {
+                mothersRosarioFx(player, target, hitIndex);
             } else {
                 combo.level.sendParticles(ParticleTypes.SWEEP_ATTACK,
                         target.getX(), target.getY() + 1.0, target.getZ(),
@@ -2897,7 +2913,10 @@ public class AbilityManager {
             sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 0.7F,
                     combo.style == ComboStyle.LAMBENT_STAR_SPLASH
                             ? 1.5F + hitIndex * 0.07F
-                            : 1.2F + (combo.hitsLeft % 5) * 0.1F);
+                            : combo.style == ComboStyle.MOTHERS_ROSARIO
+                                    ? (hitIndex == 10 ? 2.0F
+                                            : 1.3F + hitIndex * 0.05F)
+                                    : 1.2F + (combo.hitsLeft % 5) * 0.1F);
             if (combo.hitsLeft <= 0) {
                 COMBOS.remove(id);
             }
@@ -2915,7 +2934,8 @@ public class AbilityManager {
     }
 
     private static void mothersRosario(ServerPlayer player, int now) {
-        if (startCombo(player, now, 30 * 20, "マザーズロザリオ", 11, 4.0F, 4)) {
+        if (startCombo(player, now, 30 * 20, "マザーズロザリオ", 11, 4.0F, 4,
+                ComboStyle.MOTHERS_ROSARIO)) {
             effect(player, MobEffects.MOVEMENT_SPEED, 30 * 20, 1);
             effect(player, MobEffects.DAMAGE_BOOST, 30 * 20, 1);
             effect(player, MobEffects.REGENERATION, 30 * 20, 1);
@@ -2925,7 +2945,102 @@ public class AbilityManager {
     /** fix89: マクアフィテル専用 マザーズロザリオ (11連撃, no buffs;
      *  the buffed version stays ラディアント・ライト only). */
     private static void macuahuitlRosario(ServerPlayer player, int now) {
-        startCombo(player, now, 20 * 20, "マザーズロザリオ", 11, 4.0F, 4);
+        startCombo(player, now, 20 * 20, "マザーズロザリオ", 11, 4.0F, 4,
+                ComboStyle.MOTHERS_ROSARIO);
+    }
+
+    private static final DustParticleOptions ROSARIO_PURPLE =
+            new DustParticleOptions(new Vector3f(0.62F, 0.25F, 0.95F), 1.2F);
+    private static final DustParticleOptions ROSARIO_CORE =
+            new DustParticleOptions(new Vector3f(0.92F, 0.78F, 1.0F), 0.9F);
+
+    /** fix122: per-hit presentation for マザーズ・ロザリオ, shared by
+     *  マクアフィテル and ラディアント・ライト, so the original
+     *  sequence reads hit by hit on the target: hits 1-5 thrust from
+     *  upper-right to lower-left, hits 6-10 from upper-left to
+     *  lower-right (together tracing an X), hit 11 thrusts into the
+     *  centre with a cross burst. Each hit is a straight thrust line
+     *  from the player to its impact point plus a short diagonal
+     *  streak along that leg's direction. target may be null
+     *  (no-target whiff), in which case the sequence plays out in
+     *  front of the player. */
+    private static void mothersRosarioFx(ServerPlayer player,
+                                         LivingEntity target,
+                                         int hitIndex) {
+        ServerLevel level = player.serverLevel();
+        Vec3 dir = player.getLookAngle();
+        Vec3 flat = new Vec3(dir.x, 0, dir.z);
+        if (flat.lengthSqr() < 0.001) {
+            flat = new Vec3(0, 0, 1);
+        }
+        flat = flat.normalize();
+        // side points to the player's right.
+        Vec3 side = new Vec3(-flat.z, 0, flat.x);
+        Vec3 center = target != null
+                ? target.position()
+                : player.position().add(flat.scale(2.4));
+        double height = target != null
+                ? Math.max(0.6, target.getBbHeight() * 0.55) : 1.0;
+        // Impact offset on the target plane: leg 1 runs +x/+y -> -x/-y,
+        // leg 2 runs -x/+y -> +x/-y, final hit lands dead centre.
+        double offsetX;
+        double offsetY;
+        if (hitIndex < 5) {
+            double f = hitIndex / 4.0;
+            offsetX = 0.55 - f * 1.1;
+            offsetY = 0.75 - f * 1.5;
+        } else if (hitIndex < 10) {
+            double f = (hitIndex - 5) / 4.0;
+            offsetX = -0.55 + f * 1.1;
+            offsetY = 0.75 - f * 1.5;
+        } else {
+            offsetX = 0.0;
+            offsetY = 0.0;
+        }
+        Vec3 to = center.add(side.scale(offsetX)).add(0, height + offsetY, 0);
+        Vec3 from = player.position().add(0, 1.35, 0)
+                .add(side.scale(offsetX * 0.4));
+        for (int i = 0; i <= 10; i++) {
+            Vec3 pos = from.lerp(to, i / 10.0);
+            level.sendParticles(ROSARIO_PURPLE,
+                    pos.x, pos.y, pos.z, 1, 0.02, 0.02, 0.02, 0.0);
+            if (i % 2 == 0) {
+                level.sendParticles(ROSARIO_CORE,
+                        pos.x, pos.y, pos.z, 1, 0.01, 0.01, 0.01, 0.0);
+            }
+        }
+        // Short diagonal streak through the impact point, oriented
+        // along the current leg, so the two legs read as an X.
+        double legSign = hitIndex < 5 ? -1.0 : 1.0;
+        if (hitIndex < 10) {
+            for (int i = -3; i <= 3; i++) {
+                Vec3 pos = to.add(side.scale(legSign * i * 0.09))
+                        .add(0, -i * 0.12, 0);
+                level.sendParticles(ParticleTypes.END_ROD,
+                        pos.x, pos.y, pos.z, 1, 0.01, 0.01, 0.01, 0.0);
+            }
+            level.sendParticles(ParticleTypes.CRIT,
+                    to.x, to.y, to.z, 4, 0.10, 0.10, 0.10, 0.02);
+        } else {
+            // Final centre thrust: full cross burst over both legs.
+            for (int i = -6; i <= 6; i++) {
+                Vec3 downRight = to.add(side.scale(i * 0.10))
+                        .add(0, -i * 0.13, 0);
+                Vec3 downLeft = to.add(side.scale(-i * 0.10))
+                        .add(0, -i * 0.13, 0);
+                level.sendParticles(ROSARIO_CORE,
+                        downRight.x, downRight.y, downRight.z,
+                        1, 0.01, 0.01, 0.01, 0.0);
+                level.sendParticles(ROSARIO_CORE,
+                        downLeft.x, downLeft.y, downLeft.z,
+                        1, 0.01, 0.01, 0.01, 0.0);
+            }
+            level.sendParticles(ParticleTypes.END_ROD,
+                    to.x, to.y, to.z, 24, 0.25, 0.25, 0.25, 0.05);
+            level.sendParticles(ParticleTypes.CRIT,
+                    to.x, to.y, to.z, 16, 0.20, 0.20, 0.20, 0.04);
+            sound(player, SoundEvents.PLAYER_ATTACK_CRIT, 1.0F, 1.6F);
+        }
     }
 
     /** fix120: ランベントライト専用ソードスキル スター・スプラッシュ.
