@@ -178,152 +178,156 @@ public final class SkillTree {
     }
 
     /** fix201: 通常スキル。スキルポイントを割り振ってランクを上げる
-     *  （最大5、1ランク=1pt）。効果は仮置き。 */
+     *  （最大5、1ランク=1pt）。効果は仮置き。
+     *  fix214: 名前は「木材伐採強化Ⅰ」のように対象＋強化／軽減＋
+     *  ランクのローマ数字で表示する（未解放はⅠ＝次に開く分）。
+     *  displayName は数字なしの基礎名、表示は displayName(rank)。
+     *  id と保存ランクは従来通りで、改名でデータは壊れない。 */
     public enum NormalSkill {
-        WEAPON_DEFENSE("weapon_defense", "武器防御", "戦闘系",
+        WEAPON_DEFENSE("weapon_defense", "被弾ダメージ軽減", "戦闘",
                 "受けるダメージ -2%/ランク／Bキー: 防護バフ",
                 "防護"),
-        SEARCHING("searching", "索敵", "戦闘系",
+        SEARCHING("searching", "敵索敵範囲強化", "戦闘",
                 "スニーク中、周囲の敵が発光する（範囲はランクで拡大）"
                         + "／Bキー: 幸運＋索敵拡大バフ",
                 "幸運＋索敵拡大"),
-        FIRST_AID("first_aid", "応急手当", "戦闘系",
+        FIRST_AID("first_aid", "瀕死時再生強化", "戦闘",
                 "HP30%以下で再生が付く／Bキー: 追加体力バフ",
                 "追加体力"),
-        COOKING("cooking", "料理", "料理系",
+        COOKING("cooking", "食事満腹度強化", "料理",
                 "食べ物の満腹度・隠し満腹度が増える"
                         + "／Bキー: 満腹度回復バフ",
                 "満腹度回復"),
-        INGREDIENT("ingredient", "食材知識", "料理系",
+        INGREDIENT("ingredient", "食事回復強化", "料理",
                 "食べ物を食べると少し回復する／Bキー: 再生バフ",
                 "再生"),
-        PRESERVATION("preservation", "保存食", "料理系",
+        PRESERVATION("preservation", "満腹度維持強化", "料理",
                 "食べ物が減らないことがある"
                         + "／Bキー: 満腹度減少無効バフ",
                 "満腹度減少無効"),
-        MINING("mining", "採掘", "採取系",
+        MINING("mining", "ツルハシ採掘強化", "採取",
                 "ツルハシの採掘速度 +10%/ランク"
                         + "／Bキー: 効率強化バフ（ツルハシ）",
                 "効率強化"),
-        LUMBER("lumber", "木こり", "採取系",
+        LUMBER("lumber", "木材伐採強化", "採取",
                 "斧で原木を切る速度 +15%/ランク"
                         + "／Bキー: 効率強化バフ（斧・原木）",
                 "効率強化"),
-        GATHERING("gathering", "採集", "採取系",
+        GATHERING("gathering", "木の葉採集強化", "採取",
                 "葉を壊すとリンゴが落ちることがある"
                         + "／Bキー: 幸運バフ（葉）",
                 "幸運"),
-        SMITHING("smithing", "鍛冶", "制作系",
+        SMITHING("smithing", "金床作業耐久強化", "制作",
                 "リズベットの金床でハンマーが減らないことがある"
                         + "／Bキー: 耐久力バフ（両手の道具）",
                 "耐久力"),
-        REPAIR("repair", "修理", "制作系",
+        REPAIR("repair", "道具自然修理強化", "制作",
                 "持っている道具が少しずつ直る／Bキー: 修繕バフ",
                 "修繕"),
-        ENHANCE("enhance", "強化", "制作系",
+        ENHANCE("enhance", "近接ダメージ強化", "制作",
                 "Bキー: ダメージ増加バフ（近接）",
                 "ダメージ増加"),
         // fix211: 各カテゴリ10個へ拡張（既存12種のordinalを
         // 変えないよう新規は末尾に追加。表示はカテゴリ別に
         // 既存3種→新規7種の順で10個並ぶ）。
-        ACROBATICS("acrobatics", "軽業", "戦闘系",
+        ACROBATICS("acrobatics", "落下ダメージ軽減", "戦闘",
                 "落下ダメージ -8%/ランク／Bキー: 跳躍バフ",
                 "跳躍"),
-        LIGHT_ARMOR("light_armor", "軽装鎧", "戦闘系",
+        LIGHT_ARMOR("light_armor", "飛び道具ダメージ軽減", "戦闘",
                 "飛び道具ダメージ -4%/ランク／Bキー: 耐性バフ",
                 "耐性"),
-        HEAVY_ARMOR("heavy_armor", "重装鎧", "戦闘系",
+        HEAVY_ARMOR("heavy_armor", "爆発ダメージ軽減", "戦闘",
                 "爆発ダメージ -6%/ランク／Bキー: 爆発防護バフ",
                 "爆発防護"),
-        SHIELD_DEFENSE("shield_defense", "盾防御", "戦闘系",
+        SHIELD_DEFENSE("shield_defense", "盾構え防御強化", "戦闘",
                 "盾で構えている間の被ダメージ -4%/ランク"
                         + "／Bキー: 盾防護バフ",
                 "盾防護"),
-        MARTIAL_ARTS("martial_arts", "体術", "戦闘系",
+        MARTIAL_ARTS("martial_arts", "素手攻撃強化", "戦闘",
                 "素手の攻撃ダメージ +0.4/ランク"
                         + "／Bキー: ダメージ増加バフ（素手）",
                 "ダメージ増加（素手）"),
-        HIDING("hiding", "隠密", "戦闘系",
+        HIDING("hiding", "隠密移動強化", "戦闘",
                 "スニーク中の移動速度が上がる／Bキー: 透明化バフ",
                 "透明化"),
-        BATTLE_HEALING("battle_healing", "戦闘回復", "戦闘系",
+        BATTLE_HEALING("battle_healing", "戦闘後回復強化", "戦闘",
                 "被弾から10秒経つと少しずつ回復する"
                         + "／Bキー: 再生バフ",
                 "再生"),
-        SEASONING("seasoning", "味付け", "料理系",
+        SEASONING("seasoning", "隠し満腹度強化", "料理",
                 "食べ物の隠し満腹度が増える／Bキー: 満腹度回復バフ",
                 "満腹度回復"),
-        PORTABLE_FOOD("portable_food", "携帯食", "料理系",
+        PORTABLE_FOOD("portable_food", "携帯食回復強化", "料理",
                 "食べると満腹度が追加で回復することがある"
                         + "／Bキー: 満腹度減少無効バフ",
                 "満腹度減少無効"),
-        POISON_TASTING("poison_tasting", "毒味", "料理系",
+        POISON_TASTING("poison_tasting", "食中毒無効強化", "料理",
                 "食事で毒・衰弱・空腹を打ち消すことがある"
                         + "／Bキー: 毒無効バフ",
                 "毒無効"),
-        NUTRITION("nutrition", "栄養学", "料理系",
+        NUTRITION("nutrition", "食事追加体力強化", "料理",
                 "食事で追加体力が付く／Bキー: 追加体力バフ",
                 "追加体力"),
-        MEAT_COOKING("meat_cooking", "肉料理", "料理系",
+        MEAT_COOKING("meat_cooking", "肉料理効果強化", "料理",
                 "肉料理で回復し、攻撃力が少し上がる"
                         + "／Bキー: 攻撃力バフ",
                 "攻撃力"),
-        FISH_COOKING("fish_cooking", "魚料理", "料理系",
+        FISH_COOKING("fish_cooking", "魚料理効果強化", "料理",
                 "魚料理で水中呼吸が付く／Bキー: 水中呼吸バフ",
                 "水中呼吸"),
-        SWEETS("sweets", "甘味", "料理系",
+        SWEETS("sweets", "甘味移動速度強化", "料理",
                 "甘い物で移動速度が上がる／Bキー: 移動速度バフ",
                 "移動速度"),
-        QUARRYING("quarrying", "採石", "採取系",
+        QUARRYING("quarrying", "石材採掘強化", "採取",
                 "石系ブロックの採掘速度 +10%/ランク"
                         + "／Bキー: 効率強化バフ（石）",
                 "効率強化（石）"),
-        GEM_MINING("gem_mining", "宝石採掘", "採取系",
+        GEM_MINING("gem_mining", "宝石採掘強化", "採取",
                 "鉱石から宝石が追加で出ることがある"
                         + "／Bキー: 幸運バフ（鉱石）",
                 "幸運（鉱石）"),
-        FARMING("farming", "農業", "採取系",
+        FARMING("farming", "作物収穫強化", "採取",
                 "作物から種が追加で出ることがある"
                         + "／Bキー: 幸運バフ（作物）",
                 "幸運（作物）"),
-        FISHING("fishing", "釣り", "採取系",
+        FISHING("fishing", "釣り幸運強化", "採取",
                 "釣り竿を持っている間、幸運が付く"
                         + "／Bキー: 幸運バフ",
                 "幸運"),
-        HUNTING("hunting", "狩猟", "採取系",
+        HUNTING("hunting", "狩猟ドロップ強化", "採取",
                 "動物へのダメージ +5%/ランク、追加ドロップ"
                         + "／Bキー: 幸運バフ（狩猟）",
                 "幸運（狩猟）"),
-        HERBALISM("herbalism", "薬草", "採取系",
+        HERBALISM("herbalism", "薬草採取強化", "採取",
                 "花や草から薬草が採れることがある"
                         + "／Bキー: 再生バフ",
                 "再生"),
-        CAVE_EXPLORATION("cave_exploration", "洞窟探索", "採取系",
+        CAVE_EXPLORATION("cave_exploration", "洞窟暗視強化", "採取",
                 "暗い場所で暗視が付く／Bキー: 暗視バフ",
                 "暗視"),
-        CARPENTRY("carpentry", "木工", "制作系",
+        CARPENTRY("carpentry", "板材加工強化", "制作",
                 "原木から板材が追加で出ることがある"
                         + "／Bキー: 効率強化バフ（斧）",
                 "効率強化（斧）"),
-        SEWING("sewing", "裁縫", "制作系",
+        SEWING("sewing", "革防具修理強化", "制作",
                 "革防具が少しずつ直る／Bキー: 修繕バフ（防具）",
                 "修繕（防具）"),
-        JEWELRY("jewelry", "宝石細工", "制作系",
+        JEWELRY("jewelry", "宝石細工経験値強化", "制作",
                 "経験値オーブの獲得量 +3%/ランク"
                         + "／Bキー: 幸運バフ",
                 "幸運"),
-        ALCHEMY("alchemy", "錬金術", "制作系",
+        ALCHEMY("alchemy", "ポーション効果強化", "制作",
                 "ポーションを飲むと回復し、悪効果が消えることがある"
                         + "／Bキー: 耐性＋再生バフ",
                 "耐性＋再生"),
-        ENCHANTING("enchanting", "付呪", "制作系",
+        ENCHANTING("enchanting", "経験値獲得強化", "制作",
                 "経験値オーブの獲得量 +5%/ランク"
                         + "／Bキー: 経験値バフ",
                 "経験値"),
-        SMELTING("smelting", "精錬", "制作系",
+        SMELTING("smelting", "炎ダメージ軽減", "制作",
                 "炎ダメージ -5%/ランク／Bキー: 耐火バフ",
                 "耐火"),
-        ARMOR_MAINTENANCE("armor_maintenance", "防具整備", "制作系",
+        ARMOR_MAINTENANCE("armor_maintenance", "防具自然修理強化", "制作",
                 "防具が少しずつ直る／Bキー: 防護バフ（防具）",
                 "防護（防具）");
 
@@ -345,6 +349,14 @@ public final class SkillTree {
             this.group = group;
             this.description = description;
             this.buffLabel = buffLabel;
+        }
+
+        /** fix214: 「木材伐採強化Ⅰ」形式。ランク0（未解放）は
+         *  次に開くⅠ、ランク1〜5はⅠ〜Ⅴ。 */
+        public String displayName(int rank) {
+            String[] roman = {"Ⅰ", "Ⅱ", "Ⅲ", "Ⅳ", "Ⅴ"};
+            int r = Math.max(1, Math.min(MAX_RANK, rank));
+            return displayName + roman[r - 1];
         }
     }
 
@@ -603,7 +615,7 @@ public final class SkillTree {
         int rank = normalSkillRank(player, skill);
         if (rank >= NormalSkill.MAX_RANK) {
             player.displayClientMessage(Component.literal(
-                    "《" + skill.displayName + "》は最大ランク"), true);
+                    "《" + skill.displayName(rank) + "》は最大ランク"), true);
             sync(player);
             return;
         }
@@ -620,8 +632,8 @@ public final class SkillTree {
         }
         tag.putInt("rank_" + skill.id, rank + 1);
         player.displayClientMessage(Component.literal(
-                "スキル《" + skill.displayName + "》ランク "
-                        + (rank + 1) + "（未使用pt "
+                "スキル《" + skill.displayName(rank + 1)
+                        + "》になった（未使用pt "
                         + skillPoints(player) + "）"), true);
         sync(player);
     }
@@ -685,7 +697,8 @@ public final class SkillTree {
                     long cd = Math.max(0,
                             buffCooldownUntil(player, next) - now);
                     player.displayClientMessage(Component.literal(
-                            "バフ対象: 《" + next.displayName + "》 "
+                            "バフ対象: 《" + next.displayName(
+                                    normalSkillRank(player, next)) + "》 "
                                     + next.buffLabel
                                     + (cd > 0
                                             ? "（再使用まで "
@@ -705,7 +718,7 @@ public final class SkillTree {
         int rank = normalSkillRank(player, skill);
         if (rank <= 0 && !player.isCreative()) {
             player.displayClientMessage(Component.literal(
-                    "《" + skill.displayName + "》は未解放"
+                    "《" + skill.displayName(rank) + "》は未解放"
                             + "（Shift+Bで対象切替）"), true);
             sync(player);
             return;
@@ -713,7 +726,7 @@ public final class SkillTree {
         if (activeBuffSkill(player) == skill) {
             long left = Math.max(0, tag.getLong("buff_until") - now);
             player.displayClientMessage(Component.literal(
-                    "《" + skill.displayName + "》バフ発動中（残り "
+                    "《" + skill.displayName(rank) + "》バフ発動中（残り "
                             + (left + 19) / 20 + "秒）"), true);
             sync(player);
             return;
@@ -721,7 +734,7 @@ public final class SkillTree {
         long cooldown = buffCooldownUntil(player, skill) - now;
         if (cooldown > 0 && !player.isCreative()) {
             player.displayClientMessage(Component.literal(
-                    "《" + skill.displayName + "》は再使用待ち（残り "
+                    "《" + skill.displayName(rank) + "》は再使用待ち（残り "
                             + (cooldown + 19) / 20 + "秒）"), true);
             sync(player);
             return;
@@ -738,7 +751,7 @@ public final class SkillTree {
                 SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.PLAYERS,
                 0.6F, 1.4F);
         player.displayClientMessage(Component.literal(
-                "《" + skill.displayName + "》バフ: " + skill.buffLabel
+                "《" + skill.displayName(level) + "》バフ: " + skill.buffLabel
                         + " Lv." + level + "（" + duration / 20
                         + "秒、既存エンチャントとは大きい方だけ）"),
                 true);
@@ -1100,7 +1113,9 @@ public final class SkillTree {
             if (ordinal >= 0
                     && ordinal < NormalSkill.values().length) {
                 player.displayClientMessage(Component.literal(
-                        "《" + NormalSkill.values()[ordinal].displayName
+                        "《" + NormalSkill.values()[ordinal].displayName(
+                                        normalSkillRank(player,
+                                                NormalSkill.values()[ordinal]))
                                 + "》バフ終了"), true);
             }
             sync(player);
@@ -1772,7 +1787,7 @@ public final class SkillTree {
                 || event.getAmount() <= 0) {
             return;
         }
-        // 通常スキル《武器防御》: 受けるダメージ -2%/ランク。
+        // 通常スキル《被弾ダメージ軽減》: 受けるダメージ -2%/ランク。
         if (event.getEntity() instanceof ServerPlayer victim) {
             int defense = normalSkillRank(victim,
                     NormalSkill.WEAPON_DEFENSE);
@@ -1780,7 +1795,7 @@ public final class SkillTree {
                 event.setAmount(event.getAmount()
                         * (1.0F - 0.02F * defense));
             }
-            // fix211: 新規戦闘系スキルの被ダメージ軽減。
+            // fix211: 新規戦闘スキルの被ダメージ軽減。
             float reduction = 0.0F;
             if (event.getSource().is(DamageTypeTags.IS_FALL)) {
                 reduction += 0.08F * normalSkillRank(victim,
@@ -1921,7 +1936,7 @@ public final class SkillTree {
     // fix201: 通常スキル効果（料理/採取/制作）
     // ------------------------------------------------------------------
 
-    /** 料理系: 食べ終わったときの追加効果。 */
+    /** 料理: 食べ終わったときの追加効果。 */
     @SubscribeEvent
     public static void onUseItemFinish(
             LivingEntityUseItemEvent.Finish event) {
@@ -1964,7 +1979,7 @@ public final class SkillTree {
                 player.drop(back, false);
             }
         }
-        // fix211: 新規料理系スキル。
+        // fix211: 新規料理スキル。
         String food = itemPath(event.getItem());
         int seasoning = normalSkillRank(player,
                 NormalSkill.SEASONING);
@@ -2023,7 +2038,7 @@ public final class SkillTree {
         }
     }
 
-    /** 採取系: 採掘・木こりの速度。 */
+    /** 採取: 採掘・木こりの速度。 */
     @SubscribeEvent
     public static void onBreakSpeed(BreakSpeed event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) {
@@ -2082,7 +2097,7 @@ public final class SkillTree {
         }
     }
 
-    /** 採取系《採集》: 葉からリンゴ。fix211で宝石採掘／農業／
+    /** 採取《採集》: 葉からリンゴ。fix211で宝石採掘／農業／
      *  薬草／木工の追加ドロップもここで判定する。幸運バフは
      *  道具の幸運を超えた分だけ上乗せ（最大値方式）。 */
     @SubscribeEvent

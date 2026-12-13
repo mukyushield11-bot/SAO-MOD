@@ -1319,7 +1319,7 @@ public class SaoMenuScreen extends Screen {
     }
 
     private static final List<String> NORMAL_GROUPS =
-            List.of("戦闘系", "料理系", "採取系", "制作系");
+            List.of("戦闘", "料理", "採取", "制作");
     private SkillPanel skillPanel = SkillPanel.NONE;
     private SwordSkill.Category swordCategory;
     private String normalGroup;
@@ -1943,10 +1943,10 @@ public class SaoMenuScreen extends Screen {
     /** Pictogram per normal-skill group. */
     private static int normalGroupGlyph(String group) {
         return switch (group) {
-            case "戦闘系" -> 13;         // crossed swords
-            case "料理系" -> 34;         // pot
-            case "採取系" -> 35;         // sprout
-            case "制作系" -> 36;         // hammer
+            case "戦闘" -> 13;         // crossed swords
+            case "料理" -> 34;         // pot
+            case "採取" -> 35;         // sprout
+            case "制作" -> 36;         // hammer
             default -> 15;               // book
         };
     }
@@ -2102,8 +2102,9 @@ public class SaoMenuScreen extends Screen {
                 case NORMAL_SKILLS -> {
                     SkillTree.NormalSkill skill =
                             currentNormalSkills().get(index);
-                    label = skill.displayName;
                     rank = SkillClientState.rank(skill);
+                    // fix214: 木材伐採強化Ⅰ形式（ランクのローマ数字）
+                    label = skill.displayName(rank);
                     locked = rank <= 0;
                     right = rank >= SkillTree.NormalSkill.MAX_RANK
                             ? "MAX" : "1 SP";
@@ -2196,7 +2197,8 @@ public class SaoMenuScreen extends Screen {
                         && index < currentNormalSkills().size()) {
                     SkillTree.NormalSkill skill =
                             currentNormalSkills().get(index);
-                    return "《" + skill.displayName + "》 "
+                    return "《" + skill.displayName(
+                            SkillClientState.rank(skill)) + "》 "
                             + skill.description;
                 }
                 return "クリックで1SP開錠／ランクアップ";
