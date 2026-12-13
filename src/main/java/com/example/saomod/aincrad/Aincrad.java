@@ -15,7 +15,10 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -28,7 +31,9 @@ import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.entity.SpawnerBlockEntity;
 import net.minecraft.world.phys.AABB;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.registries.RegistryObject;
@@ -137,6 +142,15 @@ import net.minecraftforge.registries.RegistryObject;
  * コボルト・ウォーリア is NOT in the field roster: it only
  * appears beside Illfang in the boss room (BossEntity). Safe
  * zones (town / transfer gate / settlements) are unchanged.
+ *
+ * fix238: towns/villages are a safe zone (圏内). No damage
+ * lands on anyone inside it (monsters, residents, players --
+ * attacks, projectiles, explosions and environmental damage
+ * alike; only void / /kill bypass), and nobody inside it can
+ * deal damage to anyone outside it either. The labyrinth
+ * rectangle is excluded from the zone, so on floors 11+ the
+ * maze corner nearest the town stays a dungeon even though
+ * it falls inside the gate safe radius.
  *
  * fix195: every floor gets the floor-1 transfer-gate plaza
  * (concentric paving, obelisks, monument plaque, clock tower,
@@ -249,7 +263,7 @@ public class Aincrad {
      * outer settlement; everywhere else is dungeon.
      */
     private static boolean isSafeZone(int floor, int cx, int cz,
-                                      int x, int z) {
+                                      double x, double z) {
         if (Math.hypot(x - cx, z - cz) < gateSafeRadius(floor)) {
             return true;
         }
@@ -260,6 +274,78 @@ public class Aincrad {
             }
         }
         return false;
+    }
+
+    /**
+     * fix238: is this entity inside a town/village safe zone
+     * (圏内)? Same ground as the fix220 safe zones (centre town
+     * around the transfer gate + outer settlements), except the
+     * labyrinth rectangle never counts: on floors 11+ the maze
+     * corner nearest the town lies inside the gate safe radius,
+     * but it is dungeon, not town.
+     */
+    public static boolean inSafeZone(Entity entity) {
+        if (!isAincrad(entity.level())) {
+            return false;
+        }
+        int floor = floorAt(entity.blockPosition());
+        BlockPos c = center(floor);
+        if (!isSafeZone(floor, c.getX(), c.getZ(),
+                entity.getX(), entity.getZ())) {
+            return false;
+        }
+        DungeonGeom g = dungeonGeom(floor, c.getX(), c.getZ());
+        double x = entity.getX();
+        double z = entity.getZ();
+        return !(x >= g.x0() && x <= g.x0() + g.n() * 5
+                && z >= g.z0() && z <= g.z0() + g.n() * 5);
+    }
+
+    /** Last 圏内 warning per player (game time), anti-spam. */
+    private static final java.util.Map<java.util.UUID, Long>
+            SAFE_ZONE_WARNED = new java.util.HashMap<>();
+
+    private static void warnSafeZone(ServerPlayer player,
+                                     boolean attackerInside) {
+        long now = player.level().getGameTime();
+        Long last = SAFE_ZONE_WARNED.get(player.getUUID());
+        if (last != null && now - last < 40) {
+            return;
+        }
+        SAFE_ZONE_WARNED.put(player.getUUID(), now);
+        player.displayClientMessage(Component.literal(attackerInside
+                ? "§e圏内ではダメージを与えられない"
+                : "§e圏内の相手にはダメージが当たらない"), true);
+    }
+
+    /**
+     * fix238: 圏内 damage nullification. Damage never lands on
+     * anyone inside a town/village safe zone (monsters,
+     * residents and players alike, from attacks, projectiles,
+     * explosions or the environment), and nobody inside the
+     * zone can deal damage to anyone outside it. Only damage
+     * that bypasses invulnerability (void, /kill) still applies,
+     * so nobody can get permanently stuck; the creative Object
+     * Eraser tool keeps working as an admin tool. Self HP costs
+     * of arts (setHealth) are not damage and still apply.
+     */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void onLivingAttack(LivingAttackEvent event) {
+        LivingEntity victim = event.getEntity();
+        if (victim.level().isClientSide || !isAincrad(victim.level())
+                || event.getSource()
+                        .is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            return;
+        }
+        Entity attacker = event.getSource().getEntity();
+        boolean attackerInside = attacker != null
+                && attacker != victim && inSafeZone(attacker);
+        if (attackerInside || inSafeZone(victim)) {
+            event.setCanceled(true);
+            if (attacker instanceof ServerPlayer player) {
+                warnSafeZone(player, attackerInside);
+            }
+        }
     }
 
     /** Boss arena centre for a floor (dungeon quadrant, fix197). */
@@ -4698,13 +4784,13 @@ public class Aincrad {
                         && (e.getPersistentData().getInt(TAG_FLOOR) == floor
                                 || e instanceof
                                         net.minecraft.world.entity.monster.Monster))) {
-            double dist = Math.hypot(mob.getX() - c.getX(),
-                    mob.getZ() - c.getZ());
-            if (dist < safe) {
+            // fix238: inSafeZone excludes the labyrinth rectangle,
+            // so maze mobs on floors 11+ are not discarded just
+            // for being inside the gate safe radius.
+            if (inSafeZone(mob)) {
                 mob.discard();
             } else if (mob.getTarget() instanceof ServerPlayer target
-                    && Math.hypot(target.getX() - c.getX(),
-                            target.getZ() - c.getZ()) < safe) {
+                    && inSafeZone(target)) {
                 mob.setTarget(null);
             }
         }
