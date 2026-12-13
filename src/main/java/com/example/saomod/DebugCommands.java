@@ -16,7 +16,10 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.ChunkStatus;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraftforge.event.RegisterCommandsEvent;
@@ -38,6 +41,8 @@ public class DebugCommands {
             Registries.BIOME, new ResourceLocation(SaoMod.MOD_ID, "fairy_forest"));
     private static final ResourceKey<Structure> FAIRY_VILLAGE = ResourceKey.create(
             Registries.STRUCTURE, new ResourceLocation(SaoMod.MOD_ID, "fairy_village"));
+    private static final ResourceKey<Structure> GLOCKEN = ResourceKey.create(
+            Registries.STRUCTURE, new ResourceLocation(SaoMod.MOD_ID, "glocken"));
 
     @SubscribeEvent
     public static void onRegisterCommands(RegisterCommandsEvent event) {
@@ -58,12 +63,16 @@ public class DebugCommands {
                         .then(Commands.literal("fairy_village")
                                 .executes(ctx -> tpVillage(ctx)))
                         .then(Commands.literal("village")
-                                .executes(ctx -> tpVillage(ctx)))));
+                                .executes(ctx -> tpVillage(ctx)))
+                        .then(Commands.literal("glocken")
+                                .executes(ctx -> tpStructure(ctx, GLOCKEN, "総督府")))
+                        .then(Commands.literal("soutokufu")
+                                .executes(ctx -> tpStructure(ctx, GLOCKEN, "総督府")))));
     }
 
     private static int help(CommandContext<CommandSourceStack> ctx) {
         ctx.getSource().sendSuccess(() -> Component.literal(
-                "デバッグ: /saomod tp fairy_forest（妖精の森） / "
+                "デバッグ: /saomod tp fairy_forest（妖精の森） / glocken（総督府） / "
                         + "/saomod tp fairy_village（妖精の村）"), false);
         return 1;
     }
@@ -89,34 +98,120 @@ public class DebugCommands {
 
     private static int tpVillage(CommandContext<CommandSourceStack> ctx)
             throws CommandSyntaxException {
+        return tpStructure(ctx, FAIRY_VILLAGE, "妖精の村");
+    }
+
+    private static int tpStructure(CommandContext<CommandSourceStack> ctx,
+                                   ResourceKey<Structure> key, String label)
+            throws CommandSyntaxException {
         ServerPlayer player = ctx.getSource().getPlayerOrException();
         ServerLevel overworld = player.server.overworld();
         Registry<Structure> structures =
                 overworld.registryAccess().registryOrThrow(Registries.STRUCTURE);
-        Holder<Structure> holder = structures.getHolder(FAIRY_VILLAGE).orElse(null);
+        Holder<Structure> holder = structures.getHolder(key).orElse(null);
         if (holder == null) {
-            return fail(ctx, "妖精の村の構造が登録されていない");
+            return fail(ctx, label + "の構造が登録されていない");
         }
         // Same search radius (chunks) as vanilla /locate structure.
         Pair<BlockPos, Holder<Structure>> found = overworld.getChunkSource()
                 .getGenerator().findNearestMapStructure(overworld,
                         HolderSet.direct(holder), player.blockPosition(), 100, false);
         if (found == null) {
-            return fail(ctx, "妖精の村が見つからない（半径100チャンク以内にない）");
+            return fail(ctx, label + "が見つからない（半径100チャンク以内にない）");
         }
-        return teleport(ctx, player, overworld, found.getFirst(), "妖精の村");
+        return teleport(ctx, player, overworld, found.getFirst(), label);
     }
 
     private static int teleport(CommandContext<CommandSourceStack> ctx,
                                 ServerPlayer player, ServerLevel level,
                                 BlockPos pos, String label) {
-        int x = pos.getX();
-        int z = pos.getZ();
-        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+        BlockPos dest = findSurface(level, pos);
+        int x = dest.getX();
+        int y = dest.getY();
+        int z = dest.getZ();
         player.teleportTo(level, x + 0.5, y, z + 0.5,
                 player.getYRot(), player.getXRot());
         ctx.getSource().sendSuccess(() -> Component.literal(
                 label + "へテレポート: " + x + ", " + y + ", " + z), false);
         return 1;
+    }
+
+    /**
+     * fix167: the located biome/structure is usually in a chunk that has
+     * not been generated yet. Reading the heightmap of such a chunk
+     * returns the minimum build height (-64 in the overworld), which
+     * teleported the player under the bedrock. Force-generate the chunk
+     * first, then validate the landing column, searching nearby columns
+     * if the first one has no safe surface. Never returns a position at
+     * or below the minimum build height.
+     */
+    private static BlockPos findSurface(ServerLevel level, BlockPos pos) {
+        BlockPos fallback = null;
+        for (int r = 0; r <= 16; r++) {
+            for (int dx = -r; dx <= r; dx++) {
+                for (int dz = -r; dz <= r; dz++) {
+                    if (Math.max(Math.abs(dx), Math.abs(dz)) != r) {
+                        continue;
+                    }
+                    int x = pos.getX() + dx;
+                    int z = pos.getZ() + dz;
+                    // Generate/load the chunk so its heightmap exists.
+                    level.getChunk(x >> 4, z >> 4, ChunkStatus.FULL, true);
+                    int y = level.getHeight(
+                            Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+                    if (y <= level.getMinBuildHeight() + 1) {
+                        continue;
+                    }
+                    if (isSafeLanding(level, x, y, z)) {
+                        return new BlockPos(x, y, z);
+                    }
+                    // Keep the first above-water/air position as a last
+                    // resort (e.g. ocean surface) instead of bedrock.
+                    if (fallback == null) {
+                        fallback = new BlockPos(x, y, z);
+                    }
+                    // The heightmap top may be a log or similar; scan
+                    // down a little for a proper surface in this column.
+                    for (int sy = y - 1; sy > level.getMinBuildHeight() + 1
+                            && sy >= y - 32; sy--) {
+                        if (isSafeLanding(level, x, sy, z)) {
+                            return new BlockPos(x, sy, z);
+                        }
+                    }
+                }
+            }
+            // A valid column is normally found in the first ring; only
+            // widen the search (generating more chunks) when needed.
+            if (fallback != null && r >= 2) {
+                return fallback;
+            }
+        }
+        if (fallback != null) {
+            return fallback;
+        }
+        // Should not happen for surface biomes/structures. Drop the
+        // (creative) player above sea level rather than under bedrock.
+        int y = Math.max(level.getSeaLevel() + 20,
+                level.getMinBuildHeight() + 2);
+        return new BlockPos(pos.getX(), y, pos.getZ());
+    }
+
+    private static boolean isSafeLanding(ServerLevel level, int x, int y, int z) {
+        if (y <= level.getMinBuildHeight() + 1
+                || y + 1 >= level.getMaxBuildHeight()) {
+            return false;
+        }
+        BlockState below = level.getBlockState(new BlockPos(x, y - 1, z));
+        if (below.isAir() || !below.getFluidState().isEmpty()
+                || below.is(BlockTags.LEAVES) || below.is(BlockTags.LOGS)
+                || below.getCollisionShape(level, new BlockPos(x, y - 1, z))
+                        .isEmpty()) {
+            return false;
+        }
+        BlockState feet = level.getBlockState(new BlockPos(x, y, z));
+        BlockState head = level.getBlockState(new BlockPos(x, y + 1, z));
+        return feet.getCollisionShape(level, new BlockPos(x, y, z)).isEmpty()
+                && head.getCollisionShape(level, new BlockPos(x, y + 1, z))
+                        .isEmpty();
     }
 }
