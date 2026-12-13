@@ -380,6 +380,223 @@ public class SaopSkills {
         }
     }
 
+    // ---- fix119: 刀ソードスキル割当 ----
+
+    /** Katana skill by item id, or null when not one of the 8 katana
+     *  from fix118. Assignment (user, 2026-12-13): カタナ/村正/正宗 =
+     *  絶空; the other five take 辻風/幻月/浮舟/緋扇/旋車 by name:
+     *  童子切安綱 = 辻風 (demon-slayer, swift wind), 鬼丸国綱 = 緋扇
+     *  (oni, scarlet fan), 三日月宗近 = 幻月 (crescent moon),
+     *  大典太光世 = 旋車 (spinning wheel), 数珠丸恒次 = 浮舟
+     *  (prayer beads, floating boat). ノダチ keeps 居合斬り below. */
+    private static String katanaSkillName(ItemStack stack) {
+        ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
+        if (id == null) {
+            return null;
+        }
+        return switch (id.getPath()) {
+            case "katana", "muramasa", "masamune" -> "ZEKKU";
+            case "dojigiri_yasutsuna" -> "TSUJIKAZE";
+            case "onimaru_kunitsuna" -> "HIOOGI";
+            case "mikazuki_munechika" -> "GENGETSU";
+            case "odenta_mitsuyo" -> "SENKURUMA";
+            case "juzumaru_tsunetsugu" -> "UKIFUNE";
+            default -> null;
+        };
+    }
+
+    /** fix119 katana skills. Damage/cooldowns placeholder. */
+    private static boolean katanaSkill(ServerPlayer player, int now,
+                                       String skill) {
+        return switch (skill) {
+            // 絶空: single heavy iaido slash (シルヴァリー刀形態 is the
+            // stronger buffed version: 34 + buffs, CD 12 s).
+            case "ZEKKU" -> AbilityManager.swordSkill(player, now,
+                    10 * 20, "絶空", p -> {
+                        AbilityManager.dash(p, 1.9, 0.12);
+                        AbilityManager.coneDamage(p, 9.0, 0.88, 26.0F,
+                                ParticleTypes.CRIT);
+                        slashArc(p, 1);
+                        AbilityManager.sound(p,
+                                SoundEvents.PLAYER_ATTACK_CRIT, 1.0F, 0.9F);
+                    });
+            // 辻風: wind-swift rush slash; bonus vs undead （童子切）.
+            case "TSUJIKAZE" -> AbilityManager.swordSkill(player, now,
+                    7 * 20, "辻風", p -> {
+                        AbilityManager.dash(p, 2.2, 0.15);
+                        net.minecraft.world.phys.Vec3 dir = p.getLookAngle();
+                        for (LivingEntity t : AbilityManager.enemies(p, 10.0, true)) {
+                            net.minecraft.world.phys.Vec3 to =
+                                    t.position().subtract(p.position());
+                            if (to.lengthSqr() > 0.01
+                                    && to.normalize().dot(dir) >= 0.80) {
+                                float dmg = 18.0F + (t.getMobType()
+                                        == net.minecraft.world.entity.MobType.UNDEAD
+                                        ? 8.0F : 0.0F);
+                                AbilityManager.damage(p, t, dmg);
+                                AbilityManager.knockback(t, p.position(), 0.5);
+                            }
+                        }
+                        AbilityManager.ring(p, p.position().add(dir.scale(3.0)),
+                                2.4, ParticleTypes.CLOUD);
+                        AbilityManager.sound(p,
+                                SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 1.9F);
+                    });
+            // 緋扇: wide scarlet fan sweep that sets enemies ablaze.
+            case "HIOOGI" -> AbilityManager.swordSkill(player, now,
+                    8 * 20, "緋扇", p -> {
+                        net.minecraft.world.phys.Vec3 dir = p.getLookAngle();
+                        for (LivingEntity t : AbilityManager.enemies(p, 7.0, true)) {
+                            net.minecraft.world.phys.Vec3 to =
+                                    t.position().subtract(p.position());
+                            if (to.lengthSqr() > 0.01
+                                    && to.normalize().dot(dir) >= 0.35) {
+                                AbilityManager.damage(p, t, 16.0F);
+                                t.setSecondsOnFire(4);
+                                AbilityManager.knockback(t, p.position(), 0.7);
+                            }
+                        }
+                        AbilityManager.ring(p, p.position().add(dir.scale(2.5)),
+                                3.4, ParticleTypes.FLAME);
+                        AbilityManager.sound(p,
+                                SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 1.2F);
+                    });
+            // 幻月: three crescent slashes.
+            case "GENGETSU" -> {
+                boolean ok = AbilityManager.multiHitCombo(player, now,
+                        9 * 20, "ソードスキル「幻月」", 3, 7.0F, 4);
+                if (ok) {
+                    slashArc(player, 3);
+                    AbilityManager.ring(player, player.position(), 2.6,
+                            ParticleTypes.END_ROD);
+                }
+                yield ok;
+            }
+            // 旋車: spinning wheel slash all around.
+            case "SENKURUMA" -> AbilityManager.swordSkill(player, now,
+                    9 * 20, "旋車", p -> {
+                        for (LivingEntity t : AbilityManager.enemies(p, 5.5, true)) {
+                            AbilityManager.damage(p, t, 15.0F);
+                            AbilityManager.knockback(t, p.position(), 0.9);
+                        }
+                        AbilityManager.ring(p, p.position(), 3.0,
+                                ParticleTypes.SWEEP_ATTACK);
+                        AbilityManager.ring(p, p.position(), 5.0,
+                                ParticleTypes.SWEEP_ATTACK);
+                        AbilityManager.sound(p,
+                                SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 0.8F);
+                    });
+            // 浮舟: rising slash that launches enemies; prayer mends
+            // the wielder a little when it connects.
+            case "UKIFUNE" -> AbilityManager.swordSkill(player, now,
+                    8 * 20, "浮舟", p -> {
+                        AbilityManager.dash(p, 1.4, 0.3);
+                        net.minecraft.world.phys.Vec3 dir = p.getLookAngle();
+                        boolean hit = false;
+                        for (LivingEntity t : AbilityManager.enemies(p, 6.0, true)) {
+                            net.minecraft.world.phys.Vec3 to =
+                                    t.position().subtract(p.position());
+                            if (to.lengthSqr() > 0.01
+                                    && to.normalize().dot(dir) >= 0.45) {
+                                AbilityManager.damage(p, t, 14.0F);
+                                t.setDeltaMovement(dir.x * 0.3, 0.95,
+                                        dir.z * 0.3);
+                                t.hurtMarked = true;
+                                t.fallDistance = 0.0F;
+                                hit = true;
+                            }
+                        }
+                        if (hit) {
+                            p.heal(2.0F);
+                        }
+                        AbilityManager.ring(p, p.position().add(dir.scale(2.0)),
+                                2.2, ParticleTypes.END_ROD);
+                        AbilityManager.sound(p,
+                                SoundEvents.PLAYER_ATTACK_CRIT, 1.0F, 1.4F);
+                    });
+            default -> false;
+        };
+    }
+
+    // ---- fix121: 曲刀ソードスキル割当 ----
+
+    /** Curved-blade skill by item id, or null when not one of the 5
+     *  curved blades. Assignment (user, 2026-12-13, 適当に): basic
+     *  シミター/カトラス = リーパー, 突進技 タルワール/
+     *  サーベル・オブ・サンタラム・ナイツ = フェル・クレセント,
+     *  最上位 ペール・エッジ = トレブル・サイズ. */
+    private static String curvedSkillName(ItemStack stack) {
+        ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
+        if (id == null) {
+            return null;
+        }
+        return switch (id.getPath()) {
+            case "scimitar", "cutlass" -> "REAPER";
+            case "talwar", "saber_of_santaram_knights" -> "FELL_CRESCENT";
+            case "pale_edge" -> "TREBLE_SCYTHE";
+            default -> null;
+        };
+    }
+
+    /** fix121 curved-blade skills. Damage/cooldowns placeholder. */
+    private static boolean curvedSkill(ServerPlayer player, int now,
+                                       String skill) {
+        return switch (skill) {
+            // リーパー: 片手用曲刀の基本技。剣を振りかぶって斬る
+            // (single overhead slash in front).
+            case "REAPER" -> AbilityManager.swordSkill(player, now,
+                    5 * 20, "リーパー", p -> {
+                        AbilityManager.coneDamage(p, 6.0, 0.55, 11.0F,
+                                ParticleTypes.SWEEP_ATTACK);
+                        slashArc(p, 1);
+                        AbilityManager.sound(p,
+                                SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 1.1F);
+                    });
+            // フェル・クレセント: 曲刀の上位スキルである突進技。
+            // 4 m の距離を 0.4 秒で詰めて斬撃を放つ (fast dash slash;
+            // the system-assist lunge covers the approach, the action
+            // dashes through the target on arrival).
+            case "FELL_CRESCENT" -> AbilityManager.swordSkill(player, now,
+                    6 * 20, "フェル・クレセント", p -> {
+                        AbilityManager.dash(p, 1.8, 0.1);
+                        AbilityManager.coneDamage(p, 6.0, 0.6, 14.0F,
+                                ParticleTypes.SWEEP_ATTACK);
+                        AbilityManager.ring(p,
+                                p.position().add(p.getLookAngle().scale(2.5)),
+                                2.6, ParticleTypes.SWEEP_ATTACK);
+                        AbilityManager.sound(p,
+                                SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 1.8F);
+                    });
+            // トレブル・サイズ: 3連続範囲攻撃。こまのように回転
+            // しながら左から右へ3回斬る (three spinning AoE hits
+            // all around, widening rings; invuln frames reset per hit
+            // like the combo mechanism).
+            case "TREBLE_SCYTHE" -> AbilityManager.swordSkill(player, now,
+                    9 * 20, "トレブル・サイズ", p -> {
+                        java.util.List<LivingEntity> targets =
+                                AbilityManager.enemies(p, 5.0, true);
+                        for (int hit = 0; hit < 3; hit++) {
+                            for (LivingEntity t : targets) {
+                                if (t.isAlive()) {
+                                    t.invulnerableTime = 0;
+                                    AbilityManager.damage(p, t, 6.0F);
+                                }
+                            }
+                            AbilityManager.ring(p, p.position(),
+                                    2.5 + hit, ParticleTypes.SWEEP_ATTACK);
+                        }
+                        for (LivingEntity t : targets) {
+                            if (t.isAlive()) {
+                                AbilityManager.knockback(t, p.position(), 0.7);
+                            }
+                        }
+                        AbilityManager.sound(p,
+                                SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 0.9F);
+                    });
+            default -> false;
+        };
+    }
+
     /** X key entry point for throwing weapons only （シングルシュート）. */
     public static boolean tryThrowingSwordSkill(ServerPlayer player, int now) {
         ResourceLocation id = BuiltInRegistries.ITEM.getKey(player.getMainHandItem().getItem());
@@ -413,6 +630,16 @@ public class SaopSkills {
         String rapier = rapierTier(player.getMainHandItem());
         if (rapier != null) {
             return rapierSkill(player, now, rapier);
+        }
+        // fix119: 刀8振りの割当スキル (ノダチは下の居合斬り).
+        String katana = katanaSkillName(player.getMainHandItem());
+        if (katana != null) {
+            return katanaSkill(player, now, katana);
+        }
+        // fix121: 曲刀5種の割当スキル.
+        String curved = curvedSkillName(player.getMainHandItem());
+        if (curved != null) {
+            return curvedSkill(player, now, curved);
         }
         if (player.getMainHandItem().getItem() instanceof GunItem gun
                 && gun.gunClass() == GunItem.GunClass.LIGHTBLADE) {
@@ -467,13 +694,9 @@ public class SaopSkills {
                 }
                 AbilityManager.sound(p, SoundEvents.PLAYER_ATTACK_CRIT, 1.0F, 1.6F);
             });
-            case "CURVED" -> AbilityManager.swordSkill(player, now, 7 * 20, "フェル・クレセント", p -> {
-                for (LivingEntity t : AbilityManager.enemies(p, 5.0, true)) {
-                    AbilityManager.damage(p, t, 10.0F);
-                    AbilityManager.knockback(t, p.position(), 0.6);
-                }
-                AbilityManager.ring(p, p.position(), 4.0, ParticleTypes.SWEEP_ATTACK);
-            });
+            // fix121: listed curved blades are routed by assignment
+            // above; fallback for any other CURVED-category item.
+            case "CURVED" -> curvedSkill(player, now, "REAPER");
             case "KATANA" -> AbilityManager.swordSkill(player, now, 8 * 20, "居合斬り", p -> {
                 AbilityManager.dash(p, 1.8, 0.1);
                 AbilityManager.coneDamage(p, 9.0, 0.85, 16.0F, ParticleTypes.CRIT);

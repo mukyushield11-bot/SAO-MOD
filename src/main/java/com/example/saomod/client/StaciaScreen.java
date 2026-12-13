@@ -237,11 +237,26 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
                 case "chivalric_rapier", "wintry_stroke",
                         "netherite_rapier" ->
                         "右長押し=ソードスキル「フラッシング・ペネトレイター」（助走8m必要）";
-                case "nodachi", "katana", "dojigiri_yasutsuna",
-                        "onimaru_kunitsuna", "mikazuki_munechika",
-                        "odenta_mitsuyo", "juzumaru_tsunetsugu",
-                        "muramasa", "masamune" ->
+                case "nodachi" ->
                         "刀。右長押し=ソードスキル「居合斬り」（突進斬撃）";
+                case "katana", "muramasa", "masamune" ->
+                        "刀。右長押し=ソードスキル「絶空」（単発重斬撃）";
+                case "dojigiri_yasutsuna" ->
+                        "刀。右長押し=ソードスキル「辻風」（高速突進斬り、アンデッド特効）";
+                case "onimaru_kunitsuna" ->
+                        "刀。右長押し=ソードスキル「緋扇」（扇状の炎斬り）";
+                case "mikazuki_munechika" ->
+                        "刀。右長押し=ソードスキル「幻月」3連撃";
+                case "odenta_mitsuyo" ->
+                        "刀。右長押し=ソードスキル「旋車」（回転斬り）";
+                case "juzumaru_tsunetsugu" ->
+                        "刀。右長押し=ソードスキル「浮舟」（打ち上げ斬り＋小回復）";
+                case "scimitar", "cutlass" ->
+                        "曲刀。右長押し=ソードスキル「リーパー」（振りかぶって斬る基本技）";
+                case "talwar", "saber_of_santaram_knights" ->
+                        "曲刀。右長押し=ソードスキル「フェル・クレセント」（高速突進斬り）";
+                case "pale_edge" ->
+                        "曲刀。右長押し=ソードスキル「トレブル・サイズ」（回転しながら3連続範囲攻撃）";
                 case "mate_chopper" ->
                         "専用ソードスキル「ラピッドバイト」5連撃。人を斬るほど成長（攻撃力3→10）";
                 default -> "liberator_shield".equals(id.getPath())
