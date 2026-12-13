@@ -428,6 +428,25 @@ public class ClientSetup {
         // fix23: thrown 雙翼刃 renders this model directly.
         event.register(new ModelResourceLocation(SaoMod.MOD_ID,
                 "twin_wing_blade_held", "inventory"));
+        // fix296: the customize screen renders each gun's 3D held
+        // model (<item>_3d) directly. Override models are baked
+        // but are NOT in the ModelManager map under their own
+        // ModelResourceLocation unless registered here, so
+        // getModel() returned the missing model and the screen
+        // fell back to the flat diagonal icon (user screenshot
+        // image-c5fd77da). Register every gun's _3d model (the
+        // two lightblades have none) plus ヘカートⅡ.
+        for (RegistryObject<Item> gun : ModGunItems.ALL_GUNS) {
+            String path = gun.getId().getPath();
+            if (path.equals("muramasa_f9_pink")
+                    || path.equals("nosada_n2")) {
+                continue;
+            }
+            event.register(new ModelResourceLocation(SaoMod.MOD_ID,
+                    path + "_3d", "inventory"));
+        }
+        event.register(new ModelResourceLocation(SaoMod.MOD_ID,
+                "hecate_ii_3d", "inventory"));
     }
 
     @SubscribeEvent

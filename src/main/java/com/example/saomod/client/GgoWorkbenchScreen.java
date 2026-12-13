@@ -58,7 +58,11 @@ import net.minecraftforge.registries.ForgeRegistries;
  * Installed attachments are drawn as 3D parts on the gun in
  * the window (scope / suppressor / grip / magazine / stock),
  * so putting one in a slot visibly decorates the gun and
- * taking it out removes the part again.
+ * taking it out removes the part again. fix296: the gun _3d
+ * models are now registered as additional models (ClientSetup)
+ * so this really renders 3D instead of the flat-icon fallback,
+ * and the enhance / repair buttons are removed (user: 強化/修理
+ * いらない) -- attachment swapping only.
  */
 public class GgoWorkbenchScreen
         extends AbstractContainerScreen<GgoWorkbenchMenu> {
@@ -73,7 +77,6 @@ public class GgoWorkbenchScreen
     private static final int SLOT_BG = 0xC8141A20;
     private static final int TEXT = 0xFFF2F7FA;
     private static final int TEXT_DIM = 0xFF9FB4C0;
-    private static final int ACCENT = 0xFF35B6F2;
     private static final int BLUE_BAR = 0xE81E9BD8;
     private static final int SLOT_FILL = 0xE0141D24;
     private static final int SLOT_EDGE = 0xFF8AA5B2;
@@ -97,11 +100,6 @@ public class GgoWorkbenchScreen
      *  past the butt, scope above, long magazine below) stay
      *  inside the gun window. */
     private static final float GUN_3D_SCALE = 104.0F;
-    private static final int BTN_Y = 148;
-    private static final int BTN_W = 96;
-    private static final int BTN_H = 18;
-    private static final int BTN_L_X = 14;
-    private static final int BTN_R_X = 270;
     /** fix272: inventory strip frame along the bottom. */
     private static final int INV_FRAME_X = 100;
     private static final int INV_FRAME_Y = 174;
@@ -193,13 +191,6 @@ public class GgoWorkbenchScreen
             }
         }
 
-        // Enhance / repair buttons.
-        boolean canEnhance = EquipmentData.canEnhance(stack)
-                && EquipmentData.enhanceCost(stack) >= 0;
-        boolean canRepair = EquipmentData.repairCost(stack) >= 0;
-        button(g, x + BTN_L_X, y + BTN_Y, canEnhance);
-        button(g, x + BTN_R_X, y + BTN_Y, canRepair);
-
         // fix272: inventory as one wide framed strip along the
         // bottom (the sketch's bottom rectangle).
         g.fill(x + INV_FRAME_X, y + INV_FRAME_Y,
@@ -252,12 +243,6 @@ public class GgoWorkbenchScreen
         }
     }
 
-    private void button(GuiGraphics g, int x, int y, boolean enabled) {
-        g.fill(x, y, x + BTN_W, y + BTN_H,
-                enabled ? 0xD81E7FB8 : 0xD81A2128);
-        frame(g, x, y, BTN_W, BTN_H, enabled ? FRAME : FRAME_DIM, 1);
-    }
-
     @Override
     protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
         ItemStack stack = menu.equipmentStack();
@@ -298,10 +283,7 @@ public class GgoWorkbenchScreen
             if (font.width(name) > 66) {
                 name = font.plainSubstrByWidth(name, 60) + "…";
             }
-            int level = EquipmentData.enhanceLevel(stack);
-            g.drawString(font, name + "  強化 +" + level + "/+"
-                            + EquipmentData.MAX_ENHANCE,
-                    14, 26, level > 0 ? ACCENT : INK, false);
+            g.drawString(font, name, 14, 26, INK, false);
         }
         String note = (stack.isDamageableItem()
                         ? "耐久 " + (stack.getMaxDamage()
@@ -344,18 +326,6 @@ public class GgoWorkbenchScreen
             drawCentered(g, en, cx, ly, INK);
             drawCentered(g, slot.label, cx, ly + 9, INK_DIM);
         }
-
-        int enhanceCost = EquipmentData.enhanceCost(stack);
-        String enhanceLabel = !EquipmentData.canEnhance(stack)
-                ? "[ 強化 ]"
-                : enhanceCost < 0 ? "[ 最大強化 ]"
-                : "[ 強化 +" + (EquipmentData.enhanceLevel(stack) + 1)
-                        + " : " + enhanceCost + "cr ]";
-        drawCentered(g, enhanceLabel, BTN_L_X + BTN_W / 2, BTN_Y + 5, TEXT);
-        int repairCost = EquipmentData.repairCost(stack);
-        drawCentered(g, repairCost < 0 ? "[ 修理 ]"
-                        : "[ 修理 : " + repairCost + "cr ]",
-                BTN_R_X + BTN_W / 2, BTN_Y + 5, TEXT);
 
         // Short effect summary along the gun window's bottom.
         String effect = effectLine(stack);
@@ -545,9 +515,9 @@ public class GgoWorkbenchScreen
             int b = Math.min(255, (int) ((rgb & 0xFF) * shade[f]));
             for (int v : faces[f]) {
                 vc.vertex(pose.pose(),
-                                (float) (c[v][0] / 16.0 * 0.95 - 0.5),
-                                (float) (c[v][1] / 16.0 * 0.95 - 0.5),
-                                (float) (c[v][2] / 16.0 * 0.95 - 0.5))
+                                (float) ((c[v][0] / 16.0 - 0.5) * 0.95),
+                                (float) ((c[v][1] / 16.0 - 0.5) * 0.95),
+                                (float) ((c[v][2] / 16.0 - 0.5) * 0.95))
                         .color(r, gg, b, 255)
                         .uv(0.5F, 0.5F)
                         .overlayCoords(OverlayTexture.NO_OVERLAY)
@@ -560,7 +530,6 @@ public class GgoWorkbenchScreen
     }
 
     private static String effectLine(ItemStack stack) {
-        int level = EquipmentData.enhanceLevel(stack);
         if (stack.isEmpty()) {
             return "";
         }
@@ -571,11 +540,7 @@ public class GgoWorkbenchScreen
                     + " 弾倉 " + GunItem.magazineOf(stack)
                     + "/" + gun.magazineSize(stack);
         }
-        if (level > 0) {
-            return "強化+" + level + " 武器威力+" + (level * 4)
-                    + "% 防具被ダメ-" + level + "%";
-        }
-        return "強化で威力/軽減アップ";
+        return "";
     }
 
     private void drawCentered(GuiGraphics g, String text, int cx, int y,
@@ -606,22 +571,6 @@ public class GgoWorkbenchScreen
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         double rx = mouseX - leftPos;
         double ry = mouseY - topPos;
-        if (button == 0 && minecraft != null
-                && minecraft.gameMode != null
-                && ry >= BTN_Y && ry < BTN_Y + BTN_H) {
-            if (rx >= BTN_L_X && rx < BTN_L_X + BTN_W) {
-                minecraft.gameMode.handleInventoryButtonClick(
-                        menu.containerId,
-                        GgoWorkbenchMenu.BUTTON_ENHANCE);
-                return true;
-            }
-            if (rx >= BTN_R_X && rx < BTN_R_X + BTN_W) {
-                minecraft.gameMode.handleInventoryButtonClick(
-                        menu.containerId,
-                        GgoWorkbenchMenu.BUTTON_REPAIR);
-                return true;
-            }
-        }
         // Enlarged click areas: the whole gun window acts as the
         // equipment slot, each 26px slot frame as its attachment slot.
         if (button == 0 || button == 1) {
