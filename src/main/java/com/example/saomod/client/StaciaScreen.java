@@ -175,7 +175,7 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
             String desc = id == null ? "" : switch (id.getPath()) {
                 case "elucidator", "dark_repulser" ->
                         "右長押し=ソードスキル「ヴォーパル・ストライク」。エリュシデータ+ダークリパルサーの二刀流では右長押し=「スターバーストストリーム」16連撃";
-                case "lambent_light" -> "右長押し=ソードスキル「リニアー」";
+                case "lambent_light" -> "右長押し=専用ソードスキル「スター・スプラッシュ」8連撃（中段3突き→下段往復→斜め斬り上げ→上段2突き）";
                 case "sweep_saber" -> "右長押し=ソードスキル「水平斬り」";
                 case "liberator_sword" ->
                         "盾と両方装備で右長押し=ソードスキル「神聖剣」20秒カウンター状態（敵の攻撃を無効化して反撃）";

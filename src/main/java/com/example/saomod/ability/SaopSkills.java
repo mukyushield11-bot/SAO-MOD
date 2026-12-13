@@ -241,7 +241,8 @@ public class SaopSkills {
     // ---- fix117: レイピアソードスキル階層 ----
 
     /** Rapier skill tier by item id, or null when not a listed rapier.
-     *  ランベントライト (unique) keeps its own リニアー in AbilityManager. */
+     *  ランベントライト (unique) keeps its own dedicated
+     *  スター・スプラッシュ 8連撃 in AbilityManager (fix120). */
     private static String rapierTier(ItemStack stack) {
         ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
         if (id == null) {

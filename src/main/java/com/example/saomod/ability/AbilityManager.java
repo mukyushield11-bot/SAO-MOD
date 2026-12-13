@@ -266,14 +266,28 @@ public class AbilityManager {
     private static final Map<UUID, Integer> HEAVEN_BEAM_LAST = new HashMap<>();
     private static final Map<UUID, Integer> TOTEM_EXPIRY = new HashMap<>();
 
+    /** Combo presentation. LAMBENT_STAR_SPLASH is the ランベントライト
+     *  dedicated 8-hit sequence (fix120); シルヴァリー rapier form keeps
+     *  the plain GENERIC presentation so the two are distinguishable
+     *  even though both skills share the name スター・スプラッシュ. */
+    private enum ComboStyle { GENERIC, LAMBENT_STAR_SPLASH }
+
     private static class Combo {
         final UUID targetId; final ServerLevel level; final Item held;
-        int hitsLeft; final float damage; int nextTick; final int interval;
+        int hitsLeft; final int totalHits; final float damage;
+        int nextTick; final int interval; final ComboStyle style;
         Combo(UUID targetId, ServerLevel level, Item held, int hits,
               float damage, int nextTick, int interval) {
+            this(targetId, level, held, hits, damage, nextTick, interval,
+                    ComboStyle.GENERIC);
+        }
+        Combo(UUID targetId, ServerLevel level, Item held, int hits,
+              float damage, int nextTick, int interval, ComboStyle style) {
             this.targetId = targetId; this.level = level; this.held = held;
-            this.hitsLeft = hits; this.damage = damage;
+            this.hitsLeft = hits; this.totalHits = hits;
+            this.damage = damage;
             this.nextTick = nextTick; this.interval = interval;
+            this.style = style;
         }
     }
     private static final Map<UUID, Combo> COMBOS = new HashMap<>();
@@ -453,7 +467,9 @@ public class AbilityManager {
             // fix89: マクアフィテル専用ソードスキル マザーズロザリオ.
             macuahuitlRosario(player, now);
         } else if (player.getMainHandItem().is(ModItems.LAMBENT_LIGHT.get())) {
-            swordSkill(player, now, 6 * 20, "リニアー", AbilityManager::linearThrust);
+            // fix120: ランベントライト専用 スター・スプラッシュ 8連撃
+            // (was the generic rapier リニアー).
+            lambentStarSplash(player, now);
         } else if (player.getMainHandItem().is(ModItems.SWEEP_SABER.get())) {
             swordSkill(player, now, 8 * 20, "水平斬り", AbilityManager::horizontalSlash);
         } else {
@@ -2811,6 +2827,13 @@ public class AbilityManager {
     private static boolean startCombo(ServerPlayer player, int now, int cooldownTicks,
                                       String name, int hits, float damagePerHit,
                                       int interval) {
+        return startCombo(player, now, cooldownTicks, name, hits,
+                damagePerHit, interval, ComboStyle.GENERIC);
+    }
+
+    private static boolean startCombo(ServerPlayer player, int now, int cooldownTicks,
+                                      String name, int hits, float damagePerHit,
+                                      int interval, ComboStyle style) {
         if (!player.isCreative() && now < SWORD_SKILL_COOLDOWN_END
                 .getOrDefault(player.getUUID(), 0)) {
             message(player, "クールダウン中（あと" + remainSec(
@@ -2823,6 +2846,12 @@ public class AbilityManager {
         sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 1.4F);
         if (target == null) {
             dash(player, 1.2, 0.2);
+            if (style == ComboStyle.LAMBENT_STAR_SPLASH) {
+                // No target: still show the full 8-hit sequence in front.
+                for (int i = 0; i < hits; i++) {
+                    lambentStarSplashFx(player, null, i);
+                }
+            }
             coneDamage(player, 6.0, 0.8, damagePerHit * 2, ParticleTypes.CRIT);
             return true;
         }
@@ -2830,7 +2859,7 @@ public class AbilityManager {
         dash(player, 1.4, 0.25);
         COMBOS.put(player.getUUID(), new Combo(target.getUUID(),
                 player.serverLevel(), player.getMainHandItem().getItem(),
-                hits, damagePerHit, now + 6, interval));
+                hits, damagePerHit, now + 6, interval, style));
         return true;
     }
 
@@ -2849,6 +2878,7 @@ public class AbilityManager {
                 continue;
             }
             combo.nextTick = now + combo.interval;
+            int hitIndex = combo.totalHits - combo.hitsLeft;
             combo.hitsLeft--;
             Arts.mark(target,"combo");
             faceTarget(player, target);
@@ -2857,11 +2887,17 @@ public class AbilityManager {
             }
             target.invulnerableTime = 0;
             damage(player, target, combo.damage);
-            combo.level.sendParticles(ParticleTypes.SWEEP_ATTACK,
-                    target.getX(), target.getY() + 1.0, target.getZ(),
-                    2, 0.3, 0.3, 0.3, 0.0);
+            if (combo.style == ComboStyle.LAMBENT_STAR_SPLASH) {
+                lambentStarSplashFx(player, target, hitIndex);
+            } else {
+                combo.level.sendParticles(ParticleTypes.SWEEP_ATTACK,
+                        target.getX(), target.getY() + 1.0, target.getZ(),
+                        2, 0.3, 0.3, 0.3, 0.0);
+            }
             sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 0.7F,
-                    1.2F + (combo.hitsLeft % 5) * 0.1F);
+                    combo.style == ComboStyle.LAMBENT_STAR_SPLASH
+                            ? 1.5F + hitIndex * 0.07F
+                            : 1.2F + (combo.hitsLeft % 5) * 0.1F);
             if (combo.hitsLeft <= 0) {
                 COMBOS.remove(id);
             }
@@ -2890,6 +2926,89 @@ public class AbilityManager {
      *  the buffed version stays ラディアント・ライト only). */
     private static void macuahuitlRosario(ServerPlayer player, int now) {
         startCombo(player, now, 20 * 20, "マザーズロザリオ", 11, 4.0F, 4);
+    }
+
+    /** fix120: ランベントライト専用ソードスキル スター・スプラッシュ.
+     *  8連撃: 中段3連突き -> 下段切り払いを左右に往復 (2撃) ->
+     *  斜め斬り上げ -> 上段2連突き. Damage/cooldown placeholder
+     *  (8 x 5.0, CD 12 s), distinct from シルヴァリー rapier form's
+     *  same-named skill (8 x 4.5, CD 10 s, plain presentation). */
+    private static void lambentStarSplash(ServerPlayer player, int now) {
+        startCombo(player, now, 12 * 20,
+                "ソードスキル「スター・スプラッシュ」", 8, 5.0F, 3,
+                ComboStyle.LAMBENT_STAR_SPLASH);
+    }
+
+    /** Per-hit presentation for ランベントライト スター・スプラッシュ,
+     *  so the sequence reads hit by hit: thrusts are straight mint
+     *  lines into the target (中段 hits 1-3, 上段 hits 7-8), hits 4-5
+     *  are low horizontal sweeps alternating direction, hit 6 is a
+     *  diagonal rising slash. target may be null (no-target whiff),
+     *  in which case the sequence plays out in front of the player. */
+    private static void lambentStarSplashFx(ServerPlayer player,
+                                            LivingEntity target,
+                                            int hitIndex) {
+        ServerLevel level = player.serverLevel();
+        Vec3 dir = player.getLookAngle();
+        Vec3 flat = new Vec3(dir.x, 0, dir.z);
+        if (flat.lengthSqr() < 0.001) {
+            flat = new Vec3(0, 0, 1);
+        }
+        flat = flat.normalize();
+        Vec3 side = new Vec3(-flat.z, 0, flat.x);
+        Vec3 center = target != null
+                ? target.position()
+                : player.position().add(flat.scale(2.4));
+        double height = target != null
+                ? Math.max(0.6, target.getBbHeight() * 0.55) : 1.0;
+        switch (hitIndex) {
+            case 0, 1, 2, 6, 7 -> {
+                // 突き: 中段 (1-3) then 上段 (7-8), slight side offsets
+                // so consecutive thrusts do not draw the same line.
+                double y = hitIndex < 3 ? height : height + 0.55;
+                double offset = (hitIndex % 3 - 1) * 0.22;
+                Vec3 from = player.position().add(0, 1.35, 0)
+                        .add(side.scale(offset));
+                Vec3 to = center.add(side.scale(offset)).add(0, y, 0);
+                for (int i = 0; i <= 10; i++) {
+                    Vec3 pos = from.lerp(to, i / 10.0);
+                    level.sendParticles(ParticleTypes.END_ROD,
+                            pos.x, pos.y, pos.z, 1, 0.02, 0.02, 0.02, 0.0);
+                }
+                level.sendParticles(ParticleTypes.CRIT,
+                        to.x, to.y, to.z, 5, 0.12, 0.12, 0.12, 0.02);
+            }
+            case 3, 4 -> {
+                // 下段切り払い往復: low horizontal arc, direction
+                // alternates (hit 4 left-to-right, hit 5 right-to-left).
+                double y = Math.max(0.3, height - 0.55);
+                int sign = hitIndex == 3 ? 1 : -1;
+                for (int i = 0; i <= 10; i++) {
+                    double f = i / 10.0;
+                    Vec3 pos = center.add(flat.scale(0.35))
+                            .add(side.scale(sign * (f - 0.5) * 1.7))
+                            .add(0, y + Math.sin(f * Math.PI) * 0.12, 0);
+                    level.sendParticles(ParticleTypes.SWEEP_ATTACK,
+                            pos.x, pos.y, pos.z, 1, 0.03, 0.03, 0.03, 0.0);
+                    level.sendParticles(ParticleTypes.END_ROD,
+                            pos.x, pos.y, pos.z, 1, 0.02, 0.02, 0.02, 0.0);
+                }
+            }
+            case 5 -> {
+                // 斜め斬り上げ: diagonal rising slash across the target.
+                for (int i = 0; i <= 10; i++) {
+                    double f = i / 10.0;
+                    Vec3 pos = center.add(flat.scale(0.35))
+                            .add(side.scale((f - 0.5) * 1.5))
+                            .add(0, 0.3 + f * (height + 0.7), 0);
+                    level.sendParticles(ParticleTypes.CRIT,
+                            pos.x, pos.y, pos.z, 2, 0.03, 0.03, 0.03, 0.0);
+                    level.sendParticles(ParticleTypes.END_ROD,
+                            pos.x, pos.y, pos.z, 1, 0.02, 0.02, 0.02, 0.0);
+                }
+            }
+            default -> { }
+        }
     }
 
     /** fix115: メイトチョッパー専用 ラピッドバイト (中級突進技):
