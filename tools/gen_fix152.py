@@ -35,13 +35,13 @@ BLOCKING_DISPLAY = {
     },
     "firstperson_righthand": {
         "rotation": [0, -90, 0],
-        "translation": [0, 5.6, -2.0],
-        "scale": [1.85, 1.85, 1.85],
+        "translation": [0, -3.6, -2.0],  # fix242: lowered, was 5.6 (filled the FP view)
+        "scale": [1.55, 1.55, 1.55],  # fix242: was 1.85
     },
     "firstperson_lefthand": {
         "rotation": [0, 90, 0],
-        "translation": [0, 5.6, -2.0],
-        "scale": [1.85, 1.85, 1.85],
+        "translation": [0, -3.6, -2.0],  # fix242: lowered, was 5.6 (filled the FP view)
+        "scale": [1.55, 1.55, 1.55],  # fix242: was 1.85
     },
 }
 
