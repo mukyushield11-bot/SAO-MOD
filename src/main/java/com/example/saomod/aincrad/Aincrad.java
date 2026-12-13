@@ -152,6 +152,24 @@ import net.minecraftforge.registries.RegistryObject;
  * maze corner nearest the town stays a dungeon even though
  * it falls inside the gate safe radius.
  *
+ * fix251: terrain themes per 10-floor band, assigned in order:
+ * 1-10 草原・森林, 11-20 岩山・牧草地, 21-30 巨大樹林,
+ * 31-40 水路・湖, 41-50 古代遺跡, 51-60 迷宮,
+ * 61-70 竹林・和風集落, 71-80 湿地・毒沼, 81-90 荒野・峡谷,
+ * 91-100 火山・竜の巣. The band drives the island palette,
+ * town wall/roof defaults, landmark feature pool, field terrain
+ * (buildFieldTerrain now covers floors 11+ too), two themed
+ * field-quadrant landmarks (buildBandThemeLandmarks: rocky peak
+ * / giant tree / lake+waterfall / temple / outdoor maze / torii
+ * + bamboo grove / poison swamp + stilt hut / mesa + fossil /
+ * volcano + dragon nest), the mob pool and ambient animals.
+ * Canonical floors keep their own overrides on top (47 flower,
+ * 55 iron capital, 61 fortress, 65 old castle, 75 colosseum,
+ * 100 Ruby Palace, ...), towns/safe zones (圏内), the labyrinth
+ * quadrant and boss progression are untouched, and per fix223
+ * already-generated floors are never rebuilt -- the themes only
+ * appear on floors visited for the first time.
+ *
  * fix195: every floor gets the floor-1 transfer-gate plaza
  * (concentric paving, obelisks, monument plaque, clock tower,
  * colonnade ring) and the widened island is filled with outer
@@ -543,7 +561,7 @@ public class Aincrad {
 
     /** One-line theme shown on arrival; also documents each floor. */
     static String floorThemeLabel(int floor) {
-        return switch (floor) {
+        String base = switch (floor) {
             case 1 -> "転移門広場・黒鉄宮・市場のはじまりの街";
             case 2 -> "牛の層・テーブルマウンテンの街ウルバス";
             case 3 -> "森の層・巨大樹の街ズムフトと蜘蛛の洞窟";
@@ -577,12 +595,23 @@ public class Aincrad {
             case 100 -> "紅玉宮";
             default -> BAND_NAMES[(floor - 1) / 10] + "・" + FEATURE_NAMES[featureFor(floor)];
         };
+        // fix251: canonical floors above 10 also name their band
+        // terrain theme (the default label already contains it).
+        boolean canonical = !base.startsWith(BAND_NAMES[(floor - 1) / 10]);
+        return floor > 10 && canonical
+                ? base + "（" + BAND_NAMES[(floor - 1) / 10] + "）" : base;
     }
 
+    /** fix251: terrain theme per 10-floor band, in order. */
     private static final String[] BAND_NAMES = {
-        "草原", "砂漠", "岩山", "雪原", "ジャングル",
-        "ネザー", "メサ", "キノコ", "深層", "エンド",
+        "草原・森林", "岩山・牧草地", "巨大樹林", "水路・湖", "古代遺跡",
+        "迷宮", "竹林・和風集落", "湿地・毒沼", "荒野・峡谷", "火山・竜の巣",
     };
+
+    /** fix251: band index 0-9 for a floor. */
+    private static int bandFor(int floor) {
+        return (Math.max(1, Math.min(100, floor)) - 1) / 10;
+    }
 
     // Landmark feature ids.
     private static final int F_POND = 0, F_HILL = 1, F_RUINS = 2, F_FLOWERS = 3,
@@ -595,9 +624,29 @@ public class Aincrad {
         "迷路", "城", "廃墟", "牧場", "畑", "尖塔", "キノコ", "溶岩",
     };
 
-    /** Unknown floors rotate features so neighbours never match. */
+    /**
+     * fix251: landmark features rotate inside the band theme's
+     * pool, so neighbours differ but stay on-theme (giant trees
+     * in the 巨大樹林 band, ponds/channels in 水路・湖, mazes in
+     * the 迷宮 band, lava in 火山・竜の巣, ...). Canonical floors
+     * override s.feature in styleFor as before.
+     */
+    private static final int[][] BAND_FEATURES = {
+        {F_FLOWERS, F_POND, F_HILL, F_PASTURE},          // 草原・森林
+        {F_HILL, F_PASTURE, F_CROPS, F_FLOWERS},         // 岩山・牧草地
+        {F_GIANT_TREE, F_POND, F_FLOWERS, F_GIANT_TREE}, // 巨大樹林
+        {F_POND, F_CHANNEL, F_FLOWERS, F_MARKET},        // 水路・湖
+        {F_RUINS, F_CRYSTAL, F_CASTLE, F_GHOST},         // 古代遺跡
+        {F_MAZE, F_RUINS, F_GHOST, F_MAZE},              // 迷宮
+        {F_POND, F_FLOWERS, F_GIANT_TREE, F_MARKET},     // 竹林・和風集落
+        {F_POND, F_MUSHROOM, F_RUINS, F_GHOST},          // 湿地・毒沼
+        {F_HILL, F_SPIRES, F_RUINS, F_PASTURE},          // 荒野・峡谷
+        {F_LAVA, F_CRYSTAL, F_SPIRES, F_CASTLE},         // 火山・竜の巣
+    };
+
     private static int featureFor(int floor) {
-        return (floor * 7 + 3) % FEATURE_NAMES.length;
+        int[] pool = BAND_FEATURES[bandFor(floor)];
+        return pool[Math.floorMod(floor * 7 + 3, pool.length)];
     }
 
     // ---- floor style -----------------------------------------------
@@ -640,18 +689,31 @@ public class Aincrad {
         };
     }
 
-    /** Per-band base: surface, sub, accent, log, leaves. */
+    /**
+     * fix251 per-band base: surface, sub, accent, log, leaves.
+     * Bands in BAND_NAMES order (草原・森林 ... 火山・竜の巣).
+     */
     private static final Block[][] THEMES = {
+        // 草原・森林
         {Blocks.GRASS_BLOCK, Blocks.DIRT, Blocks.COBBLESTONE, Blocks.OAK_LOG, Blocks.OAK_LEAVES},
-        {Blocks.SAND, Blocks.SANDSTONE, Blocks.SMOOTH_SANDSTONE, Blocks.DEAD_BUSH, Blocks.CACTUS},
-        {Blocks.STONE, Blocks.COBBLESTONE, Blocks.STONE_BRICKS, Blocks.SPRUCE_LOG, Blocks.SPRUCE_LEAVES},
-        {Blocks.SNOW_BLOCK, Blocks.PACKED_ICE, Blocks.BLUE_ICE, Blocks.SPRUCE_LOG, Blocks.SPRUCE_LEAVES},
-        {Blocks.GRASS_BLOCK, Blocks.MUD, Blocks.MOSSY_COBBLESTONE, Blocks.JUNGLE_LOG, Blocks.JUNGLE_LEAVES},
-        {Blocks.NETHERRACK, Blocks.BASALT, Blocks.BLACKSTONE, Blocks.CRIMSON_STEM, Blocks.NETHER_WART_BLOCK},
-        {Blocks.RED_SAND, Blocks.TERRACOTTA, Blocks.RED_TERRACOTTA, Blocks.ACACIA_LOG, Blocks.ACACIA_LEAVES},
-        {Blocks.MYCELIUM, Blocks.PODZOL, Blocks.MOSSY_STONE_BRICKS, Blocks.DARK_OAK_LOG, Blocks.DARK_OAK_LEAVES},
-        {Blocks.DEEPSLATE, Blocks.COBBLED_DEEPSLATE, Blocks.DEEPSLATE_BRICKS, Blocks.CHERRY_LOG, Blocks.CHERRY_LEAVES},
-        {Blocks.END_STONE, Blocks.END_STONE_BRICKS, Blocks.PURPUR_BLOCK, Blocks.CHORUS_PLANT, Blocks.PURPUR_PILLAR},
+        // 岩山・牧草地
+        {Blocks.GRASS_BLOCK, Blocks.COARSE_DIRT, Blocks.STONE, Blocks.SPRUCE_LOG, Blocks.SPRUCE_LEAVES},
+        // 巨大樹林
+        {Blocks.GRASS_BLOCK, Blocks.PODZOL, Blocks.MOSSY_COBBLESTONE, Blocks.DARK_OAK_LOG, Blocks.DARK_OAK_LEAVES},
+        // 水路・湖
+        {Blocks.GRASS_BLOCK, Blocks.SAND, Blocks.SMOOTH_STONE, Blocks.BIRCH_LOG, Blocks.BIRCH_LEAVES},
+        // 古代遺跡
+        {Blocks.STONE, Blocks.COBBLESTONE, Blocks.MOSSY_STONE_BRICKS, Blocks.OAK_LOG, Blocks.OAK_LEAVES},
+        // 迷宮
+        {Blocks.STONE_BRICKS, Blocks.COBBLESTONE, Blocks.MOSSY_STONE_BRICKS, Blocks.DARK_OAK_LOG, Blocks.DARK_OAK_LEAVES},
+        // 竹林・和風集落 (log=BAMBOO_BLOCK: scatter makes groves)
+        {Blocks.GRASS_BLOCK, Blocks.DIRT, Blocks.STONE_BRICKS, Blocks.BAMBOO_BLOCK, Blocks.OAK_LEAVES},
+        // 湿地・毒沼
+        {Blocks.GRASS_BLOCK, Blocks.MUD, Blocks.MOSSY_COBBLESTONE, Blocks.MANGROVE_LOG, Blocks.MANGROVE_LEAVES},
+        // 荒野・峡谷 (leaves=DEAD_BUSH: scatter makes dead trees)
+        {Blocks.TERRACOTTA, Blocks.RED_SAND, Blocks.RED_TERRACOTTA, Blocks.ACACIA_LOG, Blocks.DEAD_BUSH},
+        // 火山・竜の巣
+        {Blocks.BLACKSTONE, Blocks.BASALT, Blocks.MAGMA_BLOCK, Blocks.CRIMSON_STEM, Blocks.NETHER_WART_BLOCK},
     };
 
     private static final Block[] ROOF_VARIANTS = {
@@ -685,18 +747,44 @@ public class Aincrad {
         s.plaza = (floor % 4 == 0) ? Blocks.SMOOTH_QUARTZ
                 : (floor % 4 == 1) ? Blocks.STONE_BRICKS
                 : (floor % 4 == 2) ? Blocks.POLISHED_ANDESITE : Blocks.QUARTZ_BLOCK;
-        s.lamp = (band >= 5) ? Blocks.SOUL_LANTERN : Blocks.LANTERN;
-        s.edgeWall = (band == 5) ? Blocks.NETHER_BRICK_WALL
-                : (band == 9) ? Blocks.END_STONE_BRICK_WALL
-                : (band == 7) ? Blocks.MOSSY_STONE_BRICK_WALL
-                : (band == 8) ? Blocks.DEEPSLATE_BRICK_WALL
+        // fix251: lamp / rim wall follow the band theme.
+        s.lamp = (band == 5 || band == 7 || band == 9)
+                ? Blocks.SOUL_LANTERN : Blocks.LANTERN;
+        s.edgeWall = (band == 9) ? Blocks.BLACKSTONE_WALL
+                : (band == 8) ? Blocks.RED_NETHER_BRICK_WALL
+                : (band == 4 || band == 7) ? Blocks.MOSSY_STONE_BRICK_WALL
+                : (band == 5) ? Blocks.DEEPSLATE_BRICK_WALL
                 : Blocks.STONE_BRICK_WALL;
+        // fix251: band town defaults (canonical floors override
+        // below): bamboo-plank Japanese houses, stone-brick
+        // labyrinth town, blackstone volcano town, etc.
+        switch (band) {
+            case 1 -> { s.wall = Blocks.COBBLESTONE; s.roof = Blocks.HAY_BLOCK; }
+            case 2 -> { s.wall = Blocks.DARK_OAK_PLANKS; s.roof = Blocks.MOSS_BLOCK; }
+            case 3 -> { s.wall = Blocks.SANDSTONE; s.roof = Blocks.BLUE_TERRACOTTA; }
+            case 4 -> { s.wall = Blocks.MOSSY_STONE_BRICKS; s.roof = Blocks.DEEPSLATE_TILES; }
+            case 5 -> { s.wall = Blocks.STONE_BRICKS; s.roof = Blocks.DEEPSLATE_TILES;
+                        s.road = Blocks.COBBLESTONE; }
+            case 6 -> { s.wall = Blocks.BAMBOO_PLANKS; s.roof = Blocks.DARK_OAK_PLANKS;
+                        s.road = Blocks.GRAVEL; s.plaza = Blocks.STONE_BRICKS; }
+            case 7 -> { s.wall = Blocks.MANGROVE_PLANKS; s.roof = Blocks.MUD_BRICKS; }
+            case 8 -> { s.wall = Blocks.TERRACOTTA; s.roof = Blocks.RED_TERRACOTTA;
+                        s.road = Blocks.GRAVEL; }
+            case 9 -> { s.wall = Blocks.POLISHED_BLACKSTONE_BRICKS;
+                        s.roof = Blocks.RED_NETHER_BRICKS;
+                        s.road = Blocks.POLISHED_BLACKSTONE;
+                        s.plaza = Blocks.POLISHED_BLACKSTONE; }
+            default -> { }
+        }
         s.feature = featureFor(floor);
         s.houses = 3 + (floor % 4);
         s.plazaR = 7 + (floor % 4);
         s.plazaShape = floor % 3;      // 0 circle, 1 square, 2 diamond
         s.roadPattern = floor % 3;     // 0 cross, 1 ring+cross, 2 diagonals
-        s.trees = 14 + (floor * 7) % 22;
+        // fix251: vegetation density per band (dense giant-tree
+        // forest / bamboo groves, sparse labyrinth / wasteland).
+        s.trees = new int[]{26, 14, 36, 16, 8, 4, 30, 22, 8, 8}[band]
+                + (floor * 7) % 10;
         s.roofStyle = floor % 4;       // 0 gable, 1 flat, 2 pyramid, 3 tower
         s.houseHeight = 3 + (floor % 3);
 
@@ -958,6 +1046,12 @@ public class Aincrad {
         // the boss arena / dungeon last.
         int outer = buildOuterDistricts(level, floor, cx, cz, s, random);
         buildFieldTerrain(level, floor, cx, cz, s, random);
+        // fix251: two themed landmarks in the field quadrants
+        // (floors 11+; 1-10 keep their dedicated builds). Runs
+        // before the dungeon-field ruins, whose plotClear check
+        // then keeps ruins off these structures, and before the
+        // quadrant walls / boss arena, which stay untouched.
+        buildBandThemeLandmarks(level, floor, cx, cz, s);
         // fix220: dungeon ruins everywhere outside towns/villages.
         buildDungeonFieldRuins(level, floor, cx, cz, s);
         buildQuadrantWalls(level, floor, cx, cz, s);
@@ -1478,19 +1572,27 @@ public class Aincrad {
     }
 
     /**
-     * Field terrain outside the town: each of floors 1-6 gets a
-     * different relief so the view changes, not just the palette.
+     * Field terrain outside the town: floors 1-10 keep their
+     * per-floor relief; fix251 extends it to floors 11+ with
+     * per-band terrain (bandFieldCell) so every 10-floor theme
+     * reads on the ground, not just in the palette. Only open
+     * ground outside the safe zones and the labyrinth quadrant
+     * is touched, and roads (axes + diagonal avenues) are
+     * skipped on floors 11+, so towns, buildings and routes
+     * are never reworked.
      */
     private static void buildFieldTerrain(ServerLevel level, int floor,
                                           int cx, int cz, Style s, Random random) {
-        if (floor > 10) {
-            return;
-        }
+        int inner = floor <= 10 ? 36 : gateSafeRadius(floor) + 4;
         for (int dx = -radiusFor(floor) + 2; dx <= radiusFor(floor) - 2; dx++) {
             for (int dz = -radiusFor(floor) + 2; dz <= radiusFor(floor) - 2; dz++) {
                 double r = Math.hypot(dx, dz);
-                if (r < 36 || r > radiusFor(floor) - 2) {
+                if (r < inner || r > radiusFor(floor) - 2) {
                     continue;
+                }
+                if (floor > 10 && (Math.abs(dx) <= 2 || Math.abs(dz) <= 2
+                        || Math.abs(Math.abs(dx) - Math.abs(dz)) <= 2)) {
+                    continue; // keep avenues walkable
                 }
                 if (quadrantOf(dx, dz) == dungeonQuadrant(floor)
                         || isSafeZone(floor, cx, cz, cx + dx, cz + dz)) {
@@ -1600,7 +1702,164 @@ public class Aincrad {
                             }
                         }
                     }
-                    default -> { }
+                    // fix251: floors 11+ get band-theme terrain.
+                    default -> bandFieldCell(level, floor, x, z, dx, dz, hash);
+                }
+            }
+        }
+    }
+
+    /** Coarse cell hash so pools / patches form blobs, not noise. */
+    private static int cellHash(int dx, int dz, int floor, int cell) {
+        int a = Math.floorDiv(dx, cell);
+        int b = Math.floorDiv(dz, cell);
+        return Math.floorMod(a * 7349 + b * 911 + floor * 131, 256);
+    }
+
+    /**
+     * fix251: one open-ground cell of band terrain (floors 11+).
+     * The caller already excluded safe zones, the labyrinth
+     * quadrant, roads and non-open ground.
+     */
+    private static void bandFieldCell(ServerLevel level, int floor,
+                                      int x, int z, int dx, int dz, int hash) {
+        int blob = cellHash(dx, dz, floor, 5);
+        switch (bandFor(floor)) {
+            case 1 -> { // 岩山・牧草地: boulders + meadow grass
+                if (hash < 16) {
+                    int h = 1 + (hash % 2);
+                    for (int y = 1; y <= h; y++) {
+                        set(level, x, SURFACE_Y + y, z,
+                                y == h ? Blocks.COBBLESTONE : Blocks.STONE);
+                    }
+                } else if (hash < 70) {
+                    set(level, x, SURFACE_Y + 1, z, Blocks.TALL_GRASS);
+                } else if (hash < 74) {
+                    set(level, x, SURFACE_Y + 1, z, Blocks.HAY_BLOCK);
+                }
+            }
+            case 2 -> { // 巨大樹林: moss, ferns, fallen roots
+                if (hash < 70) {
+                    set(level, x, SURFACE_Y + 1, z, Blocks.MOSS_CARPET);
+                } else if (hash < 100) {
+                    set(level, x, SURFACE_Y + 1, z, Blocks.FERN);
+                } else if (hash < 108) {
+                    set(level, x, SURFACE_Y + 1, z, Blocks.DARK_OAK_LOG);
+                } else if (hash < 112) {
+                    set(level, x, SURFACE_Y + 1, z, Blocks.BROWN_MUSHROOM);
+                }
+            }
+            case 3 -> { // 水路・湖: ponds with sand rims
+                if (blob < 52) {
+                    set(level, x, SURFACE_Y, z, Blocks.WATER);
+                    set(level, x, SURFACE_Y - 1, z, Blocks.SAND);
+                    if (hash < 6) {
+                        set(level, x, SURFACE_Y, z, Blocks.SEA_LANTERN);
+                    }
+                } else if (blob < 66) {
+                    set(level, x, SURFACE_Y, z, Blocks.SAND);
+                } else if (hash < 30) {
+                    set(level, x, SURFACE_Y + 1, z, Blocks.TALL_GRASS);
+                }
+            }
+            case 4 -> { // 古代遺跡: rubble columns + cobwebs
+                if (hash < 26) {
+                    int h = 1 + (hash % 4);
+                    for (int y = 1; y <= h; y++) {
+                        set(level, x, SURFACE_Y + y, z,
+                                y % 2 == 0 ? Blocks.CHISELED_STONE_BRICKS
+                                        : Blocks.MOSSY_STONE_BRICKS);
+                    }
+                } else if (hash < 32) {
+                    set(level, x, SURFACE_Y + 1, z, Blocks.COBWEB);
+                } else if (hash < 44) {
+                    set(level, x, SURFACE_Y + 1, z, Blocks.MOSS_CARPET);
+                }
+            }
+            case 5 -> { // 迷宮: outdoor wall grid with gaps
+                boolean wallLine = Math.floorMod(dx, 7) == 0
+                        || Math.floorMod(dz, 7) == 0;
+                if (wallLine && hash < 150) {
+                    set(level, x, SURFACE_Y + 1, z, Blocks.STONE_BRICK_WALL);
+                    set(level, x, SURFACE_Y + 2, z, Blocks.STONE_BRICK_WALL);
+                    if (hash < 24) {
+                        set(level, x, SURFACE_Y + 3, z, Blocks.SOUL_LANTERN);
+                    }
+                } else if (hash < 20) {
+                    set(level, x, SURFACE_Y + 1, z, Blocks.COBWEB);
+                }
+            }
+            case 6 -> { // 竹林・和風集落: bamboo shoots + lanterns
+                if (hash < 52) {
+                    int h = 2 + (hash % 3);
+                    for (int y = 1; y <= h; y++) {
+                        set(level, x, SURFACE_Y + y, z, Blocks.BAMBOO);
+                    }
+                } else if (hash < 80) {
+                    set(level, x, SURFACE_Y + 1, z, Blocks.MOSS_CARPET);
+                } else if (hash < 84) {
+                    set(level, x, SURFACE_Y + 1, z, Blocks.STONE_BRICKS);
+                    set(level, x, SURFACE_Y + 2, z, Blocks.LANTERN);
+                } else if (hash < 104) {
+                    set(level, x, SURFACE_Y + 1, z, Blocks.PINK_PETALS);
+                }
+            }
+            case 7 -> { // 湿地・毒沼: poison pools, mud, mushrooms
+                if (blob < 58) {
+                    // Toxic-looking pool: slime patches in water.
+                    set(level, x, SURFACE_Y, z,
+                            hash < 70 ? Blocks.SLIME_BLOCK : Blocks.WATER);
+                    set(level, x, SURFACE_Y - 1, z, Blocks.MUD);
+                } else if (blob < 76) {
+                    set(level, x, SURFACE_Y, z, Blocks.MUD);
+                    if (hash < 26) {
+                        set(level, x, SURFACE_Y + 1, z,
+                                Blocks.BROWN_MUSHROOM);
+                    }
+                } else if (hash < 22) {
+                    set(level, x, SURFACE_Y + 1, z, Blocks.MANGROVE_ROOTS);
+                } else if (hash < 30) {
+                    set(level, x, SURFACE_Y + 1, z, Blocks.COBWEB);
+                }
+            }
+            case 8 -> { // 荒野・峡谷: terracotta strata, dead brush
+                if (blob < 44 && hash < 90) {
+                    int h = 1 + (hash % 3);
+                    Block[] strata = {Blocks.RED_TERRACOTTA,
+                            Blocks.ORANGE_TERRACOTTA, Blocks.TERRACOTTA,
+                            Blocks.WHITE_TERRACOTTA};
+                    for (int y = 1; y <= h; y++) {
+                        set(level, x, SURFACE_Y + y, z,
+                                strata[(y + floor) % strata.length]);
+                    }
+                } else if (hash < 26) {
+                    set(level, x, SURFACE_Y + 1, z, Blocks.DEAD_BUSH);
+                } else if (hash < 30) {
+                    set(level, x, SURFACE_Y, z, Blocks.SAND);
+                    set(level, x, SURFACE_Y + 1, z, Blocks.CACTUS);
+                    set(level, x, SURFACE_Y + 2, z, Blocks.CACTUS);
+                } else if (hash < 33) {
+                    set(level, x, SURFACE_Y + 1, z, Blocks.BONE_BLOCK);
+                }
+            }
+            case 9 -> { // 火山・竜の巣: lava pools, basalt spikes
+                if (blob < 40) {
+                    set(level, x, SURFACE_Y, z, Blocks.LAVA);
+                    set(level, x, SURFACE_Y - 1, z, Blocks.MAGMA_BLOCK);
+                } else if (hash < 30) {
+                    int h = 1 + (hash % 3);
+                    for (int y = 1; y <= h; y++) {
+                        set(level, x, SURFACE_Y + y, z, Blocks.BASALT);
+                    }
+                } else if (hash < 44) {
+                    set(level, x, SURFACE_Y, z, Blocks.MAGMA_BLOCK);
+                } else if (hash < 48) {
+                    set(level, x, SURFACE_Y + 1, z, Blocks.SOUL_CAMPFIRE);
+                }
+            }
+            default -> { // 草原・森林 (floors 11+ never reach here)
+                if (hash < 50) {
+                    set(level, x, SURFACE_Y + 1, z, Blocks.TALL_GRASS);
                 }
             }
         }
@@ -1655,6 +1914,18 @@ public class Aincrad {
                 set(level, x - 1, SURFACE_Y + h - 1, z, s.log);
                 continue;
             }
+            if (s.log == Blocks.BAMBOO_BLOCK) {
+                // fix251 竹林: a small grove of tall stalks.
+                for (int[] off : new int[][]{{0, 0}, {1, 0}, {0, 1},
+                        {-1, 1}, {1, -1}}) {
+                    int h = 5 + random.nextInt(5);
+                    for (int y = 1; y <= h; y++) {
+                        set(level, x + off[0], SURFACE_Y + y, z + off[1],
+                                Blocks.BAMBOO);
+                    }
+                }
+                continue;
+            }
             if (s.log == Blocks.CHORUS_PLANT || s.log == Blocks.CRIMSON_STEM) {
                 int h = 2 + random.nextInt(4);
                 for (int y = 1; y <= h; y++) {
@@ -1663,19 +1934,41 @@ public class Aincrad {
                 set(level, x, SURFACE_Y + h + 1, z, s.leaves);
                 continue;
             }
-            int height = 3 + random.nextInt(3);
+            // fix251: giant-tree band trees grow taller with a
+            // wider canopy; swamp mangroves are mid-height.
+            int band = bandFor(floor);
+            int height = band == 2 ? 7 + random.nextInt(4)
+                    : band == 7 ? 5 + random.nextInt(3)
+                    : 3 + random.nextInt(3);
+            if (band == 2) { // thick 2x2 trunk
+                for (int y = 1; y <= height; y++) {
+                    set(level, x + 1, SURFACE_Y + y, z, s.log);
+                    set(level, x, SURFACE_Y + y, z + 1, s.log);
+                    set(level, x + 1, SURFACE_Y + y, z + 1, s.log);
+                }
+            }
             for (int y = 1; y <= height; y++) {
                 set(level, x, SURFACE_Y + y, z, s.log);
             }
-            for (int dx = -1; dx <= 1; dx++) {
-                for (int dz = -1; dz <= 1; dz++) {
+            int canopy = band == 2 ? 2 : 1;
+            for (int dx = -canopy; dx <= canopy; dx++) {
+                for (int dz = -canopy; dz <= canopy; dz++) {
                     if (dx == 0 && dz == 0) {
+                        continue;
+                    }
+                    if (Math.abs(dx) == canopy && Math.abs(dz) == canopy
+                            && random.nextBoolean()) {
                         continue;
                     }
                     set(level, x + dx, SURFACE_Y + height + 1, z + dz, s.leaves);
                 }
             }
             set(level, x, SURFACE_Y + height + 2, z, s.leaves);
+            if (band == 7) { // mangrove roots at the base
+                set(level, x + 1, SURFACE_Y + 1, z, Blocks.MANGROVE_ROOTS);
+                set(level, x - 1, SURFACE_Y + 1, z, Blocks.MANGROVE_ROOTS);
+                set(level, x, SURFACE_Y + 1, z + 1, Blocks.MANGROVE_ROOTS);
+            }
             if (floor == 20 && i % 5 == 0) {
                 set(level, x + 1, SURFACE_Y + height, z, Blocks.BEEHIVE);
             }
@@ -1703,6 +1996,505 @@ public class Aincrad {
                 }
             }
         }
+    }
+
+    // ---- fix251 band-theme landmarks -------------------------------
+
+    /**
+     * Two themed landmarks, one in each field quadrant (floors
+     * 11+; floors 1-10 keep their dedicated builds). Spots sit
+     * off the diagonal avenues, outside the safe zones, away
+     * from the landmark feature and the labyrinth, so towns,
+     * outer districts and boss progression are untouched.
+     */
+    private static void buildBandThemeLandmarks(ServerLevel level, int floor,
+                                                int cx, int cz, Style s) {
+        if (floor <= 10) {
+            return;
+        }
+        int[] roles = quadrantRoles(floor);
+        for (int variant = 0; variant < 2; variant++) {
+            int[] sign = QUADRANT_SIGNS[roles[2 + variant]];
+            boolean swap = (floor + variant) % 2 == 0;
+            int ox = swap ? 54 : 30;
+            int oz = swap ? 30 : 54;
+            int x = cx + sign[0] * ox;
+            int z = cz + sign[1] * oz;
+            // Flatten + clear the plot (field quadrant open ground;
+            // scatter trees / field terrain only).
+            for (int dx = -11; dx <= 11; dx++) {
+                for (int dz = -11; dz <= 11; dz++) {
+                    if (Math.hypot(dx, dz) > 11) {
+                        continue;
+                    }
+                    set(level, x + dx, SURFACE_Y, z + dz, s.surface);
+                    set(level, x + dx, SURFACE_Y - 1, z + dz, s.sub);
+                    for (int y = 1; y <= 20; y++) {
+                        set(level, x + dx, SURFACE_Y + y, z + dz, Blocks.AIR);
+                    }
+                }
+            }
+            switch (bandFor(floor)) {
+                case 1 -> { // 岩山・牧草地
+                    if (variant == 0) {
+                        buildRockyPeak(level, x, z, s);
+                    } else {
+                        buildPasture(level, x, z, s);
+                    }
+                }
+                case 2 -> { // 巨大樹林
+                    if (variant == 0) {
+                        buildGiantTree(level, x, z, s);
+                    } else {
+                        buildMushroomRing(level, x, z, s);
+                    }
+                }
+                case 3 -> { // 水路・湖
+                    if (variant == 0) {
+                        buildPond(level, x, z, 9, s);
+                    } else {
+                        buildWaterfall(level, x, z, sign[0], s);
+                    }
+                }
+                case 4 -> { // 古代遺跡
+                    if (variant == 0) {
+                        buildAncientTemple(level, x, z, s);
+                    } else {
+                        buildBrokenStatue(level, x, z, s);
+                    }
+                }
+                case 5 -> { // 迷宮
+                    if (variant == 0) {
+                        buildMaze(level, x, z, s, floor);
+                    } else {
+                        buildWatchtower(level, x, z, s);
+                    }
+                }
+                case 6 -> { // 竹林・和風集落
+                    if (variant == 0) {
+                        buildTorii(level, x, z, sign[0], s);
+                    } else {
+                        buildJapaneseHouse(level, x, z, s);
+                    }
+                }
+                case 7 -> { // 湿地・毒沼
+                    if (variant == 0) {
+                        buildPoisonSwamp(level, x, z, s);
+                    } else {
+                        buildStiltHut(level, x, z, s);
+                    }
+                }
+                case 8 -> { // 荒野・峡谷
+                    if (variant == 0) {
+                        buildMesa(level, x, z, s);
+                    } else {
+                        buildFossil(level, x, z, s);
+                    }
+                }
+                case 9 -> { // 火山・竜の巣
+                    if (variant == 0) {
+                        buildVolcano(level, x, z, sign[0], s);
+                    } else {
+                        buildDragonNest(level, x, z, s);
+                    }
+                }
+                default -> { }
+            }
+        }
+    }
+
+    /** Layered cone (peak / mesa / volcano body). */
+    private static void buildCone(ServerLevel level, int x, int z,
+                                  int r, int h, Block[] layers) {
+        for (int layer = 1; layer <= h; layer++) {
+            int lr = Math.max(1, r - (r * layer) / (h + 1));
+            for (int dx = -lr; dx <= lr; dx++) {
+                for (int dz = -lr; dz <= lr; dz++) {
+                    if (Math.hypot(dx, dz) <= lr) {
+                        set(level, x + dx, SURFACE_Y + layer, z + dz,
+                                layers[layer % layers.length]);
+                    }
+                }
+            }
+        }
+    }
+
+    private static void buildRockyPeak(ServerLevel level, int x, int z, Style s) {
+        buildCone(level, x, z, 10, 8, new Block[]{Blocks.STONE,
+                Blocks.ANDESITE, Blocks.COBBLESTONE, Blocks.STONE});
+        // Grassy cap + a lone spruce.
+        for (int dx = -2; dx <= 2; dx++) {
+            for (int dz = -2; dz <= 2; dz++) {
+                if (Math.hypot(dx, dz) <= 2) {
+                    set(level, x + dx, SURFACE_Y + 9, z + dz, Blocks.GRASS_BLOCK);
+                }
+            }
+        }
+        for (int y = 10; y <= 12; y++) {
+            set(level, x, SURFACE_Y + y, z, Blocks.SPRUCE_LOG);
+        }
+        set(level, x, SURFACE_Y + 13, z, Blocks.SPRUCE_LEAVES);
+        set(level, x + 1, SURFACE_Y + 12, z, Blocks.SPRUCE_LEAVES);
+        set(level, x - 1, SURFACE_Y + 12, z, Blocks.SPRUCE_LEAVES);
+    }
+
+    private static void buildMushroomRing(ServerLevel level, int x, int z, Style s) {
+        for (int dx = -8; dx <= 8; dx++) {
+            for (int dz = -8; dz <= 8; dz++) {
+                double d = Math.hypot(dx, dz);
+                if (d <= 8) {
+                    set(level, x + dx, SURFACE_Y + 1, z + dz, Blocks.MOSS_CARPET);
+                }
+                if (d >= 6.5 && d <= 7.5 && (dx + dz) % 2 == 0) {
+                    set(level, x + dx, SURFACE_Y + 1, z + dz,
+                            (dx % 3 == 0) ? Blocks.RED_MUSHROOM
+                                    : Blocks.BROWN_MUSHROOM);
+                }
+            }
+        }
+        // One big mushroom in the middle.
+        for (int y = 1; y <= 4; y++) {
+            set(level, x, SURFACE_Y + y, z, Blocks.MUSHROOM_STEM);
+        }
+        box(level, x - 2, SURFACE_Y + 5, z - 2, x + 2, SURFACE_Y + 5, z + 2,
+                Blocks.RED_MUSHROOM_BLOCK);
+        set(level, x, SURFACE_Y + 6, z, Blocks.RED_MUSHROOM_BLOCK);
+        set(level, x + 3, SURFACE_Y + 1, z + 3, Blocks.SOUL_LANTERN);
+    }
+
+    private static void buildWaterfall(ServerLevel level, int x, int z,
+                                       int signX, Style s) {
+        // Cliff on the outward side, falls into a pond.
+        int cliffX = x + signX * 7;
+        for (int dz = -6; dz <= 6; dz++) {
+            for (int y = 1; y <= 9; y++) {
+                int depth = y > 7 ? 1 : 3;
+                for (int d = 0; d < depth; d++) {
+                    set(level, cliffX + signX * d, SURFACE_Y + y, z + dz,
+                            (y + dz) % 3 == 0 ? Blocks.MOSSY_COBBLESTONE
+                                    : Blocks.STONE);
+                }
+            }
+        }
+        buildPond(level, x - signX * 2, z, 7, s);
+        for (int y = 1; y <= 9; y++) {
+            set(level, cliffX - signX, SURFACE_Y + y, z, Blocks.WATER);
+            set(level, cliffX - signX, SURFACE_Y + y, z + 1, Blocks.WATER);
+        }
+        set(level, cliffX, SURFACE_Y + 10, z, Blocks.WATER);
+    }
+
+    private static void buildAncientTemple(ServerLevel level, int x, int z, Style s) {
+        box(level, x - 7, SURFACE_Y + 1, z - 7, x + 7, SURFACE_Y + 1, z + 7,
+                Blocks.MOSSY_STONE_BRICKS);
+        box(level, x - 5, SURFACE_Y + 2, z - 5, x + 5, SURFACE_Y + 2, z + 5,
+                Blocks.STONE_BRICKS);
+        for (int[] p : new int[][]{{-5, -5}, {0, -5}, {5, -5},
+                {-5, 5}, {5, 5}, {-5, 0}, {5, 0}}) {
+            int h = (p[0] == 5 && p[1] == 5) ? 3 : 6; // one broken pillar
+            for (int y = 3; y <= 2 + h; y++) {
+                set(level, x + p[0], SURFACE_Y + y, z + p[1],
+                        y % 3 == 0 ? Blocks.CHISELED_STONE_BRICKS
+                                : Blocks.MOSSY_STONE_BRICKS);
+            }
+        }
+        box(level, x - 6, SURFACE_Y + 9, z - 6, x + 6, SURFACE_Y + 9, z - 6,
+                Blocks.MOSSY_STONE_BRICKS);
+        box(level, x - 6, SURFACE_Y + 9, z - 6, x - 6, SURFACE_Y + 9, z + 6,
+                Blocks.MOSSY_STONE_BRICKS);
+        set(level, x, SURFACE_Y + 3, z, Blocks.CHEST);
+        set(level, x + 2, SURFACE_Y + 3, z + 2, Blocks.COBWEB);
+        set(level, x - 2, SURFACE_Y + 3, z - 2, Blocks.SOUL_LANTERN);
+    }
+
+    private static void buildBrokenStatue(ServerLevel level, int x, int z, Style s) {
+        box(level, x - 3, SURFACE_Y + 1, z - 3, x + 3, SURFACE_Y + 2, z + 3,
+                Blocks.STONE_BRICKS);
+        for (int side : new int[]{-1, 1}) { // legs
+            box(level, x + side, SURFACE_Y + 3, z - 1,
+                    x + side, SURFACE_Y + 5, z + 1, Blocks.MOSSY_STONE_BRICKS);
+        }
+        box(level, x - 2, SURFACE_Y + 6, z - 1, x + 2, SURFACE_Y + 9, z + 1,
+                Blocks.STONE_BRICKS); // torso
+        box(level, x - 4, SURFACE_Y + 7, z, x - 3, SURFACE_Y + 9, z,
+                Blocks.MOSSY_STONE_BRICKS); // surviving arm
+        set(level, x + 4, SURFACE_Y + 1, z + 3, Blocks.MOSSY_STONE_BRICKS);
+        set(level, x + 5, SURFACE_Y + 1, z + 4, Blocks.COBBLESTONE);
+        box(level, x - 1, SURFACE_Y + 10, z - 1, x + 1, SURFACE_Y + 12, z + 1,
+                Blocks.CHISELED_STONE_BRICKS); // head
+        set(level, x, SURFACE_Y + 11, z + 2, Blocks.SOUL_LANTERN);
+    }
+
+    private static void buildWatchtower(ServerLevel level, int x, int z, Style s) {
+        int half = 3;
+        for (int dx = -half; dx <= half; dx++) {
+            for (int dz = -half; dz <= half; dz++) {
+                if (Math.abs(dx) == half || Math.abs(dz) == half) {
+                    for (int y = 1; y <= 10; y++) {
+                        set(level, x + dx, SURFACE_Y + y, z + dz,
+                                (dx + dz + y) % 4 == 0
+                                        ? Blocks.MOSSY_STONE_BRICKS
+                                        : Blocks.STONE_BRICKS);
+                    }
+                }
+            }
+        }
+        box(level, x - half - 1, SURFACE_Y + 11, z - half - 1,
+                x + half + 1, SURFACE_Y + 11, z + half + 1, Blocks.DARK_OAK_PLANKS);
+        for (int[] corner : new int[][]{{-4, -4}, {4, -4}, {-4, 4}, {4, 4}}) {
+            set(level, x + corner[0], SURFACE_Y + 12, z + corner[1],
+                    Blocks.SOUL_LANTERN);
+        }
+        set(level, x, SURFACE_Y + 1, z + half, Blocks.AIR);
+        set(level, x, SURFACE_Y + 2, z + half, Blocks.AIR);
+        set(level, x, SURFACE_Y + 1, z, Blocks.CHEST);
+        set(level, x + 2, SURFACE_Y + 1, z - 2, Blocks.COBWEB);
+    }
+
+    private static void buildTorii(ServerLevel level, int x, int z,
+                                   int signX, Style s) {
+        // Vermilion torii facing the town, bamboo grove behind it.
+        for (int side : new int[]{-3, 3}) {
+            for (int y = 1; y <= 7; y++) {
+                set(level, x, SURFACE_Y + y, z + side, Blocks.RED_CONCRETE);
+            }
+        }
+        box(level, x, SURFACE_Y + 8, z - 6, x, SURFACE_Y + 8, z + 6,
+                Blocks.RED_CONCRETE);
+        box(level, x, SURFACE_Y + 9, z - 6, x, SURFACE_Y + 9, z + 6,
+                Blocks.DARK_OAK_PLANKS);
+        box(level, x, SURFACE_Y + 6, z - 4, x, SURFACE_Y + 6, z + 4,
+                Blocks.RED_CONCRETE);
+        set(level, x, SURFACE_Y + 7, z, Blocks.DARK_OAK_PLANKS);
+        for (int d = -8; d <= 8; d++) { // gravel approach
+            set(level, x + d, SURFACE_Y, z, Blocks.GRAVEL);
+            set(level, x + d, SURFACE_Y, z + 1, Blocks.GRAVEL);
+        }
+        for (int[] p : new int[][]{{-2, -5}, {-2, 5}}) { // stone lanterns
+            set(level, x + p[0], SURFACE_Y + 1, z + p[1], Blocks.STONE_BRICKS);
+            set(level, x + p[0], SURFACE_Y + 2, z + p[1], Blocks.LANTERN);
+        }
+        Random random = new Random(0xB04B00L + x * 31L + z);
+        for (int i = 0; i < 26; i++) { // bamboo grove on the far side
+            int bx = x + signX * (3 + random.nextInt(7));
+            int bz = z - 8 + random.nextInt(17);
+            if (Math.abs(bz - z) <= 1) {
+                continue;
+            }
+            int h = 6 + random.nextInt(5);
+            for (int y = 1; y <= h; y++) {
+                set(level, bx, SURFACE_Y + y, bz, Blocks.BAMBOO);
+            }
+        }
+    }
+
+    private static void buildJapaneseHouse(ServerLevel level, int x, int z, Style s) {
+        int half = 4;
+        for (int dx = -half; dx <= half; dx++) {
+            for (int dz = -half; dz <= half; dz++) {
+                if (Math.abs(dx) == half || Math.abs(dz) == half) {
+                    for (int y = 1; y <= 3; y++) {
+                        boolean post = Math.abs(dx) == half && Math.abs(dz) == half;
+                        set(level, x + dx, SURFACE_Y + y, z + dz,
+                                post ? Blocks.DARK_OAK_LOG
+                                        : y == 2 ? Blocks.WHITE_CONCRETE
+                                        : Blocks.BAMBOO_PLANKS);
+                    }
+                }
+            }
+        }
+        // Wide hip roof, two shrinking layers + ridge.
+        box(level, x - half - 2, SURFACE_Y + 4, z - half - 2,
+                x + half + 2, SURFACE_Y + 4, z + half + 2, Blocks.DARK_OAK_PLANKS);
+        box(level, x - half, SURFACE_Y + 5, z - half,
+                x + half, SURFACE_Y + 5, z + half, Blocks.DARK_OAK_PLANKS);
+        box(level, x - 3, SURFACE_Y + 6, z, x + 3, SURFACE_Y + 6, z,
+                Blocks.DARK_OAK_LOG);
+        set(level, x, SURFACE_Y + 1, z + half, Blocks.AIR);
+        set(level, x, SURFACE_Y + 2, z + half, Blocks.AIR);
+        set(level, x, SURFACE_Y + 3, z, Blocks.LANTERN);
+        for (int[] p : new int[][]{{-6, 5}, {6, 5}}) {
+            set(level, x + p[0], SURFACE_Y + 1, z + p[1], Blocks.STONE_BRICKS);
+            set(level, x + p[0], SURFACE_Y + 2, z + p[1], Blocks.LANTERN);
+        }
+    }
+
+    private static void buildPoisonSwamp(ServerLevel level, int x, int z, Style s) {
+        for (int dx = -9; dx <= 9; dx++) {
+            for (int dz = -9; dz <= 9; dz++) {
+                double d = Math.hypot(dx, dz);
+                if (d <= 7) {
+                    set(level, x + dx, SURFACE_Y, z + dz,
+                            (dx * 3 + dz) % 3 == 0 ? Blocks.SLIME_BLOCK
+                                    : Blocks.WATER);
+                    set(level, x + dx, SURFACE_Y - 1, z + dz, Blocks.MUD);
+                } else if (d <= 9) {
+                    set(level, x + dx, SURFACE_Y, z + dz, Blocks.MUD);
+                }
+            }
+        }
+        // Mangrove rising from the swamp.
+        for (int y = 1; y <= 6; y++) {
+            set(level, x, SURFACE_Y + y, z, Blocks.MANGROVE_LOG);
+        }
+        for (int[] root : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+            set(level, x + root[0], SURFACE_Y + 1, z + root[1],
+                    Blocks.MANGROVE_ROOTS);
+        }
+        for (int dx = -2; dx <= 2; dx++) {
+            for (int dz = -2; dz <= 2; dz++) {
+                if (Math.hypot(dx, dz) <= 2.4) {
+                    set(level, x + dx, SURFACE_Y + 7, z + dz,
+                            Blocks.MANGROVE_LEAVES);
+                }
+            }
+        }
+        set(level, x, SURFACE_Y + 8, z, Blocks.MANGROVE_LEAVES);
+        set(level, x + 5, SURFACE_Y + 1, z + 5, Blocks.BROWN_MUSHROOM);
+        set(level, x - 6, SURFACE_Y + 1, z - 4, Blocks.RED_MUSHROOM);
+    }
+
+    private static void buildStiltHut(ServerLevel level, int x, int z, Style s) {
+        for (int dx = -8; dx <= 8; dx++) {
+            for (int dz = -8; dz <= 8; dz++) {
+                if (Math.hypot(dx, dz) <= 8) {
+                    set(level, x + dx, SURFACE_Y, z + dz,
+                            (dx + dz) % 4 == 0 ? Blocks.SLIME_BLOCK
+                                    : Blocks.WATER);
+                    set(level, x + dx, SURFACE_Y - 1, z + dz, Blocks.MUD);
+                }
+            }
+        }
+        for (int[] post : new int[][]{{-3, -3}, {3, -3}, {-3, 3}, {3, 3}}) {
+            for (int y = 1; y <= 3; y++) {
+                set(level, x + post[0], SURFACE_Y + y, z + post[1],
+                        Blocks.MANGROVE_LOG);
+            }
+        }
+        box(level, x - 4, SURFACE_Y + 4, z - 4, x + 4, SURFACE_Y + 4, z + 4,
+                Blocks.MANGROVE_PLANKS);
+        for (int dx = -3; dx <= 3; dx++) {
+            for (int dz = -3; dz <= 3; dz++) {
+                if (Math.abs(dx) == 3 || Math.abs(dz) == 3) {
+                    for (int y = 5; y <= 7; y++) {
+                        set(level, x + dx, SURFACE_Y + y, z + dz,
+                                y == 6 && dz == 3 ? Blocks.GLASS_PANE
+                                        : Blocks.MANGROVE_PLANKS);
+                    }
+                }
+            }
+        }
+        box(level, x - 4, SURFACE_Y + 8, z - 4, x + 4, SURFACE_Y + 8, z + 4,
+                Blocks.MUD_BRICKS);
+        box(level, x - 2, SURFACE_Y + 9, z - 2, x + 2, SURFACE_Y + 9, z + 2,
+                Blocks.MUD_BRICKS);
+        set(level, x, SURFACE_Y + 5, z + 3, Blocks.AIR);
+        set(level, x, SURFACE_Y + 6, z + 3, Blocks.AIR);
+        for (int step = 0; step < 4; step++) { // block steps up
+            set(level, x, SURFACE_Y + 1 + step, z + 7 - step,
+                    Blocks.MANGROVE_PLANKS);
+        }
+        set(level, x + 2, SURFACE_Y + 5, z - 2, Blocks.CAULDRON);
+        set(level, x - 2, SURFACE_Y + 5, z - 2, Blocks.SOUL_LANTERN);
+    }
+
+    private static void buildMesa(ServerLevel level, int x, int z, Style s) {
+        buildCone(level, x, z, 11, 7, new Block[]{Blocks.RED_TERRACOTTA,
+                Blocks.ORANGE_TERRACOTTA, Blocks.TERRACOTTA,
+                Blocks.WHITE_TERRACOTTA, Blocks.YELLOW_TERRACOTTA});
+        for (int dx = -3; dx <= 3; dx++) { // flat top
+            for (int dz = -3; dz <= 3; dz++) {
+                if (Math.hypot(dx, dz) <= 3) {
+                    set(level, x + dx, SURFACE_Y + 8, z + dz,
+                            Blocks.RED_TERRACOTTA);
+                }
+            }
+        }
+        set(level, x + 6, SURFACE_Y + 1, z + 6, Blocks.DEAD_BUSH);
+        set(level, x - 7, SURFACE_Y + 1, z - 5, Blocks.BONE_BLOCK);
+    }
+
+    private static void buildFossil(ServerLevel level, int x, int z, Style s) {
+        // Giant ribcage: spine arc + ribs, skull at one end.
+        for (int d = -7; d <= 7; d++) {
+            int y = 5 - Math.abs(d) / 3;
+            set(level, x + d, SURFACE_Y + y, z, Blocks.BONE_BLOCK);
+            if (d % 2 == 0 && Math.abs(d) <= 6) {
+                for (int side : new int[]{-1, 1}) {
+                    for (int rib = 1; rib <= 4; rib++) {
+                        set(level, x + d, SURFACE_Y + y - rib / 2,
+                                z + side * rib, Blocks.BONE_BLOCK);
+                    }
+                }
+            }
+        }
+        box(level, x + 8, SURFACE_Y + 1, z - 1, x + 10, SURFACE_Y + 3, z + 1,
+                Blocks.BONE_BLOCK); // skull
+        set(level, x + 10, SURFACE_Y + 2, z, Blocks.COBWEB);
+        set(level, x - 8, SURFACE_Y + 1, z + 3, Blocks.BONE_BLOCK);
+        set(level, x - 6, SURFACE_Y + 1, z - 4, Blocks.DEAD_BUSH);
+    }
+
+    private static void buildVolcano(ServerLevel level, int x, int z,
+                                     int signX, Style s) {
+        buildCone(level, x, z, 11, 9, new Block[]{Blocks.BASALT,
+                Blocks.BLACKSTONE, Blocks.BASALT, Blocks.MAGMA_BLOCK});
+        // Crater lake of lava.
+        for (int dx = -3; dx <= 3; dx++) {
+            for (int dz = -3; dz <= 3; dz++) {
+                if (Math.hypot(dx, dz) <= 3) {
+                    set(level, x + dx, SURFACE_Y + 10, z + dz, Blocks.LAVA);
+                    set(level, x + dx, SURFACE_Y + 9, z + dz,
+                            Blocks.MAGMA_BLOCK);
+                }
+            }
+        }
+        // Lava flow down the town-facing slope into a pool
+        // (y tracks the cone surface so it stays visible).
+        for (int d = 3; d <= 10; d++) {
+            int y = Math.max(1, (11 - d) * 9 / 11 + 2);
+            set(level, x - signX * d, SURFACE_Y + y, z, Blocks.LAVA);
+            set(level, x - signX * d, SURFACE_Y + y - 1, z,
+                    Blocks.MAGMA_BLOCK);
+        }
+        for (int dx = -2; dx <= 2; dx++) {
+            for (int dz = -2; dz <= 2; dz++) {
+                if (Math.hypot(dx, dz) <= 2) {
+                    set(level, x - signX * 12 + dx, SURFACE_Y, z + dz,
+                            Blocks.LAVA);
+                    set(level, x - signX * 12 + dx, SURFACE_Y - 1, z + dz,
+                            Blocks.MAGMA_BLOCK);
+                }
+            }
+        }
+    }
+
+    private static void buildDragonNest(ServerLevel level, int x, int z, Style s) {
+        for (int dx = -8; dx <= 8; dx++) {
+            for (int dz = -8; dz <= 8; dz++) {
+                double d = Math.hypot(dx, dz);
+                if (d <= 8) {
+                    set(level, x + dx, SURFACE_Y, z + dz, Blocks.BLACKSTONE);
+                }
+                if (d >= 6.5 && d <= 7.5) { // obsidian nest ring
+                    set(level, x + dx, SURFACE_Y + 1, z + dz, Blocks.OBSIDIAN);
+                    if ((dx + dz) % 3 == 0) {
+                        set(level, x + dx, SURFACE_Y + 2, z + dz,
+                                Blocks.OBSIDIAN);
+                    }
+                }
+            }
+        }
+        set(level, x, SURFACE_Y + 1, z, Blocks.BEDROCK);
+        set(level, x, SURFACE_Y + 2, z, Blocks.DRAGON_EGG);
+        for (int[] p : new int[][]{{-4, -4}, {4, -4}, {-4, 4}, {4, 4}}) {
+            set(level, x + p[0], SURFACE_Y + 1, z + p[1], Blocks.BONE_BLOCK);
+            set(level, x + p[0], SURFACE_Y + 2, z + p[1], Blocks.END_ROD);
+        }
+        // Broken shell / bones scattered in the nest.
+        set(level, x + 2, SURFACE_Y + 1, z + 1, Blocks.BONE_BLOCK);
+        set(level, x - 3, SURFACE_Y + 1, z + 2, Blocks.BONE_BLOCK);
+        set(level, x + 1, SURFACE_Y + 1, z - 3, Blocks.MAGMA_BLOCK);
     }
 
     // ---- landmark features ------------------------------------------
@@ -3684,17 +4476,23 @@ public class Aincrad {
      * a dungeon (labyrinth / ruins / ghost themes, 27 / 65 / 100).
      */
     static int dungeonScale(int floor) {
+        // fix251: generic floors of the 迷宮 band (51-60) are
+        // large-scale; named town floors (55 iron capital etc.)
+        // stay small even in labyrinth / ruins bands.
         if (floor == 27 || floor == 65 || floor == 100) {
             return 3;
         }
         int feature = featureFor(floor);
         boolean knownTown = !FLOOR_NAMES[floor].equals("第" + floor + "層");
-        if (!knownTown && (feature == F_MAZE || feature == F_RUINS
-                || feature == F_GHOST)) {
-            return 3;
-        }
         if (knownTown || configFor(floor).layout() != L_GENERIC) {
             return 1;
+        }
+        if (bandFor(floor) == 5) {
+            return 3;
+        }
+        if (feature == F_MAZE || feature == F_RUINS
+                || feature == F_GHOST) {
+            return 3;
         }
         return 2;
     }
@@ -4521,7 +5319,17 @@ public class Aincrad {
             case 20, 47 -> EntityType.BEE;
             case 22 -> EntityType.CAT;
             case 28 -> EntityType.WOLF;
-            default -> null;
+            // fix251: generic floors get a band-theme animal.
+            default -> switch (bandFor(floor)) {
+                case 1 -> EntityType.COW;    // 岩山・牧草地
+                case 2 -> EntityType.OCELOT; // 巨大樹林
+                case 3 -> EntityType.TURTLE; // 水路・湖
+                case 6 -> EntityType.PANDA;  // 竹林・和風集落
+                case 7 -> EntityType.FROG;   // 湿地・毒沼
+                case 8 -> EntityType.CAMEL;  // 荒野・峡谷
+                case 4, 5, 9 -> EntityType.BAT; // 遺跡 / 迷宮 / 火山
+                default -> EntityType.SHEEP; // 草原・森林
+            };
         };
         if (animal != null) {
             int[] fc = featureCenter(floor, cx, cz);
@@ -4532,8 +5340,8 @@ public class Aincrad {
                 ax = cx + sign[0] * 34 * scaleFor(1);
                 az = cz + sign[1] * 34 * scaleFor(1); // field quadrant
             } else if (floor == 7 || floor == 9 || floor == 10
-                    || floor == 22) {
-                az += 13; // south shore, not in the lake
+                    || floor == 22 || floor > 10) {
+                az += 13; // south shore, not in the lake / feature
             } else if (floor == 28) {
                 ax += 11;
                 az += 11; // foot of the hill
@@ -4568,28 +5376,41 @@ public class Aincrad {
 
     // ---- floor enemies (Aincrad-only) ------------------------------
 
-    /** Larger per-band pools; each floor picks a rotated trio. */
+    /**
+     * Larger per-band pools; each floor picks a rotated trio.
+     * fix251: pools follow the band terrain theme.
+     */
     private static final EntityType<?>[][] BAND_POOLS = {
+        // 草原・森林
         {EntityType.ZOMBIE, EntityType.SKELETON, EntityType.SPIDER,
          EntityType.CREEPER, EntityType.ZOMBIE_VILLAGER, EntityType.WITCH},
-        {EntityType.HUSK, EntityType.SKELETON, EntityType.SPIDER,
-         EntityType.CREEPER, EntityType.PILLAGER, EntityType.ZOMBIE},
-        {EntityType.ZOMBIE, EntityType.PILLAGER, EntityType.CAVE_SPIDER,
-         EntityType.SKELETON, EntityType.VINDICATOR, EntityType.CREEPER},
-        {EntityType.STRAY, EntityType.ZOMBIE, EntityType.SKELETON,
-         EntityType.CREEPER, EntityType.SPIDER, EntityType.PILLAGER},
-        {EntityType.ZOMBIE, EntityType.WITCH, EntityType.SPIDER,
-         EntityType.CAVE_SPIDER, EntityType.SKELETON, EntityType.DROWNED},
-        {EntityType.BLAZE, EntityType.WITHER_SKELETON, EntityType.MAGMA_CUBE,
-         EntityType.GHAST, EntityType.PIGLIN_BRUTE, EntityType.HOGLIN},
+        // 岩山・牧草地
+        {EntityType.PILLAGER, EntityType.ZOMBIE, EntityType.SKELETON,
+         EntityType.SPIDER, EntityType.VINDICATOR, EntityType.CREEPER},
+        // 巨大樹林
+        {EntityType.SPIDER, EntityType.CAVE_SPIDER, EntityType.WITCH,
+         EntityType.ZOMBIE, EntityType.SKELETON, EntityType.SILVERFISH},
+        // 水路・湖
+        {EntityType.DROWNED, EntityType.SKELETON, EntityType.ZOMBIE,
+         EntityType.WITCH, EntityType.SPIDER, EntityType.CREEPER},
+        // 古代遺跡
+        {EntityType.HUSK, EntityType.SKELETON, EntityType.ZOMBIE,
+         EntityType.SILVERFISH, EntityType.WITCH, EntityType.CAVE_SPIDER},
+        // 迷宮
+        {EntityType.SKELETON, EntityType.ZOMBIE, EntityType.CAVE_SPIDER,
+         EntityType.VINDICATOR, EntityType.WITCH, EntityType.SILVERFISH},
+        // 竹林・和風集落
+        {EntityType.SPIDER, EntityType.ZOMBIE, EntityType.SKELETON,
+         EntityType.PILLAGER, EntityType.WITCH, EntityType.CAVE_SPIDER},
+        // 湿地・毒沼
+        {EntityType.WITCH, EntityType.SLIME, EntityType.ZOMBIE,
+         EntityType.DROWNED, EntityType.SPIDER, EntityType.SKELETON},
+        // 荒野・峡谷
         {EntityType.HUSK, EntityType.PILLAGER, EntityType.VINDICATOR,
-         EntityType.RAVAGER, EntityType.SKELETON, EntityType.WITCH},
-        {EntityType.ZOMBIE, EntityType.WITCH, EntityType.ENDERMAN,
-         EntityType.SPIDER, EntityType.SKELETON, EntityType.CREEPER},
-        {EntityType.WITHER_SKELETON, EntityType.VINDICATOR, EntityType.ENDERMAN,
-         EntityType.EVOKER, EntityType.PILLAGER, EntityType.WITCH},
-        {EntityType.ENDERMAN, EntityType.SHULKER, EntityType.WITHER_SKELETON,
-         EntityType.EVOKER, EntityType.VEX, EntityType.BLAZE},
+         EntityType.SKELETON, EntityType.CREEPER, EntityType.SPIDER},
+        // 火山・竜の巣
+        {EntityType.BLAZE, EntityType.WITHER_SKELETON, EntityType.MAGMA_CUBE,
+         EntityType.ENDERMAN, EntityType.SKELETON, EntityType.VEX},
     };
 
     private static EntityType<?>[] mobTypesFor(int floor) {
