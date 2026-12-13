@@ -368,6 +368,13 @@ def incarnate():
     # reference -- only really visible when zoomed in.
     LINE = (168, 140, 146)
     # fix70: no nose vertical line (removed per user).
+    # fix72: red vertical line on the face below each eye, from
+    # under the centre of each eye downward (user sketch
+    # image-3e2b7fcf -- not inside the eyes, not face centre).
+    for s in (-1, 1):
+        add_plate(head, [(s * 0.27 - 0.016, 8.34), (s * 0.27 + 0.016, 8.34),
+                         (s * 0.27 + 0.016, 7.90), (s * 0.27 - 0.016, 7.90)],
+                  2.62, RED, emissive=True, thick=0.04)
     # mouth: tiny thin horizontal line, pale
     add_plate(head, [(-0.042, 7.84), (0.042, 7.84), (0.042, 7.83),
                      (-0.042, 7.83)], 2.62, LINE, thick=0.03)
