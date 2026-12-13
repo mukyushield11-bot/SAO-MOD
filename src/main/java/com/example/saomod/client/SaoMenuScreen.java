@@ -2116,16 +2116,12 @@ public class SaoMenuScreen extends Screen {
                     SkillTree.NormalSkill skill =
                             currentNormalSkills().get(index);
                     rank = SkillClientState.rank(skill);
-                    // fix216: short two-character names (伐採/採掘…)
+                    // fix219: rank is in the name (伐採1/採掘2…),
+                    // so no pips and no Lv. text at the right end.
                     label = skill.displayName(rank);
                     locked = rank <= 0;
-                    // fix218: no five rank pips; show the rank
-                    // as compact Lv. text at the right end.
-                    right = rank <= 0 ? "1 SP"
-                            : "Lv." + rank
-                                    + (rank >= SkillTree.NormalSkill
-                                            .MAX_RANK
-                                            ? " MAX" : "  1 SP");
+                    right = rank >= SkillTree.NormalSkill.MAX_RANK
+                            ? "MAX" : "1 SP";
                     rowGlyph = normalSkillGlyph(skill);
                 }
                 default -> {

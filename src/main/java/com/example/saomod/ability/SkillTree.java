@@ -30,6 +30,7 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.projectile.FishingHook;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.DamageTypeTags;
@@ -48,6 +49,10 @@ import net.minecraft.world.item.ShieldItem;
 import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.TridentItem;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.EntityJoinLevelEvent;
+import net.minecraftforge.event.entity.living.LivingDropsEvent;
+import net.minecraftforge.fml.util.ObfuscationReflectionHelper;
+import java.lang.reflect.Field;
 import net.minecraftforge.event.entity.living.LivingEntityUseItemEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent.BreakSpeed;
 import net.minecraftforge.event.entity.player.PlayerXpEvent;
@@ -180,7 +185,10 @@ public final class SkillTree {
      *  （最大5、1ランク=1pt）。効果は仮置き。
      *  fix216: 名前は「伐採」「採掘」のような2文字にし、
      *  戦闘／料理／採取／制作の各5個・計20個だけにした。
-     *  fix218: ランクの丸5個は消し、メニュー右端のLv.表示で示す。
+     *  fix218: ランクの丸5個は消した。
+     *  fix219: 代わりに名前へ数字を付ける（伐採1・伐採2…）。
+     *  狩猟はアイテムドロップ増加、釣りは入れ食い（どちらも
+     *  ランク＝エンチャントレベル、既存とは大きい方だけ）。
      *  残したスキルの id と保存ランクは従来通り。 */
     public enum NormalSkill {
         WEAPON_DEFENSE("weapon_defense", "防御", "戦闘",
@@ -206,11 +214,11 @@ public final class SkillTree {
                 "満腹度減少無効"),
         MINING("mining", "採掘", "採取",
                 "石・鉱石をツルハシで掘る速度 +10%/ランク"
-                        + "／Bキー: 効率強化バフ（ツルハシ）",
+                        + "／Bキー: 効率強化（ランク、ツルハシ）",
                 "効率強化"),
         LUMBER("lumber", "伐採", "採取",
                 "斧で原木を切る速度 +15%/ランク"
-                        + "／Bキー: 効率強化バフ（斧・原木）",
+                        + "／Bキー: 効率強化（ランク、斧・原木）",
                 "効率強化"),
         GATHERING("gathering", "採集", "採取",
                 "葉を壊すとリンゴが落ちることがある"
@@ -239,13 +247,14 @@ public final class SkillTree {
                 "甘い物で移動速度が上がる／Bキー: 移動速度バフ",
                 "移動速度"),
         FISHING("fishing", "釣り", "採取",
-                "釣り竿を持っている間、幸運が付く"
-                        + "／Bキー: 幸運バフ",
-                "幸運"),
+                "Bキー: 入れ食い（ランク）"
+                        + "。竿の入れ食いとは大きい方だけ",
+                "入れ食い"),
         HUNTING("hunting", "狩猟", "採取",
-                "動物へのダメージ +5%/ランク、追加ドロップ"
-                        + "／Bキー: 幸運バフ（狩猟）",
-                "幸運（狩猟）"),
+                "動物へのダメージ +5%/ランク"
+                        + "／Bキー: アイテムドロップ増加（ランク）"
+                        + "。武器のドロップ増加とは大きい方だけ",
+                "アイテムドロップ増加"),
         ENCHANTING("enchanting", "付呪", "制作",
                 "経験値オーブの獲得量 +5%/ランク"
                         + "／Bキー: 経験値バフ",
@@ -274,9 +283,17 @@ public final class SkillTree {
             this.buffLabel = buffLabel;
         }
 
-        /** fix216: 短い名前だけ（ランクはLv.表示で示す、fix218）。 */
+        /** fix219: 名前に数字を付ける（伐採1・採掘2…）。
+         *  未解放（ランク0）は次に開く1として表示する。 */
         public String displayName(int rank) {
-            return displayName;
+            return displayName
+                    + Math.max(1, Math.min(MAX_RANK, rank));
+        }
+
+        /** fix219: バフ名にもレベルを付ける（入れ食い1等）。 */
+        public String buffLabel(int level) {
+            return buffLabel
+                    + Math.max(1, Math.min(MAX_RANK, level));
         }
     }
 
@@ -579,7 +596,7 @@ public final class SkillTree {
         tag.putInt("rank_" + skill.id, rank + 1);
         player.displayClientMessage(Component.literal(
                 "スキル《" + skill.displayName(rank + 1)
-                        + "》ランク" + (rank + 1) + "になった（未使用pt "
+                        + "》になった（未使用pt "
                         + skillPoints(player) + "）"), true);
         sync(player);
     }
@@ -642,10 +659,12 @@ public final class SkillTree {
                     tag.putInt("buff_selected", next.ordinal());
                     long cd = Math.max(0,
                             buffCooldownUntil(player, next) - now);
+                    int nextLevel = player.isCreative()
+                            ? NormalSkill.MAX_RANK
+                            : normalSkillRank(player, next);
                     player.displayClientMessage(Component.literal(
-                            "バフ対象: 《" + next.displayName(
-                                    normalSkillRank(player, next)) + "》 "
-                                    + next.buffLabel
+                            "バフ対象: 《" + next.displayName(nextLevel)
+                                    + "》 " + next.buffLabel(nextLevel)
                                     + (cd > 0
                                             ? "（再使用まで "
                                                     + (cd + 19) / 20 + "秒）"
@@ -693,12 +712,16 @@ public final class SkillTree {
         tag.putLong("buff_cd_" + skill.id,
                 now + (player.isCreative() ? 0 : BUFF_COOLDOWN_TICKS));
         applyBuffEffects(player, skill, level);
+        // fix219: 釣りは投げ済みの浮きにも入れ食いを効かせる。
+        if (skill == NormalSkill.FISHING && player.fishing != null) {
+            applyLure(player.fishing, level);
+        }
         player.level().playSound(null, player.blockPosition(),
                 SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.PLAYERS,
                 0.6F, 1.4F);
         player.displayClientMessage(Component.literal(
-                "《" + skill.displayName(level) + "》バフ: " + skill.buffLabel
-                        + " Lv." + level + "（" + duration / 20
+                "《" + skill.displayName(level) + "》バフ: "
+                        + skill.buffLabel(level) + "（" + duration / 20
                         + "秒、既存エンチャントとは大きい方だけ）"),
                 true);
         sync(player);
@@ -730,10 +753,6 @@ public final class SkillTree {
             case SWEETS -> player.addEffect(new MobEffectInstance(
                     MobEffects.MOVEMENT_SPEED, 60,
                     level >= 4 ? 1 : 0, false, false));
-            case FISHING ->
-                    player.addEffect(new MobEffectInstance(
-                            MobEffects.LUCK, 60, level - 1,
-                            false, false));
             case SMELTING -> player.addEffect(new MobEffectInstance(
                     MobEffects.FIRE_RESISTANCE, 60, 0, false, false));
             default -> {
@@ -916,16 +935,6 @@ public final class SkillTree {
                     player.addEffect(new MobEffectInstance(
                             MobEffects.MOVEMENT_SPEED, 40, 0,
                             false, false));
-                }
-                int fishing = normalSkillRank(player,
-                        NormalSkill.FISHING);
-                if (fishing > 0 && (player.getMainHandItem()
-                                .is(Items.FISHING_ROD)
-                        || player.getOffhandItem()
-                                .is(Items.FISHING_ROD))) {
-                    player.addEffect(new MobEffectInstance(
-                            MobEffects.LUCK, 40,
-                            fishing >= 4 ? 1 : 0, false, false));
                 }
             }
             // fix210: スキルバフの期限・周期効果・耐久力。
@@ -1604,26 +1613,63 @@ public final class SkillTree {
                 boss ? PROF_PER_BOSS : PROF_PER_KILL);
     }
 
-    /** fix211: 狩猟の追加ドロップ。 */
+    /** fix219: 狩猟バフ＝アイテムドロップ増加（ランク）。
+     *  武器のドロップ増加とは大きい方だけ（超過分だけ上乗せ）。
+     *  バニラのドロップ増加と同じく、ドロップ数に
+     *  0〜超過レベルの追加をランダムに足す。 */
     @SubscribeEvent
-    public static void onAnimalDeath(LivingDeathEvent event) {
-        if (!(event.getEntity() instanceof Animal animal)
-                || animal.level().isClientSide
+    public static void onLivingDrops(LivingDropsEvent event) {
+        if (event.getEntity().level().isClientSide
+                || event.getEntity() instanceof Player
                 || !(event.getSource().getEntity()
                         instanceof ServerPlayer killer)) {
             return;
         }
-        int hunting = normalSkillRank(killer, NormalSkill.HUNTING);
-        int fortuneExcess = Math.max(0,
-                buffLevel(killer, NormalSkill.HUNTING)
-                        - EnchantmentHelper.getItemEnchantmentLevel(
-                                Enchantments.MOB_LOOTING,
-                                killer.getMainHandItem()));
-        float chance = hunting * 0.04F + fortuneExcess * 0.04F;
-        if (chance > 0
-                && killer.getRandom().nextFloat() < chance) {
-            animal.spawnAtLocation(killer.getRandom().nextBoolean()
-                    ? Items.LEATHER : Items.BEEF);
+        int excess = buffLevel(killer, NormalSkill.HUNTING)
+                - event.getLootingLevel();
+        if (excess <= 0) {
+            return;
+        }
+        for (var drop : event.getDrops()) {
+            var stack = drop.getItem();
+            int extra = killer.getRandom().nextInt(excess + 1);
+            if (extra > 0) {
+                stack.grow(Math.min(extra,
+                        stack.getMaxStackSize() - stack.getCount()));
+            }
+        }
+    }
+
+    /** fix219: 釣りバフ＝入れ食い（ランク）。投げた浮きの
+     *  入れ食いレベルを、竿の入れ食いとバフの大きい方にする。 */
+    private static Field lureSpeedField;
+
+    private static void applyLure(FishingHook hook, int level) {
+        try {
+            if (lureSpeedField == null) {
+                lureSpeedField = ObfuscationReflectionHelper.findField(
+                        FishingHook.class, "f_37097_");
+            }
+            int current = lureSpeedField.getInt(hook);
+            if (level > current) {
+                lureSpeedField.setInt(hook, level);
+            }
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            // 入れ食いが効かないだけで落とさない。
+        }
+    }
+
+    @SubscribeEvent
+    public static void onFishingHookJoin(EntityJoinLevelEvent event) {
+        if (event.getLevel().isClientSide
+                || !(event.getEntity() instanceof FishingHook hook)
+                || !(hook.getPlayerOwner()
+                        instanceof ServerPlayer owner)) {
+            return;
+        }
+        int level = buffLevel(owner, NormalSkill.FISHING);
+        if (level > 0) {
+            applyLure(hook, level);
         }
     }
 

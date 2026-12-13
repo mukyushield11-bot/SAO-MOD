@@ -658,8 +658,8 @@ public class ClientSetup {
                     / 20;
             text = "[B] 《" + active.displayName(
                     SkillClientState.buffLevel()) + "》"
-                    + active.buffLabel + " Lv."
-                    + SkillClientState.buffLevel() + " 残り" + seconds
+                    + active.buffLabel(SkillClientState.buffLevel())
+                    + " 残り" + seconds
                     + "秒";
             accent = 0xFFFF9E2E;
         } else if (SkillClientState.buffCooldownTicks() > 0) {
@@ -668,13 +668,19 @@ public class ClientSetup {
             text = "[B] 《" + selected.displayName(mc.player.isCreative()
                     ? SkillTree.NormalSkill.MAX_RANK
                     : SkillClientState.rank(selected)) + "》"
-                    + selected.buffLabel + " 再使用まで" + seconds + "秒";
+                    + selected.buffLabel(mc.player.isCreative()
+                            ? SkillTree.NormalSkill.MAX_RANK
+                            : SkillClientState.rank(selected))
+                    + " 再使用まで" + seconds + "秒";
             accent = 0xFF8A8A8A;
         } else {
             text = "[B] 《" + selected.displayName(mc.player.isCreative()
                     ? SkillTree.NormalSkill.MAX_RANK
                     : SkillClientState.rank(selected)) + "》"
-                    + selected.buffLabel + " 発動可";
+                    + selected.buffLabel(mc.player.isCreative()
+                            ? SkillTree.NormalSkill.MAX_RANK
+                            : SkillClientState.rank(selected))
+                    + " 発動可";
             accent = 0xFF2EE6C8;
         }
         int w = mc.font.width(text) + 14;
