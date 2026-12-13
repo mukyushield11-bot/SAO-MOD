@@ -1160,9 +1160,13 @@ public class AbilityManager {
     private static final int STARBURST_HITS = 16;
     private static final int STARBURST_HIT_INTERVAL_TICKS = 4;
     /** fix215: after the 10th hit the user leaps up, makes one full
-     *  airborne rotation, then dives back in for hits 11-16. */
+     *  airborne rotation, then dives back in for hits 11-16.
+     *  fix236: rotation slowed from 12 ticks (0.6 s) to 20 ticks
+     *  (1 s) at the user's request. The duration is sent to clients
+     *  in StarburstSpinPacket, so the body turn, the orbiting
+     *  trails and the hit-11 timing all stretch together. */
     private static final int STARBURST_SPIN_AFTER_HIT = 10;
-    private static final int STARBURST_SPIN_TICKS = 12;
+    private static final int STARBURST_SPIN_TICKS = 20;
     private static final float STARBURST_HIT_DAMAGE_RATIO = 0.25F;
     private static final float STARBURST_FINAL_DAMAGE_RATIO = 0.7F;
     private static final DustParticleOptions STARBURST_TEAL =
@@ -1372,7 +1376,9 @@ public class AbilityManager {
         player.setDeltaMovement(horizontal.x, 0.62, horizontal.z);
         player.hurtMarked = true;
         player.fallDistance = 0.0F;
-        skillGlow(player, 45, 3);
+        // fix236: +8 ticks with the longer spin so the glow still
+        // covers hits 11-16 after the 1 s rotation.
+        skillGlow(player, 53, 3);
         ModNetwork.CHANNEL.send(
                 PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> player),
                 new ModNetwork.StarburstSpinPacket(player.getId(),
@@ -1407,7 +1413,10 @@ public class AbilityManager {
             Vec3 toDesired = desired.subtract(player.position());
             horizontal = new Vec3(toDesired.x, 0, toDesired.z).scale(0.22);
         }
-        double vertical = 0.40 * Math.cos(Math.PI * progress);
+        // fix236: amplitude scaled by 12/20 with the longer spin so
+        // the leap arc keeps the same height, just stretched in time
+        // (unscaled, the 1 s turn would float ~1 block higher).
+        double vertical = 0.24 * Math.cos(Math.PI * progress);
         player.setDeltaMovement(horizontal.x, vertical, horizontal.z);
         player.hurtMarked = true;
         // Orbiting trails in both blade colours, so the turn also
