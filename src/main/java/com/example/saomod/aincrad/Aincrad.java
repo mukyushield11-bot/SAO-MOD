@@ -88,6 +88,18 @@ import net.minecraftforge.registries.RegistryObject;
  * dungeon-wall block under the gate, so fix202 floors rebuild
  * once with the new wall blocks.
  *
+ * fix220: everything outside the towns/villages is dungeon.
+ * The two field quadrants AND the landmark quadrant (outside its
+ * settlements) are hostile dungeon field: themed mobs spawn
+ * anywhere beyond the safe zones and ruined dungeon structures
+ * (broken walls / arches / tower stubs / altars) are scattered
+ * there. Safe zones are the centre town around the transfer
+ * gate (gateSafeRadius, wider than the town radius) and each
+ * outer settlement; a periodic guard discards hostile mobs that
+ * wander into the gate safe zone and clears targets on players
+ * inside it, so the transfer gate is always safe. Floor 22
+ * keeps its canonical no-monster field.
+ *
  * fix195: every floor gets the floor-1 transfer-gate plaza
  * (concentric paving, obelisks, monument plaque, clock tower,
  * colonnade ring) and the widened island is filled with outer
@@ -163,6 +175,50 @@ public class Aincrad {
         int q = quadrantOf(dx, dz);
         int[] roles = quadrantRoles(floor);
         return q == roles[2] || q == roles[3];
+    }
+
+    /**
+     * fix220: safe radius around the transfer gate (island
+     * centre). Wider than the town radius so the plaza, arrival
+     * point and the whole centre town are guaranteed safe.
+     */
+    static int gateSafeRadius(int floor) {
+        return Math.max(configFor(floor).townRadius() + 6, 28);
+    }
+
+    /** fix220: safe radius around each outer settlement. */
+    static final int SETTLEMENT_SAFE_RADIUS = 18;
+
+    /** Outer settlement centres (fix217, floors 2-10 only). */
+    private static List<int[]> settlementCenters(int floor, int cx, int cz) {
+        List<int[]> out = new ArrayList<>();
+        if (floor >= 2 && floor <= 10) {
+            int[] sign = QUADRANT_SIGNS[landmarkQuadrant(floor)];
+            for (int[] spot : new int[][]{{70, 34}, {34, 70}}) {
+                out.add(new int[]{cx + sign[0] * spot[0],
+                        cz + sign[1] * spot[1]});
+            }
+        }
+        return out;
+    }
+
+    /**
+     * fix220: towns/villages are the only safe ground. True for
+     * the centre town around the transfer gate and for each
+     * outer settlement; everywhere else is dungeon.
+     */
+    private static boolean isSafeZone(int floor, int cx, int cz,
+                                      int x, int z) {
+        if (Math.hypot(x - cx, z - cz) < gateSafeRadius(floor)) {
+            return true;
+        }
+        for (int[] s : settlementCenters(floor, cx, cz)) {
+            if (Math.hypot(x - s[0], z - s[1])
+                    < SETTLEMENT_SAFE_RADIUS) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Boss arena centre for a floor (dungeon quadrant, fix197). */
@@ -649,11 +705,11 @@ public class Aincrad {
         BlockPos c = center(floor);
         int cx = c.getX();
         int cz = c.getZ();
-        // fix217 generation marker: mossy dungeon-wall block
-        // three blocks under the gate (floors 2-10 elaboration,
-        // so fix203 floors rebuild once with the new content).
+        // fix220 generation marker: cracked dungeon-wall block
+        // three blocks under the gate (dungeon field outside the
+        // towns/villages, so fix217 floors rebuild once).
         if (level.getBlockState(new BlockPos(cx, SURFACE_Y - 3, cz))
-                .is(ModBlocks.DUNGEON_WALL_MOSSY.get())) {
+                .is(ModBlocks.DUNGEON_WALL_CRACKED.get())) {
             return;
         }
         boolean regenerate = level.getBlockState(c.below())
@@ -673,7 +729,9 @@ public class Aincrad {
                 || level.getBlockState(new BlockPos(cx, SURFACE_Y - 3, cz))
                         .is(Blocks.VERDANT_FROGLIGHT)
                 || level.getBlockState(new BlockPos(cx, SURFACE_Y - 3, cz))
-                        .is(ModBlocks.DUNGEON_WALL.get());
+                        .is(ModBlocks.DUNGEON_WALL.get())
+                || level.getBlockState(new BlockPos(cx, SURFACE_Y - 3, cz))
+                        .is(ModBlocks.DUNGEON_WALL_MOSSY.get());
         if (regenerate) {
             clearOldFloor(level, floor, cx, cz);
         }
@@ -701,6 +759,8 @@ public class Aincrad {
         // the boss arena / dungeon last.
         int outer = buildOuterDistricts(level, floor, cx, cz, s, random);
         buildFieldTerrain(level, floor, cx, cz, s, random);
+        // fix220: dungeon ruins everywhere outside towns/villages.
+        buildDungeonFieldRuins(level, floor, cx, cz, s);
         buildQuadrantWalls(level, floor, cx, cz, s);
         buildBossArena(level, floor, cx, cz, s);
 
@@ -708,7 +768,7 @@ public class Aincrad {
         // Rebuild the monument wall here too, so the gate always
         // ends up embedded flush in it (fix200).
         buildGateMonument(level, cx, cz);
-        set(level, cx, SURFACE_Y - 3, cz, ModBlocks.DUNGEON_WALL_MOSSY.get());
+        set(level, cx, SURFACE_Y - 3, cz, ModBlocks.DUNGEON_WALL_CRACKED.get());
         set(level, cx, SURFACE_Y - 2, cz, Blocks.LODESTONE);
         set(level, cx, SURFACE_Y - 1, cz, Blocks.CHISELED_QUARTZ_BLOCK);
         set(level, cx, SURFACE_Y, cz, Blocks.QUARTZ_PILLAR);
@@ -716,7 +776,7 @@ public class Aincrad {
         placeGateCrystal(level, floor, cx, cz);
         spawnAmbient(level, floor, cx, cz, s);
         SaoMod.LOGGER.info(
-                "Aincrad floor {} generated (fix217, {} outer buildings) at {},{}",
+                "Aincrad floor {} generated (fix220, {} outer buildings) at {},{}",
                 floor, outer, cx, cz);
     }
 
@@ -1177,8 +1237,12 @@ public class Aincrad {
                 if (r < 36 || r > radiusFor(floor) - 2) {
                     continue;
                 }
-                if (!isFieldQuadrant(floor, dx, dz)) {
-                    continue; // fix197: field terrain in field quadrants
+                if (quadrantOf(dx, dz) == dungeonQuadrant(floor)
+                        || isSafeZone(floor, cx, cz, cx + dx, cz + dz)) {
+                    // fix220: dungeon-field terrain everywhere
+                    // outside towns/villages (maze quadrant and
+                    // safe zones excluded).
+                    continue;
                 }
                 int hash = (dx * 31 + dz * 17 + floor * 101) & 0xFF;
                 int x = cx + dx;
@@ -2584,6 +2648,124 @@ public class Aincrad {
     }
 
     /**
+     * fix220: ruined dungeon structures scattered over every
+     * quadrant outside the towns/villages (the maze quadrant
+     * already is the dungeon; safe zones and roads are skipped,
+     * and a plot is only used when it is open ground, so houses,
+     * settlements, the landmark feature and trees are never
+     * overwritten). Broken walls, arches, tower stubs and altars
+     * in mossy/cracked stone brick with cobwebs and soul
+     * lanterns, so the whole non-town island reads as dungeon.
+     */
+    private static void buildDungeonFieldRuins(ServerLevel level,
+                                               int floor, int cx,
+                                               int cz, Style s) {
+        Random random = new Random(0xD06E04L + floor * 31337L);
+        int radius = radiusFor(floor);
+        int attempts = floor <= 10 ? 260 : 140;
+        int placed = 0;
+        int target = floor <= 10 ? 44 : 24;
+        int[] feature = featureCenter(floor, cx, cz);
+        for (int i = 0; i < attempts && placed < target; i++) {
+            double angle = random.nextDouble() * Math.PI * 2;
+            double dist = gateSafeRadius(floor) + 8
+                    + random.nextDouble()
+                            * (radius - gateSafeRadius(floor) - 16);
+            int x = cx + (int) Math.round(Math.cos(angle) * dist);
+            int z = cz + (int) Math.round(Math.sin(angle) * dist);
+            int dx = x - cx;
+            int dz = z - cz;
+            if (quadrantOf(dx, dz) == dungeonQuadrant(floor)
+                    || isSafeZone(floor, cx, cz, x, z)
+                    || Math.abs(dx) <= 5 || Math.abs(dz) <= 5
+                    || Math.abs(Math.abs(dx) - Math.abs(dz)) <= 5
+                    || Math.hypot(x - feature[0], z - feature[1]) < 20) {
+                continue; // maze / safe zone / roads / feature
+            }
+            if (!plotClear(level, floor, cx, cz, s, x, z, 4, feature)) {
+                continue;
+            }
+            Block brick = random.nextBoolean()
+                    ? Blocks.MOSSY_STONE_BRICKS : Blocks.CRACKED_STONE_BRICKS;
+            switch (random.nextInt(4)) {
+                case 0 -> { // broken wall segment with a gap
+                    boolean alongX = random.nextBoolean();
+                    for (int d = -4; d <= 4; d++) {
+                        if (d == 0) {
+                            continue;
+                        }
+                        int h = 2 + random.nextInt(3)
+                                - (Math.abs(d) > 2 ? 1 : 0);
+                        for (int y = 1; y <= Math.max(1, h); y++) {
+                            set(level, alongX ? x + d : x, SURFACE_Y + y,
+                                    alongX ? z : z + d,
+                                    y == h && random.nextInt(3) == 0
+                                            ? Blocks.MOSSY_COBBLESTONE
+                                            : brick);
+                        }
+                    }
+                    set(level, x + 2, SURFACE_Y + 1, z + 2,
+                            Blocks.COBWEB);
+                }
+                case 1 -> { // ruined arch: two pillars + lintel
+                    boolean alongX = random.nextBoolean();
+                    for (int side : new int[]{-3, 3}) {
+                        for (int y = 1; y <= 5; y++) {
+                            set(level, alongX ? x + side : x,
+                                    SURFACE_Y + y,
+                                    alongX ? z : z + side, brick);
+                        }
+                    }
+                    for (int d = -3; d <= 3; d++) {
+                        if (d != 0 || random.nextBoolean()) {
+                            set(level, alongX ? x + d : x, SURFACE_Y + 6,
+                                    alongX ? z : z + d, brick);
+                        }
+                    }
+                    set(level, x, SURFACE_Y + 5, z, Blocks.SOUL_LANTERN);
+                }
+                case 2 -> { // tower stub, hollow, broken rim
+                    for (int ox = -3; ox <= 3; ox++) {
+                        for (int oz = -3; oz <= 3; oz++) {
+                            double r = Math.hypot(ox, oz);
+                            if (r < 2.4 || r > 3.4) {
+                                continue;
+                            }
+                            int h = 3 + random.nextInt(4);
+                            for (int y = 1; y <= h; y++) {
+                                set(level, x + ox, SURFACE_Y + y, z + oz,
+                                        brick);
+                            }
+                        }
+                    }
+                    set(level, x, SURFACE_Y + 1, z, Blocks.CHEST);
+                    set(level, x + 1, SURFACE_Y + 1, z, Blocks.COBWEB);
+                    set(level, x, SURFACE_Y + 4, z, Blocks.SOUL_LANTERN);
+                }
+                default -> { // altar platform
+                    box(level, x - 3, SURFACE_Y + 1, z - 3,
+                            x + 3, SURFACE_Y + 1, z + 3, brick);
+                    box(level, x - 2, SURFACE_Y + 2, z - 2,
+                            x + 2, SURFACE_Y + 2, z + 2,
+                            Blocks.POLISHED_BLACKSTONE);
+                    for (int[] corner : new int[][]{{-3, -3}, {3, -3},
+                            {-3, 3}, {3, 3}}) {
+                        for (int y = 2; y <= 4; y++) {
+                            set(level, x + corner[0], SURFACE_Y + y,
+                                    z + corner[1], brick);
+                        }
+                        set(level, x + corner[0], SURFACE_Y + 5,
+                                z + corner[1], Blocks.SOUL_LANTERN);
+                    }
+                    set(level, x, SURFACE_Y + 3, z,
+                            Blocks.CRYING_OBSIDIAN);
+                }
+            }
+            placed++;
+        }
+    }
+
+    /**
      * fix197: diagonal avenues from the centre town to each
      * quadrant centre (dungeon / landmark / fields), so every
      * quadrant is reachable from the transfer-gate plaza.
@@ -3778,14 +3960,52 @@ public class Aincrad {
 
     @SubscribeEvent
     public static void onServerTick(TickEvent.ServerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || ++tickCounter % 60 != 0) {
+        if (event.phase != TickEvent.Phase.END || ++tickCounter % 20 != 0) {
             return;
         }
         for (ServerPlayer player : event.getServer().getPlayerList().getPlayers()) {
             if (!isAincrad(player.level())) {
                 continue;
             }
-            spawnFloorMobs(player);
+            // fix220: the transfer-gate safe zone is guarded every
+            // second; dungeon-field spawning stays every 3 seconds.
+            guardGateSafeZone(player);
+            if (tickCounter % 60 == 0) {
+                spawnFloorMobs(player);
+            }
+        }
+    }
+
+    /**
+     * fix220: guarantee safety around the transfer gate. Hostile
+     * mobs that wander (or are lured) into the gate safe zone are
+     * discarded, and mobs just outside it drop targets who are
+     * inside, so arriving / using the gate is never interrupted.
+     * Bosses and ambient NPCs/animals are untouched.
+     */
+    private static void guardGateSafeZone(ServerPlayer player) {
+        ServerLevel level = (ServerLevel) player.level();
+        int floor = floorAt(player.blockPosition());
+        BlockPos c = center(floor);
+        int safe = gateSafeRadius(floor);
+        for (Mob mob : level.getEntitiesOfClass(Mob.class,
+                new AABB(c.getX() - safe - 16, SURFACE_Y - 8,
+                        c.getZ() - safe - 16, c.getX() + safe + 16,
+                        SURFACE_Y + 32, c.getZ() + safe + 16),
+                e -> e.isAlive() && !(e instanceof BossEntity)
+                        && !e.getPersistentData().getBoolean(TAG_AMBIENT)
+                        && (e.getPersistentData().getInt(TAG_FLOOR) == floor
+                                || e instanceof
+                                        net.minecraft.world.entity.monster.Monster))) {
+            double dist = Math.hypot(mob.getX() - c.getX(),
+                    mob.getZ() - c.getZ());
+            if (dist < safe) {
+                mob.discard();
+            } else if (mob.getTarget() instanceof ServerPlayer target
+                    && Math.hypot(target.getX() - c.getX(),
+                            target.getZ() - c.getZ()) < safe) {
+                mob.setTarget(null);
+            }
         }
     }
 
@@ -3799,7 +4019,7 @@ public class Aincrad {
                         && e.getPersistentData().getInt(TAG_FLOOR) == floor
                         && !e.getPersistentData().getBoolean(TAG_AMBIENT)
                         && !(e instanceof BossEntity)).size();
-        if (nearby >= 10) {
+        if (nearby >= 12) {
             return;
         }
         Random random = new Random(level.getGameTime() + player.getId());
@@ -3820,11 +4040,23 @@ public class Aincrad {
             double fromCenter = Math.hypot(x - c.getX(), z - c.getZ());
             int[] arena = arenaCenter(floor, c.getX(), c.getZ());
             double fromArena = Math.hypot(x - arena[0], z - arena[1]);
-            // fix197: easy enemies only in the two field quadrants;
-            // centre town, dungeon and landmark quadrants are safe.
-            if (fromCenter < configFor(floor).townRadius()
+            // fix220: everything outside towns/villages is
+            // dungeon, so mobs spawn in every quadrant beyond the
+            // safe zones (centre town / transfer gate and outer
+            // settlements) and outside the boss room. The maze
+            // quadrant is handled by spawnDungeonMob above.
+            if (isSafeZone(floor, c.getX(), c.getZ(), x, z)
                     || fromCenter > radiusFor(floor) - 3 || fromArena < 18
-                    || !isFieldQuadrant(floor, x - c.getX(), z - c.getZ())) {
+                    || quadrantOf(x - c.getX(), z - c.getZ())
+                            == dungeonQuadrant(floor)) {
+                continue;
+            }
+            // Villages beyond the fixed settlements (outer
+            // districts) stay safe too: no spawns near villagers.
+            if (!level.getEntitiesOfClass(
+                    net.minecraft.world.entity.npc.Villager.class,
+                    new AABB(x - 16, SURFACE_Y - 4, z - 16,
+                            x + 16, SURFACE_Y + 12, z + 16)).isEmpty()) {
                 continue;
             }
             BlockPos pos = new BlockPos(x, SURFACE_Y + 1, z);
@@ -3839,17 +4071,19 @@ public class Aincrad {
             }
             mob.moveTo(x + 0.5, SURFACE_Y + 1.0, z + 0.5,
                     random.nextFloat() * 360.0F, 0.0F);
-            // Easy enemies (fix197): gentler per-floor scaling.
+            // Dungeon-field enemies (fix220): same scaling as
+            // the maze mobs, no longer "easy field" scaling.
             var health = mob.getAttribute(Attributes.MAX_HEALTH);
             if (health != null) {
-                health.setBaseValue(health.getBaseValue() * (1.0 + floor * 0.04));
+                health.setBaseValue(health.getBaseValue() * (1.0 + floor * 0.06));
             }
             var attack = mob.getAttribute(Attributes.ATTACK_DAMAGE);
             if (attack != null) {
-                attack.setBaseValue(attack.getBaseValue() * (1.0 + floor * 0.02));
+                attack.setBaseValue(attack.getBaseValue() * (1.0 + floor * 0.03));
             }
             mob.setHealth(mob.getMaxHealth());
-            mob.setCustomName(Component.literal("第" + floor + "層の魔物"));
+            mob.setCustomName(Component.literal(
+                    "第" + floor + "層のダンジョンの魔物"));
             mob.getPersistentData().putInt(TAG_FLOOR, floor);
             mob.setPersistenceRequired();
             level.addFreshEntity(mob);
