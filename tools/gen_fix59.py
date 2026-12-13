@@ -321,8 +321,10 @@ def incarnate():
     # --- fix63: face like reference image-06d525ae -- white face,
     # red upturned (tsuri) eyes, red forehead/cheek markings, tiny
     # mouth; round red eyes in the hair, no black surrounds.
-    add_plate(head, [(-0.58, 9.18), (0.58, 9.18), (0.50, 8.28),
-                     (0.20, 7.64), (0, 7.52), (-0.20, 7.64), (-0.50, 8.28)],
+    # fix71: face outline is a rectangle (same bounds as before);
+    # eyes/markings/mouth/hair unchanged.
+    add_plate(head, [(-0.58, 9.18), (0.58, 9.18), (0.58, 7.52),
+                     (-0.58, 7.52)],
               2.52, (250, 243, 240), thick=0.22)
     # fix69: fringe/petal spikes over the forehead removed.
     for s in (-1, 1):
