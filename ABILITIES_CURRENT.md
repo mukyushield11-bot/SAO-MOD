@@ -838,3 +838,8 @@
 - デスガンのみ例外: 砂漠では敵対MOB（砂漠バイオームに自然出現、総督府構造物の中には湧かない、クレジットをドロップ、遠くでデスポーン）、総督府では中立MOB（商人のそばに常駐、殴られたら反撃、ドロップなし）。別エンティティタイプ `death_gun` / `death_gun_glocken`（スキン共通）。
 - スポーンエッグ12種（デバッグ用）。数値は仮置き。プロトコル変更なし。
 - ついでにfix279 WolfRendererのコンパイルエラー2件を修正（HumanoidModel.createBodyLayer/ModelPart.childrenはバニラで非公開のため、登録済みPLAYERレイヤーのbake＋既知パーツ名のhasChild/getChild走査に変更）。全Java126ファイルをjavac実コンパイル成功。
+
+## ビルド失敗 fix279 調査（fix281）
+- Actions #341（fix279 `9b5db03`）失敗の原因は WolfRenderer のコンパイルエラー2件：`HumanoidModel.createBodyLayer` と `ModelPart.children` はバニラで非公開のため CI の compileJava で落ちていた（ローカル javac ではマッピング済みjarのアクセス変換で通ってしまい検出できなかった）
+- 修正自体は fix280（`0f4e566`）で既に入っている：登録済みPLAYERレイヤーの bake＋既知パーツ名の hasChild/getChild 走査に変更。fix281 で現行ツリー全Java126ファイルの javac 実コンパイル成功、リポジトリとローカルの fix279 主要ファイルの blob SHA 一致、全JSON妥当性を確認済み。追加のコード修正は不要
+- 最終確認は最新コミット後の緑ビルドjar。ZIP不要、プロトコル変更なし
