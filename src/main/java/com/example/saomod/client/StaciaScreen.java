@@ -180,6 +180,7 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
                 case "liberator_sword" ->
                         "盾と両方装備で右長押し=ソードスキル「神聖剣」20秒カウンター状態（敵の攻撃を無効化して反撃）";
                 case "macuahuitl" -> "右長押し=専用ソードスキル「マザーズロザリオ」11連撃";
+                case "variable_sickle" -> "ソードスキルなし。右長押しで溜めて投げる→貫通して手元に戻る（鎌）";
                 default -> "右長押し=ソードスキル";
             };
             lines.add(Component.literal(desc));

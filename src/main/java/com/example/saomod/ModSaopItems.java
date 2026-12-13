@@ -143,6 +143,24 @@ public class ModSaopItems {
     public static final RegistryObject<Item> JUMONJI_YARI = weapon("jumonji_yari", "LANCE", 7.0F, -2.6F);
     public static final RegistryObject<Item> GUILTY_THORN = weapon("guilty_thorn", "LANCE", 7.0F, -2.6F);
     public static final RegistryObject<Item> IRON_SCYTHE = weapon("iron_scythe", "SCYTHE", 9.0F, -2.6F);
+    // fix134: ヴァリアブル・シックル (unique item). No sword skill:
+    // right-click hold charges and throws it, it pierces and homes
+    // back (ReturningThrowingWeaponItem). Category SCYTHE keeps the
+    // scythe combo and excludes dual wield / X single-shoot.
+    public static final RegistryObject<Item> VARIABLE_SICKLE = variableSickle();
+
+    private static RegistryObject<Item> variableSickle() {
+        CATEGORY.put("variable_sickle", "SCYTHE");
+        RegistryObject<Item> obj = ITEMS.register("variable_sickle",
+                () -> new ReturningThrowingWeaponItem(tier(), 8, -2.6F,
+                        new Item.Properties(),
+                        new ThrowingWeaponItem.ThrowStats(
+                                ThrowingWeaponItem.Mode.RETURNING,
+                                14.0F, 1.2F, 1.6F, 0.01, 3, 40, 10,
+                                false, 35.0F, 1.2F)));
+        ALL.add(obj);
+        return obj;
+    }
 
     private static RegistryObject<Item> flagOfValor() {
         CATEGORY.put("flag_of_valor", "FLAG");

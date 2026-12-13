@@ -232,6 +232,10 @@ public class ClientSetup {
             // so holding right-click swaps to the raised blocking model.
             ItemProperties.register(ModSaopItems.LIBERATOR_SHIELD.get(), held,
                     ClientSetup::heldPredicate);
+            // fix134: variable sickle held = 1024 full-view art
+            // (SCYTHE category is not in heldCats, register explicitly).
+            ItemProperties.register(ModSaopItems.VARIABLE_SICKLE.get(), held,
+                    ClientSetup::heldPredicate);
             ItemProperties.register(ModSaopItems.LIBERATOR_SHIELD.get(),
                     new ResourceLocation("blocking"),
                     (stack, level, entity, seed) -> entity != null

@@ -30,7 +30,7 @@ public class ModCreativeTabs {
                         output.accept(ModItems.ANNIHILATE_RAY.get());
                         output.accept(ModItems.VERDURAS_ANIMA.get());
                         output.accept(ModItems.SILVARY_ETERNITY.get());
-                        // fix95: ユニークアイテム (6 swords) grouped
+                        // fix95/134: ユニークアイテム grouped
                         // right after the 神器シリーズ; the リベレイター
                         // shield sits next to its sword as the pair item.
                         output.accept(ModSaopItems.ELUCIDATOR.get());
@@ -40,6 +40,7 @@ public class ModCreativeTabs {
                         output.accept(ModSaopItems.LIBERATOR_SWORD.get());
                         output.accept(ModSaopItems.LIBERATOR_SHIELD.get());
                         output.accept(ModSaopItems.MACUAHUITL.get());
+                        output.accept(ModSaopItems.VARIABLE_SICKLE.get());
                         output.accept(ModItems.HECATE_II.get());
                         output.accept(ModItems.LISBETH_ANVIL.get());
                         output.accept(ModItems.LISBETH_FURNACE.get());

@@ -23,14 +23,15 @@ public final class WeaponCategories {
 
     /** ユニークアイテム: エリュシデータ / ダークリパルサー /
      *  ランベントライト / スウィープセイバー / リベレイター /
-     *  マクアフィテル. */
+     *  マクアフィテル / ヴァリアブル・シックル (fix134). */
     public static final Set<String> UNIQUE_ITEM_IDS = Set.of(
             "elucidator",
             "dark_repulser",
             "lambent_light",
             "sweep_saber",
             "liberator_sword",
-            "macuahuitl");
+            "macuahuitl",
+            "variable_sickle");
 
     private WeaponCategories() {
     }

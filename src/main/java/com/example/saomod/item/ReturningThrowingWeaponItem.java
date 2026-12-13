@@ -1,6 +1,10 @@
 package com.example.saomod.item;
 
+import com.example.saomod.WeaponCategories;
 import com.example.saomod.ability.DualWield;
+import java.util.List;
+import javax.annotation.Nullable;
+import net.minecraft.network.chat.Component;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
@@ -9,6 +13,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.Tier;
 import net.minecraft.world.item.UseAnim;
@@ -88,6 +93,16 @@ public class ReturningThrowingWeaponItem extends SwordItem
     @Override
     public UseAnim getUseAnimation(ItemStack stack) {
         return throwUseAnimation();
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, @Nullable Level level,
+                                List<Component> tooltip, TooltipFlag flag) {
+        super.appendHoverText(stack, level, tooltip, flag);
+        // fix134: gold ユニークアイテム line (ヴァリアブル・シックル).
+        if (WeaponCategories.isUniqueItem(stack)) {
+            tooltip.add(WeaponCategories.uniqueItemLine());
+        }
     }
 
     /** Charge pose while dual wielding 雙翼刃 is handled by the bow-pose
