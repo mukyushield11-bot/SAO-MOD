@@ -134,10 +134,12 @@ public final class Bloom {
   buffers.endBatch(TYPE);buf=null;mat=null;
  }
 
- // fix148: 範囲系武装/記憶の地面システムウィンドウ。範囲全体で
- // 1個の大きいウィンドウにする（fix147の1ブロック1枚は廃止）。
- // 地形追従のため塗りだけはブロック単位のメッシュだが、枠・
- // タイトルバー・中央グリフ・テキスト行は範囲全体で1つだけ描く。
+ // fix149: 範囲系武装/記憶の地面システムウィンドウ。参考画像
+ // (image-3a1e9666) のように、効果範囲いっぱいの大きい円1つに
+ // 小さい円/ウィンドウを数個重ね、回転するリング・波形・
+ // データ行・回路ブロックを散らす（fix147の1ブロック1枚、
+ // fix148のタイトルバー付き1枚ウィンドウは廃止）。
+ // 地形追従のため塗りだけはブロック単位のメッシュ。
  static void quad(double x0,double z0,double x1,double z1,double y,int c,int a){
   pixel(x0,z0,y,c,a);pixel(x0,z1,y,c,a);pixel(x1,z1,y,c,a);pixel(x1,z0,y,c,a);
  }
@@ -165,10 +167,22 @@ public final class Bloom {
   }
   return Double.NaN;
  }
+ // Per-field ground-height cache: the many ring/data ribbons of
+ // fix149 would otherwise rescan the same columns hundreds of
+ // times per frame. Cleared at the start of every field() call
+ // (client render thread only).
+ static final Map<Long,Double> GROUND_CACHE=new HashMap<>();
+ static double cachedGroundY(Level l,int x,int z,double ey){
+  long key=((long)x<<32)^(z&0xffffffffL);
+  Double gy=GROUND_CACHE.get(key);
+  if(gy==null){gy=groundY(l,x,z,ey);GROUND_CACHE.put(key,gy);}
+  return gy;
+ }
  // Local (relative to the user) ground height for window details.
  static double localY(Level l,double ex,double ey,double ez,double x,double z){
-  if(!l.getChunkSource().hasChunk((int)floor(ex+x)>>4,(int)floor(ez+z)>>4))return Double.NaN;
-  double gy=groundY(l,(int)floor(ex+x),(int)floor(ez+z),ey);
+  int bx=(int)floor(ex+x),bz=(int)floor(ez+z);
+  if(!l.getChunkSource().hasChunk(bx>>4,bz>>4))return Double.NaN;
+  double gy=cachedGroundY(l,bx,bz,ey);
   return Double.isNaN(gy)?Double.NaN:gy-ey+.07;
  }
  // One ribbon segment of the big window, draped over the terrain.
@@ -188,10 +202,64 @@ public final class Bloom {
   }
  }
  static void ring(Level l,double ex,double ey,double ez,double r,double w,int c,int a){
-  int seg=128;
+  ringAt(l,ex,ey,ez,0,0,r,w,c,a,0,2*PI);
+ }
+ // Arc of a circle centred at (cx,cz), angles a0..a1 (radians).
+ static void ringAt(Level l,double ex,double ey,double ez,double cx,double cz,
+   double r,double w,int c,int a,double a0,double a1){
+  int seg=max(8,min(160,(int)ceil(abs(a1-a0)*max(r,1))));
   for(int i=0;i<seg;i++){
-   double a0=i*2*PI/seg,a1=(i+1)*2*PI/seg;
-   ribbon(l,ex,ey,ez,r*cos(a0),r*sin(a0),r*cos(a1),r*sin(a1),w,c,a);
+   double t0=a0+(a1-a0)*i/seg,t1=a0+(a1-a0)*(i+1)/seg;
+   ribbon(l,ex,ey,ez,cx+r*cos(t0),cz+r*sin(t0),cx+r*cos(t1),cz+r*sin(t1),w,c,a);
+  }
+ }
+ // Dashed rotating ring: dashCount arcs, phase rotates with time.
+ static void dashRing(Level l,double ex,double ey,double ez,double r,double w,
+   int c,int a,int dashCount,double duty,double phase){
+  for(int i=0;i<dashCount;i++){
+   double a0=phase+i*2*PI/dashCount;
+   ringAt(l,ex,ey,ez,0,0,r,w,c,a,a0,a0+2*PI/dashCount*duty);
+  }
+ }
+ // Small system window: a circle with an inner arc, tick marks and
+ // a short data row, like the sub-circles overlapping the big one
+ // in the reference image. Its ticks rotate slowly.
+ static void subWindow(Level l,double ex,double ey,double ez,double cx,double cz,
+   double r,double time,int c,int bright,int a){
+  ringAt(l,ex,ey,ez,cx,cz,r,.11,bright,a,0,2*PI);
+  ringAt(l,ex,ey,ez,cx,cz,r*.82,.05,c,(int)(a*.65),0,2*PI);
+  double rot=time*.012;
+  for(int i=0;i<12;i++){
+   double t=rot+i*PI/6,r0=r*(i%3==0?.86:.91);
+   ribbon(l,ex,ey,ez,cx+r0*cos(t),cz+r0*sin(t),
+     cx+r*.98*cos(t),cz+r*.98*sin(t),.06,bright,(int)(a*.8));
+  }
+  // One bright arc sweeping around, plus a data row under centre.
+  ringAt(l,ex,ey,ez,cx,cz,r*.62,.09,bright,a,rot*2.3,rot*2.3+PI*.7);
+  dataRow(l,ex,ey,ez,cx-r*.45,cz+r*.28,r*.9,5,c,(int)(a*.85));
+ }
+ // A row of short data dashes (deterministic lengths).
+ static void dataRow(Level l,double ex,double ey,double ez,double x,double z,
+   double len,int count,int c,int a){
+  double step=len/count;
+  for(int i=0;i<count;i++){
+   double dash=step*(.35+.55*abs(sin(i*2.399+x*1.7+z)));
+   ribbon(l,ex,ey,ez,x+i*step,z,x+i*step+dash,z,.09,c,a);
+  }
+ }
+ // Rectangular outline, rotated by ang (circuit blocks on the rim).
+ static void rectAt(Level l,double ex,double ey,double ez,double cx,double cz,
+   double hw,double hh,double ang,double w,int c,int a){
+  double ca=cos(ang),sa=sin(ang);
+  double[][] p=new double[4][2];
+  int[][] s={{-1,-1},{1,-1},{1,1},{-1,1}};
+  for(int i=0;i<4;i++){
+   p[i][0]=cx+(s[i][0]*hw*ca-s[i][1]*hh*sa);
+   p[i][1]=cz+(s[i][0]*hw*sa+s[i][1]*hh*ca);
+  }
+  for(int i=0;i<4;i++){
+   int j=(i+1)%4;
+   ribbon(l,ex,ey,ez,p[i][0],p[i][1],p[j][0],p[j][1],w,c,a);
   }
  }
  static void field(Entity e,Trace f,double age,double time,Vec3 pos,Vec3 camera){
@@ -199,48 +267,96 @@ public final class Bloom {
   int c=f.art.rgb()&0xffffff;
   double fade=min(1,min(age/10.,(f.end-time)/8.));if(fade<=0)return;
   var l=Minecraft.getInstance().level;if(l==null)return;
+  GROUND_CACHE.clear();
   int bright=0x808080+((c&0xfefefe)>>1);
-  double pulse=.85+.15*sin(time*.35);
-  int fillA=(int)(34*fade*pulse);
-  int frameA=min(255,(int)(210*fade));
-  int detailA=min(255,(int)(165*fade));
-  double ex=pos.x,ey=pos.y,ez=pos.z;
-  // The single window's translucent fill, draped over the terrain
-  // (mesh only -- no per-block frames or glyphs any more).
-  for(int x=(int)floor(ex-radius);x<=floor(ex+radius);x++)
-  for(int z=(int)floor(ez-radius);z<=floor(ez+radius);z++){
-   double cx=x+.5-ex,cz=z+.5-ez;
-   if(cx*cx+cz*cz>radius*radius)continue;
+  int white=0xf4fbff;
+  double pulse=.88+.12*sin(time*.35);
+  int frameA=min(255,(int)(235*fade));
+  int detailA=min(255,(int)(175*fade));
+  double ex=pos.x,ey=pos.y,ez=pos.z,R=radius;
+  // Translucent fill of the one big circle, draped over the
+  // terrain (mesh only). Brighter toward the rim, clearer in the
+  // middle where the user stands, like the reference image.
+  for(int x=(int)floor(ex-R);x<=floor(ex+R);x++)
+  for(int z=(int)floor(ez-R);z<=floor(ez+R);z++){
+   double cx=x+.5-ex,cz=z+.5-ez,d2=cx*cx+cz*cz;
+   if(d2>R*R)continue;
    if(!l.getChunkSource().hasChunk(x>>4,z>>4))continue;
-   double gy=groundY(l,x,z,ey);if(Double.isNaN(gy))continue;
-   quad(x-ex,z-ez,x-ex+1,z-ez+1,gy-ey+.04,c,fillA);
+   double gy=cachedGroundY(l,x,z,ey);if(Double.isNaN(gy))continue;
+   double t=sqrt(d2)/R;
+   double a=(16+46*pow(t,3))*fade*pulse;
+   if(t<.10)a*=.35;
+   quad(x-ex,z-ez,x-ex+1,z-ez+1,gy-ey+.04,c,(int)a);
   }
-  // One big window frame around the whole effect range.
-  ring(l,ex,ey,ez,radius-.18,.36,bright,frameA);
-  ring(l,ex,ey,ez,radius*.93,.09,c,detailA);
-  ring(l,ex,ey,ez,radius*.56,.07,c,(int)(detailA*.7));
-  // Radial ticks just inside the frame.
-  for(int i=0;i<36;i++){
-   double a=i*PI/18,r0=radius*(i%3==0?.855:.885),r1=radius*.925;
-   ribbon(l,ex,ey,ez,r0*cos(a),r0*sin(a),r1*cos(a),r1*sin(a),.09,bright,detailA);
+  // The big circle: bright double rim (white core + weapon colour),
+  // then concentric rings, some dashed and counter-rotating.
+  ring(l,ex,ey,ez,R-.16,.30,white,frameA);
+  ring(l,ex,ey,ez,R-.52,.13,bright,detailA);
+  ring(l,ex,ey,ez,R*.955,.07,c,(int)(detailA*.8));
+  ring(l,ex,ey,ez,R*.86,.06,bright,(int)(detailA*.75));
+  dashRing(l,ex,ey,ez,R*.78,.10,bright,detailA,9,.62,time*.010);
+  ring(l,ex,ey,ez,R*.68,.05,c,(int)(detailA*.6));
+  dashRing(l,ex,ey,ez,R*.58,.08,bright,(int)(detailA*.85),7,.5,-time*.014);
+  ring(l,ex,ey,ez,R*.44,.05,c,(int)(detailA*.5));
+  dashRing(l,ex,ey,ez,R*.30,.07,bright,(int)(detailA*.7),5,.55,time*.018);
+  // One long bright arc sweeping slowly around the rim.
+  ringAt(l,ex,ey,ez,0,0,R-.34,.17,white,frameA,time*.008,time*.008+PI*.85);
+  ringAt(l,ex,ey,ez,0,0,R*.73,.09,white,(int)(detailA*.9),-time*.011+2.2,-time*.011+2.2+PI*.6);
+  // Radial ticks and data dashes just inside the rim.
+  for(int i=0;i<72;i++){
+   double a=i*PI/36+time*.004;
+   if(i%2==0){
+    double r0=R*(i%6==0?.885:.905);
+    ribbon(l,ex,ey,ez,r0*cos(a),r0*sin(a),R*.94*cos(a),R*.94*sin(a),
+      .07,bright,detailA);
+   }else{
+    double r=R*.915;
+    ribbon(l,ex,ey,ez,r*cos(a),r*sin(a),r*cos(a+.028),r*sin(a+.028),
+      .12,c,(int)(detailA*.85));
+   }
   }
-  // Title bar across the top (north) of the window, with end buttons.
-  double tz=-radius*.76,half=radius*.42,barH=max(.55,radius*.045);
-  ribbon(l,ex,ey,ez,-half,tz,half,tz,barH,bright,detailA);
-  ribbon(l,ex,ey,ez,-half+barH*.18,tz,-half+barH*.52,tz,barH*.45,c,frameA);
-  ribbon(l,ex,ey,ez,half-barH*.52,tz,half-barH*.18,tz,barH*.45,c,frameA);
-  // Big centre glyph: one diamond with a core dot.
-  double g=min(3.2,radius*.17);
-  ribbon(l,ex,ey,ez,0,-g,g,0,.16,bright,frameA);
-  ribbon(l,ex,ey,ez,g,0,0,g,.16,bright,frameA);
-  ribbon(l,ex,ey,ez,0,g,-g,0,.16,bright,frameA);
-  ribbon(l,ex,ey,ez,-g,0,0,-g,.16,bright,frameA);
-  ring(l,ex,ey,ez,g*.32,.13,bright,detailA);
-  // Text lines under the glyph, like one window's body text.
-  for(int i=0;i<3;i++){
-   double lz=radius*(.34+i*.11),lw=radius*(.30-i*.055);
-   ribbon(l,ex,ey,ez,-lw,lz,lw,lz,max(.28,radius*.022),bright,(int)(detailA*.85));
+  // Small circles / windows overlapping the big one (reference:
+  // top-right, bottom-right, left edge, lower-left).
+  subWindow(l,ex,ey,ez,R*.34,-R*.52,R*.235,time,c,bright,frameA);
+  subWindow(l,ex,ey,ez,R*.66,R*.62,R*.27,-time,c,bright,frameA);
+  subWindow(l,ex,ey,ez,-R*.88,-R*.05,R*.20,time*1.3,c,bright,(int)(frameA*.9));
+  subWindow(l,ex,ey,ez,-R*.52,R*.55,R*.155,-time*1.2,c,bright,(int)(frameA*.85));
+  // Circuit blocks along the right rim.
+  for(int i=0;i<7;i++){
+   double a=-.95+i*.32+time*.004;
+   double rr=R*(.90+(i%2)*.055);
+   rectAt(l,ex,ey,ez,rr*cos(a),rr*sin(a),R*.045,R*.028,a+PI/2,.07,
+     i%2==0?bright:c,detailA);
+   if(i%2==0)dataRow(l,ex,ey,ez,rr*cos(a)-R*.03,rr*sin(a)+R*.045,
+     R*.06,3,bright,(int)(detailA*.8));
   }
+  // Waveform on the left, like the reference's audio-style trace.
+  double wx=-R*.82,wz=-R*.10,wlen=R*.42;
+  double px=wx,pz=wz;
+  for(int i=1;i<=28;i++){
+   double t=i/28.,x=wx+wlen*t;
+   double z=wz+sin(t*22+time*.25)*R*.035*(0.35+0.65*sin(t*PI))
+     *(i%5==0?1.7:1);
+   ribbon(l,ex,ey,ez,px,pz,x,z,.06,white,(int)(detailA*.9));
+   px=x;pz=z;
+  }
+  dataRow(l,ex,ey,ez,wx,wz-R*.075,wlen,9,bright,(int)(detailA*.75));
+  // Geometric cube glyph, lower-left of centre.
+  double gx=-R*.38,gz=R*.34,gr=min(2.6,R*.085);
+  for(int i=0;i<6;i++){
+   double a0=i*PI/3+PI/6,a1=(i+1)*PI/3+PI/6;
+   ribbon(l,ex,ey,ez,gx+gr*cos(a0),gz+gr*sin(a0),
+     gx+gr*cos(a1),gz+gr*sin(a1),.09,white,detailA);
+   if(i%2==0)ribbon(l,ex,ey,ez,gx,gz,gx+gr*cos(a0),gz+gr*sin(a0),
+     .07,bright,(int)(detailA*.8));
+  }
+  // Scattered data rows inside the circle.
+  dataRow(l,ex,ey,ez,-R*.18,-R*.82,R*.36,8,bright,(int)(detailA*.7));
+  dataRow(l,ex,ey,ez,R*.08,R*.84,R*.30,7,bright,(int)(detailA*.7));
+  dataRow(l,ex,ey,ez,-R*.72,R*.78,R*.26,6,c,(int)(detailA*.75));
+  dataRow(l,ex,ey,ez,R*.30,-R*.16,R*.22,5,c,(int)(detailA*.65));
+  // Small centre marker under the user.
+  ring(l,ex,ey,ez,max(.8,R*.045),.09,white,detailA);
  }
 
  public static void hud(net.minecraftforge.client.event.RenderGuiEvent.Post ev){
