@@ -139,7 +139,8 @@ public class ClientSetup {
             GLFW.GLFW_KEY_B,
             "key.categories.saomod");
 
-    /** Bullet circle / prediction line colour: teal between green and cyan. */
+    /** Bullet circle colour: teal between green and cyan.
+     *  fix249: the 弾道予測線 alone is red (see renderPredictionLines). */
     public static final int BULLET_CIRCLE_COLOR = 0xCC2EE6C8;
 
     /** 青薔薇/赤薔薇 freeze visual (fix9): entity id -> expiry game tick.
@@ -238,7 +239,8 @@ public class ClientSetup {
     // The fix204 server dust particles read as a row of bubbles
     // (泡みたい) and never looked like a line, so the shooter client
     // now captures the shot direction at fire time and renders a
-    // thin teal ribbon for ~1 s, fading out. Client-only: no
+    // thin red ribbon for ~1 s, fading out (fix249; was teal).
+    // Client-only: no
     // protocol change, other players do not see your line.
     private record PredictionLine(Vec3 start, Vec3 end, long bornTick) {}
 
@@ -296,7 +298,7 @@ public class ClientSetup {
         }
     }
 
-    /** Render the captured prediction lines as thin teal ribbons
+    /** Render the captured prediction lines as thin red ribbons
      *  (camera-facing quads, both windings) fading over ~1 s. */
     private static void renderPredictionLines(RenderLevelStageEvent event,
                                               Minecraft mc) {
@@ -344,7 +346,7 @@ public class ClientSetup {
             Vec3 bSide = side.scale(0.030);
             Matrix4f matrix = pose.last().pose();
             Matrix3f normal = pose.last().normal();
-            // Teal matching the bullet circle (0x2EE6C8).
+            // fix249: red prediction line (bullet circle stays teal).
             Vec3[] quad = {
                 a.subtract(aSide), a.add(aSide),
                 b.add(bSide), b.subtract(bSide)};
@@ -353,7 +355,7 @@ public class ClientSetup {
                     Vec3 c = quad[flip == 0 ? v : 3 - v];
                     consumer.vertex(matrix, (float) c.x, (float) c.y,
                                     (float) c.z)
-                            .color(46, 230, 200, alpha)
+                            .color(255, 48, 48, alpha)
                             .uv(0.0F, 0.0F)
                             .overlayCoords(OverlayTexture.NO_OVERLAY)
                             .uv2(0xF000F0)

@@ -40,7 +40,7 @@ import net.minecraftforge.registries.ForgeRegistries;
  * spread x0.35), <b>left-click hold =
  * fire</b> (hip-fire allowed; client sends FirePacket, server enforces
  * interval), <b>R = reload</b> magazine from ammo items (creative: free).
- * fix231: the teal 弾道予測線 is drawn client-side as an actual
+ * fix231/fix249: the red 弾道予測線 is drawn client-side as an actual
  * line for ~1 s after firing (ClientSetup). The fix204 server dust
  * particles read as a row of bubbles and were removed; no smoke /
  * crit puff particles on shots either.
@@ -87,21 +87,27 @@ public class GunItem extends Item implements ChargeAbilityItem {
         return scopeType();
     }
 
-    /** ADS spread multiplier by scope (was a flat x0.35 for all guns). */
+    /** fix250: one bullet circle for every gun. The base spread is
+     *  this single value whatever gun is held (was per-gun data:
+     *  sniper 0.4 deg .. shotgun 6.0 deg, so the circle changed size
+     *  with the gun), and it is larger than the old maximum. The
+     *  registered per-gun spreadDeg is kept in the data table but no
+     *  longer used. Movement / crouch / ADS / breath-hold still grow
+     *  and shrink the circle the same way for every gun, and the
+     *  server shot spreads inside this same circle, so what the
+     *  player sees is where the bullet can land. */
+    public static final float BULLET_CIRCLE_BASE_SPREAD_DEG = 7.0F;
+
+    /** fix250: ADS spread multiplier, flat for every scope type
+     *  (was HIGH x0.18 / DOT x0.28 / IRON x0.35, which made the
+     *  circle smaller on scoped guns). Attachment bonuses below
+     *  still apply on top. */
     public float adsSpreadFactor() {
-        return switch (scopeType()) {
-            case HIGH -> 0.18F;
-            case DOT -> 0.28F;
-            case IRON -> 0.35F;
-        };
+        return 0.35F;
     }
 
     public float adsSpreadFactor(ItemStack stack) {
-        float factor = switch (scopeType(stack)) {
-            case HIGH -> 0.18F;
-            case DOT -> 0.28F;
-            case IRON -> 0.35F;
-        };
+        float factor = 0.35F;
         if (EquipmentData.hasAttachment(stack, "red_dot_sight")
                 || EquipmentData.hasAttachment(stack, "variable_scope")) {
             factor *= 0.92F;
@@ -607,7 +613,11 @@ public class GunItem extends Item implements ChargeAbilityItem {
             factor *= player.isCrouching() && player.onGround()
                     && moveAmp < 0.3F ? 0.62F : 1.08F;
         }
-        return spreadDeg * aimFactor * moveFactor * factor;
+        // fix250: same base circle for every gun (see
+        // BULLET_CIRCLE_BASE_SPREAD_DEG); the per-gun spreadDeg in
+        // the data table no longer sizes the circle.
+        return BULLET_CIRCLE_BASE_SPREAD_DEG * aimFactor * moveFactor
+                * factor;
     }
 
     /** fix22 movement instability 0 (still) .. ~2.5 (sprint-jumping).
