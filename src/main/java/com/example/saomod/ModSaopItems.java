@@ -83,7 +83,9 @@ public class ModSaopItems {
     public static final RegistryObject<Item> TALWAR = weapon("talwar", "CURVED", 6.0F, -2.0F);
     public static final RegistryObject<Item> PALE_EDGE = weapon("pale_edge", "CURVED", 6.0F, -2.0F);
     public static final RegistryObject<Item> NODACHI = weapon("nodachi", "KATANA", 7.0F, -2.2F);
-    // fix118: 刀 + 天下五剣 + 村正/正宗. Category KATANA (居合斬り).
+    // fix118: 刀 + 天下五剣 + 村正/正宗. Category KATANA; skills fix119
+    // (カタナ/村正/正宗=絶空, 童子切=辻風, 鬼丸=緋扇, 三日月=幻月,
+    //  大典太=旋車, 数珠丸=浮舟; ノダチのみ居合斬り).
     // Recipes: katana = iron x2 + stick; named = katana + material.
     public static final RegistryObject<Item> KATANA = weapon("katana", "KATANA", 6.0F, -2.2F);
     public static final RegistryObject<Item> DOJIGIRI_YASUTSUNA = weapon("dojigiri_yasutsuna", "KATANA", 7.0F, -2.2F);
