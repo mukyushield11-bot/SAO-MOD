@@ -72,6 +72,8 @@ public class ModCreativeTabs {
                             }
                         });
                         ModBossItems.ALL.forEach(obj -> output.accept(obj.get()));
+                        // fix226: 料理22品（基本2＋料理スキル各2）
+                        ModFoodItems.ALL.forEach(obj -> output.accept(obj.get()));
                     })
                     .build());
 }

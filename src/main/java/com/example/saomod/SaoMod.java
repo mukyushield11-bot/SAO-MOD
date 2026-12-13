@@ -22,6 +22,7 @@ public class SaoMod {
         ModSaopItems.ITEMS.register(modEventBus);
         ModEntities.ENTITIES.register(modEventBus);
         ModBossItems.ITEMS.register(modEventBus);
+        ModFoodItems.ITEMS.register(modEventBus);
         ModCreativeTabs.TABS.register(modEventBus);
         ModMenus.MENUS.register(modEventBus);
         ModNetwork.register();
