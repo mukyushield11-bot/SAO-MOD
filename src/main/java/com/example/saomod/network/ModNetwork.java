@@ -27,7 +27,8 @@ public class ModNetwork {
     // fix41: 神器能力大変更 (same jar required on client and server).
     // fix88: ComboAttackPacket + ComboAnimPacket added (built-in
     // Better Combat-style combo combat).
-    private static final String PROTOCOL_VERSION = "8-combo1";
+    // fix112: LaserShotPacket added (laser beam only after firing).
+    private static final String PROTOCOL_VERSION = "9-laser1";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(SaoMod.MOD_ID, "main"),
             () -> PROTOCOL_VERSION,
@@ -73,6 +74,10 @@ public class ModNetwork {
                 ComboAnimPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         com.example.saomod.fx.Arts.register(nextId++);
+        CHANNEL.registerMessage(nextId++, LaserShotPacket.class,
+                LaserShotPacket::encode, LaserShotPacket::decode,
+                LaserShotPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     }
 
     /** Sent when the player presses the ability key (default X = 記憶解放術
@@ -279,6 +284,35 @@ public class ModNetwork {
             ctx.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
                     () -> () -> com.example.saomod.client.ClientSetup
                             .setFrozenVisual(packet.entityId, packet.frozen)));
+            ctx.setPacketHandled(true);
+        }
+    }
+
+    /** fix112: server -> clients, one gun shot was actually fired;
+     *  light the shooter's laser-sight beam for about a second
+     *  (client/LaserSightRenderer). Sent only on a real shot, never
+     *  for an empty-magazine click or a reload. */
+    public static class LaserShotPacket {
+        private final int entityId;
+
+        public LaserShotPacket(int entityId) {
+            this.entityId = entityId;
+        }
+
+        public static void encode(LaserShotPacket packet, FriendlyByteBuf buf) {
+            buf.writeVarInt(packet.entityId);
+        }
+
+        public static LaserShotPacket decode(FriendlyByteBuf buf) {
+            return new LaserShotPacket(buf.readVarInt());
+        }
+
+        public static void handle(LaserShotPacket packet,
+                                  Supplier<NetworkEvent.Context> ctxSupplier) {
+            NetworkEvent.Context ctx = ctxSupplier.get();
+            ctx.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+                    () -> () -> com.example.saomod.client.LaserSightRenderer
+                            .onShot(packet.entityId)));
             ctx.setPacketHandled(true);
         }
     }

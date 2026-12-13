@@ -4,7 +4,10 @@ import com.example.saomod.SaoMod;
 import com.example.saomod.item.GunItem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import java.util.HashMap;
+import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -20,6 +23,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -27,19 +31,23 @@ import org.joml.Matrix4f;
 
 /**
  * fix110: laser-sight look for the guns' red line (reference: a
- * rail-mounted laser sight under the barrel). While a gun is held in
- * the main hand, a thin continuous red beam runs from just under the
- * barrel to the aim point, ending in a bright red dot on whatever it
- * hits (block or entity). It is drawn client-side every frame as a
- * thin full-bright prism, so it reads as one unbroken laser instead
- * of a row of particles, and every player holding a gun shows one in
- * multiplayer.
+ * rail-mounted laser sight under the barrel). fix112: the beam is
+ * not always on -- it appears when a shot is fired and lingers for
+ * about one second (fading out over the last quarter second), then
+ * goes dark until the next shot. A thin continuous red beam runs
+ * from just under the barrel to the aim point, ending in a bright
+ * red dot on whatever it hits (block or entity). It is drawn
+ * client-side every frame as a thin full-bright prism, so it reads
+ * as one unbroken laser instead of a row of particles, and every
+ * player who just fired shows one in multiplayer.
  *
  * <p>The beam follows the same aim direction the shot uses (bullet
  * circle centre drift included), so the dot is where the circle
  * centre currently sits. It is deliberately thinner and deeper red
  * than the fix97 firing tracer (bright orange-red, instant, only on
- * the shot itself), so the two never read as the same effect. The
+ * the shot itself), so the two never read as the same effect; the
+ * laser is the part that stays behind for a second after the shot.
+ * The
  * local player's beam is hidden while ADS -- the teal 弾道予測線 and
  * the scope reticle already mark the aim there, and a beam crossing
  * the scope view would just be noise.
@@ -58,6 +66,26 @@ public final class LaserSightRenderer {
     /** Beam length cap: past this the dot is unreadable anyway. */
     private static final double MAX_BEAM = 80.0;
 
+    /** fix112: how long the beam lingers after a shot (20 ticks = 1 s). */
+    private static final double LINGER_TICKS = 20.0;
+
+    /** Shooter entity id -> client game time the beam switches off. */
+    private static final Map<Integer, Double> BEAM_UNTIL = new HashMap<>();
+
+    /** fix112: server reports an actual shot (ModNetwork.LaserShotPacket);
+     *  light that player's beam for one second. Repeat shots refresh it. */
+    public static void onShot(int entityId) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level != null) {
+            BEAM_UNTIL.put(entityId, mc.level.getGameTime() + LINGER_TICKS);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
+        BEAM_UNTIL.clear();
+    }
+
     @SubscribeEvent
     public static void onRenderLevelStage(RenderLevelStageEvent event) {
         if (event.getStage()
@@ -69,6 +97,18 @@ public final class LaserSightRenderer {
             return;
         }
         float partial = event.getPartialTick();
+        double now = mc.level.getGameTime() + partial;
+        // Drop expired beams so the map cannot grow or light a
+        // recycled entity id in a later session.
+        for (Iterator<Map.Entry<Integer, Double>> it =
+                BEAM_UNTIL.entrySet().iterator(); it.hasNext();) {
+            if (it.next().getValue() <= now) {
+                it.remove();
+            }
+        }
+        if (BEAM_UNTIL.isEmpty()) {
+            return;
+        }
         Vec3 camera = event.getCamera().getPosition();
         PoseStack pose = event.getPoseStack();
         MultiBufferSource.BufferSource buffers =
@@ -83,6 +123,12 @@ public final class LaserSightRenderer {
                     || gun.gunClass() == GunItem.GunClass.LIGHTBLADE) {
                 continue;
             }
+            Double until = BEAM_UNTIL.get(player.getId());
+            if (until == null) {
+                continue; // fix112: dark until this player fires
+            }
+            // Full strength, fading over the last quarter second.
+            double fade = Math.min(1.0, (until - now) / 5.0);
             boolean local = player == mc.player;
             boolean ads = player.isUsingItem()
                     && player.getUseItem() == player.getMainHandItem();
@@ -90,7 +136,7 @@ public final class LaserSightRenderer {
                 continue; // scope view: prediction line marks the aim
             }
             if (drawBeam(mc, consumer, pose, camera, player, gun,
-                    local, ads, partial)) {
+                    local, ads, partial, fade)) {
                 drew = true;
             }
         }
@@ -104,7 +150,7 @@ public final class LaserSightRenderer {
                                     PoseStack pose, Vec3 camera,
                                     Player player, GunItem gun,
                                     boolean local, boolean ads,
-                                    float partial) {
+                                    float partial, double fade) {
         Vec3 eye = player.getEyePosition(partial);
         // Same centre direction the shot uses (circle drift included).
         Vec3 dir = gun.aimDirection(player, ads, false);
@@ -164,16 +210,20 @@ public final class LaserSightRenderer {
         pose.translate(-camera.x, -camera.y, -camera.z);
         Matrix4f matrix = pose.last().pose();
         // Soft outer glow, then a thin bright core: laser, not tracer.
-        rod(consumer, matrix, origin, target, 0.016, 255, 30, 30, 70);
-        rod(consumer, matrix, origin, target, 0.006, 255, 45, 45, 235);
+        rod(consumer, matrix, origin, target, 0.016, 255, 30, 30,
+                (int) (70 * fade));
+        rod(consumer, matrix, origin, target, 0.006, 255, 45, 45,
+                (int) (235 * fade));
         if (hit) {
             // Impact dot, pulled a hair toward the shooter so it does
             // not z-fight the surface it sits on. Size grows slightly
             // with distance so it stays readable downrange.
             Vec3 dot = target.add(dir.scale(-0.03));
             double s = Math.max(0.035, Math.min(0.11, hitDist * 0.004));
-            octahedron(consumer, matrix, dot, s * 1.9, 255, 40, 40, 80);
-            octahedron(consumer, matrix, dot, s, 255, 70, 70, 255);
+            octahedron(consumer, matrix, dot, s * 1.9, 255, 40, 40,
+                    (int) (80 * fade));
+            octahedron(consumer, matrix, dot, s, 255, 70, 70,
+                    (int) (255 * fade));
         }
         pose.popPose();
         return true;
