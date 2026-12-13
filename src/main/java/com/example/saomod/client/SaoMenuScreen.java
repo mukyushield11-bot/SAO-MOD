@@ -1,158 +1,304 @@
 package com.example.saomod.client;
 
 import com.example.saomod.network.ModNetwork;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * fix192: SAO main menu rebuilt after the look of the SAO UI mod
- * (user-supplied jar, visual reference only - no code or assets
- * reused; every glyph below is drawn procedurally). A vertical
- * rail of dark circular icons; the selected icon turns orange and
- * a white label pill extends to its right, with a light cascade
- * panel further right holding the description / guild members and
- * the open action. Opened/closed with the inventory key (E), the
- * game keeps running and the player can keep moving (InvMove).
+ * fix196: SAO main menu following the SAO UI mod (user-supplied
+ * jar and screenshots) look and mouse interaction, without
+ * reusing its code or image assets. A vertical rail of white
+ * circular icons with grey glyphs (Profile / Social / Message /
+ * Navigation / Settings); the hovered or open icon turns orange
+ * with a white glyph and ring. Clicking an icon opens a cascade
+ * of white rows to its right (grey text, small dark circular row
+ * icon, orange row with white text on hover, small white pointer
+ * triangle toward the rail icon); rows with children open a
+ * second cascade further right. Opening Profile also slides in
+ * the profile panel on the left: player name, the player model
+ * ringed by ten grey slot circles on white, and a grey lower
+ * section listing Level / Experience / Health / Strength /
+ * Agility / Resistance. No screen dimming. The menu drifts a few
+ * pixels against the cursor (the jar's "UI movement") and the OS
+ * cursor is replaced by the blue ring cursor. Mouse first:
+ * hover, click icon, click row; right-click / empty click steps
+ * back; E/Esc closes. The game keeps running and the player can
+ * keep moving (InvMove).
  */
 public class SaoMenuScreen extends Screen {
 
-    private enum Entry {
-        EQUIPMENT("装備", "Equipment",
-                "インベントリと装備を開く。"),
-        STACIA("ステイシアの窓", "Stacia Window",
-                "アイテムのクラス・耐久値・オブジェクトレベル確認。羽のON/OFFもここ。"),
-        SKILL("スキル", "Skills",
-                "スキルツリーと動作別ソードスキルセット、ユニークスキルの進捗。"),
-        GGO("GGOカスタマイズ", "GGO Customize",
-                "銃のアタッチメント付け替え、装備の強化と修理（クレジット消費）。"),
-        GUILD("ギルド", "Guild",
-                "オンラインのギルドメンバーとHP。作成・招待などは /guild コマンド。"),
-        SYSTEM("システム", "System",
-                "バニラのポーズ／設定画面を開く。");
+    /** Cascade row; children non-empty = opens a second cascade. */
+    private record Row(String label, int glyph, Runnable action,
+                       String right, List<Row> children) {
+        Row(String label, int glyph, Runnable action) {
+            this(label, glyph, action, null, List.of());
+        }
 
-        final String label;
-        final String english;
-        final String description;
+        Row(String label, int glyph, String right) {
+            this(label, glyph, null, right, List.of());
+        }
 
-        Entry(String label, String english, String description) {
-            this.label = label;
-            this.english = english;
-            this.description = description;
+        Row(String label, int glyph, List<Row> children) {
+            this(label, glyph, null, null, children);
         }
     }
 
-    // Hand-drawn 13x13 glyphs (white pixels), one per entry.
+    private enum Entry {
+        PROFILE(0), SOCIAL(2), MESSAGE(10), NAVIGATION(3),
+        SETTINGS(4);
+
+        final int glyph;
+
+        Entry(int glyph) {
+            this.glyph = glyph;
+        }
+    }
+
     private static final String[][] GLYPHS = {
-        { // bag (equipment / items)
-            ".....###.....",
-            "....#...#....",
-            "....#...#....",
-            "...#######...",
-            "..#########..",
-            "..##.###.##..",
-            "..##.....##..",
-            "..##.....##..",
-            "..##.....##..",
-            "..#########..",
-            "...#######...",
-            ".............",
-            ".............",
+        {
+            ".....#####.....",
+            "....#######....",
+            "....#######....",
+            "....#######....",
+            ".....#####.....",
+            "...............",
+            "...#########...",
+            "..###########..",
+            ".#############.",
+            ".#############.",
+            "###############",
+            "###############",
+            "...............",
+            "...............",
+            "...............",
         },
-        { // person (stacia / profile)
-            ".....###.....",
-            "....#####....",
-            "....#####....",
-            ".....###.....",
-            ".............",
-            "...#######...",
-            "..#########..",
-            "..#########..",
-            ".###########.",
-            ".###########.",
-            ".............",
-            ".............",
-            ".............",
+        {
+            ".....#####.....",
+            "....##...##....",
+            "....##...##....",
+            "...#########...",
+            "..###########..",
+            "..###########..",
+            "..###.###.###..",
+            "..###########..",
+            "..###########..",
+            "..###########..",
+            "..###########..",
+            "...#########...",
+            "...............",
+            "...............",
+            "...............",
         },
-        { // star (skills)
-            "......#......",
-            "......#......",
-            ".....###.....",
-            ".....###.....",
-            ".###########.",
-            "..#########..",
-            "...#######...",
-            "....#####....",
-            "...###.###...",
-            "..###...###..",
-            "..##.....##..",
-            ".............",
-            ".............",
+        {
+            "...###...###...",
+            "..#####.#####..",
+            "..#####.#####..",
+            "...###...###...",
+            "...............",
+            ".#####...#####.",
+            "#######.#######",
+            "###############",
+            "###############",
+            "###############",
+            "...............",
+            "...............",
+            "...............",
+            "...............",
+            "...............",
         },
-        { // crosshair (GGO)
-            "......#......",
-            "......#......",
-            "....#####....",
-            "...#.....#...",
-            "..#.......#..",
-            "..#...#...#..",
-            ".##..###..##.",
-            "..#...#...#..",
-            "..#.......#..",
-            "...#.....#...",
-            "....#####....",
-            "......#......",
-            "......#......",
+        {
+            ".....#####.....",
+            "...#########...",
+            "..###########..",
+            "..####...####..",
+            "..###.....###..",
+            "..####...####..",
+            "...#########...",
+            "....#######....",
+            ".....#####.....",
+            "......###......",
+            "......###......",
+            ".......#.......",
+            "..###########..",
+            ".#############.",
+            "...............",
         },
-        { // banner (guild)
-            "...#.........",
-            "...########..",
-            "...########..",
-            "...###..###..",
-            "...###..###..",
-            "...########..",
-            "...########..",
-            "...###..###..",
-            "...#....#....",
-            "...#.........",
-            "...#.........",
-            "...#.........",
-            "...#.........",
+        {
+            "......###......",
+            "..#...###...#..",
+            "...#.#####.#...",
+            "....#######....",
+            ".#.#########.#.",
+            "..###########..",
+            ".#####...#####.",
+            ".####.....####.",
+            ".#####...#####.",
+            "..###########..",
+            ".#.#########.#.",
+            "....#######....",
+            "...#.#####.#...",
+            "..#...###...#..",
+            "......###......",
         },
-        { // gear (system)
-            ".....#.#.....",
-            "..#..###..#..",
-            "...#######...",
-            ".#.#######.#.",
-            "..#########..",
-            ".####...####.",
-            ".###.....###.",
-            ".####...####.",
-            "..#########..",
-            ".#.#######.#.",
-            "...#######...",
-            "..#..###..#..",
-            ".....#.#.....",
+        {
+            "..###########..",
+            "..#.........#..",
+            "..#.#######.#..",
+            "..#.#.....#.#..",
+            "..#.#..#..#.#..",
+            "..#.#.....#.#..",
+            "..#.#######.#..",
+            "..#.........#..",
+            "..###########..",
+            "...............",
+            "...............",
+            "...............",
+            "...............",
+            "...............",
+            "...............",
+        },
+        {
+            ".......#.......",
+            ".......#.......",
+            "......###......",
+            "......###......",
+            ".#############.",
+            "..###########..",
+            "...#########...",
+            "....#######....",
+            "....#######....",
+            "...###...###...",
+            "..###.....###..",
+            "..##.......##..",
+            "...............",
+            "...............",
+            "...............",
+        },
+        {
+            ".......#.......",
+            ".......#.......",
+            ".....#####.....",
+            "...##.....##...",
+            "..#.........#..",
+            "..#....#....#..",
+            ".##...###...##.",
+            "..#....#....#..",
+            "..#.........#..",
+            "...##.....##...",
+            ".....#####.....",
+            ".......#.......",
+            ".......#.......",
+            "...............",
+            "...............",
+        },
+        {
+            "...#...........",
+            "...##########..",
+            "...##########..",
+            "...###....###..",
+            "...###....###..",
+            "...##########..",
+            "...##########..",
+            "...###....###..",
+            "...#......#....",
+            "...#...........",
+            "...#...........",
+            "...#...........",
+            "...#...........",
+            "...............",
+            "...............",
+        },
+        {
+            "...#########...",
+            "...#.......#...",
+            "...#.......##..",
+            "...#......###..",
+            "...#.....####..",
+            "...#....#####..",
+            "...#...######..",
+            "...#....#####..",
+            "...#.....####..",
+            "...#......###..",
+            "...#.......##..",
+            "...#.......#...",
+            "...#########...",
+            "...............",
+            "...............",
+        },
+            {
+            "..#########....",
+            ".###########...",
+            ".##.......##...",
+            ".###########...",
+            ".###########...",
+            "..#########....",
+            "...###.........",
+            "....#########..",
+            "...###########.",
+            "...##.......##.",
+            "...###########.",
+            "....#########..",
+            "...............",
+            "...............",
+            "...............",
+        },
+        {
+            ".......#.......",
+            ".......#.......",
+            ".......#.......",
+            ".......#.......",
+            ".......#.......",
+            ".#############.",
+            ".#############.",
+            ".#############.",
+            ".......#.......",
+            ".......#.......",
+            ".......#.......",
+            ".......#.......",
+            ".......#.......",
+            "...............",
+            "...............",
         },
     };
 
-    private static final int ICON_D = 30;
+    private static final int ICON_D = 26;
     private static final int ICON_GAP = 7;
-    private static final int LABEL_W = 122;
-    private static final int PANEL_W = 168;
-    private static final int ROW_H = 23;
+    private static final int ROW_W = 150;
+    private static final int ROW_H = 22;
+    private static final int ROW_GAP = 1;
+    private static final int PROFILE_W = 150;
 
-    private static final int DARK = 0x2B2F33;
-    private static final int ORANGE = 0xF5A400;
-    private static final int PAPER = 0xF4F4F4;
-    private static final int PAPER_DIM = 0xE2E2E2;
-    private static final int INK = 0x2D3741;
-    private static final int INK_DIM = 0x6B7680;
+    // Jar theme / screenshots: white rows, #888 text, orange hover.
+    private static final int ORANGE = 0xE8A33D;
+    private static final int PAPER = 0xFFFFFF;
+    private static final int TEXT = 0x888888;
+    private static final int DISABLED = 0x9A9A9A;
+    private static final int DISC = 0x4A4A4A;
+    private static final int SLOT = 0x8E8E8E;
+    private static final int PANEL_GREY = 0xBDBDBD;
+    private static final int CURSOR_BLUE = 0x1E7FE0;
 
-    private int selected = 0;
+    private int hovered = -1;
+    private int open = -1;
+    private int openRow = -1;
+    private int hoveredRow = -1;
+    private int hoveredChild = -1;
+    private boolean onProfilePanel;
     private final long openedAt = System.currentTimeMillis();
+    private long cascadeAt;
+    private long childAt;
+    private float driftX;
+    private float driftY;
+    private float profileP;
 
     public SaoMenuScreen() {
         super(Component.literal("SAOメニュー"));
@@ -163,29 +309,80 @@ public class SaoMenuScreen extends Screen {
         return false;
     }
 
+    @Override
+    protected void init() {
+        super.init();
+        if (minecraft != null) {
+            GLFW.glfwSetInputMode(minecraft.getWindow().getWindow(),
+                    GLFW.GLFW_CURSOR, GLFW.GLFW_CURSOR_HIDDEN);
+        }
+    }
+
+    @Override
+    public void removed() {
+        if (minecraft != null) {
+            GLFW.glfwSetInputMode(minecraft.getWindow().getWindow(),
+                    GLFW.GLFW_CURSOR, GLFW.GLFW_CURSOR_NORMAL);
+        }
+        super.removed();
+    }
+
+    /** Left edge of the whole layout, profile panel included. */
+    private int layoutX() {
+        int total = ICON_D + 12 + ROW_W + 10 + ROW_W
+                + Math.round(profileP * (PROFILE_W + 14));
+        return Math.max(8, (width - total) / 2);
+    }
+
     private int railX() {
-        int total = ICON_D + 8 + LABEL_W + 14 + PANEL_W;
-        return Math.max(6, (width - total) / 2);
+        return layoutX() + Math.round(profileP * (PROFILE_W + 14))
+                + Math.round(driftX);
     }
 
     private int railY() {
         int total = Entry.values().length * (ICON_D + ICON_GAP)
                 - ICON_GAP;
-        return Math.max(28, (height - total) / 2);
+        return Math.max(12, (height - total) / 2)
+                + Math.round(driftY);
     }
 
     private int iconY(int index) {
         return railY() + index * (ICON_D + ICON_GAP);
     }
 
-    /** 0..1 slide/fade progress for one icon (staggered). */
+    private int rowX() {
+        return railX() + ICON_D + 12;
+    }
+
+    private int childX() {
+        return rowX() + ROW_W + 10;
+    }
+
+    /** Cascade top: pointer row centred on the rail icon. */
+    private int cascadeY(int index, int count) {
+        int centre = iconY(index) + ICON_D / 2;
+        int top = centre - (count * (ROW_H + ROW_GAP) - ROW_GAP) / 2;
+        int maxTop = height - count * (ROW_H + ROW_GAP) - 6;
+        return Math.max(6, Math.min(top, Math.max(6, maxTop)));
+    }
+
     private float progress(int index) {
         long elapsed = System.currentTimeMillis() - openedAt
-                - index * 45L;
+                - index * 55L;
         if (elapsed <= 0) {
             return 0.0F;
         }
-        float t = Math.min(1.0F, elapsed / 180.0F);
+        float t = Math.min(1.0F, elapsed / 190.0F);
+        return 1.0F - (1.0F - t) * (1.0F - t);
+    }
+
+    private float cascadeProgress(long since, int row) {
+        long elapsed = System.currentTimeMillis() - since
+                - row * 45L;
+        if (elapsed <= 0) {
+            return 0.0F;
+        }
+        float t = Math.min(1.0F, elapsed / 160.0F);
         return 1.0F - (1.0F - t) * (1.0F - t);
     }
 
@@ -194,58 +391,165 @@ public class SaoMenuScreen extends Screen {
         return (a << 24) | rgb;
     }
 
+    private List<Row> rows(Entry entry) {
+        List<Row> rows = new ArrayList<>();
+        switch (entry) {
+            case PROFILE -> {
+                rows.add(new Row("Equipment", 1,
+                        InvMoveClient::openVanillaInventory));
+                rows.add(new Row("Items", 1, List.of(
+                        new Row("ステイシアの窓", 5,
+                                () -> ModNetwork.CHANNEL
+                                        .sendToServer(
+                                                new ModNetwork
+                                                        .OpenStaciaPacket())),
+                        new Row("GGOカスタマイズ", 7,
+                                () -> ModNetwork.CHANNEL
+                                        .sendToServer(
+                                                new ModNetwork
+                                                        .OpenGgoPacket())))));
+                rows.add(new Row("Skills", 6, () -> {
+                    StaciaScreen.requestSkillPage();
+                    ModNetwork.CHANNEL.sendToServer(
+                            new ModNetwork.OpenStaciaPacket());
+                }));
+            }
+            case SOCIAL -> {
+                List<Row> party = new ArrayList<>();
+                var members = HpHud.members();
+                if (members.isEmpty()) {
+                    party.add(new Row("メンバーなし", 2,
+                            (String) null));
+                } else {
+                    for (HpHud.Member member : members) {
+                        int pct = member.maxHealth() > 0
+                                ? Math.round(100.0F * member.health()
+                                        / member.maxHealth())
+                                : 0;
+                        party.add(new Row(member.name(), 2,
+                                pct + "%"));
+                    }
+                }
+                party.add(new Row("Invite", 11, "/guild invite"));
+                rows.add(new Row("Party", 2, party));
+                rows.add(new Row("Guild", 8, List.of(
+                        new Row("/guild で操作", 8, (String) null))));
+            }
+            case MESSAGE -> {
+                rows.add(new Row("Message Box", 10,
+                        (String) null));
+                rows.add(new Row("メッセージなし", 10,
+                        (String) null));
+            }
+            case NAVIGATION -> {
+                if (minecraft != null && minecraft.player != null) {
+                    var p = minecraft.player;
+                    rows.add(new Row("現在地", 3,
+                            p.level().dimension().location()
+                                    .getPath()));
+                    rows.add(new Row("座標", 3,
+                            p.getBlockX() + ", " + p.getBlockY()
+                                    + ", " + p.getBlockZ()));
+                }
+                rows.add(new Row("階層選択は転移門で", 3,
+                        (String) null));
+            }
+            case SETTINGS -> {
+                rows.add(new Row("Options", 4,
+                        () -> minecraft.setScreen(
+                                new PauseScreen(true))));
+                rows.add(new Row("Logout", 9,
+                        () -> minecraft.setScreen(
+                                new PauseScreen(true))));
+            }
+        }
+        return rows;
+    }
+
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY,
                        float partialTick) {
-        g.fill(0, 0, width, height, 0x2A06121E);
-        drawProfile(g);
-        Entry[] entries = Entry.values();
-        for (int i = 0; i < entries.length; i++) {
-            int y = iconY(i);
-            if (mouseX >= railX() && mouseX < railX() + ICON_D + 8
-                    + LABEL_W && mouseY >= y
-                    && mouseY < y + ICON_D) {
-                selected = i;
-            }
+        float targetX = width > 0
+                ? (0.5F - (float) mouseX / width) * 8.0F : 0.0F;
+        float targetY = height > 0
+                ? (0.5F - (float) mouseY / height) * 6.0F : 0.0F;
+        driftX += (targetX - driftX) * 0.12F;
+        driftY += (targetY - driftY) * 0.12F;
+        float profileTarget = open == Entry.PROFILE.ordinal()
+                ? 1.0F : 0.0F;
+        profileP += (profileTarget - profileP) * 0.18F;
+        if (Math.abs(profileTarget - profileP) < 0.01F) {
+            profileP = profileTarget;
         }
+
+        updateHover(mouseX, mouseY);
+        if (profileP > 0.02F) {
+            drawProfilePanel(g, mouseX, mouseY);
+        }
+        Entry[] entries = Entry.values();
         for (int i = 0; i < entries.length; i++) {
             drawIcon(g, i);
         }
-        drawLabel(g);
-        drawPanel(g);
-        g.drawCenteredString(font,
-                "E：閉じる　↑↓：選択　Enter：開く",
-                width / 2, height - 18, 0xC8FFFFFF);
+        if (open >= 0) {
+            drawCascade(g, rows(entries[open]), rowX(),
+                    cascadeY(open, rows(entries[open]).size()),
+                    cascadeAt, hoveredRow, openRow, true);
+            if (openRow >= 0) {
+                List<Row> children =
+                        rows(entries[open]).get(openRow).children();
+                if (!children.isEmpty()) {
+                    int top = cascadeY(open,
+                            rows(entries[open]).size())
+                            + openRow * (ROW_H + ROW_GAP);
+                    drawCascade(g, children, childX(), top,
+                            childAt, hoveredChild, -1, true);
+                }
+            }
+        }
+        drawCursor(g, mouseX, mouseY);
         super.render(g, mouseX, mouseY, partialTick);
     }
 
-    /** Small name + HP plate above the rail, SAO HUD style. */
-    private void drawProfile(GuiGraphics g) {
-        if (minecraft == null || minecraft.player == null) {
-            return;
+    private void updateHover(int mouseX, int mouseY) {
+        hovered = -1;
+        hoveredRow = -1;
+        hoveredChild = -1;
+        onProfilePanel = profileP > 0.5F
+                && mouseX >= profileX()
+                && mouseX < profileX() + PROFILE_W
+                && mouseY >= profileY()
+                && mouseY < profileY() + profileH();
+        Entry[] entries = Entry.values();
+        for (int i = 0; i < entries.length; i++) {
+            int dx = mouseX - (railX() + ICON_D / 2);
+            int dy = mouseY - (iconY(i) + ICON_D / 2);
+            if (dx * dx + dy * dy
+                    <= (ICON_D / 2 + 1) * (ICON_D / 2 + 1)) {
+                hovered = i;
+            }
         }
-        var player = minecraft.player;
-        int x = railX();
-        int y = railY() - 24;
-        float a = progress(0);
-        g.drawString(font, player.getGameProfile().getName()
-                + "  Lv." + player.experienceLevel, x + 2, y,
-                argb(0xFFFFFF, a), true);
-        float frac = player.getMaxHealth() > 0
-                ? Math.max(0.0F, Math.min(1.0F,
-                        player.getHealth() / player.getMaxHealth()))
-                : 0.0F;
-        int w = 130;
-        // Slanted HP bar: stepped rows, green -> yellow -> red.
-        int colour = frac > 0.5F ? 0x7ED321
-                : frac > 0.25F ? 0xF5C400 : 0xE8382A;
-        for (int r = 0; r < 6; r++) {
-            int inset = (5 - r) / 2;
-            g.fill(x + inset, y + 11 + r, x + inset + w, y + 12 + r,
-                    argb(0x3A3F44, a * 0.85F));
-            g.fill(x + inset, y + 11 + r,
-                    x + inset + Math.round(w * frac), y + 12 + r,
-                    argb(colour, a));
+        if (open >= 0) {
+            List<Row> rows = rows(entries[open]);
+            int top = cascadeY(open, rows.size());
+            for (int r = 0; r < rows.size(); r++) {
+                int y = top + r * (ROW_H + ROW_GAP);
+                if (mouseX >= rowX() && mouseX < rowX() + ROW_W
+                        && mouseY >= y && mouseY < y + ROW_H) {
+                    hoveredRow = r;
+                }
+            }
+            if (openRow >= 0 && openRow < rows.size()) {
+                List<Row> children = rows.get(openRow).children();
+                int childTop = top + openRow * (ROW_H + ROW_GAP);
+                for (int r = 0; r < children.size(); r++) {
+                    int y = childTop + r * (ROW_H + ROW_GAP);
+                    if (mouseX >= childX()
+                            && mouseX < childX() + ROW_W
+                            && mouseY >= y && mouseY < y + ROW_H) {
+                        hoveredChild = r;
+                    }
+                }
+            }
         }
     }
 
@@ -258,189 +562,268 @@ public class SaoMenuScreen extends Screen {
         }
     }
 
+    private void ring(GuiGraphics g, int cx, int cy, int radius,
+                      int colour) {
+        int steps = Math.max(24, radius * 6);
+        for (int i = 0; i < steps; i++) {
+            double ang = Math.PI * 2 * i / steps;
+            int px = cx + (int) Math.round(Math.cos(ang) * radius);
+            int py = cy + (int) Math.round(Math.sin(ang) * radius);
+            g.fill(px, py, px + 1, py + 1, colour);
+        }
+    }
+
+    private void glyph(GuiGraphics g, int glyph, int cx, int cy,
+                       int rgb, float alpha) {
+        String[] lines = GLYPHS[glyph];
+        int gx = cx - 7;
+        int gy = cy - 7;
+        for (int r = 0; r < lines.length; r++) {
+            for (int c = 0; c < lines[r].length(); c++) {
+                if (lines[r].charAt(c) == '#') {
+                    g.fill(gx + c, gy + r, gx + c + 1, gy + r + 1,
+                            argb(rgb, alpha));
+                }
+            }
+        }
+    }
+
     private void drawIcon(GuiGraphics g, int index) {
         float p = progress(index);
         if (p <= 0.0F) {
             return;
         }
-        int slide = Math.round((1.0F - p) * -26);
-        int cx = railX() + ICON_D / 2 + slide;
-        int cy = iconY(index) + ICON_D / 2;
-        boolean active = index == selected;
-        // Soft shadow, then the dark (or orange) disc.
-        circle(g, cx + 1, cy + 2, ICON_D / 2, argb(0x000000, p * 0.35F));
+        int drop = Math.round((1.0F - p) * -18);
+        int cx = railX() + ICON_D / 2;
+        int cy = iconY(index) + ICON_D / 2 + drop;
+        boolean active = index == hovered || index == open;
+        circle(g, cx + 1, cy + 2, ICON_D / 2,
+                argb(0x000000, p * 0.25F));
         circle(g, cx, cy, ICON_D / 2,
-                argb(active ? ORANGE : DARK, p * 0.94F));
-        if (active) {
-            // Thin white ring around the selected icon.
-            for (int i = 0; i < 40; i++) {
-                double ang = Math.PI * 2 * i / 40;
-                int px = cx + (int) Math.round(
-                        Math.cos(ang) * (ICON_D / 2 + 2));
-                int py = cy + (int) Math.round(
-                        Math.sin(ang) * (ICON_D / 2 + 2));
-                g.fill(px, py, px + 1, py + 1, argb(0xFFFFFF, p));
+                argb(active ? ORANGE : PAPER, p * 0.94F));
+        ring(g, cx, cy, ICON_D / 2,
+                argb(active ? 0xFFFFFF : DISC, p * 0.55F));
+        glyph(g, Entry.values()[index].glyph, cx, cy,
+                active ? 0xFFFFFF : DISC, p);
+    }
+
+    /** White cascade rows; hovered/open row orange, white text. */
+    private void drawCascade(GuiGraphics g, List<Row> rows, int x0,
+                             int top, long since, int hover,
+                             int openRowIndex, boolean pointer) {
+        for (int r = 0; r < rows.size(); r++) {
+            float p = cascadeProgress(since, r);
+            if (p <= 0.0F) {
+                continue;
             }
-        }
-        // Glyph.
-        String[] glyph = GLYPHS[index];
-        int gx = cx - 6;
-        int gy = cy - 6;
-        for (int r = 0; r < glyph.length; r++) {
-            for (int c = 0; c < glyph[r].length(); c++) {
-                if (glyph[r].charAt(c) == '#') {
-                    g.fill(gx + c, gy + r, gx + c + 1, gy + r + 1,
-                            argb(0xFFFFFF, p));
+            Row row = rows.get(r);
+            int x = x0 + Math.round((1.0F - p) * -12);
+            int y = top + r * (ROW_H + ROW_GAP);
+            boolean active = r == hover || r == openRowIndex;
+            if (pointer && r == rows.size() / 2) {
+                for (int t = 0; t < 6; t++) {
+                    g.fill(x - 6 + t, y + ROW_H / 2 - t,
+                            x - 5 + t, y + ROW_H / 2 + t + 1,
+                            argb(active ? ORANGE : PAPER,
+                                    p * 0.95F));
                 }
             }
-        }
-    }
-
-    /** White label pill extending right from the selected icon. */
-    private void drawLabel(GuiGraphics g) {
-        float p = progress(selected);
-        int x = railX() + ICON_D + 8;
-        int y = iconY(selected) + (ICON_D - ROW_H) / 2;
-        int w = Math.round(LABEL_W * p);
-        if (w < 8) {
-            return;
-        }
-        // Pointer triangle back to the icon.
-        for (int t = 0; t < 7; t++) {
-            g.fill(x - 7 + t, y + ROW_H / 2 - t,
-                    x - 6 + t, y + ROW_H / 2 + t + 1,
-                    argb(PAPER, p * 0.97F));
-        }
-        g.fill(x + 2, y + 2, x + w + 2, y + ROW_H + 2,
-                argb(0x000000, p * 0.30F));
-        g.fill(x, y, x + w, y + ROW_H, argb(PAPER, p * 0.97F));
-        if (p > 0.75F) {
-            Entry entry = Entry.values()[selected];
-            g.drawString(font, entry.label, x + 10, y + 4,
-                    argb(INK, p), false);
-            g.drawString(font, entry.english, x + 10, y + 13,
-                    argb(INK_DIM, p), false);
-        }
-    }
-
-    /** Light cascade panel: header row, body rows, action row. */
-    private void drawPanel(GuiGraphics g) {
-        float p = progress(selected);
-        if (p < 0.35F) {
-            return;
-        }
-        float a = Math.min(1.0F, (p - 0.35F) / 0.65F);
-        int x = railX() + ICON_D + 8 + LABEL_W + 14
-                + Math.round((1.0F - a) * -14);
-        int y = iconY(selected);
-        Entry entry = Entry.values()[selected];
-        // Header (orange) with a left pointer.
-        for (int t = 0; t < 7; t++) {
-            g.fill(x - 7 + t, y + ROW_H / 2 - t,
-                    x - 6 + t, y + ROW_H / 2 + t + 1,
-                    argb(ORANGE, a));
-        }
-        g.fill(x + 2, y + 2, x + PANEL_W + 2, y + ROW_H + 2,
-                argb(0x000000, a * 0.30F));
-        g.fill(x, y, x + PANEL_W, y + ROW_H, argb(ORANGE, a));
-        g.drawString(font, entry.english, x + 10, y + 7,
-                argb(0xFFFFFF, a), false);
-        // Body.
-        int bodyY = y + ROW_H + 2;
-        int bodyH = entry == Entry.GUILD ? 108 : 62;
-        g.fill(x + 2, bodyY + 2, x + PANEL_W + 2, bodyY + bodyH + 2,
-                argb(0x000000, a * 0.25F));
-        g.fill(x, bodyY, x + PANEL_W, bodyY + bodyH,
-                argb(PAPER, a * 0.96F));
-        g.drawWordWrap(font, Component.literal(entry.description),
-                x + 10, bodyY + 7, PANEL_W - 20, argb(INK, a));
-        if (entry == Entry.GUILD) {
-            drawGuildMembers(g, x, bodyY + 42, a);
-        }
-        // Action row.
-        int ay = bodyY + bodyH + 2;
-        g.fill(x, ay, x + PANEL_W, ay + ROW_H,
-                argb(PAPER_DIM, a * 0.96F));
-        g.drawCenteredString(font, entry == Entry.GUILD
-                ? "[ /guild ]" : "[ 開く ]",
-                x + PANEL_W / 2, ay + 7, argb(INK, a));
-    }
-
-    private void drawGuildMembers(GuiGraphics g, int x, int y,
-                                  float a) {
-        var members = HpHud.members();
-        if (members.isEmpty()) {
-            g.drawString(font, "メンバー表示なし", x + 10, y,
-                    argb(INK_DIM, a), false);
-            return;
-        }
-        for (HpHud.Member member : members) {
-            if (y > iconY(selected) + ROW_H + 2 + 108 - 18) {
-                break;
+            g.fill(x + 1, y + 2, x + ROW_W + 1, y + ROW_H + 2,
+                    argb(0x000000, p * 0.22F));
+            g.fill(x, y, x + ROW_W, y + ROW_H,
+                    argb(active ? ORANGE : PAPER, p * 0.95F));
+            int ink = active ? 0xFFFFFF
+                    : row.action() == null
+                            && row.children().isEmpty()
+                            ? DISABLED : TEXT;
+            circle(g, x + 13, y + ROW_H / 2, 8,
+                    argb(active ? DISC : DISC, p * 0.90F));
+            glyph(g, row.glyph(), x + 13, y + ROW_H / 2,
+                    0xFFFFFF, p);
+            g.drawString(font, row.label(), x + 27, y + 7,
+                    argb(ink, p), false);
+            if (row.right() != null) {
+                int tw = font.width(row.right());
+                g.drawString(font, row.right(),
+                        x + ROW_W - 8 - tw, y + 7,
+                        argb(ink, p), false);
             }
-            g.drawString(font, member.name(), x + 10, y,
-                    argb(INK, a), false);
-            float frac = member.maxHealth() > 0
-                    ? Math.max(0.0F, Math.min(1.0F,
-                            member.health() / member.maxHealth()))
-                    : 0.0F;
-            int bw = PANEL_W - 20;
-            g.fill(x + 10, y + 10, x + 10 + bw, y + 14,
-                    argb(0xC9CED4, a));
-            g.fill(x + 10, y + 10, x + 10 + Math.round(bw * frac),
-                    y + 14, argb(0x7ED321, a));
-            y += 19;
         }
     }
 
-    private void activate(Entry entry) {
+    private int profileH() {
+        return Math.min(320, height - 16);
+    }
+
+    private int profileX() {
+        return layoutX() - Math.round((1.0F - profileP)
+                * (PROFILE_W + 14)) + Math.round(driftX);
+    }
+
+    private int profileY() {
+        return (height - profileH()) / 2 + Math.round(driftY);
+    }
+
+    /** Left profile panel: model + slot ring on white, grey stats. */
+    private void drawProfilePanel(GuiGraphics g, int mouseX,
+                                  int mouseY) {
         if (minecraft == null || minecraft.player == null) {
             return;
         }
-        switch (entry) {
-            case EQUIPMENT -> InvMoveClient.openVanillaInventory();
-            case STACIA -> ModNetwork.CHANNEL.sendToServer(
-                    new ModNetwork.OpenStaciaPacket());
-            case SKILL -> {
-                StaciaScreen.requestSkillPage();
-                ModNetwork.CHANNEL.sendToServer(
-                        new ModNetwork.OpenStaciaPacket());
-            }
-            case GGO -> ModNetwork.CHANNEL.sendToServer(
-                    new ModNetwork.OpenGgoPacket());
-            case GUILD -> {
-                // Panel only; keep the menu open.
-            }
-            case SYSTEM -> minecraft.setScreen(new PauseScreen(true));
+        var player = minecraft.player;
+        float p = profileP;
+        int x = profileX();
+        int y = profileY();
+        int h = profileH();
+        int whiteH = Math.round(h * 0.62F);
+        g.fill(x + 2, y + 3, x + PROFILE_W + 2, y + h + 3,
+                argb(0x000000, p * 0.30F));
+        g.fill(x, y, x + PROFILE_W, y + whiteH,
+                argb(PAPER, p * 0.97F));
+        g.fill(x, y + whiteH, x + PROFILE_W, y + h,
+                argb(PANEL_GREY, p * 0.97F));
+        // Small white notch where the grey section begins.
+        for (int t = 0; t < 7; t++) {
+            g.fill(x + 8 + t, y + whiteH + t,
+                    x + 22 - t, y + whiteH + t + 1,
+                    argb(PAPER, p * 0.97F));
         }
+        String name = player.getGameProfile().getName();
+        g.drawString(font, name,
+                x + (PROFILE_W - font.width(name)) / 2, y + 8,
+                argb(TEXT, p), false);
+        int cx = x + PROFILE_W / 2;
+        int cy = y + 24 + (whiteH - 30) / 2;
+        int ringR = Math.min(58, (whiteH - 36) / 2);
+        for (int i = 0; i < 10; i++) {
+            double ang = -Math.PI / 2 + Math.PI * 2 * i / 10;
+            int sx = cx + (int) Math.round(Math.cos(ang) * ringR);
+            int sy = cy + (int) Math.round(Math.sin(ang) * ringR);
+            circle(g, sx, sy, 10, argb(SLOT, p * 0.95F));
+            ring(g, sx, sy, 10, argb(0xFFFFFF, p * 0.8F));
+        }
+        InventoryScreen.renderEntityInInventoryFollowsMouse(g,
+                cx, cy + 52, 42, (float) cx - mouseX,
+                (float) (cy - 40) - mouseY, player);
+        int ty = y + whiteH + 12;
+        g.drawString(font, "Profile", x + 14, ty,
+                argb(0x555555, p), false);
+        ty += 20;
+        String[] lines = {
+            "Level: " + player.experienceLevel,
+            "Experience: "
+                    + Math.round(player.experienceProgress * 100)
+                    + "%",
+            "Health: " + player.getHealth() + "/"
+                    + player.getMaxHealth(),
+            "Strength: " + trim(player.getAttributeValue(
+                    Attributes.ATTACK_DAMAGE)),
+            "Agility: " + trim(player.getAttributeValue(
+                    Attributes.MOVEMENT_SPEED) * 10.0),
+            "Resistance: " + trim(player.getAttributeValue(
+                    Attributes.ARMOR)),
+        };
+        for (String line : lines) {
+            if (ty > y + h - 12) {
+                break;
+            }
+            g.drawString(font, line, x + 14, ty,
+                    argb(0x555555, p), false);
+            ty += 14;
+        }
+    }
+
+    private static String trim(double value) {
+        return value == Math.rint(value)
+                ? String.valueOf((long) value)
+                : String.format("%.1f", value);
+    }
+
+    /** Blue ring cursor replacing the OS cursor. */
+    private void drawCursor(GuiGraphics g, int mouseX, int mouseY) {
+        ring(g, mouseX, mouseY, 6, argb(CURSOR_BLUE, 0.95F));
+        ring(g, mouseX, mouseY, 5, argb(CURSOR_BLUE, 0.95F));
+        circle(g, mouseX, mouseY, 1, argb(CURSOR_BLUE, 0.95F));
+    }
+
+    private void clickSound(float pitch) {
+        if (minecraft != null) {
+            minecraft.getSoundManager().play(
+                    SimpleSoundInstance.forUI(
+                            SoundEvents.UI_BUTTON_CLICK, pitch));
+        }
+    }
+
+    private boolean activateRow(Row row) {
+        if (!row.children().isEmpty()) {
+            return false;
+        }
+        if (row.action() != null) {
+            clickSound(1.4F);
+            row.action().run();
+        }
+        return true;
     }
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY,
                                 int button) {
-        if (button == 0) {
-            Entry[] entries = Entry.values();
-            for (int i = 0; i < entries.length; i++) {
-                int y = iconY(i);
-                if (mouseX >= railX() - 2
-                        && mouseX < railX() + ICON_D + 8 + LABEL_W
-                        && mouseY >= y && mouseY < y + ICON_D) {
-                    selected = i;
-                    activate(entries[i]);
-                    return true;
-                }
+        updateHover((int) mouseX, (int) mouseY);
+        if (button == 1) {
+            if (openRow >= 0) {
+                openRow = -1;
+            } else if (open >= 0) {
+                open = -1;
+            } else {
+                onClose();
             }
-            // Cascade panel action row.
-            int px = railX() + ICON_D + 8 + LABEL_W + 14;
-            int bodyH = entries[selected] == Entry.GUILD ? 108 : 62;
-            int ay = iconY(selected) + ROW_H + 2 + bodyH + 2;
-            if (mouseX >= px && mouseX < px + PANEL_W
-                    && mouseY >= ay && mouseY < ay + ROW_H) {
-                activate(entries[selected]);
-                return true;
-            }
+            return true;
         }
-        return super.mouseClicked(mouseX, mouseY, button);
+        if (button != 0) {
+            return super.mouseClicked(mouseX, mouseY, button);
+        }
+        if (onProfilePanel) {
+            return true;
+        }
+        if (open >= 0 && hoveredChild >= 0 && openRow >= 0) {
+            Row child = rows(Entry.values()[open]).get(openRow)
+                    .children().get(hoveredChild);
+            activateRow(child);
+            return true;
+        }
+        if (open >= 0 && hoveredRow >= 0) {
+            Row row = rows(Entry.values()[open]).get(hoveredRow);
+            if (!row.children().isEmpty()) {
+                openRow = openRow == hoveredRow ? -1 : hoveredRow;
+                childAt = System.currentTimeMillis();
+                clickSound(1.2F);
+            } else {
+                activateRow(row);
+            }
+            return true;
+        }
+        if (hovered >= 0) {
+            if (open == hovered) {
+                open = -1;
+                openRow = -1;
+            } else {
+                open = hovered;
+                openRow = -1;
+                cascadeAt = System.currentTimeMillis();
+                clickSound(1.2F);
+            }
+            return true;
+        }
+        if (openRow >= 0) {
+            openRow = -1;
+            return true;
+        }
+        if (open >= 0) {
+            open = -1;
+            return true;
+        }
+        onClose();
+        return true;
     }
 
     @Override
@@ -453,19 +836,38 @@ public class SaoMenuScreen extends Screen {
             return true;
         }
         Entry[] entries = Entry.values();
-        if (keyCode == GLFW.GLFW_KEY_UP) {
-            selected = (selected + entries.length - 1)
-                    % entries.length;
-            return true;
-        }
-        if (keyCode == GLFW.GLFW_KEY_DOWN) {
-            selected = (selected + 1) % entries.length;
+        if (keyCode == GLFW.GLFW_KEY_UP
+                || keyCode == GLFW.GLFW_KEY_DOWN) {
+            int dir = keyCode == GLFW.GLFW_KEY_UP ? -1 : 1;
+            int base = open >= 0 ? open
+                    : hovered >= 0 ? hovered : 0;
+            open = (base + dir + entries.length) % entries.length;
+            openRow = -1;
+            cascadeAt = System.currentTimeMillis();
             return true;
         }
         if (keyCode == GLFW.GLFW_KEY_ENTER
                 || keyCode == GLFW.GLFW_KEY_KP_ENTER
                 || keyCode == GLFW.GLFW_KEY_RIGHT) {
-            activate(entries[selected]);
+            if (open < 0) {
+                open = hovered >= 0 ? hovered : 0;
+                cascadeAt = System.currentTimeMillis();
+            } else {
+                for (Row row : rows(entries[open])) {
+                    if (row.action() != null) {
+                        row.action().run();
+                        break;
+                    }
+                }
+            }
+            return true;
+        }
+        if (keyCode == GLFW.GLFW_KEY_LEFT && open >= 0) {
+            if (openRow >= 0) {
+                openRow = -1;
+            } else {
+                open = -1;
+            }
             return true;
         }
         return super.keyPressed(keyCode, scanCode, modifiers);
