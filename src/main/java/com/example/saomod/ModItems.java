@@ -124,6 +124,29 @@ public class ModItems {
             () -> new BlockItem(ModBlocks.AINCRAD_GATE.get(), new Item.Properties()));
     public static final RegistryObject<Item> BOSS_GATE = ITEMS.register("boss_gate",
             () -> new BlockItem(ModBlocks.BOSS_GATE.get(), new Item.Properties()));
+    // fix203: ダンジョンの壁 (Immortal Object). No recipe / drop;
+    // the base variant is in the creative tab, the rest are
+    // pick-block / give only.
+    public static final RegistryObject<Item> DUNGEON_WALL = ITEMS.register("dungeon_wall",
+            () -> new BlockItem(ModBlocks.DUNGEON_WALL.get(), new Item.Properties()));
+    public static final RegistryObject<Item> DUNGEON_WALL_MOSSY = ITEMS.register("dungeon_wall_mossy",
+            () -> new BlockItem(ModBlocks.DUNGEON_WALL_MOSSY.get(), new Item.Properties()));
+    public static final RegistryObject<Item> DUNGEON_WALL_CRACKED = ITEMS.register("dungeon_wall_cracked",
+            () -> new BlockItem(ModBlocks.DUNGEON_WALL_CRACKED.get(), new Item.Properties()));
+    public static final RegistryObject<Item> DUNGEON_WALL_TERRACOTTA = ITEMS.register("dungeon_wall_terracotta",
+            () -> new BlockItem(ModBlocks.DUNGEON_WALL_TERRACOTTA.get(), new Item.Properties()));
+    public static final RegistryObject<Item> DUNGEON_WALL_MOSSY_COBBLESTONE = ITEMS.register("dungeon_wall_mossy_cobblestone",
+            () -> new BlockItem(ModBlocks.DUNGEON_WALL_MOSSY_COBBLESTONE.get(), new Item.Properties()));
+    public static final RegistryObject<Item> DUNGEON_WALL_PRISMARINE_BRICKS = ITEMS.register("dungeon_wall_prismarine_bricks",
+            () -> new BlockItem(ModBlocks.DUNGEON_WALL_PRISMARINE_BRICKS.get(), new Item.Properties()));
+    public static final RegistryObject<Item> DUNGEON_WALL_DARK_PRISMARINE = ITEMS.register("dungeon_wall_dark_prismarine",
+            () -> new BlockItem(ModBlocks.DUNGEON_WALL_DARK_PRISMARINE.get(), new Item.Properties()));
+    public static final RegistryObject<Item> DUNGEON_WALL_SMOOTH_QUARTZ = ITEMS.register("dungeon_wall_smooth_quartz",
+            () -> new BlockItem(ModBlocks.DUNGEON_WALL_SMOOTH_QUARTZ.get(), new Item.Properties()));
+    public static final RegistryObject<Item> DUNGEON_WALL_QUARTZ_BRICKS = ITEMS.register("dungeon_wall_quartz_bricks",
+            () -> new BlockItem(ModBlocks.DUNGEON_WALL_QUARTZ_BRICKS.get(), new Item.Properties()));
+    public static final RegistryObject<Item> DUNGEON_WALL_DEEPSLATE_TILES = ITEMS.register("dungeon_wall_deepslate_tiles",
+            () -> new BlockItem(ModBlocks.DUNGEON_WALL_DEEPSLATE_TILES.get(), new Item.Properties()));
     // fix177: ナーヴギア (right-click to dive into Aincrad).
     public static final RegistryObject<Item> NERVE_GEAR = ITEMS.register("nerve_gear",
             () -> new NerveGearItem(new Item.Properties().stacksTo(1).fireResistant()));

@@ -78,6 +78,16 @@ import net.minecraftforge.registries.RegistryObject;
  * entrance), quartz colonnade with arched stained-glass
  * windows, red kobold banners, chandeliers and a roofed hall.
  *
+ * fix203: dungeon walls are dedicated Immortal Object blocks
+ * (ModBlocks.DUNGEON_WALL variants, bedrock-grade, vanilla
+ * textures); the remaining dungeon structure (accent rows, iron
+ * bars, hall glass / roof / floor, throne) is protected by
+ * ImmortalObject + isDungeonStructure below. Trying to break
+ * any of them (or vanilla bedrock / end portal etc.) shows the
+ * purple "Immortal Object" popup. Generation marker is now the
+ * dungeon-wall block under the gate, so fix202 floors rebuild
+ * once with the new wall blocks.
+ *
  * fix195: every floor gets the floor-1 transfer-gate plaza
  * (concentric paving, obelisks, monument plaque, clock tower,
  * colonnade ring) and the widened island is filled with outer
@@ -602,11 +612,11 @@ public class Aincrad {
         BlockPos c = center(floor);
         int cx = c.getX();
         int cz = c.getZ();
-        // fix202 generation marker: verdant froglight three
-        // blocks under the gate (floor-1 Illfang palace-hall
-        // boss room, so fix200 floors rebuild once).
+        // fix203 generation marker: dungeon-wall block three
+        // blocks under the gate (Immortal Object dungeon walls,
+        // so fix202 floors rebuild once with the new blocks).
         if (level.getBlockState(new BlockPos(cx, SURFACE_Y - 3, cz))
-                .is(Blocks.VERDANT_FROGLIGHT)) {
+                .is(ModBlocks.DUNGEON_WALL.get())) {
             return;
         }
         boolean regenerate = level.getBlockState(c.below())
@@ -622,7 +632,9 @@ public class Aincrad {
                 || level.getBlockState(new BlockPos(cx, SURFACE_Y - 3, cz))
                         .is(Blocks.OCHRE_FROGLIGHT)
                 || level.getBlockState(new BlockPos(cx, SURFACE_Y - 3, cz))
-                        .is(Blocks.PEARLESCENT_FROGLIGHT);
+                        .is(Blocks.PEARLESCENT_FROGLIGHT)
+                || level.getBlockState(new BlockPos(cx, SURFACE_Y - 3, cz))
+                        .is(Blocks.VERDANT_FROGLIGHT);
         if (regenerate) {
             clearOldFloor(level, floor, cx, cz);
         }
@@ -654,7 +666,7 @@ public class Aincrad {
         // Rebuild the monument wall here too, so the gate always
         // ends up embedded flush in it (fix200).
         buildGateMonument(level, cx, cz);
-        set(level, cx, SURFACE_Y - 3, cz, Blocks.VERDANT_FROGLIGHT);
+        set(level, cx, SURFACE_Y - 3, cz, ModBlocks.DUNGEON_WALL.get());
         set(level, cx, SURFACE_Y - 2, cz, Blocks.LODESTONE);
         set(level, cx, SURFACE_Y - 1, cz, Blocks.CHISELED_QUARTZ_BLOCK);
         set(level, cx, SURFACE_Y, cz, Blocks.QUARTZ_PILLAR);
@@ -662,7 +674,7 @@ public class Aincrad {
         placeGateCrystal(level, floor, cx, cz);
         spawnAmbient(level, floor, cx, cz, s);
         SaoMod.LOGGER.info(
-                "Aincrad floor {} generated (fix202, {} outer buildings) at {},{}",
+                "Aincrad floor {} generated (fix203, {} outer buildings) at {},{}",
                 floor, outer, cx, cz);
     }
 
@@ -2575,8 +2587,12 @@ public class Aincrad {
                             / Math.sqrt(2.0);
                     if (!(towardTown > 10.5 && Math.abs(side) <= 2.0)) {
                         for (int y = 1; y <= 7; y++) {
+                            // fix203: ring wall = Immortal Object
+                            // dungeon-wall block (accent cap stays
+                            // accent, protected as structure).
                             set(level, ax + dx, SURFACE_Y + y, az + dz,
-                                    y == 7 ? s.accent : arenaWall);
+                                    y == 7 ? s.accent
+                                            : ModBlocks.dungeonWallFor(arenaWall));
                         }
                     }
                 }
@@ -2665,13 +2681,16 @@ public class Aincrad {
                         double ang = Math.atan2(dz, dx);
                         boolean window = Math.abs(Math.sin(ang * 6)) < 0.28;
                         for (int y = 1; y <= 11; y++) {
+                            // fix203: hall wall = quartz dungeon-wall
+                            // variants; the stained-glass windows
+                            // stay glass (protected as structure).
                             Block wall = y == 11 || y == 1
-                                    ? Blocks.QUARTZ_BLOCK
+                                    ? ModBlocks.DUNGEON_WALL_SMOOTH_QUARTZ.get()
                                     : window && y >= 4 && y <= 8
                                             ? (y == 8
                                                     ? Blocks.LIGHT_BLUE_STAINED_GLASS
                                                     : Blocks.CYAN_STAINED_GLASS)
-                                            : Blocks.QUARTZ_BRICKS;
+                                            : ModBlocks.DUNGEON_WALL_QUARTZ_BRICKS.get();
                             set(level, x, SURFACE_Y + y, z, wall);
                         }
                     }
@@ -2747,25 +2766,25 @@ public class Aincrad {
         }
     }
 
-    /**
-     * fix200: stronghold-style labyrinth (the way to the End, not
-     * an open ring arena). A grid maze of stone-brick corridors
-     * under a roof: outer walls with iron-bar windows, corner
-     * towers, hanging lanterns, dead ends dressed with bookshelves
-     * / barrels / cobwebs, and a few extra loops so it is not a
-     * single forced path. The layout is seeded per floor, so every
-     * floor's maze differs. Cells overlapping the boss room are
-     * blocked; the spanning-tree carve guarantees the entrance
-     * corner connects through to the boss-room exit cell.
-     */
-    private static void buildDungeonMaze(ServerLevel level, int floor,
-                                         DungeonGeom g, Style s,
-                                         Block arenaWall) {
+    /** Carved maze layout (fix203: shared by generation and by
+     *  the Immortal Object structure check, so both agree on
+     *  exactly which blocks are dungeon walls). */
+    private record MazeLayout(boolean[][] blocked, boolean[][] eastPass,
+                              boolean[][] southPass, int entryI, int entryJ,
+                              int exitI, int exitJ) {
+    }
+
+    private static final java.util.Map<Integer, MazeLayout> MAZE_CACHE =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static MazeLayout mazeLayout(int floor, DungeonGeom g) {
+        return MAZE_CACHE.computeIfAbsent(floor, f -> computeMazeLayout(f, g));
+    }
+
+    private static MazeLayout computeMazeLayout(int floor, DungeonGeom g) {
         int n = g.n();
         int x0 = g.x0();
         int z0 = g.z0();
-        int x1 = x0 + n * 5;
-        int z1 = z0 + n * 5;
         Random random = new Random(0xD06E04L + floor * 31337L);
 
         // Cells whose centre falls inside the boss room are solid.
@@ -2841,6 +2860,127 @@ public class Aincrad {
             }
         }
 
+        return new MazeLayout(blocked, eastPass, southPass,
+                entryI, entryJ, exitI, exitJ);
+    }
+
+    /**
+     * fix203: is this position part of a floor's dungeon structure
+     * (maze walls / floor / roof, corner towers, entrance porch,
+     * boss-room disc)? The wall blocks themselves are already
+     * Immortal Objects by block properties; this covers the rest
+     * of the structure that keeps its vanilla look (accent cap
+     * rows, iron-bar windows, hall glass / roof / floor / pillars
+     * / throne, arena floor and pillars, parapet). Decorations
+     * and props are exempted by the caller (ImmortalObject), and
+     * player-placed blocks in corridors / the boss room interior
+     * are not structure, so they stay breakable.
+     */
+    public static boolean isDungeonStructure(BlockPos pos) {
+        int floor = floorAt(pos);
+        BlockPos c = center(floor);
+        if (Math.hypot(pos.getX() - c.getX(), pos.getZ() - c.getZ())
+                > radiusFor(floor) + 2) {
+            return false;
+        }
+        int dy = pos.getY() - SURFACE_Y;
+        if (dy < 0 || dy > 15) {
+            return false;
+        }
+        DungeonGeom g = dungeonGeom(floor, c.getX(), c.getZ());
+        int x = pos.getX();
+        int z = pos.getZ();
+        double fromArena = Math.hypot(x - g.ax(), z - g.az());
+        // Boss-room disc (floor 1 hall is roofed at dy=12).
+        if (fromArena <= 14.5) {
+            return dy <= (floor == 1 ? 12 : 7);
+        }
+        int n = g.n();
+        int x0 = g.x0();
+        int z0 = g.z0();
+        int x1 = x0 + n * 5;
+        int z1 = z0 + n * 5;
+        // Entrance porch pillars (outside the maze rectangle).
+        int cornerX = g.signX() > 0 ? x0 : x1;
+        int cornerZ = g.signZ() > 0 ? z0 : z1;
+        for (int side = -1; side <= 1; side += 2) {
+            int px = cornerX - g.signX() * 2 + side * g.signZ() * 3;
+            int pz = cornerZ - g.signZ() * 2 - side * g.signX() * 3;
+            if (x == px && z == pz && dy >= 1 && dy <= 3) {
+                return true;
+            }
+        }
+        if (x < x0 || x > x1 || z < z0 || z > z1) {
+            return false;
+        }
+        // Corner towers (hollow interior is not structure).
+        for (int[] corner : new int[][]{{x0, z0}, {x1, z0},
+                {x0, z1}, {x1, z1}}) {
+            if (Math.hypot(corner[0] - g.ax(), corner[1] - g.az()) < 21) {
+                continue;
+            }
+            int tx = corner[0] + (corner[0] == x0 ? 2 : -2);
+            int tz = corner[1] + (corner[1] == z0 ? 2 : -2);
+            if (Math.abs(x - tx) <= 3 && Math.abs(z - tz) <= 3) {
+                boolean hollow = Math.abs(x - tx) <= 1
+                        && Math.abs(z - tz) <= 1 && dy >= 1 && dy <= 10;
+                return !hollow && dy >= 1;
+            }
+        }
+        if (dy == 0) {
+            return true; // maze floor
+        }
+        if (dy == 7) {
+            return fromArena > 15.5; // maze roof
+        }
+        if (dy == 8) {
+            return x == x0 || x == x1 || z == z0 || z == z1; // parapet
+        }
+        if (dy > 6) {
+            return false;
+        }
+        MazeLayout layout = mazeLayout(floor, g);
+        boolean wall = isMazeWall(g, layout.blocked(), layout.eastPass(),
+                layout.southPass(), layout.entryI(), layout.entryJ(), x, z);
+        // Gate corridor carve (mirrors buildDungeonMaze).
+        double towardTown = -((x - g.ax()) * g.signX()
+                + (z - g.az()) * g.signZ()) / Math.sqrt(2.0);
+        double side = ((x - g.ax()) * g.signZ()
+                - (z - g.az()) * g.signX()) / Math.sqrt(2.0);
+        if (towardTown > 7 && towardTown < 21 && Math.abs(side) <= 1.6) {
+            wall = false;
+        }
+        return wall;
+    }
+
+    /**
+     * fix200: stronghold-style labyrinth (the way to the End, not
+     * an open ring arena). A grid maze of stone-brick corridors
+     * under a roof: outer walls with iron-bar windows, corner
+     * towers, hanging lanterns, dead ends dressed with bookshelves
+     * / barrels / cobwebs, and a few extra loops so it is not a
+     * single forced path. The layout is seeded per floor, so every
+     * floor's maze differs. Cells overlapping the boss room are
+     * blocked; the spanning-tree carve guarantees the entrance
+     * corner connects through to the boss-room exit cell.
+     */
+    private static void buildDungeonMaze(ServerLevel level, int floor,
+                                         DungeonGeom g, Style s,
+                                         Block arenaWall) {
+        int n = g.n();
+        int x0 = g.x0();
+        int z0 = g.z0();
+        int x1 = x0 + n * 5;
+        int z1 = z0 + n * 5;
+        MazeLayout layout = mazeLayout(floor, g);
+        boolean[][] blocked = layout.blocked();
+        boolean[][] eastPass = layout.eastPass();
+        boolean[][] southPass = layout.southPass();
+        int entryI = layout.entryI();
+        int entryJ = layout.entryJ();
+        int exitI = layout.exitI();
+        int exitJ = layout.exitJ();
+
         // Rasterise: floor, walls, roof. The boss room disc itself
         // (already built) is left untouched.
         for (int x = x0; x <= x1; x++) {
@@ -2850,10 +2990,11 @@ public class Aincrad {
                     continue;
                 }
                 int hash = Math.floorMod(x * 31 + z * 17 + floor * 7, 23);
+                // fix203: maze floor = dungeon-wall variants.
                 set(level, x, SURFACE_Y, z,
-                        hash == 0 ? Blocks.MOSSY_STONE_BRICKS
-                                : hash == 1 ? Blocks.CRACKED_STONE_BRICKS
-                                : Blocks.STONE_BRICKS);
+                        hash == 0 ? ModBlocks.DUNGEON_WALL_MOSSY.get()
+                                : hash == 1 ? ModBlocks.DUNGEON_WALL_CRACKED.get()
+                                : ModBlocks.DUNGEON_WALL.get());
                 boolean wall = isMazeWall(g, blocked, eastPass, southPass,
                         entryI, entryJ, x, z);
                 // Gate corridor: carve a short hall along the
@@ -2870,10 +3011,14 @@ public class Aincrad {
                 }
                 if (wall) {
                     for (int y = 1; y <= 6; y++) {
+                        // fix203: maze walls = dungeon-wall
+                        // variants (accent cap row and iron-bar
+                        // windows keep their look, protected as
+                        // structure by ImmortalObject).
                         Block block = y == 6 ? s.accent
-                                : hash == 2 ? Blocks.MOSSY_STONE_BRICKS
-                                : hash == 3 ? Blocks.CRACKED_STONE_BRICKS
-                                : arenaWall;
+                                : hash == 2 ? ModBlocks.DUNGEON_WALL_MOSSY.get()
+                                : hash == 3 ? ModBlocks.DUNGEON_WALL_CRACKED.get()
+                                : ModBlocks.dungeonWallFor(arenaWall);
                         // Iron-bar windows in the outer wall.
                         if (y == 4 && (x == x0 || x == x1 || z == z0
                                 || z == z1) && Math.floorMod(x + z, 5) == 2) {
@@ -2889,7 +3034,8 @@ public class Aincrad {
                 // Roof over the maze (boss room stays open) and a
                 // parapet around the outer edge.
                 if (fromArena > 15.5) {
-                    set(level, x, SURFACE_Y + 7, z, Blocks.DEEPSLATE_TILES);
+                    set(level, x, SURFACE_Y + 7, z,
+                            ModBlocks.DUNGEON_WALL_DEEPSLATE_TILES.get());
                     if (x == x0 || x == x1 || z == z0 || z == z1) {
                         set(level, x, SURFACE_Y + 8, z,
                                 Math.floorMod(x + z, 2) == 0
@@ -2909,13 +3055,16 @@ public class Aincrad {
             int tx = corner[0] + (corner[0] == x0 ? 2 : -2);
             int tz = corner[1] + (corner[1] == z0 ? 2 : -2);
             box(level, tx - 2, SURFACE_Y + 1, tz - 2,
-                    tx + 2, SURFACE_Y + 11, tz + 2, arenaWall);
+                    tx + 2, SURFACE_Y + 11, tz + 2,
+                    ModBlocks.dungeonWallFor(arenaWall));
             box(level, tx - 1, SURFACE_Y + 1, tz - 1,
                     tx + 1, SURFACE_Y + 10, tz + 1, Blocks.AIR);
             box(level, tx - 3, SURFACE_Y + 12, tz - 3,
-                    tx + 3, SURFACE_Y + 12, tz + 3, Blocks.DEEPSLATE_TILES);
+                    tx + 3, SURFACE_Y + 12, tz + 3,
+                    ModBlocks.DUNGEON_WALL_DEEPSLATE_TILES.get());
             box(level, tx - 1, SURFACE_Y + 13, tz - 1,
-                    tx + 1, SURFACE_Y + 14, tz + 1, Blocks.DEEPSLATE_TILES);
+                    tx + 1, SURFACE_Y + 14, tz + 1,
+                    ModBlocks.DUNGEON_WALL_DEEPSLATE_TILES.get());
             set(level, tx, SURFACE_Y + 15, tz, Blocks.SOUL_LANTERN);
         }
 
@@ -2985,7 +3134,8 @@ public class Aincrad {
             int px = cornerX - g.signX() * 2 + side * g.signZ() * 3;
             int pz = cornerZ - g.signZ() * 2 - side * g.signX() * 3;
             for (int y = 1; y <= 3; y++) {
-                set(level, px, SURFACE_Y + y, pz, Blocks.STONE_BRICKS);
+                set(level, px, SURFACE_Y + y, pz,
+                        ModBlocks.DUNGEON_WALL.get());
             }
             set(level, px, SURFACE_Y + 4, pz, Blocks.SOUL_LANTERN);
             if (floor == 1) {

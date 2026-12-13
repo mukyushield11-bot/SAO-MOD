@@ -427,7 +427,10 @@ public final class TargetInfoHud {
                             : ItemStack.EMPTY;
         }
         float hardness = state.getDestroySpeed(mc.level, pos);
-        boolean unbreakable = hardness < 0.0F;
+        // fix203: dungeon structure counts as 破壊不可 too.
+        boolean unbreakable = hardness < 0.0F
+                || com.example.saomod.ImmortalObject.isImmortal(
+                        mc.level, pos, state);
 
         // Object level = required tool tier (vanilla tags). Obsidian
         // carries needs_diamond_tool + mineable_with_pickaxe -> Lv.3.

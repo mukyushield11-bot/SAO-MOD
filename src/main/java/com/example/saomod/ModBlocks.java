@@ -46,8 +46,81 @@ public class ModBlocks {
                     .lightLevel(state -> 12), false));
     public static final RegistryObject<Block> BOSS_GATE = BLOCKS.register("boss_gate",
             () -> new AincradGateBlock(BlockBehaviour.Properties.copy(Blocks.POLISHED_BLACKSTONE_BRICKS)
-                    .strength(3.0F, 6.0F).sound(SoundType.STONE)
+                    // fix203: the boss gate is an Immortal Object too
+                    // (breaking it would soft-lock the floor).
+                    .strength(-1.0F, 3600000.0F).sound(SoundType.STONE)
                     .lightLevel(state -> 8), true));
+
+    // fix203: ダンジョンの壁 -- dedicated Immortal Object blocks
+    // for the Aincrad labyrinth / boss-room walls. Bedrock-grade
+    // properties (destroy speed -1, blast-proof, piston-proof via
+    // PushReaction.BLOCK from the bedrock copy), so they cannot be
+    // mined, exploded or pushed in survival; creative can still
+    // remove them. Each variant reuses the vanilla texture of the
+    // material it replaces (no new PNGs), so every floor keeps its
+    // dungeon look. Trying to break one shows the purple
+    // "Immortal Object" popup (client/ImmortalObjectHud).
+    private static Block dungeonWallBlock() {
+        return new Block(BlockBehaviour.Properties.copy(Blocks.BEDROCK)
+                .sound(SoundType.STONE));
+    }
+
+    public static final RegistryObject<Block> DUNGEON_WALL =
+            BLOCKS.register("dungeon_wall", ModBlocks::dungeonWallBlock);
+    public static final RegistryObject<Block> DUNGEON_WALL_MOSSY =
+            BLOCKS.register("dungeon_wall_mossy", ModBlocks::dungeonWallBlock);
+    public static final RegistryObject<Block> DUNGEON_WALL_CRACKED =
+            BLOCKS.register("dungeon_wall_cracked", ModBlocks::dungeonWallBlock);
+    public static final RegistryObject<Block> DUNGEON_WALL_TERRACOTTA =
+            BLOCKS.register("dungeon_wall_terracotta", ModBlocks::dungeonWallBlock);
+    public static final RegistryObject<Block> DUNGEON_WALL_MOSSY_COBBLESTONE =
+            BLOCKS.register("dungeon_wall_mossy_cobblestone", ModBlocks::dungeonWallBlock);
+    public static final RegistryObject<Block> DUNGEON_WALL_PRISMARINE_BRICKS =
+            BLOCKS.register("dungeon_wall_prismarine_bricks", ModBlocks::dungeonWallBlock);
+    public static final RegistryObject<Block> DUNGEON_WALL_DARK_PRISMARINE =
+            BLOCKS.register("dungeon_wall_dark_prismarine", ModBlocks::dungeonWallBlock);
+    public static final RegistryObject<Block> DUNGEON_WALL_SMOOTH_QUARTZ =
+            BLOCKS.register("dungeon_wall_smooth_quartz", ModBlocks::dungeonWallBlock);
+    public static final RegistryObject<Block> DUNGEON_WALL_QUARTZ_BRICKS =
+            BLOCKS.register("dungeon_wall_quartz_bricks", ModBlocks::dungeonWallBlock);
+    public static final RegistryObject<Block> DUNGEON_WALL_DEEPSLATE_TILES =
+            BLOCKS.register("dungeon_wall_deepslate_tiles", ModBlocks::dungeonWallBlock);
+
+    /**
+     * fix203: the dungeon-wall variant that looks like the given
+     * vanilla material (unknown materials fall back to the stone
+     * brick variant, so a dungeon wall is never left breakable).
+     */
+    public static Block dungeonWallFor(Block vanilla) {
+        if (vanilla == Blocks.MOSSY_STONE_BRICKS) {
+            return DUNGEON_WALL_MOSSY.get();
+        }
+        if (vanilla == Blocks.CRACKED_STONE_BRICKS) {
+            return DUNGEON_WALL_CRACKED.get();
+        }
+        if (vanilla == Blocks.TERRACOTTA) {
+            return DUNGEON_WALL_TERRACOTTA.get();
+        }
+        if (vanilla == Blocks.MOSSY_COBBLESTONE) {
+            return DUNGEON_WALL_MOSSY_COBBLESTONE.get();
+        }
+        if (vanilla == Blocks.PRISMARINE_BRICKS) {
+            return DUNGEON_WALL_PRISMARINE_BRICKS.get();
+        }
+        if (vanilla == Blocks.DARK_PRISMARINE) {
+            return DUNGEON_WALL_DARK_PRISMARINE.get();
+        }
+        if (vanilla == Blocks.SMOOTH_QUARTZ || vanilla == Blocks.QUARTZ_BLOCK) {
+            return DUNGEON_WALL_SMOOTH_QUARTZ.get();
+        }
+        if (vanilla == Blocks.QUARTZ_BRICKS) {
+            return DUNGEON_WALL_QUARTZ_BRICKS.get();
+        }
+        if (vanilla == Blocks.DEEPSLATE_TILES) {
+            return DUNGEON_WALL_DEEPSLATE_TILES.get();
+        }
+        return DUNGEON_WALL.get();
+    }
 
     // fix132: フラグ・オブ・バラー -- placeable guild banner.
     public static final RegistryObject<Block> FLAG_OF_VALOR = BLOCKS.register("flag_of_valor",
