@@ -42,6 +42,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.TamableAnimal;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.core.BlockPos;
@@ -2290,6 +2291,7 @@ public class AbilityManager {
         TERRAIN.clear();
         SUPER_COOLDOWN_END.clear();
         COUNTER_END.clear();
+        COUNTER_MOTIONS.clear();
         TOTEM_EXPIRY.clear();
         FROZEN_REFCOUNT.clear();
         ROSE_FROZEN_REFCOUNT.clear();
@@ -2318,6 +2320,7 @@ public class AbilityManager {
             COMBOS.remove(player.getUUID());
             FINISHERS.remove(player.getUUID());
             COUNTER_END.remove(player.getUUID());
+            COUNTER_MOTIONS.remove(player.getUUID());
             TERRAIN.remove(player.getUUID());
             PENDING_SKILLS.remove(player.getUUID());
             STARBURST_COMBOS.remove(player.getUUID());
@@ -2346,6 +2349,17 @@ public class AbilityManager {
 
     @SubscribeEvent
     public static void onLivingHurt(LivingHurtEvent event) {
+        // fix240: 無敵 during the 神聖剣 counter attack motion --
+        // every hit (melee, projectile, explosion, environment) is
+        // negated; only void / /kill (bypasses invulnerability)
+        // still applies so nobody can get permanently stuck.
+        if (event.getEntity() instanceof ServerPlayer countering
+                && COUNTER_MOTIONS.containsKey(countering.getUUID())
+                && !event.getSource()
+                        .is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            event.setCanceled(true);
+            return;
+        }
         // fix90: 神聖剣 counter stance negates hostile attacks and
         // counterattacks the attacker. Checked first so the counter
         // also covers hits the shield would only reduce.
@@ -3727,6 +3741,31 @@ public class AbilityManager {
     private static final int COUNTER_TICKS = 20 * 20; // 20 s stance
     private static boolean applyingCounter = false;
 
+    /** fix240: counter attack motion length (shield bash, then
+     *  sword slash). The player is invincible for the whole
+     *  motion (see onLivingHurt). */
+    private static final int COUNTER_MOTION_TICKS = 16;
+    private static final int COUNTER_SWORD_TICK = 8;
+
+    private static class CounterMotion {
+        final ServerLevel level;
+        final UUID targetId;
+        final int startTick;
+        final float damage; // total, split shield 35% / sword 65%
+        boolean swordDone;
+
+        CounterMotion(ServerLevel level, UUID targetId, int startTick,
+                      float damage) {
+            this.level = level;
+            this.targetId = targetId;
+            this.startTick = startTick;
+            this.damage = damage;
+        }
+    }
+
+    private static final Map<UUID, CounterMotion> COUNTER_MOTIONS =
+            new HashMap<>();
+
     private static boolean hasLiberatorPair(ServerPlayer player) {
         return player.getMainHandItem().is(ModSaopItems.LIBERATOR_SWORD.get())
                 && player.getOffhandItem().is(ModSaopItems.LIBERATOR_SHIELD.get());
@@ -3735,8 +3774,10 @@ public class AbilityManager {
     /** 神聖剣: sword+shield equipped, guard held past the charge
      *  threshold (fix102; charge-release path kept as a fallback).
      *  20 s counter stance: hostile attacks are negated and the
-     *  attacker takes counter damage (placeholder: max(6, 1.5x the
-     *  negated hit), capped at 30) plus knockback. Cooldown 40 s.
+     *  attacker is countered with sword and shield (fix240:
+     *  shield bash, then sword slash, invincible during the
+     *  motion; placeholder total max(6, 1.5x the negated hit),
+     *  capped at 30) plus knockback. Cooldown 40 s.
      *  Unequipping either piece ends the stance. */
     private static void liberatorHolySword(ServerPlayer player, int now) {
         if (!hasLiberatorPair(player)) {
@@ -3764,6 +3805,9 @@ public class AbilityManager {
 
     private static void tickLiberatorCounter(net.minecraft.server.MinecraftServer server,
             int now) {
+        // fix240: counter motions tick even if the stance itself
+        // just ended, so the sword slash and invincibility finish.
+        tickCounterMotions(server, now);
         // fix102: plain right-hold now raises the shield (vanilla block),
         // so 神聖剣 activates after holding the guard for the charge
         // threshold instead of on charge release. Stance then runs its
@@ -3829,7 +3873,11 @@ public class AbilityManager {
             return false;
         }
         event.setCanceled(true);
-        doLiberatorCounter(player, attacker, event.getAmount(), true);
+        // fix240: one counter motion at a time; hits landing during
+        // the motion are already negated by its invincibility.
+        if (!COUNTER_MOTIONS.containsKey(player.getUUID())) {
+            doLiberatorCounter(player, attacker, event.getAmount(), true);
+        }
         return true;
     }
 
@@ -3844,6 +3892,7 @@ public class AbilityManager {
         Integer end = COUNTER_END.get(player.getUUID());
         if (end == null || player.server.getTickCount() >= end
                 || !hasLiberatorPair(player)
+                || COUNTER_MOTIONS.containsKey(player.getUUID())
                 || !player.getUseItem().is(ModSaopItems.LIBERATOR_SHIELD.get())) {
             return;
         }
@@ -3854,33 +3903,107 @@ public class AbilityManager {
         }
     }
 
+    /** fix240: start the sword-and-shield counter motion. The
+     *  shield bash lands immediately, the sword slash follows
+     *  COUNTER_SWORD_TICK ticks later (tickCounterMotions), and
+     *  the player is invincible until the motion ends. Total
+     *  damage is unchanged from fix90 (shield 35% / sword 65%). */
     private static void doLiberatorCounter(ServerPlayer player,
             LivingEntity attacker, float negated, boolean wearShield) {
         float counter = Math.min(30.0F, Math.max(6.0F, negated * 1.5F));
-        player.invulnerableTime = Math.max(player.invulnerableTime, 10);
-        ServerLevel level = player.serverLevel();
-        level.sendParticles(ParticleTypes.CRIT,
-                player.getX(), player.getY() + 1.2, player.getZ(),
-                20, 0.5, 0.6, 0.5, 0.05);
-        level.sendParticles(ParticleTypes.END_ROD,
-                attacker.getX(), attacker.getY() + 1.0, attacker.getZ(),
-                20, 0.4, 0.6, 0.4, 0.03);
-        sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 1.8F);
-        applyingCounter = true;
-        try {
-            attacker.invulnerableTime = 0;
-            damage(player, attacker, counter);
-        } finally {
-            applyingCounter = false;
-        }
-        if (attacker.isAlive() && !isBoss(attacker)) {
-            knockback(attacker, player.position(), 0.9);
-        }
+        int now = player.server.getTickCount();
+        COUNTER_MOTIONS.put(player.getUUID(), new CounterMotion(
+                player.serverLevel(), attacker.getUUID(), now, counter));
+        player.invulnerableTime = Math.max(player.invulnerableTime,
+                COUNTER_MOTION_TICKS + 2);
         // Shield durability pays for the negated hit (vanilla-like);
         // a real block already wears it via vanilla, so skip then.
         if (wearShield) {
             player.getOffhandItem().hurtAndBreak(1, player,
                     p -> p.broadcastBreakEvent(InteractionHand.OFF_HAND));
+        }
+        // 盾: shield bash first, stepping in if the attacker is close.
+        faceTarget(player, attacker);
+        double distSqr = attacker.distanceToSqr(player);
+        if (distSqr > 2.5 * 2.5 && distSqr <= 7.0 * 7.0) {
+            dash(player, 0.55, 0.08);
+        }
+        player.swing(InteractionHand.OFF_HAND, true);
+        ServerLevel level = player.serverLevel();
+        level.sendParticles(ParticleTypes.CRIT,
+                attacker.getX(), attacker.getY() + 1.0, attacker.getZ(),
+                16, 0.4, 0.5, 0.4, 0.05);
+        level.sendParticles(ParticleTypes.END_ROD,
+                player.getX(), player.getY() + 1.2, player.getZ(),
+                12, 0.5, 0.6, 0.5, 0.02);
+        sound(player, SoundEvents.SHIELD_BLOCK, 1.0F, 0.8F);
+        counterHit(player, attacker, counter * 0.35F, 0.7);
+    }
+
+    private static void tickCounterMotions(
+            net.minecraft.server.MinecraftServer server, int now) {
+        if (COUNTER_MOTIONS.isEmpty()) {
+            return;
+        }
+        for (UUID id : new ArrayList<>(COUNTER_MOTIONS.keySet())) {
+            CounterMotion motion = COUNTER_MOTIONS.get(id);
+            ServerPlayer player = server.getPlayerList().getPlayer(id);
+            if (player == null || !player.isAlive()
+                    || player.level() != motion.level) {
+                COUNTER_MOTIONS.remove(id); // logout/death cancels
+                continue;
+            }
+            // 無敵 for the whole motion, refreshed so knockback and
+            // late hits cannot slip through between hurt events.
+            player.invulnerableTime = Math.max(player.invulnerableTime, 4);
+            if (!motion.swordDone
+                    && now >= motion.startTick + COUNTER_SWORD_TICK) {
+                motion.swordDone = true;
+                // 剣: the sword slash that finishes the counter.
+                player.swing(InteractionHand.MAIN_HAND, true);
+                sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 1.8F);
+                Entity e = motion.level.getEntity(motion.targetId);
+                if (e instanceof LivingEntity attacker && attacker.isAlive()
+                        && attacker.distanceToSqr(player) <= 36.0 * 36.0) {
+                    faceTarget(player, attacker);
+                    Vec3 look = player.getLookAngle();
+                    Vec3 flat = new Vec3(look.x, 0, look.z);
+                    if (flat.lengthSqr() < 0.001) {
+                        flat = new Vec3(0, 0, 1);
+                    }
+                    flat = flat.normalize();
+                    Vec3 side = new Vec3(-flat.z, 0, flat.x);
+                    for (int i = 0; i <= 10; i++) {
+                        double f = i / 10.0;
+                        Vec3 pos = player.position()
+                                .add(flat.scale(0.8 + f * 1.8))
+                                .add(side.scale(-0.7 + f * 1.4))
+                                .add(0, 1.9 - f * 1.1, 0);
+                        motion.level.sendParticles(ParticleTypes.SWEEP_ATTACK,
+                                pos.x, pos.y, pos.z, 1, 0.05, 0.05, 0.05, 0.0);
+                        motion.level.sendParticles(ParticleTypes.END_ROD,
+                                pos.x, pos.y, pos.z, 1, 0.05, 0.05, 0.05, 0.01);
+                    }
+                    counterHit(player, attacker, motion.damage * 0.65F, 0.9);
+                }
+            }
+            if (now >= motion.startTick + COUNTER_MOTION_TICKS) {
+                COUNTER_MOTIONS.remove(id);
+            }
+        }
+    }
+
+    private static void counterHit(ServerPlayer player,
+            LivingEntity attacker, float amount, double knockPower) {
+        applyingCounter = true;
+        try {
+            attacker.invulnerableTime = 0;
+            damage(player, attacker, amount);
+        } finally {
+            applyingCounter = false;
+        }
+        if (attacker.isAlive() && !isBoss(attacker)) {
+            knockback(attacker, player.position(), knockPower);
         }
     }
 

@@ -257,7 +257,7 @@ public enum SwordSkill {
     HORIZONTAL_SLASH("horizontal_slash", "水平斬り", Category.OTHER,
             Kind.AOE, 1, true, "スウィープセイバー専用"),
     DIVINE_SWORD("divine_sword", "神聖剣", Category.OTHER, Kind.DEFENSE,
-            0, true, "リベレイター剣＋盾：20秒カウンター状態");
+            0, true, "リベレイター剣＋盾：20秒カウンター状態（盾→剣で反撃、モーション中無敵）");
 
     /** 武器カテゴリ（提示リストの分類）。 */
     public enum Category {
