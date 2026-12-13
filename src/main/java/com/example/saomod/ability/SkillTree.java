@@ -1460,7 +1460,8 @@ public final class SkillTree {
     }
 
     // ------------------------------------------------------------------
-    // Learning + acquisition log
+    // Learning (fix215: manual unlock, no sword-skill log;
+    // achievement log is unique skills only)
     // ------------------------------------------------------------------
 
     private static void gainProficiency(ServerPlayer player,
@@ -1477,7 +1478,9 @@ public final class SkillTree {
             return; // 最大2000
         }
         tag.putInt(key, after);
-        checkLearning(player);
+        // fix215: 熟練度が到達しても自動では開放しない。
+        // SAOメニュー（E）/ステイシアの窓で自分でクリックして
+        // 開放するまで未習得のまま（ログも流れない）。
         sync(player);
     }
 
@@ -1509,51 +1512,58 @@ public final class SkillTree {
                         ? PROF_PER_THROW_HIT : PROF_PER_HIT);
     }
 
-    /** Learn every skill whose prerequisite + proficiency are met. */
-    private static void checkLearning(ServerPlayer player) {
-        CompoundTag tag = data(player);
-        boolean changed = true;
-        while (changed) {
-            changed = false;
-            for (SwordSkill skill : SwordSkill.values()) {
-                if (isLearnedRaw(tag, skill)) {
-                    continue;
-                }
-                if (skill.category == SwordSkill.Category.DUAL_WIELD
-                        && !hasUniqueRaw(tag, UniqueSkill.DUAL_WIELD)) {
-                    continue;
-                }
-                SwordSkill prereq = prerequisite(skill);
-                if (prereq != null && !isLearnedRaw(tag, prereq)) {
-                    continue;
-                }
-                if (effectiveProficiency(player, skill)
-                        < requiredProficiency(skill)) {
-                    continue;
-                }
-                learnedTag(tag).add(StringTag.valueOf(skill.id));
-                changed = true;
-                broadcastSkillLearned(player, skill);
-            }
+    /**
+     * fix215: ソードスキルの手動開放。熟練度が到達しても自動では
+     * 開放せず、プレイヤーがSAOメニュー（E）のソードスキル一覧
+     * （またはステイシアの窓SKILLページ）でクリックしたときだけ
+     * 習得になる。習得ログは流さない（実績ログはユニークスキル
+     * だけ。unlockUnique の虹色メッセージは従来通り）。
+     * 前提技・ユニーク前提・必要熟練度はサーバーで検証する。
+     */
+    public static void handleUnlockSwordSkillPacket(ServerPlayer player,
+                                                    String skillId) {
+        SwordSkill skill = skillId == null ? null
+                : SwordSkill.byId(skillId);
+        if (skill == null) {
+            return;
         }
-    }
-
-    /** 入手ログ: ソードスキル習得を全員に流す。 */
-    private static void broadcastSkillLearned(ServerPlayer player,
-                                              SwordSkill skill) {
-        Component message = Component.literal("[SYSTEM] ")
-                .withStyle(ChatFormatting.AQUA)
-                .append(Component.literal(player.getGameProfile().getName())
-                        .withStyle(ChatFormatting.WHITE))
-                .append(Component.literal(" がソードスキル《")
-                        .withStyle(ChatFormatting.GRAY))
-                .append(Component.literal(skill.displayName)
-                        .withStyle(ChatFormatting.YELLOW))
-                .append(Component.literal("》を習得しました")
-                        .withStyle(ChatFormatting.GRAY));
-        player.server.getPlayerList().broadcastSystemMessage(message, false);
+        CompoundTag tag = data(player);
+        if (isLearnedRaw(tag, skill)) {
+            sync(player);
+            return;
+        }
+        if (skill.category == SwordSkill.Category.DUAL_WIELD
+                && !hasUniqueRaw(tag, UniqueSkill.DUAL_WIELD)) {
+            player.displayClientMessage(Component.literal(
+                    "二刀流の技はユニークスキル《二刀流》の解放が必要"),
+                    true);
+            sync(player);
+            return;
+        }
+        SwordSkill prereq = prerequisite(skill);
+        if (prereq != null && !isLearnedRaw(tag, prereq)) {
+            player.displayClientMessage(Component.literal(
+                    "前提技《" + prereq.displayName + "》を先に解放して"),
+                    true);
+            sync(player);
+            return;
+        }
+        if (effectiveProficiency(player, skill)
+                < requiredProficiency(skill)) {
+            player.displayClientMessage(Component.literal(
+                    "まだ熟練度が到達していない"), true);
+            sync(player);
+            return;
+        }
+        learnedTag(tag).add(StringTag.valueOf(skill.id));
+        // ログは流さない。本人へのアクションバー表示だけ。
+        player.displayClientMessage(Component.literal(
+                "ソードスキル《" + skill.displayName + "》を解放した"),
+                true);
         player.serverLevel().playSound(null, player.blockPosition(),
-                SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.7F, 1.4F);
+                SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS,
+                0.7F, 1.4F);
+        sync(player);
     }
 
     private static final ChatFormatting[] RAINBOW = {
@@ -1596,9 +1606,9 @@ public final class SkillTree {
         player.serverLevel().sendParticles(ParticleTypes.END_ROD,
                 player.getX(), player.getY() + 1.2, player.getZ(),
                 60, 0.6, 0.9, 0.6, 0.08);
-        if (unique == UniqueSkill.DUAL_WIELD) {
-            checkLearning(player); // 二刀流ツリーの基本技が開く
-        }
+        // fix215: 二刀流ツリーの技も自動では開かない。
+        // ユニーク解放後、熟練度が到達していれば一覧で
+        // クリックして自分で開放する。
         sync(player);
     }
 
