@@ -263,6 +263,17 @@ def incarnate():
             new.append([ink_of(rgb, em), list(p)])
         j['quads'] = new
 
+    # fix69: remove the flower/petal-like decoration around the face
+    # (original pale collar geometry beside/below the cheeks, front
+    # layer only; back hair at z<=1.0 and the mane fan added below
+    # are kept).
+    def petal(ink, p):
+        rgb, em = rgb_of(ink)
+        cc = [sum(p[3 + k * 3 + a] for k in range(4)) / 4 for a in range(3)]
+        return (not em and sum(rgb) / 3 > 110 and abs(cc[0]) > 0.62
+                and 6.4 < cc[1] < 9.65 and cc[2] > 1.0)
+    joints[9]['quads'] = [[ink, p] for ink, p in joints[9]['quads']
+                          if not petal(ink, p)]
     head = joints[9]['quads']; body = joints[0]['quads']
     for q in head:
         ink, p = q
@@ -313,15 +324,23 @@ def incarnate():
     add_plate(head, [(-0.58, 9.18), (0.58, 9.18), (0.50, 8.28),
                      (0.20, 7.64), (0, 7.52), (-0.20, 7.64), (-0.50, 8.28)],
               2.52, (250, 243, 240), thick=0.22)
-    # fringe spikes over the forehead (sides only, markings visible)
-    for fx in (-0.48, 0.48):
-        tri(head, (fx - 0.16, 9.38), (fx + 0.16, 9.38), (fx, 8.86),
-            2.66, HAIR, thick=0.14)
+    # fix69: fringe/petal spikes over the forehead removed.
     for s in (-1, 1):
-        # red upturned eye: slanted parallelogram, outer corner raised
-        add_plate(head, [(s * 0.10, 8.34), (s * 0.42, 8.48),
-                         (s * 0.44, 8.58), (s * 0.14, 8.46)],
-                  2.62, RED, emissive=True, thick=0.06)
+        # fix69: eye is a rounded diamond (reference image-6036ce6a),
+        # markings unchanged. Superellipse-ish outline, outer
+        # corner slightly raised.
+        cx, cy, w, h = s * 0.27, 8.46, 0.165, 0.100
+        pts = []
+        for i in range(16):
+            a = 2 * math.pi * i / 16
+            ca, sa = math.cos(a), math.sin(a)
+            # diamond: |x|/w + |y|/h = 1, corners rounded by power
+            rd = 1.0 / (abs(ca) / w + abs(sa) / h)
+            re_ = 1.0 / math.sqrt((ca / w) ** 2 + (sa / h) ** 2)
+            r = rd * 0.45 + re_ * 0.55   # rounded diamond
+            pts.append((cx + ca * r + s * sa * 0.012,
+                        cy + sa * r + abs(ca) * 0.018 * (1 if ca * s > 0 else 0)))
+        add_plate(head, pts, 2.62, RED, emissive=True, thick=0.06)
         # thin red brow line above the eye, same slant
         add_plate(head, [(s * 0.12, 8.56), (s * 0.44, 8.70),
                          (s * 0.44, 8.75), (s * 0.14, 8.61)],
@@ -343,13 +362,15 @@ def incarnate():
     # fix68: nose/mouth like the user's sketch image-cf561c2a
     # (nose vertical line, mouth horizontal line) but much
     # smaller -- barely visible unless zoomed in.
-    LINE = (74, 62, 66)
-    # nose: tiny vertical line
-    add_plate(head, [(-0.007, 8.16), (0.007, 8.16), (0.007, 8.04),
-                     (-0.007, 8.04)], 2.62, LINE, thick=0.04)
-    # mouth: tiny horizontal line
-    add_plate(head, [(-0.055, 7.845), (0.055, 7.845), (0.055, 7.825),
-                     (-0.055, 7.825)], 2.62, LINE, thick=0.04)
+    # fix69: nose/mouth smaller and paler/thinner, like the
+    # reference -- only really visible when zoomed in.
+    LINE = (168, 140, 146)
+    # nose: tiny thin vertical line
+    add_plate(head, [(-0.004, 8.13), (0.004, 8.13), (0.004, 8.05),
+                     (-0.004, 8.05)], 2.62, LINE, thick=0.03)
+    # mouth: tiny thin horizontal line, pale
+    add_plate(head, [(-0.042, 7.84), (0.042, 7.84), (0.042, 7.83),
+                     (-0.042, 7.83)], 2.62, LINE, thick=0.03)
     # --- round red eyes in the hair (reference), no black surround
     for (ex, ey, d, z) in [(0, 10.72, 0.42, 2.05), (-0.92, 10.42, 0.50, 2.20),
                            (0.92, 10.42, 0.50, 2.20), (-1.62, 9.72, 0.54, 2.35),
