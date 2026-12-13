@@ -188,7 +188,7 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
                 || stack.is(ModItems.SCORCHING_FLAME_BOW.get())
                 || stack.is(ModItems.TWIN_WING_BLADE.get())) {
             String desc = id == null ? "" : switch (id.getPath()) {
-                case "night_sky_sword" -> "右長押し=武装完全支配術（鋭さ/耐久エンチャント+黒枝拘束）、発動中X=記憶解放術（拘束強化）";
+                case "night_sky_sword" -> "右長押し=武装完全支配術（鋭さ/耐久エンチャント+黒枝拘束）、発動中X=記憶解放術（拘束強化）。スニーク+右長押し=ソードスキル「サイクロン」（旋回斬り）";
                 case "blue_rose_sword", "red_rose_sword" -> "右長押し=武装完全支配術（薔薇の枝で氷結拘束、青→赤に変化）、発動中X=記憶解放術";
                 case "time_piercing_sword" -> "右長押し=武装完全支配術「斬撃が残る/未来を斬る」、発動中X=記憶解放術「過去を斬る」（周囲5m）";
                 case "heaven_piercing_sword" -> "右長押し=武装完全支配術（左クリック即着弾光線）、発動中X=記憶解放術（不動で無造作光線、自傷あり）";
@@ -223,8 +223,14 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
                         "右長押し=ソードスキル「シャープネイル」3連撃";
                 case "queens_knightsword" ->
                         "右長押し=ソードスキル「バーチカル・スクエア」4連撃";
-                case "stout_brand", "zanbatou" ->
-                        "大剣枠。右長押し=ソードスキル「ワールウィンド」";
+                case "stout_brand" ->
+                        "大剣枠。右長押し=ソードスキル「カスケード」（単発上段斬り）";
+                case "zanbatou" ->
+                        "大剣枠。右長押し=ソードスキル「トーレント」（柄打撃で弾き飛ばす）";
+                case "greatsword" ->
+                        "大剣枠。右長押し=ソードスキル「カタラクト」上段斬り2連撃";
+                case "object_eraser" ->
+                        "大剣枠。右長押し=ソードスキル「アバランシュ」（上段ダッシュ斬り下ろし）";
                 case "plain_rapier", "iron_rapier",
                         "wooden_rapier", "stone_rapier" ->
                         "右長押し=ソードスキル「リニアー」";
@@ -238,7 +244,7 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
                         "netherite_rapier" ->
                         "右長押し=ソードスキル「フラッシング・ペネトレイター」（助走8m必要）";
                 case "nodachi" ->
-                        "刀。右長押し=ソードスキル「居合斬り」（突進斬撃）";
+                        "大剣枠。右長押し=ソードスキル「バックラッシュ」（回転水平斬り、背後の敵に大ダメージ）";
                 case "katana", "muramasa", "masamune" ->
                         "刀。右長押し=ソードスキル「絶空」（単発重斬撃）";
                 case "dojigiri_yasutsuna" ->

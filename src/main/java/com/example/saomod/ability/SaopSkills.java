@@ -597,6 +597,130 @@ public class SaopSkills {
         };
     }
 
+    // ---- fix123: 大剣ソードスキル割当 ----
+
+    /** Greatsword skill by item id, or null when not a listed
+     *  greatsword-frame weapon. Assignment (user, 2026-12-13, 適当に):
+     *  スタウトブランド = カスケード (basic single overhead),
+     *  斬馬刀 = トーレント (knockback), ノダチ = バックラッシュ
+     *  (spinning horizontal; ノダチ is KATANA category but 大剣枠
+     *  here, so this routing beats the 居合斬り fallback),
+     *  グレートソード = カタラクト (2 overhead), オブジェクト・
+     *  イレイサー = アバランシュ (dash overhead, strongest).
+     *  サイクロン goes to 夜空の剣 (canon: Kirito uses it with the
+     *  one-hand 夜空の剣) on sneak + right-charge, so it never
+     *  conflicts with 武装完全支配術 on plain right-charge. */
+    private static String greatswordSkillName(ItemStack stack) {
+        ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
+        if (id == null) {
+            return null;
+        }
+        return switch (id.getPath()) {
+            case "stout_brand" -> "CASCADE";
+            case "zanbatou" -> "TORRENT";
+            case "nodachi" -> "BACKLASH";
+            case "greatsword" -> "CATARACT";
+            case "object_eraser" -> "AVALANCHE";
+            default -> null;
+        };
+    }
+
+    /** fix123 greatsword skills. Damage/cooldowns placeholder. */
+    private static boolean greatswordSkill(ServerPlayer player, int now,
+                                           String skill) {
+        return switch (skill) {
+            // カスケード: 単発上段斬り.
+            case "CASCADE" -> AbilityManager.swordSkill(player, now,
+                    6 * 20, "カスケード", p -> {
+                        AbilityManager.coneDamage(p, 6.5, 0.5, 16.0F,
+                                ParticleTypes.SWEEP_ATTACK);
+                        slashArc(p, 1);
+                        AbilityManager.sound(p,
+                                SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 0.8F);
+                    });
+            // トーレント: ノックバック用。柄での打撃で相手を弾き飛ばす
+            // (low damage, huge knockback in front).
+            case "TORRENT" -> AbilityManager.swordSkill(player, now,
+                    7 * 20, "トーレント", p -> {
+                        net.minecraft.world.phys.Vec3 dir = p.getLookAngle();
+                        for (LivingEntity t : AbilityManager.enemies(p, 5.5, true)) {
+                            net.minecraft.world.phys.Vec3 to =
+                                    t.position().subtract(p.position());
+                            if (to.lengthSqr() > 0.01
+                                    && to.normalize().dot(dir) >= 0.35) {
+                                AbilityManager.damage(p, t, 6.0F);
+                                AbilityManager.knockback(t, p.position(), 2.2);
+                            }
+                        }
+                        AbilityManager.ring(p,
+                                p.position().add(dir.scale(2.0)), 2.6,
+                                ParticleTypes.CLOUD);
+                        AbilityManager.sound(p,
+                                SoundEvents.PLAYER_ATTACK_KNOCKBACK, 1.0F, 0.7F);
+                    });
+            // バックラッシュ: 右の背中を向けた体勢から反時計回りに
+            // 回転しつつ水平斬り (all around; enemies behind take more).
+            case "BACKLASH" -> AbilityManager.swordSkill(player, now,
+                    8 * 20, "バックラッシュ", p -> {
+                        net.minecraft.world.phys.Vec3 dir = p.getLookAngle();
+                        for (LivingEntity t : AbilityManager.enemies(p, 5.5, true)) {
+                            net.minecraft.world.phys.Vec3 to =
+                                    t.position().subtract(p.position());
+                            boolean behind = to.lengthSqr() > 0.01
+                                    && to.normalize().dot(dir) < 0.0;
+                            AbilityManager.damage(p, t, behind ? 20.0F : 13.0F);
+                            AbilityManager.knockback(t, p.position(), 0.8);
+                        }
+                        AbilityManager.ring(p, p.position(), 4.0,
+                                ParticleTypes.SWEEP_ATTACK);
+                        AbilityManager.sound(p,
+                                SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 1.0F);
+                    });
+            // カタラクト: 2連撃。上段斬りを連続で繰り出す.
+            case "CATARACT" -> {
+                boolean ok = AbilityManager.multiHitCombo(player, now,
+                        8 * 20, "ソードスキル「カタラクト」", 2, 10.0F, 5);
+                if (ok) {
+                    slashArc(player, 2);
+                }
+                yield ok;
+            }
+            // アバランシュ: 上段ダッシュ技。突進して斬り下ろす.
+            case "AVALANCHE" -> AbilityManager.swordSkill(player, now,
+                    10 * 20, "アバランシュ", p -> {
+                        AbilityManager.dash(p, 1.9, 0.25);
+                        AbilityManager.coneDamage(p, 7.5, 0.55, 24.0F,
+                                ParticleTypes.CRIT);
+                        slashArc(p, 1);
+                        AbilityManager.ring(p,
+                                p.position().add(p.getLookAngle().scale(3.0)),
+                                3.0, ParticleTypes.CLOUD);
+                        AbilityManager.sound(p,
+                                SoundEvents.PLAYER_ATTACK_CRIT, 1.0F, 0.6F);
+                    });
+            default -> false;
+        };
+    }
+
+    /** fix123: 夜空の剣 サイクロン (旋回斬り). Sneak + right-charge
+     *  only, called from AbilityManager before 武装完全支配術, so
+     *  plain right-charge / X memory are untouched. */
+    public static boolean nightSkyCyclone(ServerPlayer player, int now) {
+        return AbilityManager.swordSkill(player, now, 9 * 20, "サイクロン",
+                p -> {
+                    for (LivingEntity t : AbilityManager.enemies(p, 5.5, true)) {
+                        AbilityManager.damage(p, t, 16.0F);
+                        AbilityManager.knockback(t, p.position(), 0.9);
+                    }
+                    AbilityManager.ring(p, p.position(), 3.0,
+                            ParticleTypes.SWEEP_ATTACK);
+                    AbilityManager.ring(p, p.position(), 5.0,
+                            ParticleTypes.SWEEP_ATTACK);
+                    AbilityManager.sound(p,
+                            SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 1.3F);
+                });
+    }
+
     /** X key entry point for throwing weapons only （シングルシュート）. */
     public static boolean tryThrowingSwordSkill(ServerPlayer player, int now) {
         ResourceLocation id = BuiltInRegistries.ITEM.getKey(player.getMainHandItem().getItem());
@@ -640,6 +764,11 @@ public class SaopSkills {
         String curved = curvedSkillName(player.getMainHandItem());
         if (curved != null) {
             return curvedSkill(player, now, curved);
+        }
+        // fix123: 大剣枠の割当スキル (ノダチ含む).
+        String greatsword = greatswordSkillName(player.getMainHandItem());
+        if (greatsword != null) {
+            return greatswordSkill(player, now, greatsword);
         }
         if (player.getMainHandItem().getItem() instanceof GunItem gun
                 && gun.gunClass() == GunItem.GunClass.LIGHTBLADE) {
@@ -701,7 +830,9 @@ public class SaopSkills {
                 AbilityManager.dash(p, 1.8, 0.1);
                 AbilityManager.coneDamage(p, 9.0, 0.85, 16.0F, ParticleTypes.CRIT);
             });
-            case "AXE", "HAMMER", "GREATSWORD", "SCYTHE" ->
+            // fix123: listed greatswords routed above; fallback カスケード.
+            case "GREATSWORD" -> greatswordSkill(player, now, "CASCADE");
+            case "AXE", "HAMMER", "SCYTHE" ->
                     AbilityManager.swordSkill(player, now, 10 * 20, "ワールウィンド", p -> {
                         for (LivingEntity t : AbilityManager.enemies(p, 6.0, true)) {
                             AbilityManager.damage(p, t, 14.0F);

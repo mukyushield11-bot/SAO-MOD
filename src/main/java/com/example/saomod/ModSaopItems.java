@@ -49,7 +49,7 @@ public class ModSaopItems {
     public static final RegistryObject<Item> LIBERATOR_SWORD = weapon("liberator_sword", "SWORD", 7.0F, -2.4F);
     public static final RegistryObject<Item> LIBERATOR_SHIELD = shield("liberator_shield");
     // fix116: スタウトブランド/斬馬刀は片手直剣ではなく大剣枠
-    // (ワールウィンド + 大剣コンボ)。
+    // (fix123 大剣スキル + 大剣コンボ)。
     public static final RegistryObject<Item> STOUT_BRAND = weapon("stout_brand", "GREATSWORD", 5.0F, -2.8F);
     public static final RegistryObject<Item> ZANBATOU = weapon("zanbatou", "GREATSWORD", 5.0F, -2.8F);
     public static final RegistryObject<Item> PLAIN_RAPIER = weapon("plain_rapier", "RAPIER", 4.0F, -1.8F);
@@ -85,7 +85,7 @@ public class ModSaopItems {
     public static final RegistryObject<Item> NODACHI = weapon("nodachi", "KATANA", 7.0F, -2.2F);
     // fix118: 刀 + 天下五剣 + 村正/正宗. Category KATANA; skills fix119
     // (カタナ/村正/正宗=絶空, 童子切=辻風, 鬼丸=緋扇, 三日月=幻月,
-    //  大典太=旋車, 数珠丸=浮舟; ノダチのみ居合斬り).
+    //  大典太=旋車, 数珠丸=浮舟; ノダチは大剣枠バックラッシュ fix123).
     // Recipes: katana = iron x2 + stick; named = katana + material.
     public static final RegistryObject<Item> KATANA = weapon("katana", "KATANA", 6.0F, -2.2F);
     public static final RegistryObject<Item> DOJIGIRI_YASUTSUNA = weapon("dojigiri_yasutsuna", "KATANA", 7.0F, -2.2F);
