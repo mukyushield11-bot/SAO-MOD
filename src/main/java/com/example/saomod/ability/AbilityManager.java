@@ -89,6 +89,9 @@ import net.minecraftforge.network.PacketDistributor;
  *    ハンマー鍛冶撃 keeps its 2 s charge in every motion.
  *    Releasing a charge early cancels with no cooldown.
  *  - 記憶解放術: X key, only while 武装完全支配術 is active (never standalone).
+ *  - Exception シルヴァリー・エタニティ杖形態 (fix244): X = 記憶解放術
+ *    「ソードゴーレム召喚」standalone (友好MOB。形態切替は C キー、
+ *    他形態では X も切替のまま). 霜鱗鞭も X 単独で記憶解放術。
  *  - Exception 雙翼刃: right-click hold = throw (trident-like), so its
  *    武装完全支配術 stays on X and X again while active = 記憶解放術.
  *  - Exception throwing weapons: right-click = throw, so シングルシュート
@@ -311,8 +314,9 @@ public class AbilityManager {
      *  心意 tier (placeholder: weapon damage x1.2 / x1.5 / x2.0 for
      *  tiers 1-3, minimum 6). Scheduled from the common sword-skill
      *  endpoints only (swordSkill action, combo end, starburst end,
-     *  神聖剣 stance end, シルヴァリー staff summon), so 武装完全支配術 /
-     *  記憶解放術 never trigger it and it never re-triggers itself. */
+     *  神聖剣 stance end), so 武装完全支配術 / 記憶解放術 (fix244:
+     *  シルヴァリー杖のゴーレム召喚も記憶解放術) never trigger it
+     *  and it never re-triggers itself. */
     private static final int FINISHER_WINDUP_TICKS = 14;
 
     private static class IncarnationFinisher {
@@ -382,7 +386,19 @@ public class AbilityManager {
         }
         // fix41 weapon-specific X routing.
         if (weapon == Weapon.SILVARY_ETERNITY) {
-            SilvaryEternityItem.cycleForm(player); // X = 形状変化
+            // fix244: 杖形態だけ X = 記憶解放術「ソードゴーレム召喚」。
+            // 形態切替は C キー (FormSwitchPacket) が常時使えるので
+            // 杖から戻れなくなることはない。他形態の X は切替のまま。
+            if (SilvaryEternityItem.formOf(player.getMainHandItem())
+                    == SilvaryEternityItem.Form.STAFF) {
+                if (player.isUsingItem()) {
+                    message(player, "構えを解いてからXで記憶解放術");
+                } else {
+                    summonSwordGolem(player, now);
+                }
+            } else {
+                SilvaryEternityItem.cycleForm(player); // X = 形状変化
+            }
             return;
         }
         if (weapon == Weapon.RADIANT_LIGHT) {
@@ -4027,26 +4043,48 @@ public class AbilityManager {
             case RAPIER -> startCombo(player, now, 10 * 20,
                     "スター・スプラッシュ", 8, 4.5F, 3);
             case STAFF -> {
-                if (summonSwordGolem(player, now)) {
-                    // fix235: form skill done -- 心意 finisher follows.
-                    scheduleIncarnationFinisher(player, null);
-                }
+                // fix244: 杖のソードゴーレム召喚は右長押しの形態スキル
+                // ではなく X の記憶解放術になった。右長押し/動作左
+                // クリックでは案内だけ出す (CD消費なし)。
+                message(player, "杖形態はXで記憶解放術"
+                        + "「ソードゴーレム召喚」");
             }
         }
     }
 
+    /**
+     * fix244: シルヴァリー・エタニティ杖形態の記憶解放術 (X)。
+     * ソードゴーレムを友好MOBとして召喚する: 所有者・プレイヤーを
+     * 攻撃せず敵対MOBだけを攻撃し、近くの敵対MOBからは敵として
+     * 認識されて狙われる (BossEntity.tickAlliedSummon)。持続120秒・
+     * クールダウン120秒は従来の形態スキル時と同じ仮置き数値。
+     * 所有者1人につき同時に1体まで (再召喚で旧個体は消える)。
+     */
     private static boolean summonSwordGolem(ServerPlayer player, int now) {
         if (!player.isCreative() && now < SUPER_COOLDOWN_END
                 .getOrDefault(player.getUUID(), 0)) {
-            message(player, "クールダウン中（あと" + remainSec(
+            message(player, "記憶解放術 クールダウン中（あと" + remainSec(
                     SUPER_COOLDOWN_END.get(player.getUUID()), now) + "秒）");
             return false;
         }
-        SUPER_COOLDOWN_END.put(player.getUUID(), now + 120 * 20);
         ServerLevel level = player.serverLevel();
         BossEntity golem = ModEntities.SWORD_GOLEM.get().create(level);
         if (golem == null) {
             return false;
+        }
+        SUPER_COOLDOWN_END.put(player.getUUID(), now + 120 * 20);
+        // One allied golem per owner: replace any previous summon
+        // (creative re-casts would otherwise stack an army).
+        for (ServerLevel other : player.server.getAllLevels()) {
+            for (Entity entity : other.getAllEntities()) {
+                if (entity instanceof BossEntity old && old.isAlliedSummon()
+                        && player.getUUID().equals(old.allyOwner())) {
+                    other.sendParticles(ParticleTypes.ELECTRIC_SPARK,
+                            old.getX(), old.getY() + 2.0, old.getZ(),
+                            40, 1.0, 2.0, 1.0, 0.05);
+                    old.discard();
+                }
+            }
         }
         Vec3 pos = player.position().add(player.getLookAngle().scale(3.0));
         golem.moveTo(pos.x, player.getY(), pos.z, player.getYRot(), 0);
@@ -4054,11 +4092,15 @@ public class AbilityManager {
         golem.getPersistentData().putLong(BossEntity.ALLY_EXPIRY_TAG,
                 level.getGameTime() + 120 * 20L);
         golem.setCustomName(Component.literal("ソードゴーレム（味方）"));
+        golem.setCustomNameVisible(true);
         Arts.mark(player,"golem");
         level.addFreshEntity(golem);
         ring(player, pos, 4.0, ParticleTypes.ELECTRIC_SPARK);
+        pillar(player, pos, ParticleTypes.END_ROD);
+        sound(player, SoundEvents.BEACON_POWER_SELECT, 1.0F, 0.8F);
         sound(player, SoundEvents.ANVIL_LAND, 0.8F, 0.8F);
-        message(player, "ソードゴーレム召喚（120秒）");
+        message(player, "シルヴァリー・エタニティ 記憶解放術: "
+                + "ソードゴーレム召喚（120秒・友好MOB）");
         return true;
     }
 

@@ -1131,7 +1131,7 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
         if (stack.getItem() instanceof SilvaryEternityItem) {
             SilvaryEternityItem.Form form = SilvaryEternityItem.formOf(stack);
             lines.add(Component.literal("形態: " + form.label
-                    + "（Xキーで剣→刀→レイピア→杖を切替）"));
+                    + "（Cキーで剣→刀→レイピア→杖を切替）"));
             lines.add(Component.literal("形態補正: 攻撃"
                     + String.format("%+.1f", form.damageDelta)
                     + " / 速度" + String.format("%.1f", 4.0F + form.speedModifier)
@@ -1140,7 +1140,7 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
                         case SWORD -> " / バーチカルスクエア";
                         case KATANA -> " / 絶空";
                         case RAPIER -> " / スター・スプラッシュ8連撃";
-                        case STAFF -> " / ソードゴーレム召喚";
+                        case STAFF -> " / X=記憶解放術ソードゴーレム召喚（友好MOB）";
                     }));
         }
         if (stack.is(ModItems.BLUE_ROSE_SWORD.get())) {

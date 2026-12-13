@@ -26,14 +26,15 @@ import net.minecraftforge.common.ForgeMod;
 
 /**
  * シルヴァリー・エタニティ (神器シリーズ, fix40): one item, four forms
- * -- 剣 (default) / 刀 / レイピア / 杖 -- cycled with X (fix41; C also works,
- * client -> FormSwitchPacket -> {@link #cycleForm}). Form lives in stack
- * NBT ({@link #TAG_FORM}), so it syncs in multiplayer like any item tag
- * and drives the {@code saomod:form} model predicate (held model only;
- * inventory icon unchanged). No 武装完全支配術 / 記憶解放術: right-click hold fires the form's
- * sword skill (バーチカルスクエア / 絶空 / スター・スプラッシュ /
- * ソードゴーレム召喚). レイピア/杖 reuse the old 槍/鎌 held models
- * until new art arrives.
+ * -- 剣 (default) / 刀 / レイピア / 杖 -- cycled with C (client ->
+ * FormSwitchPacket -> {@link #cycleForm}; X also cycles except in
+ * staff form). Form lives in stack NBT ({@link #TAG_FORM}), so it
+ * syncs in multiplayer like any item tag and drives the
+ * {@code saomod:form} model predicate (held model only; inventory
+ * icon unchanged). No 武装完全支配術: right-click hold fires the
+ * form's sword skill (バーチカルスクエア / 絶空 /
+ * スター・スプラッシュ). 杖形態だけ X = 記憶解放術
+ * 「ソードゴーレム召喚」 (fix244, 友好MOBとして召喚)。
  *
  * <p>Placeholder per-form stats (damage/speed deltas on the sword base,
  * entity-reach bonus, scythe sweep): tune after test play.
@@ -146,8 +147,13 @@ public class SilvaryEternityItem extends AbilitySwordItem {
                                 List<Component> tooltip, TooltipFlag flag) {
         Form form = formOf(stack);
         tooltip.add(Component.literal("形態: " + form.label
-                        + "（Xキーで剣→刀→レイピア→杖）")
+                        + "（Cキーで剣→刀→レイピア→杖）")
                 .withStyle(ChatFormatting.AQUA));
+        if (form == Form.STAFF) {
+            tooltip.add(Component.literal(
+                    "Xキー: 記憶解放術「ソードゴーレム召喚」（友好MOB）")
+                    .withStyle(ChatFormatting.AQUA));
+        }
         super.appendHoverText(stack, level, tooltip, flag);
     }
 }

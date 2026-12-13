@@ -30,9 +30,12 @@ import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ShieldItem;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.biome.Biome;
@@ -66,9 +69,11 @@ public class BossEntity extends Monster {
 
     private final Kind kind;
     private final ServerBossEvent bossEvent;
-    /** fix41: シルヴァリー杖形態で召喚された味方ソードゴーレムの所有者。
-     *  Persistent data so it survives reload; allied golems target hostile
-     *  mobs, never players, drop nothing and show no boss bar. */
+    /** fix41/fix244: シルヴァリー杖形態の記憶解放術で召喚された
+     *  友好MOBソードゴーレムの所有者。Persistent data so it survives
+     *  reload; allied golems follow their owner, attack hostile mobs
+     *  only (never players/allies), are recognised as an enemy by
+     *  nearby hostile mobs, drop nothing and show no boss bar. */
     public static final String ALLY_OWNER_TAG = "saomod_ally_owner";
     public static final String ALLY_EXPIRY_TAG = "saomod_ally_expiry";
 
@@ -236,14 +241,26 @@ public class BossEntity extends Monster {
 
     @Override
     public boolean canAttack(LivingEntity target) {
-        if (isAlliedSummon() && target instanceof Player) {
-            return false;
+        if (isAlliedSummon()) {
+            // 友好MOB: 敵対MOBだけが攻撃対象。プレイヤー・住人・
+            // 動物・他の味方召喚は決して攻撃しない。
+            return target instanceof Enemy
+                    && !(target instanceof BossEntity b && b.isAlliedSummon())
+                    && super.canAttack(target);
         }
         return super.canAttack(target);
     }
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
+        if (isAlliedSummon() && source.getEntity() != null
+                && (source.getEntity().getUUID().equals(allyOwner())
+                        || (source.getEntity() instanceof BossEntity b
+                                && b.isAlliedSummon()
+                                && allyOwner() != null
+                                && allyOwner().equals(b.allyOwner())))) {
+            return false; // 友好MOB: 所有者と同所有者の味方召喚からは無傷
+        }
         // Sword Golem revives once at half health (canon regeneration).
         // fix12: server-only, and only for damage that would actually be
         // accepted and lethal after armor/magic/absorption - an
@@ -293,24 +310,15 @@ public class BossEntity extends Monster {
         if (isAlliedSummon()) {
             long expiry = getPersistentData().getLong(ALLY_EXPIRY_TAG);
             if (expiry > 0 && level().getGameTime() > expiry) {
+                if (level() instanceof ServerLevel serverLevel) {
+                    serverLevel.sendParticles(ParticleTypes.ELECTRIC_SPARK,
+                            getX(), getY() + 2.0, getZ(),
+                            40, 1.0, 2.0, 1.0, 0.05);
+                }
                 discard();
                 return;
             }
-            // Retarget hostile mobs; never the owner or other players.
-            LivingEntity current = getTarget();
-            if (current == null || !current.isAlive()
-                    || current instanceof Player) {
-                LivingEntity best = null;
-                double bestDist = 32.0 * 32.0;
-                for (LivingEntity e : level().getEntitiesOfClass(
-                        LivingEntity.class, getBoundingBox().inflate(32.0),
-                        e -> e.isAlive() && e instanceof Monster
-                                && !(e instanceof BossEntity b && b.isAlliedSummon()))) {
-                    double d = distanceToSqr(e);
-                    if (d < bestDist) { bestDist = d; best = e; }
-                }
-                setTarget(best);
-            }
+            tickAlliedSummon();
         }
         LivingEntity target = this.getTarget();
         if (isFlying() && target != null) {
@@ -332,6 +340,113 @@ public class BossEntity extends Monster {
             return;
         }
         specialAttack(target);
+    }
+
+    /**
+     * fix244: 友好MOBとしての毎tick処理。
+     * - 敵対MOB (Enemy) だけを標的にする。所有者を狙っている敵を
+     *   最優先、次にプレイヤーを狙っている敵、次に一番近い敵。
+     * - 標的が居なければ所有者に追従する (離れすぎたら傍へ転移)。
+     * - 近くの敵対MOBからは敵として認識される: 標的が無い／
+     *   プレイヤーを狙っている敵対MOBは、このゴーレムを狙うように
+     *   なる (盾構えでヘイトを集めているタンクからは奪わない)。
+     * 数値 (索敵32m / 認識24m / 追従10m) は仮置き。
+     */
+    private void tickAlliedSummon() {
+        ServerLevel level = (ServerLevel) level();
+        Player owner = allyOwner() == null ? null
+                : level.getPlayerByUUID(allyOwner());
+        boolean ownerHere = owner != null && owner.isAlive();
+
+        LivingEntity current = getTarget();
+        if (current != null && (!current.isAlive()
+                || !(current instanceof Enemy)
+                || (current instanceof BossEntity b && b.isAlliedSummon())
+                || distanceToSqr(current) > 48.0 * 48.0
+                || (ownerHere && owner.distanceToSqr(this) > 48.0 * 48.0))) {
+            current = null;
+            setTarget(null);
+        }
+        if (current == null && tickCount % 10 == 0) {
+            LivingEntity best = null;
+            int bestPriority = Integer.MAX_VALUE;
+            double bestDist = Double.MAX_VALUE;
+            for (LivingEntity e : level.getEntitiesOfClass(
+                    LivingEntity.class, getBoundingBox().inflate(32.0),
+                    e -> e.isAlive() && e instanceof Enemy && e != this
+                            && !(e instanceof BossEntity b
+                                    && b.isAlliedSummon()))) {
+                double d = distanceToSqr(e);
+                if (d > 32.0 * 32.0) {
+                    continue;
+                }
+                LivingEntity foeTarget = e instanceof Mob mob
+                        ? mob.getTarget() : null;
+                int priority = ownerHere && foeTarget == owner ? 0
+                        : foeTarget instanceof Player ? 1 : 2;
+                if (priority < bestPriority
+                        || (priority == bestPriority && d < bestDist)) {
+                    bestPriority = priority;
+                    bestDist = d;
+                    best = e;
+                }
+            }
+            if (best != null) {
+                setTarget(best);
+                current = best;
+                // 敵として認識させる: 相手にもこちらを狙わせる。
+                if (best instanceof Mob mob && mob.getTarget() != this
+                        && !isShieldGuarding(mob.getTarget())) {
+                    mob.setTarget(this);
+                }
+            }
+        }
+
+        // 敵対MOBからの認識: 近くの敵はプレイヤーより先に
+        // このゴーレムを敵として狙う。圏内 (町) では引き寄せない。
+        if (tickCount % 10 == Math.floorMod(getId(), 10)
+                && !com.example.saomod.aincrad.Aincrad.inSafeZone(this)) {
+            for (Mob mob : level.getEntitiesOfClass(Mob.class,
+                    getBoundingBox().inflate(24.0),
+                    m -> m.isAlive() && m instanceof Enemy && m != this
+                            && !(m instanceof BossEntity b
+                                    && b.isAlliedSummon()))) {
+                if (distanceToSqr(mob) > 24.0 * 24.0
+                        || mob.getTarget() == this) {
+                    continue;
+                }
+                LivingEntity foeTarget = mob.getTarget();
+                if ((foeTarget == null || !foeTarget.isAlive()
+                        || foeTarget instanceof Player)
+                        && !isShieldGuarding(foeTarget)
+                        && mob.canAttack(this)) {
+                    mob.setTarget(this);
+                }
+            }
+        }
+
+        // 追従: 戦闘中でなければ所有者の傍へ。
+        if (ownerHere && current == null) {
+            double distSqr = owner.distanceToSqr(this);
+            if (distSqr > 40.0 * 40.0) {
+                teleportTo(owner.getX() + 2.0, owner.getY(),
+                        owner.getZ() + 2.0);
+                getNavigation().stop();
+                level.sendParticles(ParticleTypes.ELECTRIC_SPARK,
+                        getX(), getY() + 2.0, getZ(),
+                        30, 1.0, 2.0, 1.0, 0.05);
+            } else if (distSqr > 10.0 * 10.0 && tickCount % 20 == 0) {
+                getNavigation().moveTo(owner, 1.05);
+            }
+        }
+    }
+
+    /** 盾を構えてヘイトを集めているプレイヤーか (スレットフル・
+     *  ロアーのタンクからは敵の標的を奪わない)。 */
+    private static boolean isShieldGuarding(LivingEntity target) {
+        return target instanceof Player player && player.isUsingItem()
+                && player.isBlocking()
+                && player.getUseItem().getItem() instanceof ShieldItem;
     }
 
     @Override
@@ -468,7 +583,7 @@ public class BossEntity extends Monster {
             // Allied golem spin: hostile mobs only, players untouched.
             for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class,
                     new AABB(center.position(), center.position()).inflate(radius),
-                    e -> e.isAlive() && e instanceof Monster && e != this
+                    e -> e.isAlive() && e instanceof Enemy && e != this
                             && !(e instanceof BossEntity b && b.isAlliedSummon()))) {
                 e.hurt(level.damageSources().mobAttack(this), damage);
                 if (effect != null) {
