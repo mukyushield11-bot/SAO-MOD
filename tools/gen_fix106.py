@@ -67,6 +67,8 @@ SCALE = {  # (thirdperson, firstperson)
     "dagger": (1.327, 1.062), "curved": (1.756, 1.405),
     "great": (1.656, 1.325), "light": (1.425, 1.012),
 }
+# fix107: small_sword was as large as a full sword; ~72% of sword scale
+SCALE_OVERRIDE = {"small_sword": (1.056, 0.845)}
 # handle centre in 16x16 px (x, y from top), mapped from fix96 grip
 GRIP16 = {
     "small_sword": (3.95, 12.59), "short_sword": (3.64, 12.96),
@@ -236,7 +238,7 @@ def held_model(name, tex, cat):
         assert all(0 <= e["from"][i] < e["to"][i] <= 16 for i in range(3)), name
     gx, gy = GRIP16[name]
     grip_model = (gx, 16 - gy)  # 1 px = 1 model unit
-    tp_s, fp_s = SCALE[cat]
+    tp_s, fp_s = SCALE_OVERRIDE.get(name, SCALE[cat])
     disp = display_for(grip_model, tp_s, fp_s)
     disp["ground"] = {"translation": [0, 2, 0], "scale": [0.7] * 3}
     disp["fixed"] = {"rotation": [0, 180, 0], "scale": [1.0] * 3}
