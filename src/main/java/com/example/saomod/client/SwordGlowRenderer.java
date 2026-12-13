@@ -71,6 +71,14 @@ import net.minecraftforge.fml.common.Mod;
  * do -- 武装完全支配術 / 記憶解放術 casts included. Enforced on the
  * charge pose here, on the execution packet in {@link #intensity},
  * and at the server broadcast point (AbilityManager.skillGlow).
+ *
+ * <p>fix143: ユニークアイテム and ラディアント・ライト keep their
+ * 3D texture while glowing -- the flat colour becomes only a halo
+ * silhouette behind a full-bright, colour-tinted render of the
+ * original model, so the blade detail stays visible and the
+ * glow-to-normal transition is just the tint/halo fading out
+ * instead of a flat silhouette snapping back to the texture.
+ * Every other weapon keeps the flat single-colour blade.
  */
 @Mod.EventBusSubscriber(modid = SaoMod.MOD_ID, value = Dist.CLIENT)
 public final class SwordGlowRenderer {
@@ -186,8 +194,10 @@ public final class SwordGlowRenderer {
                     && !WeaponCategories.isShinkiNoGlow(
                             entity.getItemInHand(hand))
                     && (wantId == null || wantId.equals(heldId))) {
-                // Full strength, easing out over the last 3 ticks.
-                best = (float) Mth.clamp(remain / 3.0, 0.25, 1.0);
+                // Full strength, easing out over the last 5 ticks so
+                // the blade settles back to its normal texture
+                // instead of snapping (fix143).
+                best = (float) Mth.clamp(remain / 5.0, 0.15, 1.0);
             } else if (remain <= 0) {
                 GLOWS.remove(entity.getId());
             }
@@ -403,6 +413,27 @@ public final class SwordGlowRenderer {
         return (r << 16) | (g << 8) | b;
     }
 
+    private static int lerpColor(int from, int to, float amount) {
+        int r = (int) (((from >> 16) & 0xFF) * (1 - amount)
+                + ((to >> 16) & 0xFF) * amount);
+        int g = (int) (((from >> 8) & 0xFF) * (1 - amount)
+                + ((to >> 8) & 0xFF) * amount);
+        int b = (int) ((from & 0xFF) * (1 - amount)
+                + (to & 0xFF) * amount);
+        return (r << 16) | (g << 8) | b;
+    }
+
+    /** fix143: weapons that glow with their 3D texture intact
+     *  instead of a flat silhouette -- ユニークアイテム plus
+     *  ラディアント・ライト (the one glowing 神器). */
+    private static boolean texturedGlow(ItemStack stack) {
+        if (WeaponCategories.isUniqueItem(stack)) {
+            return true;
+        }
+        String id = itemId(stack);
+        return id.substring(id.indexOf(':') + 1).equals("radiant_light");
+    }
+
     // ------------------------------------------------------------ render
 
     /** Buffer wrapper forcing flat colour + full-bright light. */
@@ -478,7 +509,87 @@ public final class SwordGlowRenderer {
         }
     }
 
-    /** Render the held model twice: larger deep halo, lighter core. */
+    /** Buffer wrapper keeping the texture, multiplying vertex colour
+     *  by a tint and forcing full-bright light (fix143). The model
+     *  detail stays readable; the tint carries the glow colour. */
+    private record TintBuffers(MultiBufferSource delegate, int rgb)
+            implements MultiBufferSource {
+        @Override
+        public VertexConsumer getBuffer(RenderType type) {
+            return new TintConsumer(delegate.getBuffer(type), rgb);
+        }
+    }
+
+    private static final class TintConsumer implements VertexConsumer {
+        private final VertexConsumer delegate;
+        private final int r, g, b;
+
+        TintConsumer(VertexConsumer delegate, int rgb) {
+            this.delegate = delegate;
+            this.r = (rgb >> 16) & 0xFF;
+            this.g = (rgb >> 8) & 0xFF;
+            this.b = rgb & 0xFF;
+        }
+
+        @Override
+        public VertexConsumer vertex(double x, double y, double z) {
+            delegate.vertex(x, y, z);
+            return this;
+        }
+
+        @Override
+        public VertexConsumer color(int red, int green, int blue,
+                                    int alpha) {
+            delegate.color(red * r / 255, green * g / 255,
+                    blue * b / 255, alpha);
+            return this;
+        }
+
+        @Override
+        public VertexConsumer uv(float u, float v) {
+            delegate.uv(u, v);
+            return this;
+        }
+
+        @Override
+        public VertexConsumer overlayCoords(int u, int v) {
+            delegate.overlayCoords(OverlayTexture.NO_OVERLAY);
+            return this;
+        }
+
+        @Override
+        public VertexConsumer uv2(int u, int v) {
+            delegate.uv2(0xF0, 0xF0); // full-bright
+            return this;
+        }
+
+        @Override
+        public VertexConsumer normal(float x, float y, float z) {
+            delegate.normal(x, y, z);
+            return this;
+        }
+
+        @Override
+        public void endVertex() {
+            delegate.endVertex();
+        }
+
+        @Override
+        public void defaultColor(int red, int green, int blue, int alpha) {
+            delegate.defaultColor(red * r / 255, green * g / 255,
+                    blue * b / 255, alpha);
+        }
+
+        @Override
+        public void unsetDefaultColor() {
+            delegate.unsetDefaultColor();
+        }
+    }
+
+    /** Render the held model twice: larger deep halo, lighter core.
+     *  Textured-glow weapons (fix143) get the flat halo behind a
+     *  full-bright tinted render of the original texture instead of
+     *  the flat core. */
     private static void renderGlowItem(Minecraft mc, LivingEntity entity,
                                        ItemStack stack,
                                        ItemDisplayContext context,
@@ -507,8 +618,21 @@ public final class SwordGlowRenderer {
         pose.popPose();
         pose.pushPose();
         pose.scale(coreScale, coreScale, coreScale);
+        MultiBufferSource coreBuffers;
+        if (texturedGlow(stack)) {
+            // Original texture, full-bright, tinted toward the glow
+            // colour. Tint fades with intensity, so the end of the
+            // skill is the texture settling back to normal. Black
+            // （エリュシデータ) tints toward dark grey over its black
+            // halo: detail stays, the aura reads black.
+            int tint = lerpColor(0xFFFFFF, mixWhite(base, 0.25F),
+                    0.45F * intensity);
+            coreBuffers = new TintBuffers(buffers, tint);
+        } else {
+            coreBuffers = new FlatBuffers(buffers, core);
+        }
         mc.getItemRenderer().renderStatic(entity, copy, context, leftHand,
-                pose, new FlatBuffers(buffers, core), entity.level(),
+                pose, coreBuffers, entity.level(),
                 packedLight, OverlayTexture.NO_OVERLAY, entity.getId());
         pose.popPose();
     }
