@@ -159,6 +159,11 @@ public class GunItem extends Item implements ChargeAbilityItem {
     private static final DustParticleOptions PREDICTION_LINE =
             new DustParticleOptions(new Vector3f(0.18F, 0.90F, 0.78F), 1.0F);
 
+    /** fix97: red tracer shown for an instant along the actual shot
+     *  path to the impact point (replaces the muzzle-flame effect). */
+    private static final DustParticleOptions TRACER_LINE =
+            new DustParticleOptions(new Vector3f(1.0F, 0.08F, 0.08F), 0.6F);
+
     public GunItem(Properties properties, GunClass gunClass, float damage, int intervalTicks,
                    float spreadDeg, int pellets, double range, String ammoId) {
         super(properties);
@@ -599,9 +604,7 @@ public class GunItem extends Item implements ChargeAbilityItem {
         }
         level.playSound(null, player.blockPosition(), SoundEvents.GENERIC_EXPLODE,
                 SoundSource.PLAYERS, 0.35F, 1.8F);
-        Vec3 muzzle = player.getEyePosition().add(player.getLookAngle().scale(1.2));
-        level.sendParticles(ParticleTypes.FLAME, muzzle.x, muzzle.y, muzzle.z,
-                2, 0.05, 0.05, 0.05, 0.01);
+        // fix97: no muzzle-flame particles when firing.
     }
 
     private Vec3 spreadDirection(Vec3 dir, float spreadDeg, ServerLevel level) {
@@ -646,6 +649,16 @@ public class GunItem extends Item implements ChargeAbilityItem {
                     hitPoint = clip.get();
                 }
             }
+        }
+        // fix97: instant red tracer from just past the muzzle to the
+        // impact point (block, entity, or max range). Capped point
+        // count so long-range / multi-pellet shots stay cheap.
+        double tracerDist = start.distanceTo(hitPoint);
+        double tracerStep = Math.max(1.0, tracerDist / 64.0);
+        for (double d = 1.2; d < tracerDist; d += tracerStep) {
+            Vec3 p = start.add(dir.scale(d));
+            level.sendParticles(TRACER_LINE, p.x, p.y, p.z,
+                    1, 0, 0, 0, 0.0);
         }
         level.sendParticles(ParticleTypes.CRIT, hitPoint.x, hitPoint.y, hitPoint.z,
                 3, 0.1, 0.1, 0.1, 0.02);
