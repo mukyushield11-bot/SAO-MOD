@@ -571,19 +571,27 @@ public class ClientSetup {
                     // the real angular spread at any zoom/screen size.
                     double fovDeg = mc.options.fov().get()
                             * (1.0 - (1.0 - adsZoomFactor(mc)) * adsBlend);
-                    double pxPerDeg = (screenHeight / 2.0)
-                            / Math.tan(Math.toRadians(fovDeg / 2.0))
-                            / 57.2958;
+                    double focalPx = (screenHeight / 2.0)
+                            / Math.tan(Math.toRadians(fovDeg / 2.0));
+                    double pxPerDeg = focalPx / 57.2958;
                     int radius = Math.max(3, (int) (spread * pxPerDeg));
                     // fix22: while moving the circle centre drifts off
                     // the crosshair (same offset the server applies to
                     // the shot direction, GunItem.circleOffsetDeg).
+                    // fix206: project the centre with tan (true
+                    // perspective, matching the server's tan rotation
+                    // in GunItem.applyCircleOffset) instead of the
+                    // linear pxPerDeg approximation, which kept even
+                    // a 42 deg offset ~25% short of the screen edge;
+                    // sprinting now really reaches the corners.
                     double[] offset = gun.circleOffsetDeg(mc.player, heldStack,
                             adsActive, breathHeldNow);
                     int cx = screenWidth / 2 + Math.round(scopeKickX)
-                            + (int) Math.round(offset[0] * pxPerDeg);
+                            + (int) Math.round(focalPx
+                                    * Math.tan(Math.toRadians(offset[0])));
                     int cy = screenHeight / 2 + Math.round(scopeKickY)
-                            + (int) Math.round(offset[1] * pxPerDeg);
+                            + (int) Math.round(focalPx
+                                    * Math.tan(Math.toRadians(offset[1])));
                     for (int i = 0; i < 48; i++) {
                         double angle = Math.PI * 2 * i / 48;
                         int x = cx + (int) Math.round(Math.cos(angle) * radius);

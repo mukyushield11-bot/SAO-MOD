@@ -707,11 +707,14 @@ public class GunItem extends Item implements ChargeAbilityItem {
     public double[] circleOffsetDeg(Player player, ItemStack stack,
                                     boolean ads, boolean breathHeld) {
         float amp = movementAmp(player, ads, breathHeld);
+        double steady = 1.0;
         if (EquipmentData.hasAttachment(stack, "vertical_grip")) {
             amp *= 0.75F;
+            steady *= 0.75;
         }
         if (EquipmentData.hasAttachment(stack, "tactical_stock")) {
             amp *= 0.85F;
+            steady *= 0.85;
         }
         boolean crouching = player.isCrouching() && player.onGround();
         Vec3 vel = player.getDeltaMovement();
@@ -737,21 +740,36 @@ public class GunItem extends Item implements ChargeAbilityItem {
                 : Math.max(0.0, Math.min(0.6, (amp - 0.4) / 1.4));
         long seed = player.getUUID().getMostSignificantBits()
                 ^ player.getUUID().getLeastSignificantBits();
+        // fix206: sprinting (hip-fire) throws the centre uniformly
+        // over the WHOLE screen -- a rectangle yaw +-50 / pitch +-33
+        // deg (at the default 70 deg FOV that is ~95% of the way to
+        // each edge/corner once the client projects with tan, see
+        // ClientSetup), not a centre-biased disk. ADS / breath-hold
+        // / crouching keep the fix204 behaviour; grip / stock shrink
+        // the rectangle a little. New target every 2 ticks.
+        boolean fullScreen = player.isSprinting() && !ads && !breathHeld
+                && !crouching;
         // Target period by state: crouch slow, still gentle, sprint
-        // frantic (fix186: 3 ticks).
-        long period = crouching ? 24L
+        // frantic (fix186: 3 ticks, fix206: 2 ticks full-screen).
+        long period = fullScreen ? 2L
+                : crouching ? 24L
                 : amp < 0.15F ? 12L
                 : amp < 0.7F ? 7L
                 : amp < 1.2F ? 5L : 3L;
         long segment = Math.floorDiv(player.tickCount, period);
         double frac = (player.tickCount - segment * period) / (double) period;
         double smooth = frac * frac * (3.0 - 2.0 * frac);
-        double[] from = wanderPoint(seed, segment, radius, minFrac);
-        double[] to = wanderPoint(seed, segment + 1, radius, minFrac);
+        double[] from = fullScreen
+                ? wanderRect(seed, segment, 50.0 * steady, 33.0 * steady)
+                : wanderPoint(seed, segment, radius, minFrac);
+        double[] to = fullScreen
+                ? wanderRect(seed, segment + 1, 50.0 * steady, 33.0 * steady)
+                : wanderPoint(seed, segment + 1, radius, minFrac);
         // Per-tick random jitter (deterministic hash of the tick, so
         // client and server still agree). Tiny while crouching /
         // still so the slow wander reads as slow; wild at speed.
         double jitterAmp = crouching ? 0.05
+                : fullScreen ? 2.2
                 : Math.max(0.18, amp);
         long j1 = splitmix64(seed ^ player.tickCount * 0xD1B54A32D192ED03L);
         long j2 = splitmix64(j1);
@@ -771,8 +789,11 @@ public class GunItem extends Item implements ChargeAbilityItem {
             pitchOff += Math.max(-4.0, Math.min(4.0, -vel.y * 8.0));
         }
         // fix204: wide enough to reach the screen corners.
-        yawOff = Math.max(-42.0, Math.min(42.0, yawOff));
-        pitchOff = Math.max(-30.0, Math.min(30.0, pitchOff));
+        // fix206: sprinting clamps at the screen edges instead.
+        double yawClamp = fullScreen ? 52.0 : 42.0;
+        double pitchClamp = fullScreen ? 35.0 : 30.0;
+        yawOff = Math.max(-yawClamp, Math.min(yawClamp, yawOff));
+        pitchOff = Math.max(-pitchClamp, Math.min(pitchClamp, pitchOff));
         return new double[]{yawOff, pitchOff};
     }
 
@@ -789,6 +810,19 @@ public class GunItem extends Item implements ChargeAbilityItem {
         double r = frac * radius;
         double theta = (h2 >>> 11) * 0x1.0p-53 * Math.PI * 2.0;
         return new double[]{Math.cos(theta) * r, Math.sin(theta) * r * 0.85};
+    }
+
+    /** fix206: deterministic uniform point in a rectangle
+     *  (halfYaw x halfPitch degrees), so sprinting targets cover
+     *  the whole screen including the corners, unlike the
+     *  centre-biased disk above. */
+    private static double[] wanderRect(long seed, long segment,
+                                       double halfYaw, double halfPitch) {
+        long h1 = splitmix64(seed + segment * 0x9E3779B97F4A7C15L);
+        long h2 = splitmix64(h1);
+        double x = ((h1 >>> 11) * 0x1.0p-53 * 2.0 - 1.0) * halfYaw;
+        double y = ((h2 >>> 11) * 0x1.0p-53 * 2.0 - 1.0) * halfPitch;
+        return new double[]{x, y};
     }
 
     private static long splitmix64(long x) {
