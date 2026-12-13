@@ -134,8 +134,10 @@ public final class Bloom {
   buffers.endBatch(TYPE);buf=null;mat=null;
  }
 
- // fix147: 範囲系武装/記憶の地面システムウィンドウ。効果範囲内の
- // 地面ブロック1つにつき窓パネル1枚を地形に沿って敷く。
+ // fix148: 範囲系武装/記憶の地面システムウィンドウ。範囲全体で
+ // 1個の大きいウィンドウにする（fix147の1ブロック1枚は廃止）。
+ // 地形追従のため塗りだけはブロック単位のメッシュだが、枠・
+ // タイトルバー・中央グリフ・テキスト行は範囲全体で1つだけ描く。
  static void quad(double x0,double z0,double x1,double z1,double y,int c,int a){
   pixel(x0,z0,y,c,a);pixel(x0,z1,y,c,a);pixel(x1,z1,y,c,a);pixel(x1,z0,y,c,a);
  }
@@ -163,6 +165,35 @@ public final class Bloom {
   }
   return Double.NaN;
  }
+ // Local (relative to the user) ground height for window details.
+ static double localY(Level l,double ex,double ey,double ez,double x,double z){
+  if(!l.getChunkSource().hasChunk((int)floor(ex+x)>>4,(int)floor(ez+z)>>4))return Double.NaN;
+  double gy=groundY(l,(int)floor(ex+x),(int)floor(ez+z),ey);
+  return Double.isNaN(gy)?Double.NaN:gy-ey+.07;
+ }
+ // One ribbon segment of the big window, draped over the terrain.
+ static void ribbon(Level l,double ex,double ey,double ez,
+   double x0,double z0,double x1,double z1,double w,int c,int a){
+  double dx=x1-x0,dz=z1-z0,len=hypot(dx,dz);if(len<1e-6)return;
+  double px=-dz/len*w/2,pz=dx/len*w/2;
+  int steps=max(1,(int)ceil(len));
+  for(int i=0;i<steps;i++){
+   double t0=(double)i/steps,t1=(double)(i+1)/steps;
+   double ax=x0+dx*t0,az=z0+dz*t0,bx=x0+dx*t1,bz=z0+dz*t1;
+   double y00=localY(l,ex,ey,ez,ax+px,az+pz),y01=localY(l,ex,ey,ez,ax-px,az-pz);
+   double y10=localY(l,ex,ey,ez,bx+px,bz+pz),y11=localY(l,ex,ey,ez,bx-px,bz-pz);
+   if(Double.isNaN(y00)||Double.isNaN(y01)||Double.isNaN(y10)||Double.isNaN(y11))continue;
+   pixel(ax+px,az+pz,y00,c,a);pixel(ax-px,az-pz,y01,c,a);
+   pixel(bx-px,bz-pz,y11,c,a);pixel(bx+px,bz+pz,y10,c,a);
+  }
+ }
+ static void ring(Level l,double ex,double ey,double ez,double r,double w,int c,int a){
+  int seg=128;
+  for(int i=0;i<seg;i++){
+   double a0=i*2*PI/seg,a1=(i+1)*2*PI/seg;
+   ribbon(l,ex,ey,ez,r*cos(a0),r*sin(a0),r*cos(a1),r*sin(a1),w,c,a);
+  }
+ }
  static void field(Entity e,Trace f,double age,double time,Vec3 pos,Vec3 camera){
   int radius=f.art.rgb()>>>24;if(radius<=0)return;
   int c=f.art.rgb()&0xffffff;
@@ -170,30 +201,45 @@ public final class Bloom {
   var l=Minecraft.getInstance().level;if(l==null)return;
   int bright=0x808080+((c&0xfefefe)>>1);
   double pulse=.85+.15*sin(time*.35);
-  int fillA=(int)(36*fade*pulse),glyphA=(int)(125*fade);
+  int fillA=(int)(34*fade*pulse);
+  int frameA=min(255,(int)(210*fade));
+  int detailA=min(255,(int)(165*fade));
   double ex=pos.x,ey=pos.y,ez=pos.z;
+  // The single window's translucent fill, draped over the terrain
+  // (mesh only -- no per-block frames or glyphs any more).
   for(int x=(int)floor(ex-radius);x<=floor(ex+radius);x++)
   for(int z=(int)floor(ez-radius);z<=floor(ez+radius);z++){
-   double cx=x+.5-ex,cz=z+.5-ez,d2=cx*cx+cz*cz;
-   if(d2>radius*radius)continue;
+   double cx=x+.5-ex,cz=z+.5-ez;
+   if(cx*cx+cz*cz>radius*radius)continue;
    if(!l.getChunkSource().hasChunk(x>>4,z>>4))continue;
    double gy=groundY(l,x,z,ey);if(Double.isNaN(gy))continue;
-   double dx=x-ex,dz=z-ez,y=gy-ey+.04;
-   boolean rim=sqrt(d2)>radius-1.2;
-   int borderA=min(255,(int)(150*fade*(rim?1.7:1)));
-   quad(dx,dz,dx+1,dz+1,y,c,fillA);
-   double b=.055;
-   quad(dx,dz,dx+1,dz+b,y+.001,bright,borderA);
-   quad(dx,dz+1-b,dx+1,dz+1,y+.001,bright,borderA);
-   quad(dx,dz,dx+b,dz+1,y+.001,bright,borderA);
-   quad(dx+1-b,dz,dx+1,dz+1,y+.001,bright,borderA);
-   // Window detail (title bar, centre glyph, text line) near the viewer.
-   double camD2=pow(x+.5-camera.x,2)+pow(z+.5-camera.z,2);
-   if(camD2>1600)continue;
-   quad(dx+.12,dz+.13,dx+.58,dz+.21,y+.002,bright,glyphA);
-   pixel(dx+.5,dz+.34,y+.002,bright,glyphA);pixel(dx+.34,dz+.5,y+.002,bright,glyphA);
-   pixel(dx+.5,dz+.66,y+.002,bright,glyphA);pixel(dx+.66,dz+.5,y+.002,bright,glyphA);
-   quad(dx+.2,dz+.79,dx+.8,dz+.84,y+.002,bright,glyphA);
+   quad(x-ex,z-ez,x-ex+1,z-ez+1,gy-ey+.04,c,fillA);
+  }
+  // One big window frame around the whole effect range.
+  ring(l,ex,ey,ez,radius-.18,.36,bright,frameA);
+  ring(l,ex,ey,ez,radius*.93,.09,c,detailA);
+  ring(l,ex,ey,ez,radius*.56,.07,c,(int)(detailA*.7));
+  // Radial ticks just inside the frame.
+  for(int i=0;i<36;i++){
+   double a=i*PI/18,r0=radius*(i%3==0?.855:.885),r1=radius*.925;
+   ribbon(l,ex,ey,ez,r0*cos(a),r0*sin(a),r1*cos(a),r1*sin(a),.09,bright,detailA);
+  }
+  // Title bar across the top (north) of the window, with end buttons.
+  double tz=-radius*.76,half=radius*.42,barH=max(.55,radius*.045);
+  ribbon(l,ex,ey,ez,-half,tz,half,tz,barH,bright,detailA);
+  ribbon(l,ex,ey,ez,-half+barH*.18,tz,-half+barH*.52,tz,barH*.45,c,frameA);
+  ribbon(l,ex,ey,ez,half-barH*.52,tz,half-barH*.18,tz,barH*.45,c,frameA);
+  // Big centre glyph: one diamond with a core dot.
+  double g=min(3.2,radius*.17);
+  ribbon(l,ex,ey,ez,0,-g,g,0,.16,bright,frameA);
+  ribbon(l,ex,ey,ez,g,0,0,g,.16,bright,frameA);
+  ribbon(l,ex,ey,ez,0,g,-g,0,.16,bright,frameA);
+  ribbon(l,ex,ey,ez,-g,0,0,-g,.16,bright,frameA);
+  ring(l,ex,ey,ez,g*.32,.13,bright,detailA);
+  // Text lines under the glyph, like one window's body text.
+  for(int i=0;i<3;i++){
+   double lz=radius*(.34+i*.11),lw=radius*(.30-i*.055);
+   ribbon(l,ex,ey,ez,-lw,lz,lw,lz,max(.28,radius*.022),bright,(int)(detailA*.85));
   }
  }
 

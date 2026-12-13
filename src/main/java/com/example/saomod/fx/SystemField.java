@@ -14,13 +14,15 @@ import net.minecraftforge.fml.common.Mod;
 
 /**
  * fix147: 範囲系の武装完全支配術／記憶解放術で、自分を中心とする
- * ものは、効果範囲内の地面すべてにシステムウィンドウを敷く。
+ * ものは、効果範囲全体を1個の大きいシステムウィンドウで覆う
+ * (fix148; fix147の1ブロック1枚は廃止)。
  *
  * Server side only: while such an art is active this re-sends the
  * field (centre = the user, radius = the art's real effect radius,
  * colour = the weapon colour) every 10 ticks; the client
- * (Bloom.field) tiles one system-window panel per ground block in
- * the disc, following the terrain. The packet life (30 ticks) is
+ * (Bloom.field) draws ONE big system window over the whole disc
+ * (frame, title bar, centre glyph, text lines), draped over the
+ * terrain. The packet life (30 ticks) is
  * longer than the refresh interval so the field fades in once,
  * stays while the art lasts (including late trackers), and fades
  * out shortly after the art ends -- no explicit stop packet.

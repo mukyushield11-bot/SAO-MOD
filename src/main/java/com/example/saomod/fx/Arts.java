@@ -20,8 +20,8 @@ public record Arts(int id,UUID uuid,String kind,int rgb,int life) {
  static void send(Entity e,String k,int c,int duration){
   ModNetwork.CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(()->e),new Arts(e.getId(),e.getUUID(),k,c,duration));
  }
- /** fix147: self-centred area art -- tile system windows over every
-  *  ground block within radius of the user (Bloom.field). The radius
+ /** fix147/148: self-centred area art -- one big system window over
+  *  the whole disc within radius of the user (Bloom.field). The radius
   *  rides in the top byte of rgb; the low 24 bits stay the colour. */
  public static void field(Entity e,int radius,int color,int duration){
   send(e,"field",(radius<<24)|(color&0xffffff),duration);
