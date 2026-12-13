@@ -6,7 +6,8 @@
   "refmap": "saomod.refmap.json",
   "mixins": [
     "OverworldBiomeBuilderMixin",
-    "SlotMixin"
+    "SlotMixin",
+    "FurnaceXpMixin"
   ],
   "injectors": {
     "defaultRequire": 1

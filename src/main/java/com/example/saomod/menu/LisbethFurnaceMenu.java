@@ -23,6 +23,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
 
 /**
@@ -167,6 +168,14 @@ public class LisbethFurnaceMenu extends AbstractContainerMenu {
         }
         for (ItemStack stack : result) {
             addToOutputs(player, stack);
+        }
+        // fix227: 溶かすと経験値（1個につき1pt）。《精錬》で
+        // 確率2倍（かまどと同じ判定）。
+        if (player instanceof ServerPlayer serverPlayer
+                && !player.isCreative()) {
+            serverPlayer.giveExperiencePoints(count);
+            com.example.saomod.ability.SkillTree
+                    .applySmeltXpBonus(serverPlayer, count);
         }
         inputs.setChanged();
         outputs.setChanged();

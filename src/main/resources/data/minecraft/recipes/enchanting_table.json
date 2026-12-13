@@ -1,0 +1,34 @@
+{
+  "type": "forge:conditional",
+  "recipes": [
+    {
+      "conditions": [
+        {
+          "type": "forge:false"
+        }
+      ],
+      "recipe": {
+        "type": "minecraft:crafting_shaped",
+        "pattern": [
+          " B ",
+          "DOD",
+          "OOO"
+        ],
+        "key": {
+          "B": {
+            "item": "minecraft:book"
+          },
+          "D": {
+            "item": "minecraft:diamond"
+          },
+          "O": {
+            "item": "minecraft:obsidian"
+          }
+        },
+        "result": {
+          "item": "minecraft:enchanting_table"
+        }
+      }
+    }
+  ]
+}
