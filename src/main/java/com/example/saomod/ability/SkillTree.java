@@ -2,6 +2,8 @@ package com.example.saomod.ability;
 
 import com.example.saomod.ModSaopItems;
 import com.example.saomod.SaoMod;
+import com.example.saomod.WeaponCategories;
+import com.example.saomod.item.GunItem;
 import com.example.saomod.entity.ThrownWeaponEntity;
 import com.example.saomod.network.ModNetwork;
 import java.util.ArrayList;
@@ -28,13 +30,22 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.entity.projectile.ThrownTrident;
 import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.PickaxeItem;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.item.ShieldItem;
 import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.TridentItem;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.living.LivingEntityUseItemEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent.BreakSpeed;
+import net.minecraftforge.event.level.BlockEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.living.ShieldBlockEvent;
@@ -57,8 +68,20 @@ import net.minecraftforge.network.PacketDistributor;
  * （マクアフィテル等）の経路は従来通り優先される。
  *
  * <p>習得はカテゴリ別ツリー: カテゴリ内の並び順が前提条件で、
- * 熟練度（そのカテゴリの武器で敵を倒すと +5、ボス +50、仮置き）が
+ * 熟練度（fix201: プレイヤー依存・カテゴリ別・最大2000。そのカテゴリの
+ * 武器を使って敵に当てると上昇し、撃破で追加。神器シリーズと銃には
+ * 熟練度がなく、ユニークアイテムは割り振り直したカテゴリ
+ * （エリュシデータ=片手剣、ランベントライト=細剣、スウィープセイバー=
+ * 曲刀、ヴァリアブル・シックル=投擲など）の熟練度を参照する。
+ * 投擲武器は投げて敵に当たると投擲の熟練度が上がる）が
  * 必要値に達すると自動で習得する。習得時はシステムログが全員に流れる。
+ * 熟練度はステイシアの窓のSKILLページ「熟練度/スキルPT」で確認できる。
+ *
+ * <p>通常スキル（戦闘/料理/採取/制作）は熟練度ではなくスキルポイントを
+ * 割り振る（fix201）。マイクラのレベルが上がるたびに1pt獲得し
+ * （到達済み最高レベルを超えた分だけ。レベルを下げて上げ直しても
+ * 稼げない。導入時点で既にレベルがある分は初回にまとめて付与）、
+ * ステイシアの窓でランク（最大5）に割り振る。振り直しは不可（仮置き）。
  * 二刀流カテゴリの技はユニークスキル《二刀流》解放が前提。
  * クリエイティブでは習得状態によらずセット・発動できる（テスト用）。
  *
@@ -131,9 +154,74 @@ public final class SkillTree {
         }
     }
 
-    /** 熟練度の仮置き数値。 */
-    private static final int PROF_PER_KILL = 5;
-    private static final int PROF_PER_BOSS = 50;
+    /** fix201: 熟練度カテゴリ（プレイヤー依存、武器カテゴリ別）。
+     *  神器シリーズと銃には熟練度がないのでここに無い。 */
+    public enum ProficiencyCategory {
+        ONE_HAND_SWORD("片手剣"), RAPIER("細剣"), GREATSWORD("両手剣"),
+        DAGGER("短剣"), CURVED("曲刀"), KATANA("カタナ"),
+        MARTIAL("体術"), DUAL_WIELD("二刀流"), SPEAR("槍"),
+        AXE("斧"), HAMMER("ハンマー"), SCYTHE("鎌"),
+        THROWING("投擲"), BOW("弓"), SHIELD("盾");
+
+        public final String label;
+
+        ProficiencyCategory(String label) {
+            this.label = label;
+        }
+    }
+
+    /** fix201: 通常スキル。スキルポイントを割り振ってランクを上げる
+     *  （最大5、1ランク=1pt）。効果は仮置き。 */
+    public enum NormalSkill {
+        WEAPON_DEFENSE("weapon_defense", "武器防御", "戦闘系",
+                "受けるダメージ -2%/ランク"),
+        SEARCHING("searching", "索敵", "戦闘系",
+                "スニーク中、周囲の敵が発光する（範囲はランクで拡大）"),
+        FIRST_AID("first_aid", "応急手当", "戦闘系",
+                "HP30%以下で再生が付く"),
+        COOKING("cooking", "料理", "料理系",
+                "食べ物の満腹度・隠し満腹度が増える"),
+        INGREDIENT("ingredient", "食材知識", "料理系",
+                "食べ物を食べると少し回復する"),
+        PRESERVATION("preservation", "保存食", "料理系",
+                "食べ物が減らないことがある"),
+        MINING("mining", "採掘", "採取系",
+                "ツルハシの採掘速度 +10%/ランク"),
+        LUMBER("lumber", "木こり", "採取系",
+                "斧で原木を切る速度 +15%/ランク"),
+        GATHERING("gathering", "採集", "採取系",
+                "葉を壊すとリンゴが落ちることがある"),
+        SMITHING("smithing", "鍛冶", "制作系",
+                "リズベットの金床でハンマーが減らないことがある"),
+        REPAIR("repair", "修理", "制作系",
+                "持っている道具が少しずつ直る"),
+        ENHANCE("enhance", "強化", "制作系",
+                "（仮）強化施設の効果は今後。割り振りだけ先行");
+
+        public final String id;
+        public final String displayName;
+        public final String group;
+        public final String description;
+        public static final int MAX_RANK = 5;
+
+        NormalSkill(String id, String displayName, String group,
+                    String description) {
+            this.id = id;
+            this.displayName = displayName;
+            this.group = group;
+            this.description = description;
+        }
+    }
+
+    /** 熟練度の最大値（fix201、ユーザー指定）。 */
+    public static final int MAX_PROFICIENCY = 2000;
+    /** 熟練度の仮置き数値: 命中 / 投擲命中 / 撃破 / ボス撃破。 */
+    private static final int PROF_PER_HIT = 2;
+    private static final int PROF_PER_THROW_HIT = 3;
+    private static final int PROF_PER_KILL = 10;
+    private static final int PROF_PER_BOSS = 100;
+    /** 命中加算の間隔（連撃で一気に稼げないように、カテゴリ別）。 */
+    private static final int PROF_HIT_COOLDOWN = 10;
     /** ソードスキル撃破とみなす発動後の猶予（10秒）。 */
     private static final int SKILL_KILL_WINDOW = 200;
     /** ヘイトを奪ってから「味方を守った」と数える猶予（10秒）。 */
@@ -151,6 +239,14 @@ public final class SkillTree {
             root.put(TAG, new CompoundTag());
         }
         CompoundTag tag = root.getCompound(TAG);
+        if (!tag.getBoolean("skill_points_init")) {
+            // fix201: 導入時点で既にあるレベル分を初回にまとめて付与。
+            tag.putBoolean("skill_points_init", true);
+            tag.putInt("skill_points", tag.getInt("skill_points")
+                    + Math.max(0, player.experienceLevel));
+            tag.putInt("max_level_awarded",
+                    Math.max(0, player.experienceLevel));
+        }
         if (!tag.getBoolean("init")) {
             tag.putBoolean("init", true);
             // 各カテゴリの基本技は最初から習得済み（ログなし）。
@@ -201,8 +297,20 @@ public final class SkillTree {
     }
 
     public static int proficiency(Player player,
-                                  SwordSkill.Category category) {
-        return data(player).getInt("prof_" + category.name());
+                                  ProficiencyCategory category) {
+        return Math.min(MAX_PROFICIENCY,
+                Math.max(0, data(player).getInt("prof_" + category.name())));
+    }
+
+    /** 未使用スキルポイント。 */
+    public static int skillPoints(Player player) {
+        return Math.max(0, data(player).getInt("skill_points"));
+    }
+
+    /** 通常スキルのランク（0〜5）。 */
+    public static int normalSkillRank(Player player, NormalSkill skill) {
+        return Math.min(NormalSkill.MAX_RANK,
+                Math.max(0, data(player).getInt("rank_" + skill.id)));
     }
 
     /** ツリー内の位置（カテゴリ内の並び順、0始まり）。 */
@@ -217,27 +325,67 @@ public final class SkillTree {
         return index > 0 ? skills.get(index - 1) : null;
     }
 
-    /** 習得に必要な熟練度（仮置き）。 */
+    /** 習得に必要な熟練度（仮置き、最大2000スケール。カテゴリ内の
+     *  並び順で段階的に上がり、提示リスト記載の必要熟練度があれば
+     *  その値も下限にする）。 */
     public static int requiredProficiency(SwordSkill skill) {
-        int base = treeIndex(skill) * 20;
+        int count = SwordSkill.byCategory(skill.category).size();
+        int index = treeIndex(skill);
+        int cap = Math.min(1800, 300 * Math.max(0, count - 1));
+        int base = count <= 1 ? 0
+                : (int) Math.round(index * (double) cap / (count - 1));
         if (skill.category == SwordSkill.Category.OSS) {
-            base = Math.max(base, 60 + treeIndex(skill) * 40);
+            base = Math.max(base, 600 + index * 300);
         }
         if (skill.requiredProficiency > 0) {
-            base = Math.max(base, skill.requiredProficiency / 5);
+            base = Math.max(base,
+                    Math.min(MAX_PROFICIENCY, skill.requiredProficiency));
         }
-        return base;
+        return Math.min(MAX_PROFICIENCY, base);
     }
 
-    /** 熟練度判定に使うカテゴリ（OSSは片手剣/細剣の高い方）。 */
-    private static int effectiveProficiency(Player player,
-                                            SwordSkill skill) {
+    /** ソードスキルの熟練度カテゴリ（その他は技ごとに槍/斧/投擲等へ
+     *  割り振り直す。OSSは片手剣/細剣の高い方で判定）。 */
+    public static ProficiencyCategory proficiencyCategoryOf(
+            SwordSkill skill) {
+        return switch (skill.category) {
+            case ONE_HAND_SWORD -> ProficiencyCategory.ONE_HAND_SWORD;
+            case RAPIER -> ProficiencyCategory.RAPIER;
+            case GREATSWORD -> ProficiencyCategory.GREATSWORD;
+            case DAGGER -> ProficiencyCategory.DAGGER;
+            case CURVED -> ProficiencyCategory.CURVED;
+            case KATANA -> ProficiencyCategory.KATANA;
+            case MARTIAL -> ProficiencyCategory.MARTIAL;
+            case DUAL_WIELD -> ProficiencyCategory.DUAL_WIELD;
+            case OSS -> ProficiencyCategory.ONE_HAND_SWORD;
+            case OTHER -> switch (skill.id) {
+                case "fatal_thrust", "helical_twice", "revove_arts",
+                        "swift_lunge" -> ProficiencyCategory.SPEAR;
+                case "soufuzan", "double_cleave" ->
+                        ProficiencyCategory.AXE;
+                case "kajigeki", "naming_impact", "naming_detonation" ->
+                        ProficiencyCategory.HAMMER;
+                case "whirlwind" -> ProficiencyCategory.SCYTHE;
+                case "single_shoot" -> ProficiencyCategory.THROWING;
+                case "threatful_roar" -> ProficiencyCategory.SHIELD;
+                case "explode_arrow" -> ProficiencyCategory.BOW;
+                case "acute_vault" -> ProficiencyCategory.DAGGER;
+                case "iaido" -> ProficiencyCategory.KATANA;
+                default -> ProficiencyCategory.ONE_HAND_SWORD;
+            };
+        };
+    }
+
+    /** 熟練度判定に使う値（OSSは片手剣/細剣の高い方）。 */
+    public static int effectiveProficiency(Player player,
+                                           SwordSkill skill) {
         if (skill.category == SwordSkill.Category.OSS) {
             return Math.max(
-                    proficiency(player, SwordSkill.Category.ONE_HAND_SWORD),
-                    proficiency(player, SwordSkill.Category.RAPIER));
+                    proficiency(player,
+                            ProficiencyCategory.ONE_HAND_SWORD),
+                    proficiency(player, ProficiencyCategory.RAPIER));
         }
-        return proficiency(player, skill.category);
+        return proficiency(player, proficiencyCategoryOf(skill));
     }
 
     public static boolean hasUnique(Player player, UniqueSkill unique) {
@@ -299,6 +447,42 @@ public final class SkillTree {
         sync(player);
     }
 
+    /** fix201: スキルポイント割り振り（ステイシアの窓、サーバー検証）。
+     *  1ランク=1pt、最大5。クリエイティブは消費なし（テスト用）。 */
+    public static void handleAllocatePacket(ServerPlayer player,
+                                            int skillOrdinal) {
+        NormalSkill[] skills = NormalSkill.values();
+        if (skillOrdinal < 0 || skillOrdinal >= skills.length) {
+            return;
+        }
+        NormalSkill skill = skills[skillOrdinal];
+        CompoundTag tag = data(player);
+        int rank = normalSkillRank(player, skill);
+        if (rank >= NormalSkill.MAX_RANK) {
+            player.displayClientMessage(Component.literal(
+                    "《" + skill.displayName + "》は最大ランク"), true);
+            sync(player);
+            return;
+        }
+        if (!player.isCreative()) {
+            int points = skillPoints(player);
+            if (points <= 0) {
+                player.displayClientMessage(Component.literal(
+                        "スキルポイントが足りない（レベルアップで獲得）"),
+                        true);
+                sync(player);
+                return;
+            }
+            tag.putInt("skill_points", points - 1);
+        }
+        tag.putInt("rank_" + skill.id, rank + 1);
+        player.displayClientMessage(Component.literal(
+                "スキル《" + skill.displayName + "》ランク "
+                        + (rank + 1) + "（未使用pt "
+                        + skillPoints(player) + "）"), true);
+        sync(player);
+    }
+
     /** Send the owner's skill state to their client (SKILL page). */
     public static void sync(ServerPlayer player) {
         CompoundTag tag = data(player);
@@ -317,13 +501,19 @@ public final class SkillTree {
             progress[unique.ordinal()] = uniqueProgress(player, unique);
             uniques[unique.ordinal()] = hasUniqueRaw(tag, unique);
         }
-        int[] prof = new int[SwordSkill.Category.values().length];
-        for (SwordSkill.Category category : SwordSkill.Category.values()) {
+        int[] prof = new int[ProficiencyCategory.values().length];
+        for (ProficiencyCategory category
+                : ProficiencyCategory.values()) {
             prof[category.ordinal()] = proficiency(player, category);
+        }
+        int[] ranks = new int[NormalSkill.values().length];
+        for (NormalSkill skill : NormalSkill.values()) {
+            ranks[skill.ordinal()] = normalSkillRank(player, skill);
         }
         ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player),
                 new ModNetwork.SkillSyncPacket(String.join(",", learned),
-                        sets, progress, uniques, prof));
+                        sets, progress, uniques, prof,
+                        skillPoints(player), ranks));
     }
 
     @SubscribeEvent
@@ -379,6 +569,58 @@ public final class SkillTree {
         int now = event.getServer().getTickCount();
         for (ServerPlayer player
                 : event.getServer().getPlayerList().getPlayers()) {
+            // fix201: レベルアップでスキルポイント（到達済み最高
+            // レベルを超えた分だけ。下げて上げ直しても稼げない）。
+            CompoundTag tag = data(player);
+            if (player.experienceLevel
+                    > tag.getInt("max_level_awarded")) {
+                int gained = player.experienceLevel
+                        - tag.getInt("max_level_awarded");
+                tag.putInt("max_level_awarded", player.experienceLevel);
+                tag.putInt("skill_points",
+                        tag.getInt("skill_points") + gained);
+                player.displayClientMessage(Component.literal(
+                        "スキルポイント +" + gained + "（未使用 "
+                                + skillPoints(player)
+                                + "、ステイシアの窓で割り振り）"), true);
+                sync(player);
+            }
+            // fix201: 通常スキルの常時効果（1秒ごと）。
+            if (now % 20 == 0) {
+                int firstAid = normalSkillRank(player,
+                        NormalSkill.FIRST_AID);
+                if (firstAid > 0 && player.isAlive()
+                        && player.getHealth()
+                                <= player.getMaxHealth() * 0.3F) {
+                    player.addEffect(new MobEffectInstance(
+                            MobEffects.REGENERATION, 40,
+                            firstAid >= 4 ? 1 : 0, false, false));
+                }
+                int searching = normalSkillRank(player,
+                        NormalSkill.SEARCHING);
+                if (searching > 0 && player.isShiftKeyDown()) {
+                    double radius = 12.0 + searching * 4.0;
+                    for (LivingEntity mob : player.serverLevel()
+                            .getEntitiesOfClass(LivingEntity.class,
+                                    player.getBoundingBox()
+                                            .inflate(radius),
+                                    e -> e != player && e.isAlive()
+                                            && AbilityManager
+                                                    .isHostile(e))) {
+                        mob.addEffect(new MobEffectInstance(
+                                MobEffects.GLOWING, 30, 0, false, false));
+                    }
+                }
+                int repair = normalSkillRank(player, NormalSkill.REPAIR);
+                if (repair > 0 && now % 200 == 0) {
+                    ItemStack held = player.getMainHandItem();
+                    if (held.isDamageableItem()
+                            && held.getDamageValue() > 0) {
+                        held.setDamageValue(Math.max(0,
+                                held.getDamageValue() - repair));
+                    }
+                }
+            }
             MotionSlot currentMotion = motionOf(player);
             if (currentMotion != MotionSlot.NORMAL) {
                 RECENT_MOTION.put(player.getUUID(),
@@ -546,27 +788,112 @@ public final class SkillTree {
         return null;
     }
 
-    /** 熟練度カテゴリ of a held stack. */
-    private static SwordSkill.Category proficiencyCategory(
-            ServerPlayer player) {
-        if (DualWield.isDualWielding(player)) {
-            return SwordSkill.Category.DUAL_WIELD;
+    /**
+     * fix201: アイテムの熟練度カテゴリ。神器シリーズと銃は null
+     * （熟練度なし）。ユニークアイテムは個別の熟練度を持たず、
+     * 割り振り直したカテゴリを参照する（エリュシデータ=片手剣など）。
+     * 光剣（ノサダN2/ムラマサF9）は銃ではなく片手剣扱い。
+     */
+    public static ProficiencyCategory proficiencyCategoryOfStack(
+            ItemStack stack) {
+        if (stack == null || stack.isEmpty()
+                || WeaponCategories.isShinki(stack)) {
+            return null;
         }
-        String weapon = weaponCategoryId(player.getMainHandItem());
-        if (weapon == null) {
-            return player.getMainHandItem().isEmpty()
-                    ? SwordSkill.Category.MARTIAL : null;
+        ResourceLocation id =
+                BuiltInRegistries.ITEM.getKey(stack.getItem());
+        String path = id != null && SaoMod.MOD_ID.equals(id.getNamespace())
+                ? id.getPath() : null;
+        if (path != null) {
+            // ユニークアイテムの割り振り直し。
+            ProficiencyCategory unique = switch (path) {
+                case "elucidator", "dark_repulser", "macuahuitl",
+                        "liberator_sword" ->
+                        ProficiencyCategory.ONE_HAND_SWORD;
+                case "lambent_light" -> ProficiencyCategory.RAPIER;
+                case "sweep_saber" -> ProficiencyCategory.CURVED;
+                case "variable_sickle" -> ProficiencyCategory.THROWING;
+                case "liberator_shield" -> ProficiencyCategory.SHIELD;
+                default -> null;
+            };
+            if (unique != null) {
+                return unique;
+            }
+            if ("nosada_n2".equals(path)
+                    || "muramasa_f9_pink".equals(path)) {
+                return ProficiencyCategory.ONE_HAND_SWORD;
+            }
+            String category = ModSaopItems.CATEGORY.get(path);
+            if (category != null) {
+                return switch (category) {
+                    case "SWORD", "LIGHTBLADE" ->
+                            ProficiencyCategory.ONE_HAND_SWORD;
+                    case "RAPIER" -> ProficiencyCategory.RAPIER;
+                    case "GREATSWORD" -> ProficiencyCategory.GREATSWORD;
+                    case "DAGGER", "KNIFE" -> ProficiencyCategory.DAGGER;
+                    case "CURVED" -> ProficiencyCategory.CURVED;
+                    case "KATANA" -> ProficiencyCategory.KATANA;
+                    case "LANCE" -> ProficiencyCategory.SPEAR;
+                    case "AXE" -> ProficiencyCategory.AXE;
+                    case "HAMMER" -> ProficiencyCategory.HAMMER;
+                    case "SCYTHE" -> ProficiencyCategory.SCYTHE;
+                    case "THROWING" -> ProficiencyCategory.THROWING;
+                    case "SHIELD" -> ProficiencyCategory.SHIELD;
+                    default -> null; // FLAGなど
+                };
+            }
         }
-        return switch (weapon) {
-            case "SWORD", "LIGHTBLADE" ->
-                    SwordSkill.Category.ONE_HAND_SWORD;
-            case "RAPIER" -> SwordSkill.Category.RAPIER;
-            case "GREATSWORD" -> SwordSkill.Category.GREATSWORD;
-            case "DAGGER", "KNIFE" -> SwordSkill.Category.DAGGER;
-            case "CURVED" -> SwordSkill.Category.CURVED;
-            case "KATANA" -> SwordSkill.Category.KATANA;
-            default -> SwordSkill.Category.OTHER;
-        };
+        if (stack.getItem() instanceof GunItem) {
+            return null; // 銃に熟練度はない
+        }
+        if (stack.getItem() instanceof SwordItem) {
+            return ProficiencyCategory.ONE_HAND_SWORD;
+        }
+        if (stack.getItem() instanceof AxeItem) {
+            return ProficiencyCategory.AXE;
+        }
+        if (stack.getItem() instanceof TridentItem) {
+            return ProficiencyCategory.SPEAR;
+        }
+        if (stack.getItem() instanceof BowItem) {
+            return ProficiencyCategory.BOW;
+        }
+        if (stack.getItem() instanceof ShieldItem) {
+            return ProficiencyCategory.SHIELD;
+        }
+        return null;
+    }
+
+    /**
+     * fix201: 攻撃が当たったときの熟練度カテゴリ。投擲は投げた
+     * アイテムで判定し（戻ってくる投擲も含む）、二刀流は両手とも
+     * 熟練度のある剣のときだけ二刀流に入る。神器・銃は null。
+     */
+    private static ProficiencyCategory proficiencyCategoryForHit(
+            ServerPlayer player, net.minecraft.world.entity.Entity direct) {
+        if (direct instanceof ThrownWeaponEntity thrown) {
+            return proficiencyCategoryOfStack(thrown.getItemStack());
+        }
+        if (direct instanceof ThrownTrident) {
+            return ProficiencyCategory.SPEAR;
+        }
+        if (direct instanceof AbstractArrow) {
+            return proficiencyCategoryOfStack(player.getMainHandItem());
+        }
+        if (direct != player) {
+            return null;
+        }
+        if (DualWield.isDualWielding(player)
+                && proficiencyCategoryOfStack(player.getMainHandItem())
+                        != null
+                && proficiencyCategoryOfStack(player.getOffhandItem())
+                        != null) {
+            return ProficiencyCategory.DUAL_WIELD;
+        }
+        if (player.getMainHandItem().isEmpty()) {
+            return ProficiencyCategory.MARTIAL;
+        }
+        return proficiencyCategoryOfStack(player.getMainHandItem());
     }
 
     // ------------------------------------------------------------------
@@ -574,16 +901,49 @@ public final class SkillTree {
     // ------------------------------------------------------------------
 
     private static void gainProficiency(ServerPlayer player,
-                                        SwordSkill.Category category,
+                                        ProficiencyCategory category,
                                         int amount) {
         if (category == null || amount <= 0) {
             return;
         }
         CompoundTag tag = data(player);
         String key = "prof_" + category.name();
-        tag.putInt(key, tag.getInt(key) + amount);
+        int before = Math.min(MAX_PROFICIENCY, tag.getInt(key));
+        int after = Math.min(MAX_PROFICIENCY, before + amount);
+        if (after == before) {
+            return; // 最大2000
+        }
+        tag.putInt(key, after);
         checkLearning(player);
         sync(player);
+    }
+
+    private static final Map<String, Integer> LAST_PROF_HIT =
+            new HashMap<>();
+
+    /** fix201: 命中で熟練度（カテゴリ別に間隔を空ける）。 */
+    private static void gainProficiencyOnHit(ServerPlayer player,
+                                             LivingEntity victim,
+                                             net.minecraft.world.entity
+                                                     .Entity direct) {
+        if (!AbilityManager.isHostile(victim)) {
+            return;
+        }
+        ProficiencyCategory category =
+                proficiencyCategoryForHit(player, direct);
+        if (category == null) {
+            return; // 神器・銃など
+        }
+        int now = player.server.getTickCount();
+        String key = player.getUUID() + ":" + category.name();
+        Integer last = LAST_PROF_HIT.get(key);
+        if (last != null && now - last < PROF_HIT_COOLDOWN) {
+            return;
+        }
+        LAST_PROF_HIT.put(key, now);
+        gainProficiency(player, category,
+                category == ProficiencyCategory.THROWING
+                        ? PROF_PER_THROW_HIT : PROF_PER_HIT);
     }
 
     /** Learn every skill whose prerequisite + proficiency are met. */
@@ -806,20 +1166,37 @@ public final class SkillTree {
                 addProgress(killer, UniqueSkill.INFINITE_SPEAR, 1);
             }
         }
-        // 熟練度（カテゴリ別ツリーの習得判定）。
-        gainProficiency(killer, proficiencyCategory(killer),
+        // 熟練度（fix201: 当てた武器のカテゴリ。神器・銃はなし）。
+        gainProficiency(killer,
+                proficiencyCategoryForHit(killer,
+                        event.getSource().getDirectEntity()),
                 boss ? PROF_PER_BOSS : PROF_PER_KILL);
     }
 
-    /** ユニークスキルの常時補正（仮置き）。 */
+    /** ユニークスキルの常時補正（仮置き）＋fix201 熟練度/武器防御。 */
     @SubscribeEvent
     public static void onLivingHurt(LivingHurtEvent event) {
         if (event.getEntity().level().isClientSide
-                || event.getAmount() <= 0
-                || !(event.getSource().getEntity()
-                        instanceof ServerPlayer attacker)) {
+                || event.getAmount() <= 0) {
             return;
         }
+        // 通常スキル《武器防御》: 受けるダメージ -2%/ランク。
+        if (event.getEntity() instanceof ServerPlayer victim) {
+            int defense = normalSkillRank(victim,
+                    NormalSkill.WEAPON_DEFENSE);
+            if (defense > 0) {
+                event.setAmount(event.getAmount()
+                        * (1.0F - 0.02F * defense));
+            }
+        }
+        if (!(event.getSource().getEntity()
+                instanceof ServerPlayer attacker)) {
+            return;
+        }
+        // fix201: 武器を使って敵に当てると熟練度が上がる
+        // （投擲は投げて当たったとき。神器・銃は上がらない）。
+        gainProficiencyOnHit(attacker, event.getEntity(),
+                event.getSource().getDirectEntity());
         CompoundTag tag = data(attacker);
         float multiplier = 1.0F;
         String weapon = weaponCategoryId(attacker.getMainHandItem());
@@ -843,6 +1220,74 @@ public final class SkillTree {
         }
         if (multiplier != 1.0F) {
             event.setAmount(event.getAmount() * multiplier);
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // fix201: 通常スキル効果（料理/採取/制作）
+    // ------------------------------------------------------------------
+
+    /** 料理系: 食べ終わったときの追加効果。 */
+    @SubscribeEvent
+    public static void onUseItemFinish(
+            LivingEntityUseItemEvent.Finish event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)
+                || !event.getItem().isEdible()) {
+            return;
+        }
+        int cooking = normalSkillRank(player, NormalSkill.COOKING);
+        if (cooking > 0) {
+            player.getFoodData().eat(cooking / 2, cooking * 0.5F);
+        }
+        int ingredient = normalSkillRank(player, NormalSkill.INGREDIENT);
+        if (ingredient > 0) {
+            player.heal(ingredient * 0.5F);
+        }
+        int preservation = normalSkillRank(player,
+                NormalSkill.PRESERVATION);
+        if (preservation > 0
+                && player.getRandom().nextFloat() < preservation * 0.04F) {
+            ItemStack back = event.getItem().copy();
+            back.setCount(1);
+            if (!player.getInventory().add(back)) {
+                player.drop(back, false);
+            }
+        }
+    }
+
+    /** 採取系: 採掘・木こりの速度。 */
+    @SubscribeEvent
+    public static void onBreakSpeed(BreakSpeed event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) {
+            return;
+        }
+        ItemStack held = player.getMainHandItem();
+        int mining = normalSkillRank(player, NormalSkill.MINING);
+        if (mining > 0 && held.getItem() instanceof PickaxeItem) {
+            event.setNewSpeed(event.getNewSpeed()
+                    * (1.0F + 0.10F * mining));
+        }
+        int lumber = normalSkillRank(player, NormalSkill.LUMBER);
+        if (lumber > 0 && held.getItem() instanceof AxeItem
+                && event.getState().is(BlockTags.LOGS)) {
+            event.setNewSpeed(event.getNewSpeed()
+                    * (1.0F + 0.15F * lumber));
+        }
+    }
+
+    /** 採取系《採集》: 葉からリンゴ。 */
+    @SubscribeEvent
+    public static void onBlockBreak(BlockEvent.BreakEvent event) {
+        if (!(event.getPlayer() instanceof ServerPlayer player)
+                || player.isCreative()
+                || !event.getState().is(BlockTags.LEAVES)) {
+            return;
+        }
+        int gathering = normalSkillRank(player, NormalSkill.GATHERING);
+        if (gathering > 0
+                && player.getRandom().nextFloat() < gathering * 0.03F) {
+            Block.popResource(player.serverLevel(), event.getPos(),
+                    new ItemStack(Items.APPLE));
         }
     }
 }

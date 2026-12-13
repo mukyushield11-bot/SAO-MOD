@@ -39,8 +39,9 @@ public final class ClientPacketHandlers {
     /** fix182: skill-tree state for the ステイシアの窓 SKILL page. */
     public static void applySkillSync(String learnedCsv, String[] sets,
                                       int[] progress, boolean[] uniques,
-                                      int[] proficiency) {
+                                      int[] proficiency, int skillPoints,
+                                      int[] ranks) {
         SkillClientState.apply(learnedCsv, sets, progress, uniques,
-                proficiency);
+                proficiency, skillPoints, ranks);
     }
 }

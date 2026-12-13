@@ -21,7 +21,10 @@ public final class SkillClientState {
     private static boolean[] uniques =
             new boolean[SkillTree.UniqueSkill.values().length];
     private static int[] proficiency =
-            new int[SwordSkill.Category.values().length];
+            new int[SkillTree.ProficiencyCategory.values().length];
+    private static int skillPoints;
+    private static int[] ranks =
+            new int[SkillTree.NormalSkill.values().length];
 
     static {
         java.util.Arrays.fill(SETS, "");
@@ -31,7 +34,8 @@ public final class SkillClientState {
 
     public static void apply(String learnedCsv, String[] sets,
                              int[] progress, boolean[] uniques,
-                             int[] proficiency) {
+                             int[] proficiency, int skillPoints,
+                             int[] ranks) {
         LEARNED.clear();
         if (learnedCsv != null && !learnedCsv.isEmpty()) {
             for (String id : learnedCsv.split(",")) {
@@ -45,6 +49,8 @@ public final class SkillClientState {
         SkillClientState.progress = progress;
         SkillClientState.uniques = uniques;
         SkillClientState.proficiency = proficiency;
+        SkillClientState.skillPoints = skillPoints;
+        SkillClientState.ranks = ranks;
     }
 
     public static boolean isLearned(SwordSkill skill) {
@@ -64,7 +70,18 @@ public final class SkillClientState {
         return uniques[unique.ordinal()];
     }
 
-    public static int proficiency(SwordSkill.Category category) {
-        return proficiency[category.ordinal()];
+    public static int proficiency(
+            SkillTree.ProficiencyCategory category) {
+        return category.ordinal() < proficiency.length
+                ? proficiency[category.ordinal()] : 0;
+    }
+
+    public static int skillPoints() {
+        return skillPoints;
+    }
+
+    public static int rank(SkillTree.NormalSkill skill) {
+        return skill.ordinal() < ranks.length
+                ? ranks[skill.ordinal()] : 0;
     }
 }

@@ -45,7 +45,9 @@ public class ModNetwork {
     // motions: sprint / air / sneak / fall).
     // fix194: OpenGateSelectPacket + GateTeleportPacket (transfer
     // gate floor-select screen).
-    private static final String PROTOCOL_VERSION = "20-gateselect1";
+    // fix201: proficiency categories (max 2000) + skill points --
+    // SkillSyncPacket carries points/ranks, SkillPointPacket added.
+    private static final String PROTOCOL_VERSION = "21-proficiency1";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(SaoMod.MOD_ID, "main"),
             () -> PROTOCOL_VERSION,
@@ -135,6 +137,10 @@ public class ModNetwork {
                 OpenGateSelectPacket::encode, OpenGateSelectPacket::decode,
                 OpenGateSelectPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(nextId++, SkillPointPacket.class,
+                SkillPointPacket::encode, SkillPointPacket::decode,
+                SkillPointPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
         CHANNEL.registerMessage(nextId++, GateTeleportPacket.class,
                 GateTeleportPacket::encode, GateTeleportPacket::decode,
                 GateTeleportPacket::handle,
@@ -671,6 +677,39 @@ public class ModNetwork {
         }
     }
 
+    /** fix201: client -> server, allocate 1 skill point to a normal
+     *  skill rank from the ステイシアの窓. Server validates points. */
+    public static class SkillPointPacket {
+        private final int skillOrdinal;
+
+        public SkillPointPacket(int skillOrdinal) {
+            this.skillOrdinal = skillOrdinal;
+        }
+
+        public static void encode(SkillPointPacket packet,
+                                  FriendlyByteBuf buf) {
+            buf.writeVarInt(packet.skillOrdinal);
+        }
+
+        public static SkillPointPacket decode(FriendlyByteBuf buf) {
+            return new SkillPointPacket(buf.readVarInt());
+        }
+
+        public static void handle(SkillPointPacket packet,
+                                  Supplier<NetworkEvent.Context> ctxSupplier) {
+            NetworkEvent.Context ctx = ctxSupplier.get();
+            ctx.enqueueWork(() -> {
+                ServerPlayer player = ctx.getSender();
+                if (player != null) {
+                    com.example.saomod.ability.SkillTree
+                            .handleAllocatePacket(player,
+                                    packet.skillOrdinal);
+                }
+            });
+            ctx.setPacketHandled(true);
+        }
+    }
+
     /** fix182: server -> owner, skill-tree state for the SKILL page:
      *  learned skill ids (csv), motion-slot sets, unique progress /
      *  unlocked flags, category proficiency. */
@@ -680,15 +719,20 @@ public class ModNetwork {
         private final int[] progress;
         private final boolean[] uniques;
         private final int[] proficiency;
+        private final int skillPoints;
+        private final int[] ranks;
 
         public SkillSyncPacket(String learnedCsv, String[] sets,
                                int[] progress, boolean[] uniques,
-                               int[] proficiency) {
+                               int[] proficiency, int skillPoints,
+                               int[] ranks) {
             this.learnedCsv = learnedCsv;
             this.sets = sets;
             this.progress = progress;
             this.uniques = uniques;
             this.proficiency = proficiency;
+            this.skillPoints = skillPoints;
+            this.ranks = ranks;
         }
 
         public static void encode(SkillSyncPacket packet,
@@ -708,6 +752,11 @@ public class ModNetwork {
             }
             buf.writeVarInt(packet.proficiency.length);
             for (int value : packet.proficiency) {
+                buf.writeVarInt(value);
+            }
+            buf.writeVarInt(packet.skillPoints);
+            buf.writeVarInt(packet.ranks.length);
+            for (int value : packet.ranks) {
                 buf.writeVarInt(value);
             }
         }
@@ -730,8 +779,13 @@ public class ModNetwork {
             for (int i = 0; i < proficiency.length; i++) {
                 proficiency[i] = buf.readVarInt();
             }
+            int skillPoints = buf.readVarInt();
+            int[] ranks = new int[buf.readVarInt()];
+            for (int i = 0; i < ranks.length; i++) {
+                ranks[i] = buf.readVarInt();
+            }
             return new SkillSyncPacket(learnedCsv, sets, progress, uniques,
-                    proficiency);
+                    proficiency, skillPoints, ranks);
         }
 
         public static void handle(SkillSyncPacket packet,
@@ -742,7 +796,8 @@ public class ModNetwork {
                             .ClientPacketHandlers.applySkillSync(
                                     packet.learnedCsv, packet.sets,
                                     packet.progress, packet.uniques,
-                                    packet.proficiency)));
+                                    packet.proficiency,
+                                    packet.skillPoints, packet.ranks)));
             ctx.setPacketHandled(true);
         }
     }

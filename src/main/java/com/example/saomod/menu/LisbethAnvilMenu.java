@@ -182,7 +182,23 @@ public class LisbethAnvilMenu extends AbstractContainerMenu {
         inputs.getItem(0).shrink(1);
         inputs.getItem(1).shrink(1);
         ItemStack hammer = inputs.getItem(2);
-        if (!player.isCreative() && hammer.getItem() instanceof HammerItem) {
+        if (!player.isCreative() && hammer.getItem() instanceof HammerItem
+                && !(player instanceof net.minecraft.server.level
+                        .ServerPlayer serverPlayer
+                        && com.example.saomod.ability.SkillTree
+                                .normalSkillRank(serverPlayer,
+                                        com.example.saomod.ability
+                                                .SkillTree.NormalSkill
+                                                .SMITHING) > 0
+                        && player.getRandom().nextFloat()
+                                < com.example.saomod.ability.SkillTree
+                                        .normalSkillRank(serverPlayer,
+                                                com.example.saomod
+                                                        .ability.SkillTree
+                                                        .NormalSkill
+                                                        .SMITHING)
+                                        * 0.08F)) {
+            // fix201: 通常スキル《鍛冶》で減らないことがある。
             hammer.hurtAndBreak(1, player, p -> {});
             if (hammer.isEmpty()) {
                 inputs.setItem(2, ItemStack.EMPTY);

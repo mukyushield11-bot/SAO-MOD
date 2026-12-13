@@ -53,7 +53,28 @@ public final class WeaponCategories {
             "verduras_anima",
             "silvary_eternity");
 
+    /** 神器シリーズ14全部（ラディアント・ライト含む、fix201:
+     *  神器に熟練度はない）。 */
+    public static final Set<String> SHINKI_IDS = Set.of(
+            "night_sky_sword", "blue_rose_sword", "red_rose_sword",
+            "fragrant_olive_sword", "time_piercing_sword",
+            "heaven_piercing_sword", "scorching_flame_bow",
+            "black_lily_sword", "twin_wing_blade", "frost_scale_whip",
+            "radiant_light", "annihilate_ray", "verduras_anima",
+            "silvary_eternity");
+
     private WeaponCategories() {
+    }
+
+    /** True for any 神器シリーズ weapon (fix201). */
+    public static boolean isShinki(ItemStack stack) {
+        return !stack.isEmpty() && isShinki(stack.getItem());
+    }
+
+    public static boolean isShinki(Item item) {
+        ResourceLocation id = ForgeRegistries.ITEMS.getKey(item);
+        return id != null && SaoMod.MOD_ID.equals(id.getNamespace())
+                && SHINKI_IDS.contains(id.getPath());
     }
 
     /** True for 神器 other than ラディアント・ライト (fix140). */
