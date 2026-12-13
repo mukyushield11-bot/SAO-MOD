@@ -11,14 +11,16 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * fix268: own HP bar exactly after the reference
- * (image-7c02f268.png), replacing the silver fix262/265 look:
- * dark charcoal frame, a separate left tab with a C-shaped notch
- * cut out of its left side, white name inside the frame, and a
- * lime bar with a thin white outline whose lower half steps up
- * diagonally partway across so the right half of the bar is thin.
- * The frame's right end comes to a point; two dark plates overlap
- * the bottom-right ("HP/ max" and "LV. n", white text).
+ * fix268: own HP bar shape after the reference
+ * (image-7c02f268.png): a separate left tab with a C-shaped notch
+ * cut out of its left side, name inside the frame, and a lime bar
+ * whose lower half steps up diagonally partway across so the
+ * right half of the bar is thin. The frame's right end comes to
+ * a point; two plates overlap the bottom-right ("HP/ max" and
+ * "LV. n").
+ * fix271: colours matched to the SAO menu UI (SaoMenuScreen):
+ * white paper frame, orange accent tab, #888 text, grey plates,
+ * slot-grey bar outline. HP fill keeps green/yellow/red states.
  * Online guild members are listed below in smaller bars of the
  * same style (synced by the server, GuildHpSync / GuildHpPacket).
  * Empty-hand right-click on air toggles this indicator ON/OFF
@@ -37,9 +39,15 @@ public final class HpHud {
     static final int BAR_W = 168;
     /** Frame height. */
     private static final int FRAME_H = 18;
-    private static final int FRAME = 0xE64A4A4A;
-    private static final int FRAME_DARK = 0xE62E2E2E;
-    private static final int FRAME_LIGHT = 0xE65E5E5E;
+    // fix271: SAO menu UI palette (SaoMenuScreen ORANGE / PAPER /
+    // TEXT / DISC / SLOT / PANEL_GREY).
+    private static final int FRAME = 0xE6FFFFFF;
+    private static final int FRAME_DARK = 0xE68E8E8E;
+    private static final int FRAME_LIGHT = 0xE6FFFFFF;
+    private static final int ACCENT = 0xE6E8A33D;
+    private static final int TEXT = 0xFF888888;
+    private static final int PLATE = 0xE6BDBDBD;
+    private static final int PLATE_TEXT = 0xFF4A4A4A;
     private static boolean enabled = true;
     private static List<Member> members = List.of();
     private static float shownFrac = -1.0F;
@@ -115,7 +123,7 @@ public final class HpHud {
 
         frame(g, x, y, BAR_W, FRAME_H);
         drawFit(g, mc, mc.player.getGameProfile().getName(),
-                x + 14, y + 5, 42, 0xFFFFFFFF);
+                x + 14, y + 5, 42, TEXT);
         bar(g, x + 58, y + 4, BAR_W - 68, 10, frac, shownFrac);
 
         String numbers = (int) Math.ceil(hp) + "/ " + (int) max;
@@ -125,11 +133,11 @@ public final class HpHud {
         int py = y + FRAME_H - 4;
         plate(g, x + BAR_W - lvW - 8, py, lvW, 12);
         g.drawString(mc.font, level, x + BAR_W - lvW - 3, py + 2,
-                0xFFFFFFFF, false);
+                PLATE_TEXT, false);
         plate(g, x + BAR_W - lvW - 9 - numW, py, numW, 12);
         g.drawString(mc.font, numbers,
                 x + BAR_W - lvW - 9 - numW + 6, py + 2,
-                0xFFFFFFFF, false);
+                PLATE_TEXT, false);
 
         int my = py + 15;
         int shown = Math.min(members.size(), MAX_MEMBERS);
@@ -139,21 +147,21 @@ public final class HpHud {
             float mFrac = Math.max(0.0F,
                     Math.min(1.0F, m.health() / mMax));
             frame(g, x + 4, my, 136, 11);
-            drawFit(g, mc, m.name(), x + 16, my + 1, 32, 0xFFFFFFFF);
+            drawFit(g, mc, m.name(), x + 16, my + 1, 32, TEXT);
             bar(g, x + 50, my + 2, 82, 7, mFrac, mFrac);
             g.drawString(mc.font,
                     (int) Math.ceil(m.health()) + "/" + (int) mMax,
-                    x + 144, my + 1, 0xFFDCE8F0, true);
+                    x + 144, my + 1, 0xFFFFFFFF, true);
             my += 12;
         }
         if (members.size() > MAX_MEMBERS) {
             g.drawString(mc.font, "+" + (members.size() - MAX_MEMBERS),
-                    x + 12, my, 0xFFDCE8F0, true);
+                    x + 12, my, 0xFFFFFFFF, true);
         }
     }
 
     /**
-     * Dark charcoal frame: separate left tab (7px) with a C-shaped
+     * White paper frame (menu UI): separate left tab (7px) with a C-shaped
      * notch cut out of its left side, a gap, then the main body
      * whose right end tapers to a point.
      */
@@ -161,11 +169,11 @@ public final class HpHud {
         int tabW = 7;
         int notchTop = h / 3;
         int notchBot = h - h / 3;
-        g.fill(x, y, x + tabW, y + notchTop, FRAME);
-        g.fill(x, y + notchBot, x + tabW, y + h, FRAME);
+        g.fill(x, y, x + tabW, y + notchTop, ACCENT);
+        g.fill(x, y + notchBot, x + tabW, y + h, ACCENT);
         g.fill(x + tabW - 3, y + notchTop, x + tabW, y + notchBot,
-                FRAME);
-        g.fill(x, y, x + tabW, y + 1, FRAME_LIGHT);
+                ACCENT);
+        g.fill(x, y, x + tabW, y + 1, ACCENT);
         g.fill(x, y + h - 1, x + tabW, y + h, FRAME_DARK);
         int bx = x + tabW + 2;
         int bw = w - tabW - 2;
@@ -178,30 +186,30 @@ public final class HpHud {
         g.fill(bx, y, bx + 1, y + h, FRAME_DARK);
     }
 
-    /** Dark plate under the right end (numbers / LV.). */
+    /** Grey plate under the right end (numbers / LV.). */
     private static void plate(GuiGraphics g, int x, int y, int w, int h) {
         for (int row = 0; row < h; row++) {
             int inset = (row == 0 || row == h - 1) ? 2 : 0;
-            g.fill(x + inset, y + row, x + w, y + row + 1, FRAME);
+            g.fill(x + inset, y + row, x + w, y + row + 1, PLATE);
         }
-        g.fill(x + 2, y, x + w, y + 1, FRAME_LIGHT);
+        g.fill(x + 2, y, x + w, y + 1, ACCENT);
         g.fill(x + 2, y + h - 1, x + w, y + h, FRAME_DARK);
         g.fill(x + w - 1, y, x + w, y + h, FRAME_DARK);
     }
 
     /**
-     * Inset HP bar: thin white outline, dark track, lime fill.
+     * Inset HP bar: slot-grey outline, grey track, lime fill.
      * Thick on the left; at ~55% the bottom edge steps up
      * diagonally so the right half is thin, slanted tip.
      * Green -> yellow -> red, trailing ghost.
      */
     private static void bar(GuiGraphics g, int x, int y, int w, int h,
                             float frac, float ghostFrac) {
-        shape(g, x - 1, y - 1, w + 2, h + 2, w + 2, 0xE6F0F0F0);
-        shape(g, x, y, w, h, w, 0xC02A2E2A);
+        shape(g, x - 1, y - 1, w + 2, h + 2, w + 2, 0xE68E8E8E);
+        shape(g, x, y, w, h, w, 0xC0BDBDBD);
         int ghostW = Math.round(w * Math.max(frac, ghostFrac));
         if (ghostW > 0 && ghostFrac > frac) {
-            shape(g, x, y, w, h, ghostW, 0xAAE8E0D0);
+            shape(g, x, y, w, h, ghostW, 0xAAFFFFFF);
         }
         int fillW = Math.round(w * frac);
         if (fillW > 0) {
