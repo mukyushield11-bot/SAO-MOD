@@ -747,6 +747,9 @@ public class ClientSetup {
         event.registerEntityRenderer(ModEntities.RED_FANG_RUGUL.get(),
                 ctx -> new WolfRenderer(ctx,
                         com.example.saomod.entity.FieldMobEntity.Kind.RED_FANG_RUGUL));
+        // fix278: リバーカワウソ draws the supplied sheet as-is.
+        event.registerEntityRenderer(ModEntities.RIVER_OTTER.get(),
+                ctx -> new RiverOtterRenderer(ctx));
         event.registerEntityRenderer(ModEntities.AQUA_SLIME.get(),
                 ctx -> new FieldMobRenderer(ctx,
                         com.example.saomod.entity.FieldMobEntity.Kind.AQUA_SLIME));

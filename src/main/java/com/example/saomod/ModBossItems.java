@@ -55,6 +55,10 @@ public class ModBossItems {
     public static final RegistryObject<Item> RED_FANG_RUGUL_SPAWN_EGG =
             fieldMobEgg("red_fang_rugul_spawn_egg",
                     ModEntities.RED_FANG_RUGUL, 0x4A2320, 0xC22A2A);
+    // fix278: リバーカワウソ spawn egg (test placement).
+    public static final RegistryObject<Item> RIVER_OTTER_SPAWN_EGG =
+            fieldMobEgg("river_otter_spawn_egg",
+                    ModEntities.RIVER_OTTER, 0x7A5C48, 0xC8A878);
 
     // fix276: slime family spawn eggs (debug / placement).
     public static final java.util.Map<

@@ -49,7 +49,10 @@ public class FieldMobEntity extends Monster {
         // no natural spawn yet except ダイアウルフ on floor 1).
         NIGHT_WOLF("night_wolf"),
         FROST_WOLF("frost_wolf"),
-        RED_FANG_RUGUL("red_fang_rugul");
+        RED_FANG_RUGUL("red_fang_rugul"),
+        // fix278: リバーカワウソ test (supplied sheet as-is,
+        // spawn egg only; no natural spawn yet).
+        RIVER_OTTER("river_otter");
 
         private final String id;
 
@@ -83,6 +86,7 @@ public class FieldMobEntity extends Monster {
             case NIGHT_WOLF -> 14;
             case FROST_WOLF -> 16;
             case RED_FANG_RUGUL -> 60;
+            case RIVER_OTTER -> 10;
         };
     }
 
@@ -208,7 +212,8 @@ public class FieldMobEntity extends Monster {
 
     @Override
     public boolean canBreatheUnderwater() {
-        return kind == Kind.AQUA_SLIME || super.canBreatheUnderwater();
+        return kind == Kind.AQUA_SLIME || kind == Kind.RIVER_OTTER
+                || super.canBreatheUnderwater();
     }
 
     @Override
@@ -245,6 +250,14 @@ public class FieldMobEntity extends Monster {
                             8 + random.nextInt(9 + looting * 2)));
                 }
             }
+            case RIVER_OTTER -> {
+                spawnAtLocation(new ItemStack(Items.LEATHER,
+                        1 + random.nextInt(2 + looting)));
+                if (random.nextFloat() < 0.5F) {
+                    spawnAtLocation(new ItemStack(Items.COD,
+                            1 + random.nextInt(1 + looting)));
+                }
+            }
             case AQUA_SLIME -> {
                 spawnAtLocation(new ItemStack(Items.SLIME_BALL,
                         1 + random.nextInt(2 + looting)));
@@ -262,6 +275,7 @@ public class FieldMobEntity extends Monster {
             case KOBOLD_WARRIOR -> SoundEvents.ZOMBIE_AMBIENT;
             case DIRE_WOLF, NIGHT_WOLF, FROST_WOLF, RED_FANG_RUGUL ->
                     SoundEvents.WOLF_GROWL;
+            case RIVER_OTTER -> SoundEvents.FOX_AMBIENT;
             case AQUA_SLIME -> SoundEvents.SLIME_SQUISH_SMALL;
         };
     }
@@ -272,6 +286,7 @@ public class FieldMobEntity extends Monster {
             case KOBOLD_WARRIOR -> SoundEvents.ZOMBIE_HURT;
             case DIRE_WOLF, NIGHT_WOLF, FROST_WOLF, RED_FANG_RUGUL ->
                     SoundEvents.WOLF_HURT;
+            case RIVER_OTTER -> SoundEvents.FOX_HURT;
             case AQUA_SLIME -> SoundEvents.SLIME_HURT_SMALL;
         };
     }
@@ -282,6 +297,7 @@ public class FieldMobEntity extends Monster {
             case KOBOLD_WARRIOR -> SoundEvents.ZOMBIE_DEATH;
             case DIRE_WOLF, NIGHT_WOLF, FROST_WOLF, RED_FANG_RUGUL ->
                     SoundEvents.WOLF_DEATH;
+            case RIVER_OTTER -> SoundEvents.FOX_DEATH;
             case AQUA_SLIME -> SoundEvents.SLIME_DEATH_SMALL;
         };
     }

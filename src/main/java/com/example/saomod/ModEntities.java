@@ -90,6 +90,11 @@ public class ModEntities {
             RED_FANG_RUGUL = registerFieldMob("red_fang_rugul",
                     FieldMobEntity.Kind.RED_FANG_RUGUL, 1.25F, 1.95F);
 
+    /** fix278: リバーカワウソ test. Spawn egg only for now. */
+    public static final RegistryObject<EntityType<FieldMobEntity>>
+            RIVER_OTTER = registerFieldMob("river_otter",
+                    FieldMobEntity.Kind.RIVER_OTTER, 0.8F, 1.05F);
+
     /** fix276: slime family (27 kinds; アクアスライム stays a
      *  FieldMobEntity). No natural spawn placement: Aincrad pools
      *  + spawn eggs only. Magma family is fire-immune. */
@@ -223,6 +228,9 @@ public class ModEntities {
                 FieldMobEntity.attributes(48.0, 8.0, 0.36, 4.0, 0.2).build());
         event.put(RED_FANG_RUGUL.get(),
                 FieldMobEntity.attributes(180.0, 14.0, 0.38, 6.0, 0.5).build());
+        // fix278: リバーカワウソ stats (placeholders).
+        event.put(RIVER_OTTER.get(),
+                FieldMobEntity.attributes(36.0, 7.0, 0.36, 3.0, 0.1).build());
         // fix276: slime family stats from the Kind table.
         for (SlimeMobEntity.Kind kind : SlimeMobEntity.Kind.values()) {
             event.put(SLIMES.get(kind).get(),
