@@ -289,10 +289,16 @@ def fatal_clean():
              (cx - 0.45, 9.92), (cx + 0.10, 10.00), (cx + 0.72, 9.78),
              (cx + 1.18, 9.20), (cx + 1.34, 8.30), (cx + 1.22, 7.30),
              (cx + 0.55, 7.62), (cx - 0.55, 7.62)]
-    plate(head, arch2, 2.40, (22, 19, 42), thick=0.20)
+    # plate() tz grows with the plate's mean y (fatal_transform z
+    # bonus), so authored z alone does not order plates: arch2's
+    # higher mean y put this dark backdrop in FRONT of the skull
+    # plates (front view = black face, red eyes only). Keep arch2
+    # and its rim well behind the skull; cheek/chin plates (low
+    # mean y) need higher authored z to stay in front of it.
+    plate(head, arch2, 2.28, (22, 19, 42), thick=0.20)
     plate(head, [(cx - 1.28, 7.55), (cx - 1.34, 8.55), (cx - 1.02, 9.55),
                  (cx - 0.86, 9.42), (cx - 1.14, 8.50), (cx - 1.08, 7.60)],
-          2.42, (70, 60, 118), thick=0.16)
+          2.34, (70, 60, 118), thick=0.16)
     skull_l = [(cx, 9.48), (cx - 0.52, 9.42), (cx - 0.80, 9.05),
                (cx - 0.86, 8.55), (cx - 0.92, 8.10), (cx - 0.70, 7.82),
                (cx - 0.52, 7.45), (cx - 0.30, 7.28), (cx, 7.24)]
@@ -302,24 +308,24 @@ def fatal_clean():
     plate(head, [(cx - 0.45, 9.40), (cx + 0.05, 9.47), (cx + 0.10, 8.95),
                  (cx - 0.38, 8.92), (cx - 0.62, 9.15)], 2.48, BONE_HI, thick=0.10)
     plate(head, [(cx - 0.80, 9.05), (cx - 0.62, 9.15), (cx - 0.55, 8.60),
-                 (cx - 0.84, 8.45)], 2.48, BONE_SH, thick=0.10)
+                 (cx - 0.84, 8.45)], 2.48, BONE_MID, thick=0.10)
     plate(head, [(cx + 0.82, 9.02), (cx + 0.62, 9.12), (cx + 0.58, 8.58),
-                 (cx + 0.86, 8.42)], 2.48, BONE_DK, thick=0.10)
+                 (cx + 0.86, 8.42)], 2.48, BONE_SH, thick=0.10)
     plate(head, [(cx - 0.78, 8.86), (cx - 0.30, 8.98), (cx + 0.02, 8.90),
                  (cx - 0.05, 8.74), (cx - 0.55, 8.72), (cx - 0.80, 8.70)],
-          2.52, BONE_MID, thick=0.14)
+          2.52, BONE, thick=0.14)
     plate(head, [(cx + 0.80, 8.84), (cx + 0.34, 8.96), (cx + 0.02, 8.90),
                  (cx + 0.08, 8.72), (cx + 0.58, 8.70), (cx + 0.82, 8.68)],
-          2.52, BONE_SH, thick=0.14)
+          2.52, BONE_MID, thick=0.14)
     for hx, hy, hr in ((-0.38, 9.18, 0.075), (0.42, 9.22, 0.09), (0.02, 9.34, 0.055)):
         plate(head, circle(cx + hx, hy, hr, 14), 2.54, SOCKET, thick=0.06)
     for s in (-1, 1):
         plate(head, [(cx + s * 0.92, 8.12), (cx + s * 0.60, 8.22),
                      (cx + s * 0.48, 7.98), (cx + s * 0.70, 7.84)],
-              2.52, BONE_HI if s < 0 else BONE, thick=0.12)
+              2.58, BONE_HI if s < 0 else BONE, thick=0.12)
         plate(head, [(cx + s * 0.70, 7.84), (cx + s * 0.48, 7.98),
                      (cx + s * 0.40, 7.66), (cx + s * 0.60, 7.52)],
-              2.50, BONE_DK, thick=0.10)
+              2.60, BONE_SH, thick=0.10)
     plate(head, [(cx, 8.38), (cx - 0.13, 8.08), (cx - 0.07, 7.94),
                  (cx + 0.07, 7.94), (cx + 0.14, 8.10)], 2.54, SOCKET, thick=0.08)
     # fix54 mouth: volumetric dentition. Even skull teeth in an
@@ -446,20 +452,24 @@ def fatal_clean():
     # chin/jaw bone under the grin, following its arc
     plate(head, [(cx - 0.52, 7.42), (cx - 0.26, 7.30), (cx, 7.27),
                  (cx + 0.28, 7.30), (cx + 0.54, 7.42), (cx + 0.40, 7.16),
-                 (cx - 0.38, 7.16)], 2.50, BONE_SH, thick=0.16)
+                 (cx - 0.38, 7.16)], 2.68, BONE_SH, thick=0.16)
     for pts in ([(cx - 0.58, 9.30), (cx - 0.48, 9.05), (cx - 0.56, 8.88)],
                 [(cx + 0.66, 8.55), (cx + 0.56, 8.32), (cx + 0.64, 8.18)]):
         for a, b in zip(pts, pts[1:]):
             plate(head, [(a[0] - 0.018, a[1]), (a[0] + 0.018, a[1]),
                          (b[0] + 0.018, b[1]), (b[0] - 0.018, b[1])],
                   2.54, BONE_DK, thick=0.05)
-    # fix55 eyes: big black round socket + red centre (user reference
-    # image-a849c7b4, the earlier look), socket clearly readable.
+    # fix55 eyes: black round socket + red centre (user reference
+    # image-a849c7b4). fix56: socket shrunk (r 0.31 -> 0.26) so the
+    # black around the eyes no longer swallows the face from the
+    # front; more pale bone shows between/around the sockets.
+    # fix57: red centre shrunk further (r 0.125 -> 0.085, highlight
+    # 0.060 -> 0.040) at user request; black socket unchanged.
     for s in (-1, 1):
         ex, ey = cx + s * 0.37, 8.52
-        plate(head, circle(ex, ey, 0.31, 28), 2.53, (4, 4, 8), thick=0.08)
-        plate(head, circle(ex, ey, 0.145, 26), 2.56, RED, em=True, thick=0.06)
-        plate(head, circle(ex, ey, 0.070, 22), 2.58, RED_HI, em=True, thick=0.04)
+        plate(head, circle(ex, ey, 0.26, 28), 2.53, (4, 4, 8), thick=0.08)
+        plate(head, circle(ex, ey, 0.085, 26), 2.56, RED, em=True, thick=0.06)
+        plate(head, circle(ex, ey, 0.040, 22), 2.58, RED_HI, em=True, thick=0.04)
     save(os.path.join(RIGDIR, 'fatal_scythe.rig'), scale, joints)
     return sum(len(j['quads']) for j in joints)
 
