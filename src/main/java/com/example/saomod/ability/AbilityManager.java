@@ -967,6 +967,10 @@ public class AbilityManager {
      *  the old fixed 2.0 / 6.0). */
     private static final int STARBURST_HITS = 16;
     private static final int STARBURST_HIT_INTERVAL_TICKS = 4;
+    /** fix215: after the 10th hit the user leaps up, makes one full
+     *  airborne rotation, then dives back in for hits 11-16. */
+    private static final int STARBURST_SPIN_AFTER_HIT = 10;
+    private static final int STARBURST_SPIN_TICKS = 12;
     private static final float STARBURST_HIT_DAMAGE_RATIO = 0.25F;
     private static final float STARBURST_FINAL_DAMAGE_RATIO = 0.7F;
     private static final DustParticleOptions STARBURST_TEAL =
@@ -983,6 +987,10 @@ public class AbilityManager {
         final Item offItem;
         int hitsDone;
         int nextHitTick;
+        /** fix215: airborne one-rotation window after hit 10
+         *  (-1 = not spinning). */
+        int spinStartTick = -1;
+        int spinEndTick = -1;
 
         StarburstCombo(ServerLevel level, UUID targetId, int nextHitTick,
                        Item mainItem, Item offItem) {
@@ -1064,6 +1072,10 @@ public class AbilityManager {
                 target = living;
             }
             player.fallDistance = 0.0F;
+            if (combo.spinEndTick > now) {
+                tickStarburstSpin(player, target, combo, now);
+                continue;
+            }
             if (now < combo.nextHitTick) {
                 continue;
             }
@@ -1100,7 +1112,17 @@ public class AbilityManager {
                 // Target locked-ish: held in place, player stays in range.
                 target.setDeltaMovement(Vec3.ZERO);
                 target.hurtMarked = true;
-                if (player.distanceToSqr(target) > 3.2 * 3.2) {
+                if (combo.hitsDone == STARBURST_SPIN_AFTER_HIT + 1) {
+                    // fix215: dive back in from the airborne rotation.
+                    Vec3 to = target.position().add(0,
+                            target.getBbHeight() * 0.5, 0)
+                            .subtract(player.position());
+                    Vec3 dir = to.lengthSqr() > 0.001
+                            ? to.normalize().scale(0.85) : Vec3.ZERO;
+                    player.setDeltaMovement(dir.x,
+                            Math.min(-0.12, dir.y), dir.z);
+                    player.hurtMarked = true;
+                } else if (player.distanceToSqr(target) > 3.2 * 3.2) {
                     Vec3 to = target.position().subtract(player.position());
                     Vec3 dir = new Vec3(to.x, 0, to.z);
                     if (dir.lengthSqr() > 0.001) {
@@ -1123,9 +1145,86 @@ public class AbilityManager {
                     sound(player, SoundEvents.PLAYER_ATTACK_CRIT, 1.0F, 1.2F);
                 }
             }
+            if (combo.hitsDone == STARBURST_SPIN_AFTER_HIT
+                    && (target == null || target.isAlive())) {
+                startStarburstSpin(player, target, combo, now);
+            }
             if (finalHit) {
                 STARBURST_COMBOS.remove(playerId);
             }
+        }
+    }
+
+    /** fix215: leap into the airborne one-rotation between hits
+     *  10 and 11. The body rotation itself is client-rendered
+     *  (SwordGlowRenderer) from StarburstSpinPacket so every client
+     *  sees the full turn; the server drives the jump arc, the
+     *  orbiting blade trails and the re-engage timing. */
+    private static void startStarburstSpin(ServerPlayer player,
+                                           LivingEntity target,
+                                           StarburstCombo combo, int now) {
+        combo.spinStartTick = now + 1;
+        combo.spinEndTick = combo.spinStartTick + STARBURST_SPIN_TICKS;
+        combo.nextHitTick = combo.spinEndTick;
+        Vec3 back = target != null
+                ? player.position().subtract(target.position())
+                : player.getLookAngle().scale(-1.0);
+        Vec3 horizontal = new Vec3(back.x, 0, back.z);
+        if (horizontal.lengthSqr() > 0.001) {
+            horizontal = horizontal.normalize().scale(0.28);
+        }
+        player.setDeltaMovement(horizontal.x, 0.62, horizontal.z);
+        player.hurtMarked = true;
+        player.fallDistance = 0.0F;
+        skillGlow(player, 45, 3);
+        ModNetwork.CHANNEL.send(
+                PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> player),
+                new ModNetwork.StarburstSpinPacket(player.getId(),
+                        STARBURST_SPIN_TICKS));
+        sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 0.8F);
+    }
+
+    /** fix215: one tick of the airborne rotation -- rise, turn
+     *  (client-rendered), then start dropping toward the target so
+     *  hit 11 lands as a dive back in. */
+    private static void tickStarburstSpin(ServerPlayer player,
+                                          LivingEntity target,
+                                          StarburstCombo combo, int now) {
+        double progress = Math.max(0.0, Math.min(1.0,
+                (now - combo.spinStartTick)
+                        / (double) STARBURST_SPIN_TICKS));
+        if (target != null) {
+            // No faceTarget teleport here: it would fight the jump
+            // arc every tick. Hit 11 re-faces the target.
+            target.setDeltaMovement(Vec3.ZERO);
+            target.hurtMarked = true;
+        }
+        Vec3 horizontal = Vec3.ZERO;
+        if (target != null) {
+            // Hold a short distance off the target while turning;
+            // the dive on hit 11 closes the gap again.
+            Vec3 away = player.position().subtract(target.position());
+            Vec3 flat = new Vec3(away.x, 0, away.z);
+            Vec3 desired = flat.lengthSqr() > 0.001
+                    ? target.position().add(flat.normalize().scale(2.4))
+                    : player.position();
+            Vec3 toDesired = desired.subtract(player.position());
+            horizontal = new Vec3(toDesired.x, 0, toDesired.z).scale(0.22);
+        }
+        double vertical = 0.40 * Math.cos(Math.PI * progress);
+        player.setDeltaMovement(horizontal.x, vertical, horizontal.z);
+        player.hurtMarked = true;
+        // Orbiting trails in both blade colours, so the turn also
+        // reads in first person.
+        double angle = progress * Math.PI * 2.0;
+        for (int i = 0; i < 2; i++) {
+            double a = angle + i * Math.PI;
+            combo.level.sendParticles(
+                    i == 0 ? STARBURST_DARK : STARBURST_TEAL,
+                    player.getX() + Math.cos(a) * 0.85,
+                    player.getY() + 1.05 + Math.sin(progress * Math.PI) * 0.35,
+                    player.getZ() + Math.sin(a) * 0.85,
+                    2, 0.03, 0.03, 0.03, 0.0);
         }
     }
 

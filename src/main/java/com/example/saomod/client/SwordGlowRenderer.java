@@ -103,6 +103,10 @@ public final class SwordGlowRenderer {
                         String mainItemId, String offItemId) {}
 
     private static final Map<Integer, Glow> GLOWS = new HashMap<>();
+
+    /** fix215: airborne one-rotation after the 10th
+     *  スターバーストストリーム hit, entityId -> [startTick, endTick]. */
+    private static final Map<Integer, long[]> SPINS = new HashMap<>();
     private static final Map<String, Integer> COLOR_CACHE = new HashMap<>();
     private static Object lastLevel;
 
@@ -129,10 +133,78 @@ public final class SwordGlowRenderer {
         GLOWS.put(entityId, new Glow(end, handMask, mainId, offId));
     }
 
+    /** ModNetwork.StarburstSpinPacket: leap into the one-rotation. */
+    public static void onStarburstSpin(int entityId, int durationTicks) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) {
+            return;
+        }
+        checkLevel(mc);
+        long start = mc.level.getGameTime() + 1;
+        SPINS.put(entityId,
+                new long[] {start, start + Math.max(1, durationTicks)});
+    }
+
     @SubscribeEvent
     public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
         GLOWS.clear();
+        SPINS.clear();
         lastLevel = null;
+    }
+
+    /** fix215: rotate the whole body one full turn during the
+     *  airborne spin. The pose is pushed here and popped in
+     *  onRenderLivingPostSpin (LOWEST, after the glow pass), so the
+     *  model, held blades, glow and layers all turn together. */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void onRenderLivingPreSpin(
+            RenderLivingEvent.Pre<?, ?> event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null
+                || !(event.getEntity() instanceof Player player)) {
+            return;
+        }
+        checkLevel(mc);
+        long[] spin = SPINS.get(player.getId());
+        if (spin == null) {
+            return;
+        }
+        double now = mc.level.getGameTime() + event.getPartialTick();
+        double progress = (now - spin[0]) / (double) (spin[1] - spin[0]);
+        if (progress < 0.0 || progress >= 1.0) {
+            if (progress >= 1.0) {
+                SPINS.remove(player.getId());
+            }
+            return;
+        }
+        // Ease in/out so the turn starts and lands readable, but
+        // still completes exactly one full rotation.
+        double eased = progress * progress * (3.0 - 2.0 * progress);
+        PoseStack pose = event.getPoseStack();
+        pose.pushPose();
+        pose.translate(0.0, player.getBbHeight() * 0.5, 0.0);
+        pose.mulPose(Axis.YP.rotationDegrees((float) (-360.0 * eased)));
+        pose.translate(0.0, -player.getBbHeight() * 0.5, 0.0);
+        SPIN_POSE_PUSHED.merge(player.getId(), 1, Integer::sum);
+    }
+
+    private static final Map<Integer, Integer> SPIN_POSE_PUSHED =
+            new HashMap<>();
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onRenderLivingPostSpin(
+            RenderLivingEvent.Post<?, ?> event) {
+        if (event.getEntity() instanceof Player player) {
+            Integer pushed = SPIN_POSE_PUSHED.get(player.getId());
+            if (pushed != null && pushed > 0) {
+                if (pushed == 1) {
+                    SPIN_POSE_PUSHED.remove(player.getId());
+                } else {
+                    SPIN_POSE_PUSHED.put(player.getId(), pushed - 1);
+                }
+                event.getPoseStack().popPose();
+            }
+        }
     }
 
     /**
@@ -198,6 +270,8 @@ public final class SwordGlowRenderer {
         if (mc.level != lastLevel) {
             lastLevel = mc.level;
             GLOWS.clear();
+            SPINS.clear();
+            SPIN_POSE_PUSHED.clear();
         }
     }
 

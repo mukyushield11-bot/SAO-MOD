@@ -49,7 +49,11 @@ public class ModNetwork {
     // SkillSyncPacket carries points/ranks, SkillPointPacket added.
     // fix210: skill buffs -- SkillBuffPacket (B key) added and
     // SkillSyncPacket carries buff selection/active/remaining/cooldown.
-    private static final String PROTOCOL_VERSION = "22-skillbuff1";
+    // fix215: sword skills unlock manually (click in the SAO menu /
+    // Stacia window) instead of automatically at proficiency --
+    // SkillUnlockPacket added, no sword-skill acquisition log
+    // (achievement log is unique skills only).
+    private static final String PROTOCOL_VERSION = "23-manualunlock1";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(SaoMod.MOD_ID, "main"),
             () -> PROTOCOL_VERSION,
@@ -150,6 +154,10 @@ public class ModNetwork {
         CHANNEL.registerMessage(nextId++, SkillBuffPacket.class,
                 SkillBuffPacket::encode, SkillBuffPacket::decode,
                 SkillBuffPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CHANNEL.registerMessage(nextId++, SkillUnlockPacket.class,
+                SkillUnlockPacket::encode, SkillUnlockPacket::decode,
+                SkillUnlockPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_SERVER));
     }
 
@@ -433,6 +441,41 @@ public class ModNetwork {
                             .onSkillGlow(packet.entityId,
                                     packet.durationTicks,
                                     packet.handMask)));
+            ctx.setPacketHandled(true);
+        }
+    }
+
+    /** fix215: server -> tracking clients + self, the user just
+     *  finished the 10th スターバーストストリーム hit and leaps
+     *  into one full airborne rotation before hit 11. The client
+     *  renders the body turn (SwordGlowRenderer). */
+    public static class StarburstSpinPacket {
+        private final int entityId;
+        private final int durationTicks;
+
+        public StarburstSpinPacket(int entityId, int durationTicks) {
+            this.entityId = entityId;
+            this.durationTicks = durationTicks;
+        }
+
+        public static void encode(StarburstSpinPacket packet,
+                                  FriendlyByteBuf buf) {
+            buf.writeVarInt(packet.entityId);
+            buf.writeVarInt(packet.durationTicks);
+        }
+
+        public static StarburstSpinPacket decode(FriendlyByteBuf buf) {
+            return new StarburstSpinPacket(buf.readVarInt(),
+                    buf.readVarInt());
+        }
+
+        public static void handle(StarburstSpinPacket packet,
+                                  Supplier<NetworkEvent.Context> ctxSupplier) {
+            NetworkEvent.Context ctx = ctxSupplier.get();
+            ctx.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+                    () -> () -> com.example.saomod.client.SwordGlowRenderer
+                            .onStarburstSpin(packet.entityId,
+                                    packet.durationTicks)));
             ctx.setPacketHandled(true);
         }
     }
@@ -743,6 +786,42 @@ public class ModNetwork {
                 if (player != null) {
                     com.example.saomod.ability.SkillTree
                             .handleBuffPacket(player, packet.action);
+                }
+            });
+            ctx.setPacketHandled(true);
+        }
+    }
+
+    /** fix215: client -> server, manually unlock one sword skill
+     *  (clicked in the SAO menu / Stacia window). Proficiency
+     *  reaching the requirement no longer unlocks automatically
+     *  and no acquisition log is broadcast (unique skills only).
+     *  Server validates prerequisite / unique / proficiency. */
+    public static class SkillUnlockPacket {
+        private final String skillId;
+
+        public SkillUnlockPacket(String skillId) {
+            this.skillId = skillId;
+        }
+
+        public static void encode(SkillUnlockPacket packet,
+                                  FriendlyByteBuf buf) {
+            buf.writeUtf(packet.skillId, 64);
+        }
+
+        public static SkillUnlockPacket decode(FriendlyByteBuf buf) {
+            return new SkillUnlockPacket(buf.readUtf(64));
+        }
+
+        public static void handle(SkillUnlockPacket packet,
+                                  Supplier<NetworkEvent.Context> ctxSupplier) {
+            NetworkEvent.Context ctx = ctxSupplier.get();
+            ctx.enqueueWork(() -> {
+                ServerPlayer player = ctx.getSender();
+                if (player != null) {
+                    com.example.saomod.ability.SkillTree
+                            .handleUnlockSwordSkillPacket(player,
+                                    packet.skillId);
                 }
             });
             ctx.setPacketHandled(true);
