@@ -75,7 +75,8 @@ public final class ImmortalObject {
                 || state.is(Blocks.CHEST)
                 || state.is(Blocks.BARREL)
                 || state.is(Blocks.BOOKSHELF)
-                || state.is(Blocks.COBWEB);
+                || state.is(Blocks.COBWEB)
+                || state.is(Blocks.SPAWNER); // fix225: breakable
     }
 
     /** No crack progress at all on an Immortal Object. */

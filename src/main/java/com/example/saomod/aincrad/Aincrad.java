@@ -1,6 +1,7 @@
 package com.example.saomod.aincrad;
 
 import com.example.saomod.ModBlocks;
+import com.example.saomod.ModItems;
 import com.example.saomod.ModEntities;
 import com.example.saomod.SaoMod;
 import com.example.saomod.entity.BossEntity;
@@ -23,6 +24,8 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.entity.SpawnerBlockEntity;
 import net.minecraft.world.phys.AABB;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
@@ -115,6 +118,17 @@ import net.minecraftforge.registries.RegistryObject;
  * wander into the gate safe zone and clears targets on players
  * inside it, so the transfer gate is always safe. Floor 22
  * keeps its canonical no-monster field.
+ *
+ * fix225: the labyrinth contains treasure chests (filled loot),
+ * trap rooms and spawner rooms, dressed with pillars / banners /
+ * lanterns / cobwebs. Trap and spawner rooms are larger 2x2-cell
+ * halls; entering a trap room ambushes the player with a pack of
+ * themed mobs (re-arms after 5 minutes), and spawners are plain
+ * vanilla spawners the player can break. Counts are capped by
+ * dungeon scale (dungeonScale): small (town / large landmark
+ * floors) 1 each, medium (two natural field quadrants) 2 each,
+ * large (the whole floor is a dungeon: labyrinth / ruins /
+ * ghost themes, floors 27 / 65 / 100) 3 each.
  *
  * fix195: every floor gets the floor-1 transfer-gate plaza
  * (concentric paving, obelisks, monument plaque, clock tower,
@@ -2886,6 +2900,8 @@ public class Aincrad {
                         }
                     }
                     set(level, x, SURFACE_Y + 1, z, Blocks.CHEST);
+                    fillDungeonChest(level, floor,
+                            new BlockPos(x, SURFACE_Y + 1, z), random);
                     set(level, x + 1, SURFACE_Y + 1, z, Blocks.COBWEB);
                     set(level, x, SURFACE_Y + 4, z, Blocks.SOUL_LANTERN);
                 }
@@ -3555,9 +3571,38 @@ public class Aincrad {
     /** Carved maze layout (fix203: shared by generation and by
      *  the Immortal Object structure check, so both agree on
      *  exactly which blocks are dungeon walls). */
+    /** fix225: a 2x2-cell special room; kind 0=trap, 1=spawner. */
+    private record DungeonRoom(int i, int j, int kind) {
+    }
+
     private record MazeLayout(boolean[][] blocked, boolean[][] eastPass,
                               boolean[][] southPass, int entryI, int entryJ,
-                              int exitI, int exitJ) {
+                              int exitI, int exitJ,
+                              List<DungeonRoom> rooms) {
+    }
+
+    /**
+     * fix225: dungeon scale caps trap / spawner rooms (each kind).
+     * Small (1): floors with a town or other large buildings
+     * (canonical named floors, dedicated town layouts). Medium
+     * (2): generic floors where two of the four quadrants are
+     * natural field (forest etc.). Large (3): the whole floor is
+     * a dungeon (labyrinth / ruins / ghost themes, 27 / 65 / 100).
+     */
+    static int dungeonScale(int floor) {
+        if (floor == 27 || floor == 65 || floor == 100) {
+            return 3;
+        }
+        int feature = featureFor(floor);
+        boolean knownTown = !FLOOR_NAMES[floor].equals("第" + floor + "層");
+        if (!knownTown && (feature == F_MAZE || feature == F_RUINS
+                || feature == F_GHOST)) {
+            return 3;
+        }
+        if (knownTown || configFor(floor).layout() != L_GENERIC) {
+            return 1;
+        }
+        return 2;
     }
 
     private static final java.util.Map<Integer, MazeLayout> MAZE_CACHE =
@@ -3646,8 +3691,71 @@ public class Aincrad {
             }
         }
 
+        // fix225: pick trap / spawner rooms (2x2 cells each),
+        // capped by dungeon scale. Rooms avoid blocked (boss
+        // room) cells, the entry / exit cells and each other;
+        // merging cells only removes internal walls, so the
+        // spanning-tree connectivity is preserved.
+        int cap = dungeonScale(floor);
+        List<int[]> candidates = new ArrayList<>();
+        for (int i = 0; i + 1 < n; i++) {
+            for (int j = 0; j + 1 < n; j++) {
+                boolean ok = true;
+                for (int di = 0; di <= 1 && ok; di++) {
+                    for (int dj = 0; dj <= 1; dj++) {
+                        int ci = i + di;
+                        int cj = j + dj;
+                        double ccx = x0 + ci * 5 + 2.5 - g.ax();
+                        double ccz = z0 + cj * 5 + 2.5 - g.az();
+                        if (blocked[ci][cj]
+                                || Math.hypot(ccx, ccz) < 19
+                                || (ci == entryI && cj == entryJ)
+                                || (ci == exitI && cj == exitJ)) {
+                            ok = false;
+                            break;
+                        }
+                    }
+                }
+                if (ok) {
+                    candidates.add(new int[]{i, j});
+                }
+            }
+        }
+        // Greedy packing can fall one room short on 9x9 mazes,
+        // so retry shuffles (same seeded Random) until both
+        // kinds reach the cap, keeping the best attempt.
+        List<DungeonRoom> rooms = new ArrayList<>();
+        for (int attempt = 0; attempt < 50
+                && rooms.size() < cap * 2; attempt++) {
+            java.util.Collections.shuffle(candidates, random);
+            List<DungeonRoom> trial = new ArrayList<>();
+            for (int kind = 0; kind <= 1; kind++) {
+                int placedRooms = 0;
+                for (int[] cand : candidates) {
+                    if (placedRooms >= cap) {
+                        break;
+                    }
+                    boolean overlap = false;
+                    for (DungeonRoom room : trial) {
+                        if (Math.abs(room.i() - cand[0]) < 2
+                                && Math.abs(room.j() - cand[1]) < 2) {
+                            overlap = true;
+                            break;
+                        }
+                    }
+                    if (!overlap) {
+                        trial.add(new DungeonRoom(cand[0], cand[1], kind));
+                        placedRooms++;
+                    }
+                }
+            }
+            if (trial.size() > rooms.size()) {
+                rooms = trial;
+            }
+        }
+
         return new MazeLayout(blocked, eastPass, southPass,
-                entryI, entryJ, exitI, exitJ);
+                entryI, entryJ, exitI, exitJ, rooms);
     }
 
     /**
@@ -3734,8 +3842,7 @@ public class Aincrad {
             return false;
         }
         MazeLayout layout = mazeLayout(floor, g);
-        boolean wall = isMazeWall(g, layout.blocked(), layout.eastPass(),
-                layout.southPass(), layout.entryI(), layout.entryJ(), x, z);
+        boolean wall = isMazeWall(g, layout, x, z);
         // Gate corridor carve (mirrors buildDungeonMaze).
         double towardTown = -((x - g.ax()) * g.signX()
                 + (z - g.az()) * g.signZ()) / Math.sqrt(2.0);
@@ -3789,8 +3896,7 @@ public class Aincrad {
                         hash == 0 ? ModBlocks.DUNGEON_WALL_MOSSY.get()
                                 : hash == 1 ? ModBlocks.DUNGEON_WALL_CRACKED.get()
                                 : ModBlocks.DUNGEON_WALL.get());
-                boolean wall = isMazeWall(g, blocked, eastPass, southPass,
-                        entryI, entryJ, x, z);
+                boolean wall = isMazeWall(g, layout, x, z);
                 // Gate corridor: carve a short hall along the
                 // town-facing diagonal from the maze exit cell
                 // through to the boss-room opening, so the last
@@ -3862,10 +3968,11 @@ public class Aincrad {
             set(level, tx, SURFACE_Y + 15, tz, Blocks.SOUL_LANTERN);
         }
 
-        // Dressing: hanging lanterns, dead-end props.
+        // Dressing: hanging lanterns, dead-end props. Trap /
+        // spawner room cells are dressed separately (fix225).
         for (int i = 0; i < n; i++) {
             for (int j = 0; j < n; j++) {
-                if (blocked[i][j]) {
+                if (blocked[i][j] || inDungeonRoom(layout, i, j)) {
                     continue;
                 }
                 int ccx = x0 + i * 5 + 2;
@@ -3900,12 +4007,21 @@ public class Aincrad {
                         default -> Blocks.CHEST;
                     };
                     set(level, px, SURFACE_Y + 1, pz, prop);
+                    if (prop == Blocks.CHEST) {
+                        fillDungeonChest(level, floor,
+                                new BlockPos(px, SURFACE_Y + 1, pz),
+                                new Random(0xC4E57L + floor * 131L
+                                        + i * 17L + j));
+                    }
                     if (prop == Blocks.BOOKSHELF) {
                         set(level, px, SURFACE_Y + 2, pz, Blocks.BOOKSHELF);
                     }
                 }
             }
         }
+
+        // fix225: trap / spawner rooms with chests + decoration.
+        buildDungeonRooms(level, floor, g, s, arenaWall, layout);
 
         // Entrance porch on the diagonal avenue: clear the approach
         // outside the corner, soul-lantern posts and (floor 1)
@@ -3939,7 +4055,187 @@ public class Aincrad {
         }
     }
 
+    private static boolean inDungeonRoom(MazeLayout layout, int i, int j) {
+        for (DungeonRoom room : layout.rooms()) {
+            if (i >= room.i() && i <= room.i() + 1
+                    && j >= room.j() && j <= room.j() + 1) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Interior bounds {xMin, zMin, xMax, zMax} of a 2x2 room. */
+    private static int[] roomBounds(DungeonGeom g, DungeonRoom room) {
+        return new int[]{g.x0() + room.i() * 5 + 1,
+                g.z0() + room.j() * 5 + 1,
+                g.x0() + (room.i() + 2) * 5 - 1,
+                g.z0() + (room.j() + 2) * 5 - 1};
+    }
+
+    /**
+     * fix225: fill a dungeon chest with floor-scaled loot
+     * (credits, materials, food, arrows; better deeper).
+     */
+    private static void fillDungeonChest(ServerLevel level, int floor,
+                                         BlockPos pos, Random random) {
+        if (!(level.getBlockEntity(pos) instanceof ChestBlockEntity chest)) {
+            return;
+        }
+        chest.setCustomName(Component.literal("ダンジョンの宝箱"));
+        List<ItemStack> loot = new ArrayList<>();
+        loot.add(new ItemStack(ModItems.CREDIT.get(),
+                4 + floor / 4 + random.nextInt(6)));
+        loot.add(new ItemStack(Items.IRON_INGOT, 2 + random.nextInt(4)));
+        if (random.nextFloat() < 0.7F) {
+            loot.add(new ItemStack(Items.GOLD_INGOT, 1 + random.nextInt(3)));
+        }
+        if (random.nextFloat() < 0.25F + floor * 0.003F) {
+            loot.add(new ItemStack(Items.DIAMOND, 1 + random.nextInt(2)));
+        }
+        if (random.nextFloat() < 0.4F) {
+            loot.add(new ItemStack(Items.EMERALD, 1 + random.nextInt(2)));
+        }
+        loot.add(new ItemStack(Items.BREAD, 2 + random.nextInt(3)));
+        loot.add(new ItemStack(Items.ARROW, 8 + random.nextInt(16)));
+        if (random.nextFloat() < 0.35F) {
+            loot.add(new ItemStack(Items.GOLDEN_APPLE));
+        }
+        if (floor >= 50 && random.nextFloat() < 0.2F) {
+            loot.add(new ItemStack(ModItems.SA_CORE.get()));
+        }
+        java.util.Collections.shuffle(loot, random);
+        for (ItemStack stack : loot) {
+            int slot = random.nextInt(27);
+            while (!chest.getItem(slot).isEmpty()) {
+                slot = (slot + 1) % 27;
+            }
+            chest.setItem(slot, stack);
+        }
+        chest.setChanged();
+    }
+
+    /**
+     * fix225: dress the trap / spawner rooms. Both are larger
+     * 2x2-cell halls with corner pillars, banners, hanging
+     * lanterns, cobwebs, barrels / bookshelves and a loot chest.
+     * Trap rooms have a red carpet + redstone-lamp trigger inlay
+     * in the centre (see checkTrapRooms); spawner rooms have a
+     * breakable vanilla spawner of the floor's themed mob in the
+     * centre on a mossy plinth.
+     */
+    private static void buildDungeonRooms(ServerLevel level, int floor,
+                                          DungeonGeom g, Style s,
+                                          Block arenaWall,
+                                          MazeLayout layout) {
+        Random random = new Random(0x72009L + floor * 977L);
+        for (DungeonRoom room : layout.rooms()) {
+            int[] b = roomBounds(g, room);
+            int cx = (b[0] + b[2]) / 2;
+            int cz = (b[1] + b[3]) / 2;
+            boolean trap = room.kind() == 0;
+            // Floor inlay: trap = red carpet cross, spawner =
+            // mossy ring around the plinth.
+            for (int x = b[0]; x <= b[2]; x++) {
+                for (int z = b[1]; z <= b[3]; z++) {
+                    if (trap && (Math.abs(x - cx) <= 1
+                            || Math.abs(z - cz) <= 1)) {
+                        set(level, x, SURFACE_Y, z,
+                                Blocks.RED_CONCRETE);
+                    } else if (!trap && Math.max(Math.abs(x - cx),
+                            Math.abs(z - cz)) == 2) {
+                        set(level, x, SURFACE_Y, z,
+                                Blocks.MOSSY_COBBLESTONE);
+                    }
+                }
+            }
+            // Corner pillars (dungeon-wall = Immortal Object).
+            for (int[] corner : new int[][]{{b[0], b[1]}, {b[0], b[3]},
+                    {b[2], b[1]}, {b[2], b[3]}}) {
+                for (int y = 1; y <= 5; y++) {
+                    set(level, corner[0], SURFACE_Y + y, corner[1],
+                            ModBlocks.dungeonWallFor(arenaWall));
+                }
+                set(level, corner[0], SURFACE_Y + 6, corner[1],
+                        trap ? Blocks.RED_BANNER : Blocks.SOUL_LANTERN);
+            }
+            // Hanging lanterns + cobwebs + wall props.
+            set(level, cx, SURFACE_Y + 6, cz, Blocks.CHAIN);
+            set(level, cx, SURFACE_Y + 5, cz, Blocks.LANTERN);
+            for (int[] spot : new int[][]{{b[0] + 1, b[1]},
+                    {b[2] - 1, b[3]}, {b[0], b[3] - 1},
+                    {b[2], b[1] + 1}}) {
+                set(level, spot[0], SURFACE_Y + 5, spot[1],
+                        Blocks.COBWEB);
+            }
+            set(level, b[0] + 2, SURFACE_Y + 1, b[1], Blocks.BARREL);
+            set(level, b[2] - 2, SURFACE_Y + 1, b[3], Blocks.BOOKSHELF);
+            set(level, b[2] - 2, SURFACE_Y + 2, b[3], Blocks.BOOKSHELF);
+            // Loot chest against the far wall.
+            int chestX = cx + g.signX() * 3;
+            int chestZ = cz + g.signZ() * 3;
+            set(level, chestX, SURFACE_Y + 1, chestZ, Blocks.CHEST);
+            fillDungeonChest(level, floor,
+                    new BlockPos(chestX, SURFACE_Y + 1, chestZ), random);
+            if (trap) {
+                // Trigger inlay: lit lamp = armed (checkTrapRooms
+                // swaps it to a redstone block when it fires).
+                set(level, cx, SURFACE_Y, cz, Blocks.REDSTONE_LAMP);
+                for (int[] spot : new int[][]{{cx - 2, cz - 2},
+                        {cx + 2, cz - 2}, {cx - 2, cz + 2},
+                        {cx + 2, cz + 2}}) {
+                    set(level, spot[0], SURFACE_Y + 1, spot[1],
+                            Blocks.SKELETON_SKULL);
+                }
+            } else {
+                // Breakable vanilla spawner on a plinth, themed
+                // mob, tuned via its NBT (no setters in 1.20.1).
+                set(level, cx, SURFACE_Y, cz, Blocks.MOSSY_COBBLESTONE);
+                BlockPos pos = new BlockPos(cx, SURFACE_Y + 1, cz);
+                set(level, cx, SURFACE_Y + 1, cz, Blocks.SPAWNER);
+                if (level.getBlockEntity(pos)
+                        instanceof SpawnerBlockEntity spawner) {
+                    EntityType<?>[] types = mobTypesFor(floor);
+                    var base = spawner.getSpawner();
+                    base.setEntityId(types[random.nextInt(types.length)],
+                            level, level.getRandom(), pos);
+                    var tag = base.save(new net.minecraft.nbt.CompoundTag());
+                    tag.putShort("SpawnCount", (short) 3);
+                    tag.putShort("SpawnRange", (short) 4);
+                    tag.putShort("MaxNearbyEntities", (short) 6);
+                    tag.putShort("RequiredPlayerRange", (short) 16);
+                    tag.putShort("MinSpawnDelay", (short) 200);
+                    tag.putShort("MaxSpawnDelay", (short) 400);
+                    base.load(level, pos, tag);
+                    spawner.setChanged();
+                }
+                for (int[] spot : new int[][]{{cx - 2, cz},
+                        {cx + 2, cz}, {cx, cz - 2}, {cx, cz + 2}}) {
+                    set(level, spot[0], SURFACE_Y + 1, spot[1],
+                            Blocks.SOUL_TORCH);
+                }
+            }
+        }
+    }
+
     /** Is this block part of a maze wall (grid line without a door)? */
+    private static boolean isMazeWall(DungeonGeom g, MazeLayout layout,
+                                      int x, int z) {
+        // fix225: walls inside a 2x2 trap / spawner room are
+        // removed so the room is one larger hall.
+        int lx = x - g.x0();
+        int lz = z - g.z0();
+        for (DungeonRoom room : layout.rooms()) {
+            if (lx > room.i() * 5 && lx < (room.i() + 2) * 5
+                    && lz > room.j() * 5 && lz < (room.j() + 2) * 5) {
+                return false;
+            }
+        }
+        return isMazeWall(g, layout.blocked(), layout.eastPass(),
+                layout.southPass(), layout.entryI(), layout.entryJ(),
+                x, z);
+    }
+
     private static boolean isMazeWall(DungeonGeom g, boolean[][] blocked,
                                       boolean[][] eastPass,
                                       boolean[][] southPass,
@@ -4258,8 +4554,109 @@ public class Aincrad {
             // fix220: the transfer-gate safe zone is guarded every
             // second; dungeon-field spawning stays every 3 seconds.
             guardGateSafeZone(player);
+            checkTrapRooms(player);
             if (tickCounter % 60 == 0) {
                 spawnFloorMobs(player);
+            }
+        }
+    }
+
+    /** Trap-room re-arm times (game time), key floor:i:j. */
+    private static final java.util.Map<String, Long> TRAP_REARM =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * fix225: entering an armed trap room (redstone-lamp inlay
+     * in its centre) ambushes the player with a pack of themed
+     * mobs around the room. The lamp swaps to a redstone block
+     * while sprung and re-arms after 5 minutes once nobody is
+     * inside, so the trap is repeatable but not farmable by
+     * stepping in and out.
+     */
+    private static void checkTrapRooms(ServerPlayer player) {
+        ServerLevel level = (ServerLevel) player.level();
+        int floor = floorAt(player.blockPosition());
+        BlockPos c = center(floor);
+        int dx = player.getBlockX() - c.getX();
+        int dz = player.getBlockZ() - c.getZ();
+        if (quadrantOf(dx, dz) != dungeonQuadrant(floor)) {
+            return;
+        }
+        DungeonGeom g = dungeonGeom(floor, c.getX(), c.getZ());
+        MazeLayout layout = mazeLayout(floor, g);
+        long now = level.getGameTime();
+        for (DungeonRoom room : layout.rooms()) {
+            if (room.kind() != 0) {
+                continue;
+            }
+            int[] b = roomBounds(g, room);
+            int cx = (b[0] + b[2]) / 2;
+            int cz = (b[1] + b[3]) / 2;
+            BlockPos marker = new BlockPos(cx, SURFACE_Y, cz);
+            boolean inside = player.getBlockX() >= b[0]
+                    && player.getBlockX() <= b[2]
+                    && player.getBlockZ() >= b[1]
+                    && player.getBlockZ() <= b[3]
+                    && Math.abs(player.getBlockY() - (SURFACE_Y + 1)) <= 3;
+            String key = floor + ":" + room.i() + ":" + room.j();
+            if (!inside) {
+                Long rearm = TRAP_REARM.get(key);
+                if (rearm != null && now >= rearm
+                        && level.getBlockState(marker)
+                                .is(Blocks.REDSTONE_BLOCK)) {
+                    set(level, cx, SURFACE_Y, cz, Blocks.REDSTONE_LAMP);
+                    TRAP_REARM.remove(key);
+                }
+                continue;
+            }
+            if (!level.getBlockState(marker).is(Blocks.REDSTONE_LAMP)) {
+                continue; // already sprung
+            }
+            set(level, cx, SURFACE_Y, cz, Blocks.REDSTONE_BLOCK);
+            TRAP_REARM.put(key, now + 6000L); // re-arm in 5 minutes
+            player.sendSystemMessage(Component.literal(
+                    "§cトラップだ！ 敵が湧き出てきた！"));
+            level.playSound(null, cx, SURFACE_Y + 2, cz,
+                    net.minecraft.sounds.SoundEvents.IRON_DOOR_CLOSE,
+                    net.minecraft.sounds.SoundSource.BLOCKS, 1.0F, 0.6F);
+            level.sendParticles(
+                    net.minecraft.core.particles.ParticleTypes.SMOKE,
+                    cx + 0.5, SURFACE_Y + 2.0, cz + 0.5,
+                    60, 3.5, 1.0, 3.5, 0.02);
+            int count = 8 + dungeonScale(floor) * 2 + floor / 20;
+            EntityType<?>[] types = mobTypesFor(floor);
+            Random random = new Random(now + player.getId());
+            for (int k = 0; k < count; k++) {
+                int x = b[0] + 1 + random.nextInt(b[2] - b[0] - 1);
+                int z = b[1] + 1 + random.nextInt(b[3] - b[1] - 1);
+                BlockPos pos = new BlockPos(x, SURFACE_Y + 1, z);
+                if (!level.getBlockState(pos).isAir()
+                        || !level.getBlockState(pos.above()).isAir()) {
+                    continue;
+                }
+                Mob mob = (Mob) types[random.nextInt(types.length)]
+                        .create(level);
+                if (mob == null) {
+                    continue;
+                }
+                mob.moveTo(x + 0.5, SURFACE_Y + 1.0, z + 0.5,
+                        random.nextFloat() * 360.0F, 0.0F);
+                var health = mob.getAttribute(Attributes.MAX_HEALTH);
+                if (health != null) {
+                    health.setBaseValue(health.getBaseValue()
+                            * (1.0 + floor * 0.06));
+                }
+                var attack = mob.getAttribute(Attributes.ATTACK_DAMAGE);
+                if (attack != null) {
+                    attack.setBaseValue(attack.getBaseValue()
+                            * (1.0 + floor * 0.03));
+                }
+                mob.setHealth(mob.getMaxHealth());
+                mob.setCustomName(Component.literal(
+                        "第" + floor + "層のトラップの魔物"));
+                mob.getPersistentData().putInt(TAG_FLOOR, floor);
+                mob.setTarget(player);
+                level.addFreshEntity(mob);
             }
         }
     }
