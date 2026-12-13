@@ -237,6 +237,11 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
                 case "chivalric_rapier", "wintry_stroke",
                         "netherite_rapier" ->
                         "右長押し=ソードスキル「フラッシング・ペネトレイター」（助走8m必要）";
+                case "nodachi", "katana", "dojigiri_yasutsuna",
+                        "onimaru_kunitsuna", "mikazuki_munechika",
+                        "odenta_mitsuyo", "juzumaru_tsunetsugu",
+                        "muramasa", "masamune" ->
+                        "刀。右長押し=ソードスキル「居合斬り」（突進斬撃）";
                 case "mate_chopper" ->
                         "専用ソードスキル「ラピッドバイト」5連撃。人を斬るほど成長（攻撃力3→10）";
                 default -> "liberator_shield".equals(id.getPath())

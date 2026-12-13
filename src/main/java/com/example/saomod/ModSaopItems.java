@@ -83,6 +83,16 @@ public class ModSaopItems {
     public static final RegistryObject<Item> TALWAR = weapon("talwar", "CURVED", 6.0F, -2.0F);
     public static final RegistryObject<Item> PALE_EDGE = weapon("pale_edge", "CURVED", 6.0F, -2.0F);
     public static final RegistryObject<Item> NODACHI = weapon("nodachi", "KATANA", 7.0F, -2.2F);
+    // fix118: 刀 + 天下五剣 + 村正/正宗. Category KATANA (居合斬り).
+    // Recipes: katana = iron x2 + stick; named = katana + material.
+    public static final RegistryObject<Item> KATANA = weapon("katana", "KATANA", 6.0F, -2.2F);
+    public static final RegistryObject<Item> DOJIGIRI_YASUTSUNA = weapon("dojigiri_yasutsuna", "KATANA", 7.0F, -2.2F);
+    public static final RegistryObject<Item> ONIMARU_KUNITSUNA = weapon("onimaru_kunitsuna", "KATANA", 7.0F, -2.2F);
+    public static final RegistryObject<Item> MIKAZUKI_MUNECHIKA = weapon("mikazuki_munechika", "KATANA", 7.0F, -2.2F);
+    public static final RegistryObject<Item> ODENTA_MITSUYO = weapon("odenta_mitsuyo", "KATANA", 7.0F, -2.2F);
+    public static final RegistryObject<Item> JUZUMARU_TSUNETSUGU = weapon("juzumaru_tsunetsugu", "KATANA", 7.0F, -2.2F);
+    public static final RegistryObject<Item> MURAMASA = weapon("muramasa", "KATANA", 7.0F, -2.2F);
+    public static final RegistryObject<Item> MASAMUNE = weapon("masamune", "KATANA", 7.0F, -2.2F);
     public static final RegistryObject<Item> HARSH_HATCHET = weapon("harsh_hatchet", "AXE", 8.0F, -2.8F);
     public static final RegistryObject<Item> SMART_LANCE = weapon("smart_lance", "LANCE", 6.0F, -2.6F);
     public static final RegistryObject<Item> GUARD_LANCE = weapon("guard_lance", "LANCE", 6.0F, -2.6F);
