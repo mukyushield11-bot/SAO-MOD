@@ -36,6 +36,9 @@ public class ModSaopItems {
     public static final RegistryObject<Item> QUEENS_KNIGHTSWORD = weapon("queens_knightsword", "SWORD", 5.0F, -2.4F);
     public static final RegistryObject<Item> ELUCIDATOR = weapon("elucidator", "SWORD", 5.0F, -2.4F);
     public static final RegistryObject<Item> DARK_REPULSER = weapon("dark_repulser", "SWORD", 5.0F, -2.4F);
+    // fix89: マクアフィテル (SAO series). Dedicated sword skill
+    // マザーズロザリオ on right-click charge (AbilityManager).
+    public static final RegistryObject<Item> MACUAHUITL = weapon("macuahuitl", "SWORD", 5.0F, -2.4F);
     public static final RegistryObject<Item> STOUT_BRAND = weapon("stout_brand", "SWORD", 5.0F, -2.4F);
     public static final RegistryObject<Item> ZANBATOU = weapon("zanbatou", "SWORD", 5.0F, -2.4F);
     public static final RegistryObject<Item> PLAIN_RAPIER = weapon("plain_rapier", "RAPIER", 4.0F, -1.8F);

@@ -442,7 +442,10 @@ public class AbilityManager {
             tryStartFullControl(player, weapon, now);
             return;
         }
-        if (player.getMainHandItem().is(ModItems.LAMBENT_LIGHT.get())) {
+        if (player.getMainHandItem().is(ModSaopItems.MACUAHUITL.get())) {
+            // fix89: マクアフィテル専用ソードスキル マザーズロザリオ.
+            macuahuitlRosario(player, now);
+        } else if (player.getMainHandItem().is(ModItems.LAMBENT_LIGHT.get())) {
             swordSkill(player, now, 6 * 20, "リニアー", AbilityManager::linearThrust);
         } else if (player.getMainHandItem().is(ModItems.SWEEP_SABER.get())) {
             swordSkill(player, now, 8 * 20, "水平斬り", AbilityManager::horizontalSlash);
@@ -2841,6 +2844,12 @@ public class AbilityManager {
             effect(player, MobEffects.DAMAGE_BOOST, 30 * 20, 1);
             effect(player, MobEffects.REGENERATION, 30 * 20, 1);
         }
+    }
+
+    /** fix89: マクアフィテル専用 マザーズロザリオ (11連撃, no buffs;
+     *  the buffed version stays ラディアント・ライト only). */
+    private static void macuahuitlRosario(ServerPlayer player, int now) {
+        startCombo(player, now, 20 * 20, "マザーズロザリオ", 11, 4.0F, 4);
     }
 
     private static void silvarySkill(ServerPlayer player, int now) {

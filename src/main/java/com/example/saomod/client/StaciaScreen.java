@@ -197,7 +197,9 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
             lines.add(Component.literal("SAOP武器 / カテゴリ: "
                     + ModSaopItems.CATEGORY.get(id.getPath())));
             lines.add(Component.literal(
-                    "右長押し=ソードスキル（近くの敵へ自動で飛びかかる）"));
+                    "macuahuitl".equals(id.getPath())
+                            ? "右長押し=専用ソードスキル「マザーズロザリオ」11連撃"
+                            : "右長押し=ソードスキル（近くの敵へ自動で飛びかかる）"));
         }
         if (stack.getItem() instanceof SilvaryEternityItem) {
             SilvaryEternityItem.Form form = SilvaryEternityItem.formOf(stack);
