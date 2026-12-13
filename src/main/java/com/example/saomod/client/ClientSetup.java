@@ -130,8 +130,41 @@ public class ClientSetup {
         if (mc.level != lastClientLevel) {
             lastClientLevel = mc.level;
             FROZEN_VISUAL.clear();
+            incarnationVisible = false;
             lastRecoilTick = -1000000L; // first shot in a new world recoils
         }
+    }
+
+    // ---- fix151: 心意 (Incarnation) gauge HUD, top-left ----
+    // Server syncs every 5 ticks while combat state exists
+    // (ModNetwork.IncarnationPacket); gauge < 0 hides it. The display
+    // value eases toward the target so 4 updates/s still look smooth.
+    private static boolean incarnationVisible;
+    private static float incarnationGauge;       // target 0..100
+    private static float incarnationGaugeShown;  // smoothed display value
+    private static float incarnationCombat;      // 0..1 toward the 2 min
+    private static float incarnationIdle;        // 0..1 toward the reset
+    private static int incarnationTier;
+    private static long incarnationUpdatedMs;
+
+    public static void setIncarnation(float gauge, float combatRatio,
+                                      float idleRatio, int tier) {
+        if (gauge < 0.0F) {
+            incarnationVisible = false;
+            incarnationGauge = 0.0F;
+            incarnationGaugeShown = 0.0F;
+            incarnationTier = 0;
+            return;
+        }
+        if (!incarnationVisible) {
+            incarnationGaugeShown = gauge;
+        }
+        incarnationVisible = true;
+        incarnationGauge = gauge;
+        incarnationCombat = combatRatio;
+        incarnationIdle = idleRatio;
+        incarnationTier = tier;
+        incarnationUpdatedMs = System.currentTimeMillis();
     }
 
     private static final ResourceLocation ICE_TEXTURE =
@@ -381,6 +414,7 @@ public class ClientSetup {
         MinecraftForge.EVENT_BUS.addListener(
                 (ClientPlayerNetworkEvent.LoggingOut logoutEvent) -> {
                     FROZEN_VISUAL.clear();
+                    incarnationVisible = false;
                     lastRecoilTick = -1000000L;
                     lastClientLevel = null;
                     adsActive = false;
@@ -476,6 +510,129 @@ public class ClientSetup {
                                 BULLET_CIRCLE_COLOR);
                     }
                 });
+        // fix151: 心意 gauge, top-left corner.
+        event.registerAbove(new ResourceLocation(SaoMod.MOD_ID,
+                        "bullet_circle"), "incarnation_gauge",
+                (gui, guiGraphics, partialTick, screenWidth, screenHeight) ->
+                        drawIncarnationGauge(guiGraphics));
+    }
+
+    /** fix151: 心意 gauge HUD (top-left). SAO system-window style panel:
+     *  label + tier + %, bar with ticks at the 33/66 tier thresholds.
+     *  Before the 2 minutes of sustained combat the bar shows that
+     *  progress dimly with the seconds left; afterwards it fills with
+     *  the gauge, brightening per tier (gold pulse at tier 3). Fades
+     *  out as the 20 s no-combat reset approaches. */
+    private static void drawIncarnationGauge(GuiGraphics g) {
+        Minecraft mc = Minecraft.getInstance();
+        if (!incarnationVisible || mc.player == null || mc.options.hideGui
+                || mc.player.isSpectator() || !mc.player.isAlive()) {
+            return;
+        }
+        // Safety: server stops syncing after a reset (it also sends an
+        // explicit hide), so never leave a stale gauge on screen.
+        if (System.currentTimeMillis() - incarnationUpdatedMs > 2500L) {
+            incarnationVisible = false;
+            return;
+        }
+        incarnationGaugeShown += (incarnationGauge - incarnationGaugeShown)
+                * 0.25F;
+        if (Math.abs(incarnationGauge - incarnationGaugeShown) < 0.05F) {
+            incarnationGaugeShown = incarnationGauge;
+        }
+        float fade = incarnationIdle <= 0.3F ? 1.0F
+                : Math.max(0.25F, 1.0F - (incarnationIdle - 0.3F) / 0.7F
+                        * 0.75F);
+        boolean charging = incarnationCombat < 1.0F;
+        int x = 8;
+        int y = 8;
+        int w = 132;
+        int h = 30;
+        int border = fadeColor(0xCC2EE6C8, fade);
+        int panel = fadeColor(0xB0101E26, fade);
+        g.fill(x, y, x + w, y + h, panel);
+        g.fill(x, y, x + w, y + 1, border);
+        g.fill(x, y + h - 1, x + w, y + h, border);
+        g.fill(x, y, x + 1, y + h, border);
+        g.fill(x + w - 1, y, x + w, y + h, border);
+        // Label left, state right.
+        int labelColor = fadeColor(charging ? 0xFF9FB6C0 : 0xFFE8FBFF, fade);
+        g.drawString(mc.font, "心意", x + 6, y + 4, labelColor, true);
+        String state;
+        if (charging) {
+            int secondsLeft = (int) Math.ceil(
+                    (1.0F - incarnationCombat) * 120.0F);
+            state = "蓄積まで " + secondsLeft + "秒";
+        } else if (incarnationTier >= 1) {
+            state = "段階" + incarnationTier + "  "
+                    + (int) incarnationGaugeShown + "%";
+        } else {
+            state = (int) incarnationGaugeShown + "%";
+        }
+        int stateColor = fadeColor(incarnationTier >= 3 ? 0xFFFFC94D
+                : charging ? 0xFF9FB6C0 : 0xFFBFF3E6, fade);
+        g.drawString(mc.font, state,
+                x + w - 6 - mc.font.width(state), y + 4, stateColor, true);
+        // Bar track + fill + tier ticks.
+        int barX = x + 6;
+        int barY = y + 16;
+        int barW = w - 12;
+        int barH = 7;
+        g.fill(barX - 1, barY - 1, barX + barW + 1, barY + barH + 1,
+                fadeColor(0xAA2EE6C8, fade));
+        g.fill(barX, barY, barX + barW, barY + barH,
+                fadeColor(0xFF0A141A, fade));
+        if (charging) {
+            int fillW = Math.round(barW * incarnationCombat);
+            if (fillW > 0) {
+                g.fillGradient(barX, barY, barX + fillW, barY + barH,
+                        fadeColor(0xFF3E6E7E, fade),
+                        fadeColor(0xFF5A94A8, fade));
+            }
+        } else {
+            int fillW = Math.round(barW
+                    * Math.min(1.0F, incarnationGaugeShown / 100.0F));
+            if (fillW > 0) {
+                int from;
+                int to;
+                switch (incarnationTier) {
+                    case 3 -> {
+                        float pulse = 0.85F + 0.15F * (float) Math.sin(
+                                System.currentTimeMillis() / 180.0);
+                        from = fadeColor(0xFFFF9E2E, fade * pulse);
+                        to = fadeColor(0xFFFFE08A, fade * pulse);
+                    }
+                    case 2 -> {
+                        from = fadeColor(0xFF1FD68F, fade);
+                        to = fadeColor(0xFF9DFFC4, fade);
+                    }
+                    case 1 -> {
+                        from = fadeColor(0xFF14B8D4, fade);
+                        to = fadeColor(0xFF2EE6C8, fade);
+                    }
+                    default -> {
+                        from = fadeColor(0xFF1E7E96, fade);
+                        to = fadeColor(0xFF35C8E6, fade);
+                    }
+                }
+                g.fillGradient(barX, barY, barX + fillW, barY + barH,
+                        from, to);
+                // Bright leading edge.
+                g.fill(barX + fillW - 1, barY, barX + fillW, barY + barH,
+                        fadeColor(0xFFFFFFFF, fade));
+            }
+        }
+        for (int threshold : new int[] {33, 66}) {
+            int tickX = barX + Math.round(barW * threshold / 100.0F);
+            g.fill(tickX, barY - 1, tickX + 1, barY + barH + 1,
+                    fadeColor(0xDDE8FBFF, fade));
+        }
+    }
+
+    private static int fadeColor(int argb, float factor) {
+        int alpha = Math.round(((argb >>> 24) & 0xFF)
+                * Math.max(0.0F, Math.min(1.0F, factor)));
+        return (alpha << 24) | (argb & 0x00FFFFFF);
     }
 
     private static boolean holdingGun(Minecraft mc) {

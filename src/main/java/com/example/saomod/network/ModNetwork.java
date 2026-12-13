@@ -32,7 +32,8 @@ public class ModNetwork {
     // packet ids after them shifted, so the protocol is bumped and
     // every player needs the same jar.
     // fix137: SkillGlowPacket added (sword-skill blade glow).
-    private static final String PROTOCOL_VERSION = "12-nolaser1";
+    // fix151: IncarnationPacket added (心意 gauge HUD, top-left).
+    private static final String PROTOCOL_VERSION = "13-incarnation1";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(SaoMod.MOD_ID, "main"),
             () -> PROTOCOL_VERSION,
@@ -73,6 +74,10 @@ public class ModNetwork {
         CHANNEL.registerMessage(nextId++, SkillGlowPacket.class,
                 SkillGlowPacket::encode, SkillGlowPacket::decode,
                 SkillGlowPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(nextId++, IncarnationPacket.class,
+                IncarnationPacket::encode, IncarnationPacket::decode,
+                IncarnationPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     }
 
@@ -321,6 +326,52 @@ public class ModNetwork {
                             .onSkillGlow(packet.entityId,
                                     packet.durationTicks,
                                     packet.handMask)));
+            ctx.setPacketHandled(true);
+        }
+    }
+
+    /** fix151: server -> owner only, 心意 (Incarnation) gauge state for
+     *  the top-left HUD (client/ClientSetup). gauge 0..100, or -1 to
+     *  hide the gauge (reset / death). combatRatio 0..1 is the
+     *  sustained-combat progress toward the 2 minutes before the gauge
+     *  starts accumulating (1 once it does). idleRatio 0..1 is how far
+     *  into the 20 s no-combat reset window the player is; the HUD
+     *  fades as the reset approaches. Sent every 5 ticks while combat
+     *  state exists. */
+    public static class IncarnationPacket {
+        private final float gauge;
+        private final float combatRatio;
+        private final float idleRatio;
+        private final int tier;
+
+        public IncarnationPacket(float gauge, float combatRatio,
+                                 float idleRatio, int tier) {
+            this.gauge = gauge;
+            this.combatRatio = combatRatio;
+            this.idleRatio = idleRatio;
+            this.tier = tier;
+        }
+
+        public static void encode(IncarnationPacket packet,
+                                  FriendlyByteBuf buf) {
+            buf.writeFloat(packet.gauge);
+            buf.writeFloat(packet.combatRatio);
+            buf.writeFloat(packet.idleRatio);
+            buf.writeVarInt(packet.tier);
+        }
+
+        public static IncarnationPacket decode(FriendlyByteBuf buf) {
+            return new IncarnationPacket(buf.readFloat(), buf.readFloat(),
+                    buf.readFloat(), buf.readVarInt());
+        }
+
+        public static void handle(IncarnationPacket packet,
+                                  Supplier<NetworkEvent.Context> ctxSupplier) {
+            NetworkEvent.Context ctx = ctxSupplier.get();
+            ctx.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+                    () -> () -> com.example.saomod.client.ClientSetup
+                            .setIncarnation(packet.gauge, packet.combatRatio,
+                                    packet.idleRatio, packet.tier)));
             ctx.setPacketHandled(true);
         }
     }

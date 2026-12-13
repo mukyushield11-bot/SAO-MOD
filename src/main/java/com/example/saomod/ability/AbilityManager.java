@@ -1881,7 +1881,7 @@ public class AbilityManager {
                 endState(player.getUUID(), state, player,
                         state.phase == Phase.MEMORY_RELEASE);
             }
-            Incarnation.clear(player.getUUID());
+            Incarnation.clear(player); // fix151: also hides the HUD gauge
             restoreSolusHecateIfNeeded(player);
             COMBOS.remove(player.getUUID());
             COUNTER_END.remove(player.getUUID());
@@ -3927,6 +3927,29 @@ public class AbilityManager {
             DATA.remove(id);
         }
 
+        /** fix151: clear and tell the client to hide the gauge HUD
+         *  (death; logout is cleared client-side). */
+        static void clear(ServerPlayer player) {
+            DATA.remove(player.getUUID());
+            ModNetwork.CHANNEL.send(
+                    PacketDistributor.PLAYER.with(() -> player),
+                    new ModNetwork.IncarnationPacket(-1.0F, 0.0F, 0.0F, 0));
+        }
+
+        /** fix151: sync gauge state to the owner's top-left HUD. */
+        private static void sync(ServerPlayer player, Data data, int now) {
+            float combatRatio = data.combatStartTick < 0 ? 0.0F
+                    : Math.min(1.0F, (now - data.combatStartTick)
+                            / (float) COMBAT_REQUIRED_TICKS);
+            float idleRatio = data.lastCombatTick < 0 ? 0.0F
+                    : Math.min(1.0F, (now - data.lastCombatTick)
+                            / (float) RESET_GAP_TICKS);
+            ModNetwork.CHANNEL.send(
+                    PacketDistributor.PLAYER.with(() -> player),
+                    new ModNetwork.IncarnationPacket(data.gauge, combatRatio,
+                            idleRatio, data.tier));
+        }
+
         static void onHurt(LivingHurtEvent event) {
             float amount = event.getAmount();
             if (amount <= 0) {
@@ -3956,7 +3979,11 @@ public class AbilityManager {
         }
 
         static void tick(net.minecraft.server.MinecraftServer server, int now) {
-            if (DATA.isEmpty() || now % 20 != 0) {
+            // fix151: HUD sync every 5 ticks; tier effects stay on the
+            // 1 s cadence. The old "心意ゲージ n%" chat spam is gone -
+            // the top-left gauge shows it now.
+            boolean second = now % 20 == 0;
+            if (DATA.isEmpty() || (!second && now % 5 != 0)) {
                 return;
             }
             for (UUID id : new ArrayList<>(DATA.keySet())) {
@@ -3970,7 +3997,7 @@ public class AbilityManager {
                     if (data.gauge > 0) {
                         message(player, "心意ゲージ リセット");
                     }
-                    DATA.remove(id);
+                    clear(player); // removes data + hides the HUD gauge
                     continue;
                 }
                 int tier = data.gauge >= 100 ? 3 : data.gauge >= 66 ? 2 : data.gauge >= 33 ? 1 : 0;
@@ -3979,21 +4006,21 @@ public class AbilityManager {
                     sound(player, SoundEvents.BEACON_POWER_SELECT, 0.8F, 1.4F);
                 }
                 data.tier = tier;
-                if (tier >= 1) {
-                    effect(player, MobEffects.DAMAGE_BOOST, 40, tier >= 3 ? 1 : 0);
+                if (second) {
+                    if (tier >= 1) {
+                        effect(player, MobEffects.DAMAGE_BOOST, 40, tier >= 3 ? 1 : 0);
+                    }
+                    if (tier >= 2) {
+                        effect(player, MobEffects.MOVEMENT_SPEED, 40, 0);
+                    }
+                    if (tier >= 3) {
+                        effect(player, MobEffects.GLOWING, 40, 0);
+                        player.serverLevel().sendParticles(ParticleTypes.END_ROD,
+                                player.getX(), player.getY() + 1.0, player.getZ(),
+                                5, 0.4, 0.8, 0.4, 0.02);
+                    }
                 }
-                if (tier >= 2) {
-                    effect(player, MobEffects.MOVEMENT_SPEED, 40, 0);
-                }
-                if (tier >= 3) {
-                    effect(player, MobEffects.GLOWING, 40, 0);
-                    player.serverLevel().sendParticles(ParticleTypes.END_ROD,
-                            player.getX(), player.getY() + 1.0, player.getZ(),
-                            5, 0.4, 0.8, 0.4, 0.02);
-                }
-                if (data.gauge > 0 && now % 100 == 0) {
-                    message(player, "心意ゲージ " + (int) data.gauge + "%");
-                }
+                sync(player, data, now);
             }
         }
     }
