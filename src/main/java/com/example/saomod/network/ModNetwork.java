@@ -55,7 +55,12 @@ public class ModNetwork {
     // (achievement log is unique skills only).
     // fix222: normal skills back to 10 per category (40 total) --
     // SkillSyncPacket rank array length changed.
-    private static final String PROTOCOL_VERSION = "25-allskills10-1";
+    // fix227: crafting tree (14 slots, repair removed) and fix229:
+    // gathering tree (23 slots) -- rank array length changed again.
+    // fix230: combat is 10 types x 5 stages = 50 slots and
+    // SkillPointPacket carries the target stage.
+    private static final String PROTOCOL_VERSION =
+            "28-combattree50-1";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(SaoMod.MOD_ID, "main"),
             () -> PROTOCOL_VERSION,
@@ -732,18 +737,28 @@ public class ModNetwork {
      *  skill rank from the ステイシアの窓. Server validates points. */
     public static class SkillPointPacket {
         private final int skillOrdinal;
+        /** fix230: 戦闘50行（10種×5段階）で指定した段階。
+         *  0 = 従来通り次のランクを開く。 */
+        private final int targetStage;
 
         public SkillPointPacket(int skillOrdinal) {
+            this(skillOrdinal, 0);
+        }
+
+        public SkillPointPacket(int skillOrdinal, int targetStage) {
             this.skillOrdinal = skillOrdinal;
+            this.targetStage = targetStage;
         }
 
         public static void encode(SkillPointPacket packet,
                                   FriendlyByteBuf buf) {
             buf.writeVarInt(packet.skillOrdinal);
+            buf.writeVarInt(packet.targetStage);
         }
 
         public static SkillPointPacket decode(FriendlyByteBuf buf) {
-            return new SkillPointPacket(buf.readVarInt());
+            return new SkillPointPacket(buf.readVarInt(),
+                    buf.readVarInt());
         }
 
         public static void handle(SkillPointPacket packet,
@@ -754,7 +769,8 @@ public class ModNetwork {
                 if (player != null) {
                     com.example.saomod.ability.SkillTree
                             .handleAllocatePacket(player,
-                                    packet.skillOrdinal);
+                                    packet.skillOrdinal,
+                                    packet.targetStage);
                 }
             });
             ctx.setPacketHandled(true);

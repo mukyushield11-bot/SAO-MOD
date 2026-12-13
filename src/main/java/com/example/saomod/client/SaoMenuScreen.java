@@ -1862,11 +1862,58 @@ public class SaoMenuScreen extends Screen {
         List<SkillTree.NormalSkill> out = new ArrayList<>();
         for (SkillTree.NormalSkill skill
                 : SkillTree.NormalSkill.values()) {
-            if (skill.group.equals(normalGroup)) {
+            // fix229: 移行済みの旧採掘/伐採/釣りは出さない。
+            if (skill.group.equals(normalGroup) && !skill.isHidden()) {
                 out.add(skill);
             }
         }
+        // fix227: 制作はツリーの連鎖順に並べる（14枠）。
+        // fix229: 採取も段階順に並べる（23枠）。
+        out.sort(java.util.Comparator.comparingInt(
+                SkillTree::normalSkillOrder));
         return out;
+    }
+
+    /** fix227: 次のランクの前提を満たしているか（クライアント判定）。 */
+    private boolean normalPrereqMet(SkillTree.NormalSkill skill) {
+        int next = SkillClientState.rank(skill) + 1;
+        SkillTree.NormalSkill prereq =
+                SkillTree.prerequisiteSkill(skill, next);
+        if (prereq != null
+                && SkillClientState.rank(prereq)
+                        < SkillTree.prerequisiteRank(skill, next)) {
+            return false;
+        }
+        // fix229: 採取マスターの追加前提。
+        for (SkillTree.NormalSkill extra
+                : SkillTree.extraPrerequisites(skill)) {
+            if (SkillClientState.rank(extra) <= 0) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * fix230: 戦闘は10種×5段階=合計50行に展開する
+     * （防御1〜防御5、索敵1〜索敵5…バトルヒーリングスキル5）。
+     * 他カテゴリは従来通り1スキル1行。
+     */
+    private boolean combatStageRows() {
+        return "戦闘".equals(normalGroup);
+    }
+
+    private SkillTree.NormalSkill normalSkillAt(int index) {
+        List<SkillTree.NormalSkill> skills = currentNormalSkills();
+        return combatStageRows()
+                ? skills.get(index / SkillTree.COMBAT_SKILL_STAGES)
+                : skills.get(index);
+    }
+
+    /** 戦闘50行の段階（1〜5）。他カテゴリは0。 */
+    private int normalStageAt(int index) {
+        return combatStageRows()
+                ? index % SkillTree.COMBAT_SKILL_STAGES + 1 : 0;
     }
 
     private int panelRowCount() {
@@ -1875,7 +1922,9 @@ public class SaoMenuScreen extends Screen {
                     SwordSkill.Category.values().length;
             case SWORD_SKILLS -> currentSwordSkills().size();
             case NORMAL_CATEGORIES -> NORMAL_GROUPS.size();
-            case NORMAL_SKILLS -> currentNormalSkills().size();
+            case NORMAL_SKILLS -> combatStageRows()
+                    ? SkillTree.COMBAT_SKILL_TOTAL
+                    : currentNormalSkills().size();
             case NONE -> 0;
         };
     }
@@ -1986,6 +2035,19 @@ public class SaoMenuScreen extends Screen {
     /** Meaning pictogram per normal skill (all 40, by id). */
     private static int normalSkillGlyph(
             SkillTree.NormalSkill skill) {
+        // fix229: 採取段階ノードは系統の絵柄、マスターは星。
+        if (skill.id.startsWith("mining_")) {
+            return 42;                 // pickaxe
+        }
+        if (skill.id.startsWith("lumber_")) {
+            return 43;                 // axe
+        }
+        if (skill.id.startsWith("fishing_")) {
+            return 60;                 // rod and hook
+        }
+        if (skill.id.equals("gathering_master")) {
+            return 22;                 // star
+        }
         return switch (skill.id) {
             case "weapon_defense" -> 70;   // sword and shield
             case "searching" -> 37;        // eye
@@ -1997,7 +2059,12 @@ public class SaoMenuScreen extends Screen {
             case "lumber" -> 43;           // axe
             case "gathering" -> 35;        // sprout
             case "smithing" -> 36;         // hammer
-            case "repair" -> 45;           // wrench
+            // fix227: 制作系5段階（修理は削除）。
+            case "craft_novice" -> 69;     // plank
+            case "craft_journeyman" -> 45; // wrench
+            case "craft_skilled" -> 46;    // up arrow
+            case "craft_master" -> 36;     // hammer
+            case "master_smith" -> 22;     // star
             case "enhance" -> 46;          // up arrow
             case "acrobatics" -> 47;       // feather
             case "hiding" -> 50;           // moon
@@ -2123,10 +2190,20 @@ public class SaoMenuScreen extends Screen {
                     long total = 0;
                     for (SkillTree.NormalSkill skill
                             : SkillTree.NormalSkill.values()) {
-                        if (skill.group.equals(label)) {
-                            total++;
-                            if (SkillClientState.rank(skill) > 0) {
-                                unlocked++;
+                        if (skill.group.equals(label)
+                                && !skill.isHidden()) {
+                            // fix230: 戦闘は10種×5段階=50枠で数える
+                            // （解放済み段階数の合計／50）。
+                            if (skill.isCombat()) {
+                                total += SkillTree
+                                        .COMBAT_SKILL_STAGES;
+                                unlocked += SkillClientState
+                                        .rank(skill);
+                            } else {
+                                total++;
+                                if (SkillClientState.rank(skill) > 0) {
+                                    unlocked++;
+                                }
                             }
                         }
                     }
@@ -2135,14 +2212,27 @@ public class SaoMenuScreen extends Screen {
                 }
                 case NORMAL_SKILLS -> {
                     SkillTree.NormalSkill skill =
-                            currentNormalSkills().get(index);
+                            normalSkillAt(index);
+                    int stage = normalStageAt(index);
                     rank = SkillClientState.rank(skill);
-                    // fix219: rank is in the name (伐採1/採掘2…),
-                    // so no pips and no Lv. text at the right end.
-                    label = skill.displayName(rank);
-                    locked = rank <= 0;
-                    right = rank >= SkillTree.NormalSkill.MAX_RANK
-                            ? "MAX" : "1 SP";
+                    if (stage > 0) {
+                        // fix230: 戦闘50行。段階が名前の数字で、
+                        // 習得済／次に開く段階（1 SP）／前提未達
+                        // （前段階が前提）を区別する。
+                        label = skill.displayName(stage);
+                        locked = stage > rank;
+                        right = stage <= rank ? "習得済"
+                                : stage == rank + 1 ? "1 SP" : "前提";
+                    } else {
+                        // fix219: rank is in the name (伐採1/採掘2…),
+                        // so no pips and no Lv. text at the right end.
+                        // fix227: 制作ツリーは前提未達も灰色＋前提表示。
+                        label = skill.displayName(rank);
+                        boolean prereqMet = normalPrereqMet(skill);
+                        locked = rank <= 0 || !prereqMet;
+                        right = rank >= skill.maxRank() ? "MAX"
+                                : !prereqMet ? "前提" : "1 SP";
+                    }
                     rowGlyph = normalSkillGlyph(skill);
                 }
                 default -> {
@@ -2219,15 +2309,40 @@ public class SaoMenuScreen extends Screen {
                 return "灰色の行は未到達。「解放可」をクリックで自分で開放";
             }
             case NORMAL_SKILLS -> {
-                if (index >= 0
-                        && index < currentNormalSkills().size()) {
+                if (index >= 0 && index < panelRowCount()) {
                     SkillTree.NormalSkill skill =
-                            currentNormalSkills().get(index);
+                            normalSkillAt(index);
+                    int stage = normalStageAt(index);
+                    if (stage > 0) {
+                        int rank = SkillClientState.rank(skill);
+                        return "《" + skill.displayName(stage)
+                                + "》 " + skill.description
+                                + (stage <= rank ? "／習得済"
+                                        : stage == rank + 1
+                                                ? "／クリックで1SP解放"
+                                                : "／前提《"
+                                                        + skill.displayName(
+                                                                stage - 1)
+                                                        + "》");
+                    }
+                    int next = SkillClientState.rank(skill) + 1;
+                    SkillTree.NormalSkill prereq =
+                            SkillTree.prerequisiteSkill(skill, next);
+                    String prereqText = prereq != null
+                                    && !normalPrereqMet(skill)
+                            ? "／前提《" + prereq.displayName(
+                                            SkillTree
+                                                    .prerequisiteRank(
+                                                            skill, next))
+                                    + "》"
+                            : "";
                     return "《" + skill.displayName(
                             SkillClientState.rank(skill)) + "》 "
-                            + skill.description;
+                            + skill.description + prereqText;
                 }
-                return "クリックで1SP開錠／ランクアップ";
+                return combatStageRows()
+                        ? "戦闘は10種×5段階=50枠。前段階から順に1SPで解放"
+                        : "クリックで1SP開錠／ランクアップ";
             }
             default -> {
                 return "";
@@ -2265,13 +2380,14 @@ public class SaoMenuScreen extends Screen {
             }
             case NORMAL_SKILLS -> {
                 // Click to unlock / rank up with SP (server
-                // validates points and max rank).
-                SkillTree.NormalSkill skill =
-                        currentNormalSkills().get(index);
+                // validates points and max rank). fix230: 戦闘は
+                // 段階を指定して送り、サーバーが前段階前提を検証。
+                SkillTree.NormalSkill skill = normalSkillAt(index);
                 clickSound(1.4F);
                 ModNetwork.CHANNEL.sendToServer(
                         new ModNetwork.SkillPointPacket(
-                                skill.ordinal()));
+                                skill.ordinal(),
+                                normalStageAt(index)));
             }
             case NONE -> {
             }

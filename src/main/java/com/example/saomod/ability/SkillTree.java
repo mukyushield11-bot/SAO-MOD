@@ -35,6 +35,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.entity.MobType;
+import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.entity.projectile.AbstractArrow;
@@ -45,6 +46,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.PickaxeItem;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.item.ShieldItem;
 import net.minecraft.world.item.SwordItem;
@@ -192,7 +196,34 @@ public final class SkillTree {
      *  ランク＝エンチャントレベル、既存とは大きい方だけ）。
      *  fix222: 全カテゴリ各10個・計40個に戻した。既存20種の
      *  ordinalを保つため追加20種は末尾に置く（表示はカテゴリ内で
-     *  既存5個→追加5個）。名前は2文字＋数字のまま。 */
+     *  既存5個→追加5個）。名前は2文字＋数字のまま。
+     *  fix227: 制作だけ10枠を超えて14枠のツリーに再編した。
+     *  修理は削除（割り振っていたSPは返却）。制作系5段階
+     *  （かけだし10%／いっぱし15%／うできき20%／たつじん25%／
+     *  マスタースミス40%でクラフト素材が残る、各1ランクだけ）を
+     *  追加し、付呪は付与に改名（Bキーで手持ちにランダム付与、
+     *  ランクが上がるほど良いエンチャントが付きやすい）、
+     *  精錬はかまど／リズベットの炉の経験値が確率で2倍
+     *  （精錬1=50%→精錬5=100%）。前提の連鎖は
+     *  かけだし→精錬1→付与1→鍛冶1→いっぱし→精錬2→付与2→
+     *  うできき→精錬3→付与3→たつじん→精錬4→付与4→
+     *  マスタースミス→精錬5→付与5（prerequisiteSkill参照）。
+     * fix229: 採取も10枠を超えて23枠のツリーに再編した。
+     * 採掘/伐採/釣りはかけだし→いっぱし→うできき→たつじん→
+     * マスターの5段階（各1SP・前提順）。採掘は石・鉱石に
+     * 効率強化＋幸運（段階＝レベル、常時）、伐採は木材に
+     * 効率強化（常時）、釣りはBキーで入れ食い（効果1分だけ）。
+     * 3系統全部取り切ると採取マスター（常時、効率強化5＋
+     * 幸運5＋入れ食い5＋宝釣り5が自分に付く）。旧《採掘》
+     * 《伐採》《釣り》のランクは段階へ移行して非表示にする。
+     * 採集・狩猟・採石・宝石・農業・薬草・洞窟は従来通り残す。
+     * fix230: 戦闘も10枠を超え、10種×5段階=合計50枠にした。
+     * 各種は段階1→2→3→4→5の連鎖で、SAOメニューでは
+     * 防御1〜防御5、索敵1〜索敵5…と50行に展開する
+     * （各段階1SP、各種最大5、戦闘全体で最大50SP）。
+     * 保存ランク＝解放済み段階数なので既存データはそのまま
+     * 移行でき、効果・Bキーバフのレベルも従来通りランクで効く。
+     * 《治癒》は《バトルヒーリングスキル》に改名した。 */
     public enum NormalSkill {
         WEAPON_DEFENSE("weapon_defense", "防御", "戦闘",
                 "受けるダメージ -2%/ランク／Bキー: 防護バフ",
@@ -231,9 +262,6 @@ public final class SkillTree {
                 "リズベットの金床でハンマーが減らないことがある"
                         + "／Bキー: 耐久力バフ（両手の道具）",
                 "耐久力"),
-        REPAIR("repair", "修理", "制作",
-                "持っている道具が少しずつ直る／Bキー: 修繕バフ",
-                "修繕"),
         ENHANCE("enhance", "強化", "制作",
                 "Bキー: ダメージ増加バフ（近接）",
                 "ダメージ増加"),
@@ -258,12 +286,15 @@ public final class SkillTree {
                         + "／Bキー: アイテムドロップ増加（ランク）"
                         + "。武器のドロップ増加とは大きい方だけ",
                 "アイテムドロップ増加"),
-        ENCHANTING("enchanting", "付呪", "制作",
-                "経験値オーブの獲得量 +5%/ランク"
-                        + "／Bキー: 経験値バフ",
-                "経験値"),
+        ENCHANTING("enchanting", "付与", "制作",
+                "Bキー: 手持ちのアイテムにランダムにエンチャントを付与"
+                        + "（ランクが上がるほど良い物が付きやすい）"
+                        + "／経験値オーブ +5%/ランク",
+                "ランダム付与"),
         SMELTING("smelting", "精錬", "制作",
-                "炎ダメージ -5%/ランク／Bキー: 耐火バフ",
+                "かまど・リズベットの炉で焼いた物の経験値が確率で2倍"
+                        + "（1=50%→5=100%）／炎ダメージ -5%/ランク"
+                        + "／Bキー: 耐火バフ",
                 "耐火"),
         // fix222: 追加20種（全カテゴリ各10個）。idはfix211のものを
         // 再利用する。fix216で返却済みの人はランク0から、未ログインで
@@ -282,7 +313,7 @@ public final class SkillTree {
                 "素手の攻撃 +5%/ランク"
                         + "／Bキー: ダメージ増加バフ（素手）",
                 "ダメージ増加"),
-        BATTLE_HEALING("battle_healing", "治癒", "戦闘",
+        BATTLE_HEALING("battle_healing", "バトルヒーリングスキル", "戦闘",
                 "10秒間被弾しないと少しずつ回復する"
                         + "／Bキー: 再生バフ",
                 "再生"),
@@ -342,7 +373,78 @@ public final class SkillTree {
                 "耐性＋再生"),
         ARMOR_MAINTENANCE("armor_maintenance", "防具", "制作",
                 "防具が少しずつ直る／Bキー: 防護バフ（防具）",
-                "防護");
+                "防護"),
+        // fix227: 制作系5段階（各1ランクだけ、名前の数字なし）。
+        // クラフト時に素材が残る確率が段階で上がる。Bキーバフの
+        // 対象にはならない常時効果。
+        CRAFT_NOVICE("craft_novice", "制作かけだし", "制作",
+                "クラフトしたとき10%で使用した素材が残る",
+                "素材残り10%"),
+        CRAFT_JOURNEYMAN("craft_journeyman", "制作いっぱし", "制作",
+                "クラフトしたとき15%で使用した素材が残る",
+                "素材残り15%"),
+        CRAFT_SKILLED("craft_skilled", "制作うできき", "制作",
+                "クラフトしたとき20%で使用した素材が残る",
+                "素材残り20%"),
+        CRAFT_MASTER("craft_master", "制作たつじん", "制作",
+                "クラフトしたとき25%で使用した素材が残る",
+                "素材残り25%"),
+        MASTER_SMITH("master_smith", "マスタースミス", "制作",
+                "クラフトしたとき40%で使用した素材が残る",
+                "素材残り40%"),
+        // fix229: 採取3系統×5段階＋採取マスター（各1ランクだけ、
+        // 名前の数字なし）。採掘/伐採/採取マスターは常時効果で
+        // Bキーバフの対象外、釣りだけBキーで効果1分。
+        MINING_KAKEDASHI("mining_kakedashi", "採掘かけだし", "採取",
+                "石・鉱石に効率強化1＋幸運1（常時、道具のエンチャントとは大きい方だけ）",
+                "効率強化1＋幸運1"),
+        MINING_IPPASHI("mining_ippashi", "採掘いっぱし", "採取",
+                "石・鉱石に効率強化2＋幸運2（常時、道具のエンチャントとは大きい方だけ）",
+                "効率強化2＋幸運2"),
+        MINING_UDEKIKI("mining_udekiki", "採掘うできき", "採取",
+                "石・鉱石に効率強化3＋幸運3（常時、道具のエンチャントとは大きい方だけ）",
+                "効率強化3＋幸運3"),
+        MINING_TATSUJIN("mining_tatsujin", "採掘たつじん", "採取",
+                "石・鉱石に効率強化4＋幸運4（常時、道具のエンチャントとは大きい方だけ）",
+                "効率強化4＋幸運4"),
+        MINING_MASTER("mining_master", "採掘マスター", "採取",
+                "石・鉱石に効率強化5＋幸運5（常時、道具のエンチャントとは大きい方だけ）",
+                "効率強化5＋幸運5"),
+        LUMBER_KAKEDASHI("lumber_kakedashi", "伐採かけだし", "採取",
+                "木材（原木）に効率強化1（常時、斧、道具の効率強化とは大きい方だけ）",
+                "効率強化1"),
+        LUMBER_IPPASHI("lumber_ippashi", "伐採いっぱし", "採取",
+                "木材（原木）に効率強化2（常時、斧、道具の効率強化とは大きい方だけ）",
+                "効率強化2"),
+        LUMBER_UDEKIKI("lumber_udekiki", "伐採うできき", "採取",
+                "木材（原木）に効率強化3（常時、斧、道具の効率強化とは大きい方だけ）",
+                "効率強化3"),
+        LUMBER_TATSUJIN("lumber_tatsujin", "伐採たつじん", "採取",
+                "木材（原木）に効率強化4（常時、斧、道具の効率強化とは大きい方だけ）",
+                "効率強化4"),
+        LUMBER_MASTER("lumber_master", "伐採マスター", "採取",
+                "木材（原木）に効率強化5（常時、斧、道具の効率強化とは大きい方だけ）",
+                "効率強化5"),
+        FISHING_KAKEDASHI("fishing_kakedashi", "釣りかけだし", "採取",
+                "Bキー: 入れ食い1（効果1分、竿の入れ食いとは大きい方だけ）",
+                "入れ食い1"),
+        FISHING_IPPASHI("fishing_ippashi", "釣りいっぱし", "採取",
+                "Bキー: 入れ食い2（効果1分、竿の入れ食いとは大きい方だけ）",
+                "入れ食い2"),
+        FISHING_UDEKIKI("fishing_udekiki", "釣りうできき", "採取",
+                "Bキー: 入れ食い3（効果1分、竿の入れ食いとは大きい方だけ）",
+                "入れ食い3"),
+        FISHING_TATSUJIN("fishing_tatsujin", "釣りたつじん", "採取",
+                "Bキー: 入れ食い4（効果1分、竿の入れ食いとは大きい方だけ）",
+                "入れ食い4"),
+        FISHING_MASTER("fishing_master", "釣りマスター", "採取",
+                "Bキー: 入れ食い5（効果1分、竿の入れ食いとは大きい方だけ）",
+                "入れ食い5"),
+        GATHERING_MASTER("gathering_master", "採取マスター", "採取",
+                "常時、効率強化5＋幸運5＋入れ食い5＋宝釣り5が自分に付く"
+                        + "（道具のエンチャントとは大きい方だけ）"
+                        + "／前提: 採掘マスター・伐採マスター・釣りマスター全部",
+                "効率強化5＋幸運5＋入れ食い5＋宝釣り5");
 
         public final String id;
         public final String displayName;
@@ -364,19 +466,67 @@ public final class SkillTree {
             this.buffLabel = buffLabel;
         }
 
+        /** fix227: 制作系5段階は1ランクだけ、他は5ランク。
+         *  fix229: 採取の段階ノードも1ランクだけ。 */
+        public int maxRank() {
+            return isStage() ? 1 : MAX_RANK;
+        }
+
+        /** fix229: 段階ノード（制作系／採取3系統／採取マスター）。 */
+        public boolean isStage() {
+            return isCraftStage() || isGatheringStage();
+        }
+
+        /** fix229: 採取の段階ノードか。 */
+        public boolean isGatheringStage() {
+            return id.startsWith("mining_") || id.startsWith("lumber_")
+                    || id.startsWith("fishing_")
+                    || this == GATHERING_MASTER;
+        }
+
+        /** fix229: 旧《採掘》《伐採》《釣り》は段階へ移行済みで
+         *  メニュー・バフ対象に出さない（保存データ移行用に残す）。 */
+        public boolean isHidden() {
+            return this == MINING || this == LUMBER || this == FISHING;
+        }
+
+        /** fix227: 制作かけだし〜マスタースミスの5段階か。 */
+        public boolean isCraftStage() {
+            return switch (this) {
+                case CRAFT_NOVICE, CRAFT_JOURNEYMAN, CRAFT_SKILLED,
+                        CRAFT_MASTER, MASTER_SMITH -> true;
+                default -> false;
+            };
+        }
+
+        /** fix230: 戦闘は10種×5段階=50枠（段階を個別行に展開）。 */
+        public boolean isCombat() {
+            return "戦闘".equals(group);
+        }
+
         /** fix219: 名前に数字を付ける（伐採1・採掘2…）。
-         *  未解放（ランク0）は次に開く1として表示する。 */
+         *  未解放（ランク0）は次に開く1として表示する。
+         *  fix227: 制作系5段階は名前そのまま（数字なし）。 */
         public String displayName(int rank) {
-            return displayName
-                    + Math.max(1, Math.min(MAX_RANK, rank));
+            return isStage() ? displayName
+                    : displayName
+                            + Math.max(1, Math.min(MAX_RANK, rank));
         }
 
         /** fix219: バフ名にもレベルを付ける（入れ食い1等）。 */
         public String buffLabel(int level) {
-            return buffLabel
-                    + Math.max(1, Math.min(MAX_RANK, level));
+            return isStage() ? buffLabel
+                    : buffLabel
+                            + Math.max(1, Math.min(MAX_RANK, level));
         }
     }
+
+    /** fix230: 戦闘スキルの構成（10種×5段階=合計50枠）。 */
+    public static final int COMBAT_SKILL_TYPES = 10;
+    public static final int COMBAT_SKILL_STAGES =
+            NormalSkill.MAX_RANK;
+    public static final int COMBAT_SKILL_TOTAL =
+            COMBAT_SKILL_TYPES * COMBAT_SKILL_STAGES;
 
     /** 熟練度の最大値（fix201、ユーザー指定）。 */
     public static final int MAX_PROFICIENCY = 2000;
@@ -398,6 +548,12 @@ public final class SkillTree {
 
     public static int buffDurationTicks(int level) {
         return (20 + 5 * Math.max(0, level - 1)) * 20;
+    }
+
+    /** fix229: 釣りだけ効果1分（ユーザー指定）。 */
+    public static int buffDurationTicks(NormalSkill skill, int level) {
+        return skill.id.startsWith("fishing_")
+                ? 60 * 20 : buffDurationTicks(level);
     }
 
     private SkillTree() {}
@@ -434,6 +590,57 @@ public final class SkillTree {
                 if (!skills.isEmpty()) {
                     learnedTag(tag).add(StringTag.valueOf(skills.get(0).id));
                 }
+            }
+        }
+        if (!tag.getBoolean("fix227_craft_tree")) {
+            // fix227: 修理スキル削除。割り振っていたSPを返却し、
+            // ordinalがずれるのでバフ対象／発動中は解除する。
+            // 他スキルの保存ランク（rank_<id>）はそのまま残る。
+            tag.putBoolean("fix227_craft_tree", true);
+            int repairRank = Math.max(0, tag.getInt("rank_repair"));
+            if (repairRank > 0) {
+                tag.putInt("skill_points",
+                        tag.getInt("skill_points") + repairRank);
+                tag.remove("rank_repair");
+            }
+            tag.putInt("buff_selected", 0);
+            tag.putInt("buff_active", -1);
+            tag.putLong("buff_until", 0L);
+        }
+        if (!tag.getBoolean("fix229_gathering_tree")) {
+            // fix229: 旧《採掘》《伐採》《釣り》のランクを
+            // かけだし〜マスターの段階へ1対1で移行する（SP返却
+            // ではなく同数の段階が開く）。旧ランクは消し、旧スキルが
+            // バフ対象／発動中なら解除する。
+            tag.putBoolean("fix229_gathering_tree", true);
+            String[][] chains = {
+                    {"mining", "mining_kakedashi", "mining_ippashi",
+                            "mining_udekiki", "mining_tatsujin",
+                            "mining_master"},
+                    {"lumber", "lumber_kakedashi", "lumber_ippashi",
+                            "lumber_udekiki", "lumber_tatsujin",
+                            "lumber_master"},
+                    {"fishing", "fishing_kakedashi", "fishing_ippashi",
+                            "fishing_udekiki", "fishing_tatsujin",
+                            "fishing_master"}};
+            for (String[] chain : chains) {
+                int old = Math.min(5,
+                        Math.max(0, tag.getInt("rank_" + chain[0])));
+                for (int i = 1; i <= old; i++) {
+                    tag.putInt("rank_" + chain[i], 1);
+                }
+                tag.remove("rank_" + chain[0]);
+            }
+            int selected = tag.getInt("buff_selected");
+            int active = tag.getInt("buff_active");
+            NormalSkill[] all = NormalSkill.values();
+            if ((selected >= 0 && selected < all.length
+                            && all[selected].isHidden())
+                    || (active >= 0 && active < all.length
+                            && all[active].isHidden())) {
+                tag.putInt("buff_selected", 0);
+                tag.putInt("buff_active", -1);
+                tag.putLong("buff_until", 0L);
             }
         }
         if (!tag.getBoolean("fix222_skill_restore")) {
@@ -494,8 +701,236 @@ public final class SkillTree {
 
     /** 通常スキルのランク（0〜5）。 */
     public static int normalSkillRank(Player player, NormalSkill skill) {
-        return Math.min(NormalSkill.MAX_RANK,
+        return Math.min(skill.maxRank(),
                 Math.max(0, data(player).getInt("rank_" + skill.id)));
+    }
+
+    // ------------------------------------------------------------------
+    // fix227: 制作ツリー（前提・表示順・制作系／精錬の確率）
+    // ------------------------------------------------------------------
+
+    /** 制作系5段階（かけだし→マスタースミスの順）。 */
+    public static final NormalSkill[] CRAFT_STAGES = {
+            NormalSkill.CRAFT_NOVICE, NormalSkill.CRAFT_JOURNEYMAN,
+            NormalSkill.CRAFT_SKILLED, NormalSkill.CRAFT_MASTER,
+            NormalSkill.MASTER_SMITH};
+
+    /** 制作系の段階ごとの素材が残る確率（%）。 */
+    private static final int[] CRAFT_REFUND_CHANCE =
+            {10, 15, 20, 25, 40};
+
+    /** 精錬ランクごとの経験値2倍の確率（%、精錬1→5）。 */
+    private static final int[] SMELT_DOUBLE_CHANCE =
+            {50, 65, 80, 90, 100};
+
+    /** クラフト時に素材が残る確率（%、所有する最高段階）。 */
+    public static int craftRefundChance(Player player) {
+        int chance = 0;
+        for (int i = 0; i < CRAFT_STAGES.length; i++) {
+            if (normalSkillRank(player, CRAFT_STAGES[i]) > 0) {
+                chance = CRAFT_REFUND_CHANCE[i];
+            }
+        }
+        return chance;
+    }
+
+    /** fix229: 採取3系統の段階（かけだし→マスターの順）。 */
+    public static final NormalSkill[] MINING_STAGES = {
+            NormalSkill.MINING_KAKEDASHI, NormalSkill.MINING_IPPASHI,
+            NormalSkill.MINING_UDEKIKI, NormalSkill.MINING_TATSUJIN,
+            NormalSkill.MINING_MASTER};
+    public static final NormalSkill[] LUMBER_STAGES = {
+            NormalSkill.LUMBER_KAKEDASHI, NormalSkill.LUMBER_IPPASHI,
+            NormalSkill.LUMBER_UDEKIKI, NormalSkill.LUMBER_TATSUJIN,
+            NormalSkill.LUMBER_MASTER};
+    public static final NormalSkill[] FISHING_STAGES = {
+            NormalSkill.FISHING_KAKEDASHI, NormalSkill.FISHING_IPPASHI,
+            NormalSkill.FISHING_UDEKIKI, NormalSkill.FISHING_TATSUJIN,
+            NormalSkill.FISHING_MASTER};
+
+    /** fix229: 所有する最高段階（0〜5）。段階＝エンチャントレベル。 */
+    public static int gatheringStage(Player player,
+                                     NormalSkill[] stages) {
+        int stage = 0;
+        for (int i = 0; i < stages.length; i++) {
+            if (normalSkillRank(player, stages[i]) > 0) {
+                stage = i + 1;
+            }
+        }
+        return stage;
+    }
+
+    /** fix229: 採取マスターか（常時 効率5/幸運5/入れ食い5/宝釣り5）。 */
+    public static boolean isGatheringMaster(Player player) {
+        return normalSkillRank(player,
+                NormalSkill.GATHERING_MASTER) > 0;
+    }
+
+    /** fix229: 釣り段階ノードのレベル（かけだし=1〜マスター=5）。
+     *  釣り段階でなければ0。 */
+    public static int fishingStageLevel(NormalSkill skill) {
+        for (int i = 0; i < FISHING_STAGES.length; i++) {
+            if (FISHING_STAGES[i] == skill) {
+                return i + 1;
+            }
+        }
+        return 0;
+    }
+
+    /** 精錬の経験値2倍の確率（%、未解放は0）。 */
+    public static int smeltDoubleChance(Player player) {
+        int rank = normalSkillRank(player, NormalSkill.SMELTING);
+        return rank <= 0 ? 0 : SMELT_DOUBLE_CHANCE[rank - 1];
+    }
+
+    /**
+     * fix227: 精錬の経験値2倍判定。かまど（FurnaceXpMixin）と
+     * リズベットの炉（LisbethFurnaceMenu）から、焼いた物を受け取る
+     * ときの基礎経験値と一緒に呼ぶ。当たれば同じ分を追加で渡す
+     * （合計2倍）。クリエイティブでは判定しない。
+     */
+    public static void applySmeltXpBonus(ServerPlayer player,
+                                         int baseXp) {
+        if (baseXp <= 0 || player.isCreative()) {
+            return;
+        }
+        int chance = smeltDoubleChance(player);
+        if (chance > 0
+                && player.getRandom().nextInt(100) < chance) {
+            player.giveExperiencePoints(baseXp);
+            player.displayClientMessage(Component.literal(
+                    "《" + NormalSkill.SMELTING.displayName(
+                                    normalSkillRank(player,
+                                            NormalSkill.SMELTING))
+                            + "》経験値2倍！"), true);
+        }
+    }
+
+    /**
+     * fix227: 通常スキルの前提。nextRank（次に上げるランク）に
+     * 必要な前提スキル。無ければ null。制作の連鎖は
+     * かけだし→精錬1→付与1→鍛冶1→いっぱし→精錬2→付与2→
+     * うできき→精錬3→付与3→たつじん→精錬4→付与4→
+     * マスタースミス→精錬5→付与5。枝（木工・裁縫・強化・
+     * 防具・細工・錬金）は近い所にぶら下げる。既に割り振り済みの
+     * ランクは前提を満たしていなくても剥奪しない（次のランクを
+     * 上げるときだけ判定する）。
+     */
+    public static NormalSkill prerequisiteSkill(NormalSkill skill,
+                                                int nextRank) {
+        return switch (skill) {
+            // 精錬n は制作系の第n段階が前提。
+            case SMELTING -> nextRank >= 1 && nextRank <= 5
+                    ? CRAFT_STAGES[nextRank - 1] : null;
+            // 付与n は精錬n が前提。
+            case ENCHANTING -> nextRank >= 1 && nextRank <= 5
+                    ? NormalSkill.SMELTING : null;
+            // 鍛冶1 は付与1 が前提（2以降は前提なし）。
+            case SMITHING -> nextRank == 1
+                    ? NormalSkill.ENCHANTING : null;
+            case CRAFT_NOVICE -> null;
+            // いっぱしは鍛冶1、うできき以降は付与2/3/4が前提。
+            case CRAFT_JOURNEYMAN -> NormalSkill.SMITHING;
+            case CRAFT_SKILLED, CRAFT_MASTER, MASTER_SMITH ->
+                    NormalSkill.ENCHANTING;
+            // 枝スキル（ランク1だけ前提）。
+            case CARPENTRY, SEWING -> nextRank == 1
+                    ? NormalSkill.CRAFT_NOVICE : null;
+            case ENHANCE, ARMOR_MAINTENANCE -> nextRank == 1
+                    ? NormalSkill.SMITHING : null;
+            case JEWELRY -> nextRank == 1
+                    ? NormalSkill.CRAFT_JOURNEYMAN : null;
+            case ALCHEMY -> nextRank == 1
+                    ? NormalSkill.ENCHANTING : null;
+            // fix229: 採取3系統は前の段階が前提（かけだしは前提なし）。
+            case MINING_IPPASHI -> NormalSkill.MINING_KAKEDASHI;
+            case MINING_UDEKIKI -> NormalSkill.MINING_IPPASHI;
+            case MINING_TATSUJIN -> NormalSkill.MINING_UDEKIKI;
+            case MINING_MASTER -> NormalSkill.MINING_TATSUJIN;
+            case LUMBER_IPPASHI -> NormalSkill.LUMBER_KAKEDASHI;
+            case LUMBER_UDEKIKI -> NormalSkill.LUMBER_IPPASHI;
+            case LUMBER_TATSUJIN -> NormalSkill.LUMBER_UDEKIKI;
+            case LUMBER_MASTER -> NormalSkill.LUMBER_TATSUJIN;
+            case FISHING_IPPASHI -> NormalSkill.FISHING_KAKEDASHI;
+            case FISHING_UDEKIKI -> NormalSkill.FISHING_IPPASHI;
+            case FISHING_TATSUJIN -> NormalSkill.FISHING_UDEKIKI;
+            case FISHING_MASTER -> NormalSkill.FISHING_TATSUJIN;
+            // 採取マスターは3系統全部（残り2つは
+            // extraPrerequisites で判定する）。
+            case GATHERING_MASTER -> NormalSkill.MINING_MASTER;
+            default -> null;
+        };
+    }
+
+    /** fix229: 前提が複数あるスキルの追加前提（採取マスター用）。 */
+    public static NormalSkill[] extraPrerequisites(NormalSkill skill) {
+        return skill == NormalSkill.GATHERING_MASTER
+                ? new NormalSkill[] {NormalSkill.LUMBER_MASTER,
+                        NormalSkill.FISHING_MASTER}
+                : new NormalSkill[0];
+    }
+
+    /** 前提スキルに必要なランク（前提が無ければ0）。 */
+    public static int prerequisiteRank(NormalSkill skill,
+                                       int nextRank) {
+        if (prerequisiteSkill(skill, nextRank) == null) {
+            return 0;
+        }
+        return switch (skill) {
+            // 付与n は精錬n。
+            case ENCHANTING -> nextRank;
+            // うできき=付与2、たつじん=付与3、マスター=付与4。
+            case CRAFT_SKILLED -> 2;
+            case CRAFT_MASTER -> 3;
+            case MASTER_SMITH -> 4;
+            default -> 1;
+        };
+    }
+
+    /** SAOメニューでの表示順（制作はツリーの連鎖順、他はenum順）。 */
+    public static int normalSkillOrder(NormalSkill skill) {
+        return switch (skill) {
+            case CRAFT_NOVICE -> 0;
+            case SMELTING -> 1;
+            case ENCHANTING -> 2;
+            case SMITHING -> 3;
+            case CRAFT_JOURNEYMAN -> 4;
+            case CRAFT_SKILLED -> 5;
+            case CRAFT_MASTER -> 6;
+            case MASTER_SMITH -> 7;
+            case ENHANCE -> 8;
+            case CARPENTRY -> 9;
+            case SEWING -> 10;
+            case JEWELRY -> 11;
+            case ALCHEMY -> 12;
+            case ARMOR_MAINTENANCE -> 13;
+            // fix229: 採取は3系統の段階順→残りの採取スキル→
+            // 採取マスター（計23枠、旧採掘/伐採/釣りは非表示）。
+            case MINING_KAKEDASHI -> 0;
+            case MINING_IPPASHI -> 1;
+            case MINING_UDEKIKI -> 2;
+            case MINING_TATSUJIN -> 3;
+            case MINING_MASTER -> 4;
+            case LUMBER_KAKEDASHI -> 5;
+            case LUMBER_IPPASHI -> 6;
+            case LUMBER_UDEKIKI -> 7;
+            case LUMBER_TATSUJIN -> 8;
+            case LUMBER_MASTER -> 9;
+            case FISHING_KAKEDASHI -> 10;
+            case FISHING_IPPASHI -> 11;
+            case FISHING_UDEKIKI -> 12;
+            case FISHING_TATSUJIN -> 13;
+            case FISHING_MASTER -> 14;
+            case GATHERING -> 15;
+            case HUNTING -> 16;
+            case QUARRYING -> 17;
+            case GEM_MINING -> 18;
+            case FARMING -> 19;
+            case HERBALISM -> 20;
+            case CAVE_EXPLORATION -> 21;
+            case GATHERING_MASTER -> 22;
+            default -> 100 + skill.ordinal();
+        };
     }
 
     /** ツリー内の位置（カテゴリ内の並び順、0始まり）。 */
@@ -636,18 +1071,68 @@ public final class SkillTree {
      *  1ランク=1pt、最大5。クリエイティブは消費なし（テスト用）。 */
     public static void handleAllocatePacket(ServerPlayer player,
                                             int skillOrdinal) {
+        handleAllocatePacket(player, skillOrdinal, 0);
+    }
+
+    /**
+     * fix230: 段階指定の割り振り。戦闘は50行（10種×5段階）から
+     * 段階を指定してクリックするので、指定段階が「次に開く段階」
+     * （現在ランク+1）でなければ開けない（前段階が前提）。
+     * targetStage=0 は従来通り次のランクを開く。
+     */
+    public static void handleAllocatePacket(ServerPlayer player,
+                                            int skillOrdinal,
+                                            int targetStage) {
         NormalSkill[] skills = NormalSkill.values();
         if (skillOrdinal < 0 || skillOrdinal >= skills.length) {
             return;
         }
         NormalSkill skill = skills[skillOrdinal];
+        if (skill.isHidden()) {
+            return; // fix229: 移行済みの旧スキルには割り振れない
+        }
         CompoundTag tag = data(player);
         int rank = normalSkillRank(player, skill);
-        if (rank >= NormalSkill.MAX_RANK) {
+        if (targetStage > 0 && targetStage != rank + 1) {
+            player.displayClientMessage(Component.literal(
+                    targetStage <= rank
+                            ? "《" + skill.displayName(targetStage)
+                                    + "》は習得済"
+                            : "前提《"
+                                    + skill.displayName(targetStage - 1)
+                                    + "》を先に解放して"), true);
+            sync(player);
+            return;
+        }
+        if (rank >= skill.maxRank()) {
             player.displayClientMessage(Component.literal(
                     "《" + skill.displayName(rank) + "》は最大ランク"), true);
             sync(player);
             return;
+        }
+        // fix227: 制作ツリーの前提（クリエイティブはテスト用に免除）。
+        NormalSkill prereq = prerequisiteSkill(skill, rank + 1);
+        if (prereq != null && !player.isCreative()
+                && normalSkillRank(player, prereq)
+                        < prerequisiteRank(skill, rank + 1)) {
+            player.displayClientMessage(Component.literal(
+                    "前提《" + prereq.displayName(
+                                    prerequisiteRank(skill, rank + 1))
+                            + "》が必要"), true);
+            sync(player);
+            return;
+        }
+        // fix229: 採取マスターの追加前提（伐採/釣りマスター）。
+        if (!player.isCreative()) {
+            for (NormalSkill extra : extraPrerequisites(skill)) {
+                if (normalSkillRank(player, extra) <= 0) {
+                    player.displayClientMessage(Component.literal(
+                            "前提《" + extra.displayName(1)
+                                    + "》が必要"), true);
+                    sync(player);
+                    return;
+                }
+            }
         }
         if (!player.isCreative()) {
             int points = skillPoints(player);
@@ -711,6 +1196,39 @@ public final class SkillTree {
         return data(player).getLong("buff_cd_" + skill.id);
     }
 
+    /** fix229: Bキーバフの対象にできるか。常時効果の段階ノード
+     *  （制作系・採掘・伐採・採取マスター）と移行済み旧スキルは
+     *  対象外。釣り段階は所有する最高段階だけ（クリエイティブは
+     *  釣りマスターだけ）対象にする。 */
+    public static boolean isBuffSelectable(Player player,
+                                           NormalSkill skill) {
+        if (skill.isHidden() || skill.isCraftStage()
+                || skill.id.startsWith("mining_")
+                || skill.id.startsWith("lumber_")
+                || skill == NormalSkill.GATHERING_MASTER) {
+            return false;
+        }
+        int fishing = fishingStageLevel(skill);
+        if (fishing > 0) {
+            return player.isCreative()
+                    ? skill == NormalSkill.FISHING_MASTER
+                    : fishing == gatheringStage(player, FISHING_STAGES);
+        }
+        return player.isCreative()
+                || normalSkillRank(player, skill) > 0;
+    }
+
+    /** fix229: バフのレベル。釣り段階は段階（1〜5）、他はランク。
+     *  クリエイティブは最大（釣りは入れ食い5）。 */
+    public static int buffLevelFor(Player player, NormalSkill skill) {
+        int fishing = fishingStageLevel(skill);
+        if (fishing > 0) {
+            return player.isCreative() ? 5 : fishing;
+        }
+        return player.isCreative() ? skill.maxRank()
+                : normalSkillRank(player, skill);
+    }
+
     /** fix210: Bキー（action 0=発動、1=Shift+Bで対象を次の
      *  解放済みスキルへ切替）。サーバー検証。 */
     public static void handleBuffPacket(ServerPlayer player, int action) {
@@ -721,14 +1239,15 @@ public final class SkillTree {
             int start = selectedBuffSkill(player).ordinal();
             for (int i = 1; i <= skills.length; i++) {
                 NormalSkill next = skills[(start + i) % skills.length];
-                if (player.isCreative()
-                        || normalSkillRank(player, next) > 0) {
+                // fix227: 制作系5段階は常時効果なのでバフ対象外。
+                // fix229: 採掘/伐採段階・採取マスターも常時効果で
+                // 対象外。釣り段階は所有する最高段階だけ対象
+                // （入れ食いのレベルは段階で決まる）。旧スキルも対象外。
+                if (isBuffSelectable(player, next)) {
                     tag.putInt("buff_selected", next.ordinal());
                     long cd = Math.max(0,
                             buffCooldownUntil(player, next) - now);
-                    int nextLevel = player.isCreative()
-                            ? NormalSkill.MAX_RANK
-                            : normalSkillRank(player, next);
+                    int nextLevel = buffLevelFor(player, next);
                     player.displayClientMessage(Component.literal(
                             "バフ対象: 《" + next.displayName(nextLevel)
                                     + "》 " + next.buffLabel(nextLevel)
@@ -771,8 +1290,24 @@ public final class SkillTree {
             sync(player);
             return;
         }
-        int level = player.isCreative() ? NormalSkill.MAX_RANK : rank;
-        int duration = buffDurationTicks(level);
+        int level = buffLevelFor(player, skill);
+        // fix227: 付与は時間バフではなく、その場で手持ちに
+        // ランダム付与する（失敗したら再使用待ちは消費しない）。
+        if (skill == NormalSkill.ENCHANTING) {
+            if (!applyRandomEnchant(player, level)) {
+                sync(player);
+                return;
+            }
+            tag.putLong("buff_cd_" + skill.id,
+                    now + (player.isCreative()
+                            ? 0 : BUFF_COOLDOWN_TICKS));
+            player.level().playSound(null, player.blockPosition(),
+                    SoundEvents.ENCHANTMENT_TABLE_USE,
+                    SoundSource.PLAYERS, 0.8F, 1.2F);
+            sync(player);
+            return;
+        }
+        int duration = buffDurationTicks(skill, level);
         tag.putInt("buff_active", skill.ordinal());
         tag.putInt("buff_level", level);
         tag.putLong("buff_until", now + duration);
@@ -780,7 +1315,8 @@ public final class SkillTree {
                 now + (player.isCreative() ? 0 : BUFF_COOLDOWN_TICKS));
         applyBuffEffects(player, skill, level);
         // fix219: 釣りは投げ済みの浮きにも入れ食いを効かせる。
-        if (skill == NormalSkill.FISHING && player.fishing != null) {
+        // fix229: 釣り段階ノード（効果1分）でも同じ。
+        if (fishingStageLevel(skill) > 0 && player.fishing != null) {
             applyLure(player.fishing, level);
         }
         player.level().playSound(null, player.blockPosition(),
@@ -792,6 +1328,97 @@ public final class SkillTree {
                         + "秒、既存エンチャントとは大きい方だけ）"),
                 true);
         sync(player);
+    }
+
+    /**
+     * fix227: 《付与》Bキーで手持ち（メインハンド）にランダムな
+     * エンチャントを1つ付ける。エンチャントテーブル／金床／
+     * エンチャント本の経路を封じた代替。ランクが上がるほど
+     * レアなエンチャントと高いレベルが付きやすい
+     * （付与1=弱い物だけ・レベル1、付与5=宝物級も・最大レベルまで）。
+     * 呪いは付かない。既に付いている物はレベルが上がる方向にだけ
+     * 選ばれる。付けられなければ false（再使用待ちは消費しない）。
+     */
+    private static boolean applyRandomEnchant(ServerPlayer player,
+                                              int rank) {
+        ItemStack stack = player.getMainHandItem();
+        if (stack.isEmpty() || stack.is(Items.ENCHANTED_BOOK)) {
+            player.displayClientMessage(Component.literal(
+                    "付与したいアイテムを手に持って"), true);
+            return false;
+        }
+        Map<Enchantment, Integer> existing =
+                EnchantmentHelper.getEnchantments(stack);
+        List<Enchantment> candidates = new ArrayList<>();
+        List<Double> weights = new ArrayList<>();
+        double total = 0.0;
+        for (Enchantment enchantment
+                : BuiltInRegistries.ENCHANTMENT) {
+            if (enchantment.isCurse()
+                    || !enchantment.canEnchant(stack)
+                    || existing.getOrDefault(enchantment, 0)
+                            >= enchantment.getMaxLevel()) {
+                continue;
+            }
+            // 宝物級（修繕など）は付与4から。
+            if (enchantment.isTreasureOnly() && rank < 4) {
+                continue;
+            }
+            boolean compatible = true;
+            for (Enchantment other : existing.keySet()) {
+                if (other != enchantment
+                        && !enchantment.isCompatibleWith(other)) {
+                    compatible = false;
+                    break;
+                }
+            }
+            if (!compatible) {
+                continue;
+            }
+            double weight = switch (enchantment.getRarity()) {
+                case COMMON -> 10.0;
+                case UNCOMMON -> 5.0 * (1.0 + 0.5 * (rank - 1));
+                case RARE -> 2.0 * (1.0 + 1.5 * (rank - 1));
+                case VERY_RARE -> 1.0 * (1.0 + 3.0 * (rank - 1));
+            };
+            candidates.add(enchantment);
+            weights.add(weight);
+            total += weight;
+        }
+        if (candidates.isEmpty()) {
+            player.displayClientMessage(Component.literal(
+                    "このアイテムには付けられるエンチャントがない"),
+                    true);
+            return false;
+        }
+        double roll = player.getRandom().nextDouble() * total;
+        Enchantment chosen = candidates.get(candidates.size() - 1);
+        for (int i = 0; i < candidates.size(); i++) {
+            roll -= weights.get(i);
+            if (roll <= 0.0) {
+                chosen = candidates.get(i);
+                break;
+            }
+        }
+        int cap = Math.min(chosen.getMaxLevel(), Math.max(1, rank));
+        int level = cap;
+        float levelRoll = player.getRandom().nextFloat();
+        if (levelRoll >= 0.75F) {
+            level = Math.max(1, cap - 2);
+        } else if (levelRoll >= 0.5F) {
+            level = Math.max(1, cap - 1);
+        }
+        int before = existing.getOrDefault(chosen, 0);
+        int after = Math.min(chosen.getMaxLevel(),
+                Math.max(level, before + 1));
+        Map<Enchantment, Integer> updated = new HashMap<>(existing);
+        updated.put(chosen, after);
+        EnchantmentHelper.setEnchantments(updated, stack);
+        player.displayClientMessage(Component.literal(
+                "《" + NormalSkill.ENCHANTING.displayName(rank)
+                        + "》").append(chosen.getFullname(after))
+                        .append(Component.literal(" を付与した")), true);
+        return true;
     }
 
     /** 効果（ポーション系）で表すバフ。バニラの効果マージは
@@ -1016,15 +1643,6 @@ public final class SkillTree {
                                 MobEffects.GLOWING, 30, 0, false, false));
                     }
                 }
-                int repair = normalSkillRank(player, NormalSkill.REPAIR);
-                if (repair > 0 && now % 200 == 0) {
-                    ItemStack held = player.getMainHandItem();
-                    if (held.isDamageableItem()
-                            && held.getDamageValue() > 0) {
-                        held.setDamageValue(Math.max(0,
-                                held.getDamageValue() - repair));
-                    }
-                }
                 // fix211: 追加通常スキルの常時効果。
                 if (normalSkillRank(player, NormalSkill.HIDING) > 0
                         && player.isShiftKeyDown()) {
@@ -1032,7 +1650,7 @@ public final class SkillTree {
                             MobEffects.MOVEMENT_SPEED, 40, 0,
                             false, false));
                 }
-                // fix222: 《回復》10秒被弾なしで少しずつ回復。
+                // fix222: 《バトルヒーリングスキル》10秒被弾なしで少しずつ回復。
                 int battleHealing = normalSkillRank(player,
                         NormalSkill.BATTLE_HEALING);
                 if (battleHealing > 0 && player.isAlive()
@@ -1198,26 +1816,7 @@ public final class SkillTree {
                     }
                 }
             }
-            case ENCHANTING -> {
-                if (now % 100 == 0) {
-                    player.giveExperiencePoints(level);
-                }
-            }
-            case REPAIR -> {
-                if (now % 40 == 0) {
-                    ItemStack held = player.getMainHandItem();
-                    // 修繕エンチャント持ちには重ねない（最大値方式）。
-                    if (held.isDamageableItem()
-                            && held.getDamageValue() > 0
-                            && EnchantmentHelper
-                                    .getItemEnchantmentLevel(
-                                            Enchantments.MENDING,
-                                            held) <= 0) {
-                        held.setDamageValue(Math.max(0,
-                                held.getDamageValue() - level));
-                    }
-                }
-            }
+            // fix227: 付与は即時付与（時間バフなし）、修理は削除。
             default -> {
             }
         }
@@ -1815,8 +2414,26 @@ public final class SkillTree {
     }
 
     /** fix219: 釣りバフ＝入れ食い（ランク）。投げた浮きの
-     *  入れ食いレベルを、竿の入れ食いとバフの大きい方にする。 */
+     *  入れ食いレベルを、竿の入れ食いとバフの大きい方にする。
+     *  fix229: 釣り段階バフ（効果1分）と、採取マスターの常時
+     *  入れ食い5＋宝釣り5も同じ方式（大きい方だけ）。 */
     private static Field lureSpeedField;
+    private static Field luckField;
+
+    private static void applyLuck(FishingHook hook, int level) {
+        try {
+            if (luckField == null) {
+                luckField = ObfuscationReflectionHelper.findField(
+                        FishingHook.class, "f_37096_");
+            }
+            int current = luckField.getInt(hook);
+            if (level > current) {
+                luckField.setInt(hook, level);
+            }
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            // 宝釣りが効かないだけで落とさない。
+        }
+    }
 
     private static void applyLure(FishingHook hook, int level) {
         try {
@@ -1841,7 +2458,16 @@ public final class SkillTree {
                         instanceof ServerPlayer owner)) {
             return;
         }
-        int level = buffLevel(owner, NormalSkill.FISHING);
+        int level = 0;
+        NormalSkill active = activeBuffSkill(owner);
+        if (active != null && fishingStageLevel(active) > 0) {
+            level = activeBuffLevel(owner);
+        }
+        if (isGatheringMaster(owner)) {
+            // fix229: 採取マスターは常時 入れ食い5＋宝釣り5。
+            level = Math.max(level, 5);
+            applyLuck(hook, 5);
+        }
         if (level > 0) {
             applyLure(hook, level);
         }
@@ -2165,17 +2791,8 @@ public final class SkillTree {
             return;
         }
         ItemStack held = player.getMainHandItem();
-        int mining = normalSkillRank(player, NormalSkill.MINING);
-        if (mining > 0 && held.getItem() instanceof PickaxeItem) {
-            event.setNewSpeed(event.getNewSpeed()
-                    * (1.0F + 0.10F * mining));
-        }
-        int lumber = normalSkillRank(player, NormalSkill.LUMBER);
-        if (lumber > 0 && held.getItem() instanceof AxeItem
-                && event.getState().is(BlockTags.LOGS)) {
-            event.setNewSpeed(event.getNewSpeed()
-                    * (1.0F + 0.15F * lumber));
-        }
+        // fix229: 旧《採掘》《伐採》の%速度は廃止し、段階の
+        // 効率強化（常時、下の最大値方式）に置き換えた。
         // fix222: 《採石》石系ブロックの速度。
         int quarrying = normalSkillRank(player,
                 NormalSkill.QUARRYING);
@@ -2187,18 +2804,28 @@ public final class SkillTree {
         // fix210: 効率強化バフ。道具の効率強化と大きい方だけ
         // （バニラの加算 Lv^2+1 の差分だけ足す）。
         int efficiencyBuff = 0;
+        boolean master = isGatheringMaster(player);
         if (held.getItem() instanceof PickaxeItem) {
-            efficiencyBuff = buffLevel(player, NormalSkill.MINING);
+            // fix229: 採掘段階は石・鉱石に効率強化（段階、常時）。
+            // 採取マスターは効率強化5。
+            if (isStoneBlock(event.getState())
+                    || isOreBlock(event.getState())) {
+                efficiencyBuff = Math.max(
+                        gatheringStage(player, MINING_STAGES),
+                        master ? 5 : 0);
+            }
             if (isStoneBlock(event.getState())) {
                 efficiencyBuff = Math.max(efficiencyBuff,
                         buffLevel(player, NormalSkill.QUARRYING));
             }
         } else if (held.getItem() instanceof AxeItem) {
-            // fix222: 《木工》バフは斧全般、《伐採》は原木のみ。
+            // fix222: 《木工》バフは斧全般。
+            // fix229: 伐採段階は原木に効率強化（段階、常時）。
             efficiencyBuff = buffLevel(player, NormalSkill.CARPENTRY);
             if (event.getState().is(BlockTags.LOGS)) {
                 efficiencyBuff = Math.max(efficiencyBuff,
-                        buffLevel(player, NormalSkill.LUMBER));
+                        Math.max(gatheringStage(player, LUMBER_STAGES),
+                                master ? 5 : 0));
             }
         }
         if (efficiencyBuff > 0
@@ -2242,6 +2869,46 @@ public final class SkillTree {
         // fix222: 宝石（鉱石）／農業（作物）／薬草（花・草）／
         // 木工（原木）。幸運バフは道具の幸運を超えた分だけ上乗せ。
         if (isOreBlock(event.getState())) {
+            // fix229: 採掘段階／採取マスターの幸運（常時）。
+            // 道具の幸運を超えた分だけ、追加ドロップで上乗せする
+            // （最大値方式。シルクタッチ・古代の残骸は対象外）。
+            int fortuneSkill = Math.max(
+                    gatheringStage(player, MINING_STAGES),
+                    isGatheringMaster(player) ? 5 : 0);
+            int fortuneExcessOre = Math.max(0,
+                    fortuneSkill - fortuneExisting);
+            if (fortuneExcessOre > 0
+                    && player.getMainHandItem().getItem()
+                            instanceof PickaxeItem
+                    && EnchantmentHelper.getItemEnchantmentLevel(
+                            Enchantments.SILK_TOUCH,
+                            player.getMainHandItem()) <= 0
+                    && !event.getState().is(Blocks.ANCIENT_DEBRIS)
+                    && player.getRandom().nextFloat()
+                            < Math.min(0.75F,
+                                    fortuneExcessOre * 0.15F)) {
+                try {
+                    LootParams.Builder params = new LootParams.Builder(
+                            player.serverLevel())
+                            .withParameter(LootContextParams.ORIGIN,
+                                    Vec3.atCenterOf(event.getPos()))
+                            .withParameter(LootContextParams.TOOL,
+                                    player.getMainHandItem())
+                            .withParameter(
+                                    LootContextParams.BLOCK_STATE,
+                                    event.getState());
+                    for (ItemStack drop
+                            : event.getState().getDrops(params)) {
+                        if (!drop.isEmpty()) {
+                            Block.popResource(player.serverLevel(),
+                                    event.getPos(),
+                                    drop.copyWithCount(1));
+                        }
+                    }
+                } catch (RuntimeException e) {
+                    // 追加ドロップに失敗しても掘削自体は止めない。
+                }
+            }
             float chance = normalSkillRank(player,
                     NormalSkill.GEM_MINING) * 0.02F
                     + Math.max(0, buffLevel(player,
