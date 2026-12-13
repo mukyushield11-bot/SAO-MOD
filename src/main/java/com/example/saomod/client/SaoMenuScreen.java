@@ -1,6 +1,7 @@
 package com.example.saomod.client;
 
 import com.example.saomod.ability.SkillTree;
+import com.example.saomod.ability.SwordSkill;
 import com.example.saomod.network.ModNetwork;
 import java.util.ArrayList;
 import java.util.List;
@@ -35,11 +36,14 @@ import org.lwjgl.glfw.GLFW;
  * back; E/Esc closes. The game keeps running and the player can
  * keep moving (InvMove).
  *
- * fix205: skill-point UI lives here (Profile > Skills >
- * スキルPT) in the same white/orange SAO style, not in the
- * ステイシアの窓. fix207: proficiency values are not shown
- * in this panel; it lists only the normal skills with their
- * ranks and + allocation buttons (server-validated packet).
+ * fix205: skill-point UI lives here (Profile > Skills) in the
+ * same white/orange SAO style, not in the ステイシアの窓.
+ * fix207: proficiency values are not shown here. fix208: the
+ * cascade is Skills > category > individual skill. Sword skills
+ * are a separate frame and unlock when proficiency reaches the
+ * requirement (grey locked until then, no SP unlock); normal
+ * skills unlock / rank up by clicking to spend SP (grey locked
+ * at rank 0).
  */
 public class SaoMenuScreen extends Screen {
 
@@ -275,6 +279,23 @@ public class SaoMenuScreen extends Screen {
             "...............",
             "...............",
         },
+        {
+            ".....#####.....",
+            "....##...##....",
+            "....##...##....",
+            "....##...##....",
+            "..###########..",
+            "..###########..",
+            "..####.#.####..",
+            "..####.#.####..",
+            "..###########..",
+            "..###########..",
+            "...............",
+            "...............",
+            "...............",
+            "...............",
+            "...............",
+        },
     };
 
     private static final int ICON_D = 26;
@@ -300,10 +321,20 @@ public class SaoMenuScreen extends Screen {
     private int hoveredRow = -1;
     private int hoveredChild = -1;
     private boolean onProfilePanel;
-    // fix205: proficiency / skill-point panel (SAO menu, not Stacia).
-    private boolean proficiencyOpen;
-    private boolean onProficiencyPanel;
-    private int hoveredNormal = -1;
+    // fix208: Skills > category > individual cascade panel.
+    private enum SkillPanel {
+        NONE, SWORD_CATEGORIES, SWORD_SKILLS,
+        NORMAL_CATEGORIES, NORMAL_SKILLS
+    }
+
+    private static final List<String> NORMAL_GROUPS =
+            List.of("戦闘系", "料理系", "採取系", "制作系");
+    private SkillPanel skillPanel = SkillPanel.NONE;
+    private SwordSkill.Category swordCategory;
+    private String normalGroup;
+    private int skillScroll;
+    private boolean onSkillPanel;
+    private int hoveredPanelRow = -1;
     private final long openedAt = System.currentTimeMillis();
     private long cascadeAt;
     private long childAt;
@@ -421,12 +452,14 @@ public class SaoMenuScreen extends Screen {
                                                         .OpenGgoPacket())))));
                 rows.add(new Row("Skills", 6, List.of(
                         new Row("ソードスキル", 6, () -> {
-                            StaciaScreen.requestSkillPage();
-                            ModNetwork.CHANNEL.sendToServer(
-                                    new ModNetwork.OpenStaciaPacket());
-                        }),
-                        new Row("スキルPT", 6,
-                                () -> proficiencyOpen = true))));
+                            skillPanel = SkillPanel.SWORD_CATEGORIES;
+                            skillScroll = 0;
+                        }, "熟練度", List.of()),
+                        new Row("通常スキル", 6, () -> {
+                            skillPanel = SkillPanel.NORMAL_CATEGORIES;
+                            skillScroll = 0;
+                        }, "SP " + SkillClientState.skillPoints(),
+                                List.of()))));
             }
             case SOCIAL -> {
                 List<Row> party = new ArrayList<>();
@@ -520,8 +553,8 @@ public class SaoMenuScreen extends Screen {
                 }
             }
         }
-        if (proficiencyOpen) {
-            drawProficiencyPanel(g, mouseX, mouseY);
+        if (skillPanel != SkillPanel.NONE) {
+            drawSkillPanel(g, mouseX, mouseY);
         }
         drawCursor(g, mouseX, mouseY);
         super.render(g, mouseX, mouseY, partialTick);
@@ -531,19 +564,18 @@ public class SaoMenuScreen extends Screen {
         hovered = -1;
         hoveredRow = -1;
         hoveredChild = -1;
-        hoveredNormal = -1;
-        onProficiencyPanel = proficiencyOpen
+        hoveredPanelRow = -1;
+        clampSkillScroll();
+        onSkillPanel = skillPanel != SkillPanel.NONE
                 && mouseX >= profX() && mouseX < profX() + profW()
                 && mouseY >= profY() && mouseY < profY() + profH();
-        if (onProficiencyPanel) {
-            for (SkillTree.NormalSkill skill
-                    : SkillTree.NormalSkill.values()) {
-                int ry = normalRowY(skill.ordinal());
-                if (mouseY >= ry && mouseY < ry + normalRowH()
-                        && mouseX >= normalX()
-                        && mouseX < profX() + profW() - 8) {
-                    hoveredNormal = skill.ordinal();
-                }
+        if (onSkillPanel && mouseY >= profContentY()) {
+            int visible = (mouseY - profContentY())
+                    / (ROW_H + ROW_GAP);
+            int index = skillScroll + visible;
+            if (visible < visiblePanelRows()
+                    && index < panelRowCount()) {
+                hoveredPanelRow = index;
             }
         }
         onProfilePanel = profileP > 0.5F
@@ -772,7 +804,7 @@ public class SaoMenuScreen extends Screen {
     }
 
 
-    // ---- fix205/fix207: skill-point panel (SAO style) ----
+    // ---- fix208: Skills > category > individual cascade ----
 
     private int profW() {
         return Math.min(300, Math.max(260, width - 16));
@@ -800,22 +832,46 @@ public class SaoMenuScreen extends Screen {
         return profH() - 32 - 28;
     }
 
-
-    private int normalX() {
-        return profX() + 14;
+    private int visiblePanelRows() {
+        return Math.max(1, profContentH() / (ROW_H + ROW_GAP));
     }
 
-    private int normalRowH() {
-        return Math.max(13, profContentH()
-                / SkillTree.NormalSkill.values().length);
+    private List<SwordSkill> currentSwordSkills() {
+        return swordCategory == null ? List.of()
+                : SwordSkill.byCategory(swordCategory);
     }
 
-    private int normalRowY(int index) {
-        return profContentY() + index * normalRowH();
+    private List<SkillTree.NormalSkill> currentNormalSkills() {
+        List<SkillTree.NormalSkill> out = new ArrayList<>();
+        for (SkillTree.NormalSkill skill
+                : SkillTree.NormalSkill.values()) {
+            if (skill.group.equals(normalGroup)) {
+                out.add(skill);
+            }
+        }
+        return out;
     }
 
-    private int plusX() {
-        return profX() + profW() - 26;
+    private int panelRowCount() {
+        return switch (skillPanel) {
+            case SWORD_CATEGORIES ->
+                    SwordSkill.Category.values().length;
+            case SWORD_SKILLS -> currentSwordSkills().size();
+            case NORMAL_CATEGORIES -> NORMAL_GROUPS.size();
+            case NORMAL_SKILLS -> currentNormalSkills().size();
+            case NONE -> 0;
+        };
+    }
+
+    private void clampSkillScroll() {
+        int max = Math.max(0, panelRowCount() - visiblePanelRows());
+        skillScroll = Math.max(0, Math.min(skillScroll, max));
+    }
+
+    private boolean learnedClient(SwordSkill skill) {
+        return (minecraft != null && minecraft.player != null
+                && minecraft.player.isCreative())
+                || SkillClientState.isLearned(skill);
     }
 
     private String trunc(String text, int w) {
@@ -824,79 +880,225 @@ public class SaoMenuScreen extends Screen {
                         + "…";
     }
 
-    /** Cascade rows like the reference image: an orange header
-     *  row, then separated white rows (orange on hover) for the
-     *  normal skills. fix207: no proficiency display here. */
-    private void drawProficiencyPanel(GuiGraphics g, int mouseX,
-                                      int mouseY) {
+    /**
+     * Cascade rows like the reference image: orange header row,
+     * then separated white rows (orange on hover). Locked rows
+     * are grey with a lock glyph: sword skills unlock when
+     * proficiency reaches the requirement (separate frame, no SP),
+     * normal skills unlock / rank up by clicking to spend SP.
+     * Proficiency values themselves are not shown (fix207).
+     */
+    private void drawSkillPanel(GuiGraphics g, int mouseX,
+                                int mouseY) {
+        clampSkillScroll();
         int x = profX();
         int y = profY();
         int w = profW();
         int h = profH();
-        // Orange header row, like a hovered cascade row.
+        String title = switch (skillPanel) {
+            case SWORD_CATEGORIES -> "ソードスキル";
+            case SWORD_SKILLS -> swordCategory.label;
+            case NORMAL_CATEGORIES -> "通常スキル";
+            case NORMAL_SKILLS -> normalGroup;
+            case NONE -> "";
+        };
+        String headerRight = switch (skillPanel) {
+            case SWORD_CATEGORIES, SWORD_SKILLS -> "熟練度到達で開錠";
+            case NORMAL_CATEGORIES, NORMAL_SKILLS ->
+                    "未使用SP: " + SkillClientState.skillPoints();
+            case NONE -> "";
+        };
         g.fill(x + 2, y + 3, x + w + 2, y + 27,
                 argb(0x000000, 0.30F));
         g.fill(x, y, x + w, y + 24, argb(ORANGE, 0.97F));
         circle(g, x + 13, y + 12, 8, argb(DISC, 0.90F));
         glyph(g, 6, x + 13, y + 12, 0xFFFFFF, 1.0F);
-        g.drawString(font, "スキルPT", x + 27, y + 8,
+        g.drawString(font, title, x + 27, y + 8,
                 argb(0xFFFFFF, 1.0F), false);
-        String points = "未使用pt: " + SkillClientState.skillPoints();
-        g.drawString(font, points,
-                x + w - 10 - font.width(points), y + 8,
+        g.drawString(font, headerRight,
+                x + w - 10 - font.width(headerRight), y + 8,
                 argb(0xFFFFFF, 1.0F), false);
-        // Normal skills, ranks and + buttons.
-        boolean creative = minecraft != null
-                && minecraft.player != null
-                && minecraft.player.isCreative();
-        for (SkillTree.NormalSkill skill
-                : SkillTree.NormalSkill.values()) {
-            int ry = normalRowY(skill.ordinal());
-            boolean hover = skill.ordinal() == hoveredNormal;
-            int rowH = normalRowH() - 3;
-            g.fill(x + 2, ry + 2, x + w + 2, ry + rowH + 2,
-                    argb(0x000000, 0.30F));
-            g.fill(x, ry, x + w, ry + rowH,
-                    argb(hover ? ORANGE : PAPER, 0.97F));
-            circle(g, x + 12, ry + rowH / 2, 7,
-                    argb(DISC, 0.90F));
-            glyph(g, 6, x + 12, ry + rowH / 2, 0xFFFFFF, 0.9F);
-            int ink = hover ? 0xFFFFFF : TEXT;
-            int ty = ry + Math.max(0, (normalRowH() - 9) / 2);
-            g.drawString(font, skill.group, normalX() + 12, ty,
-                    argb(ink, hover ? 1.0F : 0.75F), false);
-            g.drawString(font, trunc(skill.displayName, 84),
-                    normalX() + 48, ty, argb(ink, 1.0F), false);
-            int rank = SkillClientState.rank(skill);
-            int pipX = plusX() - 52;
-            for (int i = 0; i < SkillTree.NormalSkill.MAX_RANK; i++) {
-                circle(g, pipX + i * 9, ry + normalRowH() / 2, 3,
-                        argb(i < rank ? (hover ? 0xFFFFFF : ORANGE)
-                                : 0xCCCCCC, 1.0F));
+
+        int count = panelRowCount();
+        int visible = visiblePanelRows();
+        for (int v = 0; v < visible; v++) {
+            int index = skillScroll + v;
+            if (index >= count) {
+                break;
             }
-            boolean canAllocate =
-                    rank < SkillTree.NormalSkill.MAX_RANK
-                            && (SkillClientState.skillPoints() > 0
-                                    || creative);
-            int cy = ry + normalRowH() / 2;
-            circle(g, plusX() + 8, cy, 8,
-                    argb(canAllocate ? ORANGE : 0xCCCCCC, 1.0F));
-            ring(g, plusX() + 8, cy, 8, argb(0xFFFFFF, 0.8F));
-            glyph(g, 11, plusX() + 8, cy, 0xFFFFFF, 1.0F);
+            int ry = profContentY() + v * (ROW_H + ROW_GAP);
+            boolean hover = index == hoveredPanelRow;
+            String label;
+            String right;
+            boolean locked = false;
+            int rank = -1;
+            switch (skillPanel) {
+                case SWORD_CATEGORIES -> {
+                    SwordSkill.Category category =
+                            SwordSkill.Category.values()[index];
+                    label = category.label;
+                    List<SwordSkill> skills =
+                            SwordSkill.byCategory(category);
+                    long learned = skills.stream()
+                            .filter(this::learnedClient).count();
+                    right = learned + "/" + skills.size();
+                }
+                case SWORD_SKILLS -> {
+                    SwordSkill skill = currentSwordSkills().get(index);
+                    label = skill.displayName;
+                    locked = !learnedClient(skill);
+                    right = locked ? "ロック" : "習得済";
+                }
+                case NORMAL_CATEGORIES -> {
+                    label = NORMAL_GROUPS.get(index);
+                    right = "›";
+                }
+                case NORMAL_SKILLS -> {
+                    SkillTree.NormalSkill skill =
+                            currentNormalSkills().get(index);
+                    label = skill.displayName;
+                    rank = SkillClientState.rank(skill);
+                    locked = rank <= 0;
+                    right = rank >= SkillTree.NormalSkill.MAX_RANK
+                            ? "MAX" : "1 SP";
+                }
+                default -> {
+                    label = "";
+                    right = "";
+                }
+            }
+            g.fill(x + 2, ry + 2, x + w + 2, ry + ROW_H + 2,
+                    argb(0x000000, 0.30F));
+            int fill = locked
+                    ? (hover ? 0xCFCFCF : 0xD9D9D9)
+                    : (hover ? ORANGE : PAPER);
+            g.fill(x, ry, x + w, ry + ROW_H, argb(fill, 0.97F));
+            circle(g, x + 13, ry + ROW_H / 2, 8,
+                    argb(locked ? 0x9A9A9A : DISC, 0.90F));
+            glyph(g, locked ? 12 : 6, x + 13, ry + ROW_H / 2,
+                    0xFFFFFF, 0.95F);
+            int ink = locked ? 0x777777
+                    : hover ? 0xFFFFFF : TEXT;
+            int labelW = rank >= 0 ? 120 : w - 110;
+            g.drawString(font, trunc(label, labelW), x + 27, ry + 7,
+                    argb(ink, 1.0F), false);
+            if (rank >= 0) {
+                int pipX = x + w - 108;
+                for (int i = 0;
+                     i < SkillTree.NormalSkill.MAX_RANK; i++) {
+                    circle(g, pipX + i * 9, ry + ROW_H / 2, 3,
+                            argb(i < rank
+                                    ? (hover && !locked
+                                            ? 0xFFFFFF : ORANGE)
+                                    : 0xBBBBBB, 1.0F));
+                }
+            }
+            g.drawString(font, right,
+                    x + w - 10 - font.width(right), ry + 7,
+                    argb(ink, 1.0F), false);
         }
-        // Footer: hovered skill description, else the rules.
-        String footer = hoveredNormal >= 0
-                ? "《" + SkillTree.NormalSkill.values()[hoveredNormal]
-                        .displayName + "》 "
-                        + SkillTree.NormalSkill.values()[hoveredNormal]
-                                .description
-                : "レベルアップで1pt獲得";
+
+        String footer = panelFooter();
         int fy = y + h - 24;
         g.fill(x + 2, fy + 2, x + w + 2, fy + 22,
                 argb(0x000000, 0.30F));
         g.fill(x, fy, x + w, fy + 20, argb(PAPER, 0.97F));
-        g.drawString(font, trunc(footer, w - 20), x + 10, fy + 6,
-                argb(TEXT, 1.0F), false);
+        String scroll = count > visible
+                ? "▼ " + (skillScroll + 1) + "/"
+                        + (count - visible + 1)
+                : "";
+        g.drawString(font,
+                trunc(footer, w - 20 - font.width(scroll)),
+                x + 10, fy + 6, argb(TEXT, 1.0F), false);
+        if (!scroll.isEmpty()) {
+            g.drawString(font, scroll,
+                    x + w - 10 - font.width(scroll), fy + 6,
+                    argb(TEXT, 1.0F), false);
+        }
+    }
+
+    private String panelFooter() {
+        int index = hoveredPanelRow;
+        switch (skillPanel) {
+            case SWORD_CATEGORIES -> {
+                return "カテゴリを選ぶ（別枠・熟練度到達で開錠）";
+            }
+            case NORMAL_CATEGORIES -> {
+                return "カテゴリを選ぶ（クリックでSP開錠）";
+            }
+            case SWORD_SKILLS -> {
+                if (index >= 0 && index < currentSwordSkills().size()) {
+                    SwordSkill skill = currentSwordSkills().get(index);
+                    return "《" + skill.displayName + "》 "
+                            + skill.description
+                            + (learnedClient(skill) ? ""
+                                    : "／熟練度到達で開錠");
+                }
+                return "灰色ロックは熟練度到達で開錠";
+            }
+            case NORMAL_SKILLS -> {
+                if (index >= 0
+                        && index < currentNormalSkills().size()) {
+                    SkillTree.NormalSkill skill =
+                            currentNormalSkills().get(index);
+                    return "《" + skill.displayName + "》 "
+                            + skill.description;
+                }
+                return "クリックで1SP開錠／ランクアップ";
+            }
+            default -> {
+                return "";
+            }
+        }
+    }
+
+    private void clickPanelRow(int index) {
+        switch (skillPanel) {
+            case SWORD_CATEGORIES -> {
+                swordCategory = SwordSkill.Category.values()[index];
+                skillPanel = SkillPanel.SWORD_SKILLS;
+                skillScroll = 0;
+                clickSound(1.2F);
+            }
+            case NORMAL_CATEGORIES -> {
+                normalGroup = NORMAL_GROUPS.get(index);
+                skillPanel = SkillPanel.NORMAL_SKILLS;
+                skillScroll = 0;
+                clickSound(1.2F);
+            }
+            case SWORD_SKILLS -> {
+                // Separate frame: proficiency reaching the
+                // requirement unlocks it; clicking spends no SP.
+                SwordSkill skill = currentSwordSkills().get(index);
+                clickSound(learnedClient(skill) ? 1.2F : 0.8F);
+            }
+            case NORMAL_SKILLS -> {
+                // Click to unlock / rank up with SP (server
+                // validates points and max rank).
+                SkillTree.NormalSkill skill =
+                        currentNormalSkills().get(index);
+                clickSound(1.4F);
+                ModNetwork.CHANNEL.sendToServer(
+                        new ModNetwork.SkillPointPacket(
+                                skill.ordinal()));
+            }
+            case NONE -> {
+            }
+        }
+    }
+
+    private void panelBack() {
+        switch (skillPanel) {
+            case SWORD_SKILLS -> {
+                skillPanel = SkillPanel.SWORD_CATEGORIES;
+                skillScroll = 0;
+            }
+            case NORMAL_SKILLS -> {
+                skillPanel = SkillPanel.NORMAL_CATEGORIES;
+                skillScroll = 0;
+            }
+            default -> skillPanel = SkillPanel.NONE;
+        }
     }
 
     /** Blue ring cursor replacing the OS cursor. */
@@ -930,8 +1132,8 @@ public class SaoMenuScreen extends Screen {
                                 int button) {
         updateHover((int) mouseX, (int) mouseY);
         if (button == 1) {
-            if (proficiencyOpen) {
-                proficiencyOpen = false;
+            if (skillPanel != SkillPanel.NONE) {
+                panelBack();
             } else if (openRow >= 0) {
                 openRow = -1;
             } else if (open >= 0) {
@@ -944,26 +1146,14 @@ public class SaoMenuScreen extends Screen {
         if (button != 0) {
             return super.mouseClicked(mouseX, mouseY, button);
         }
-        if (proficiencyOpen) {
-            if (onProficiencyPanel) {
-                // + allocation buttons (server validates points).
-                for (SkillTree.NormalSkill skill
-                        : SkillTree.NormalSkill.values()) {
-                    int ry = normalRowY(skill.ordinal());
-                    int dx = (int) mouseX - (plusX() + 8);
-                    int dy = (int) mouseY
-                            - (ry + normalRowH() / 2);
-                    if (dx * dx + dy * dy <= 81) {
-                        clickSound(1.4F);
-                        ModNetwork.CHANNEL.sendToServer(
-                                new ModNetwork.SkillPointPacket(
-                                        skill.ordinal()));
-                        return true;
-                    }
+        if (skillPanel != SkillPanel.NONE) {
+            if (onSkillPanel) {
+                if (hoveredPanelRow >= 0) {
+                    clickPanelRow(hoveredPanelRow);
                 }
                 return true;
             }
-            proficiencyOpen = false;
+            skillPanel = SkillPanel.NONE;
             return true;
         }
         if (onProfilePanel) {
@@ -978,7 +1168,7 @@ public class SaoMenuScreen extends Screen {
         if (open >= 0 && hoveredRow >= 0) {
             Row row = rows(Entry.values()[open]).get(hoveredRow);
             if (!row.children().isEmpty()) {
-                proficiencyOpen = false;
+                skillPanel = SkillPanel.NONE;
                 openRow = openRow == hoveredRow ? -1 : hoveredRow;
                 childAt = System.currentTimeMillis();
                 clickSound(1.2F);
@@ -988,7 +1178,7 @@ public class SaoMenuScreen extends Screen {
             return true;
         }
         if (hovered >= 0) {
-            proficiencyOpen = false;
+            skillPanel = SkillPanel.NONE;
             if (open == hovered) {
                 open = -1;
                 openRow = -1;
@@ -1010,6 +1200,18 @@ public class SaoMenuScreen extends Screen {
         }
         onClose();
         return true;
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY,
+                                 double delta) {
+        updateHover((int) mouseX, (int) mouseY);
+        if (onSkillPanel && delta != 0) {
+            skillScroll += delta > 0 ? -1 : 1;
+            clampSkillScroll();
+            return true;
+        }
+        return super.mouseScrolled(mouseX, mouseY, delta);
     }
 
     @Override
@@ -1046,6 +1248,11 @@ public class SaoMenuScreen extends Screen {
                     }
                 }
             }
+            return true;
+        }
+        if (keyCode == GLFW.GLFW_KEY_LEFT
+                && skillPanel != SkillPanel.NONE) {
+            panelBack();
             return true;
         }
         if (keyCode == GLFW.GLFW_KEY_LEFT && open >= 0) {

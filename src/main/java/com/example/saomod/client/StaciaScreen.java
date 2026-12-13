@@ -774,7 +774,7 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
                     y + LIST_PANEL_Y + 152, TEXT_DIM, false);
         }
         g.drawString(font,
-                "スキルPTはSAOメニュー（E）のSkillsから",
+                "開錠はSAOメニュー（E）のSkillsから（ソードスキルは熟練度到達）",
                 x + LIST_X + 2, y + 240, TEXT, false);
         g.drawString(font, "左の動作を選んで、習得済みの技をクリックでセット",
                 x + LIST_X + 2, y + 252, TEXT_DIM, false);
