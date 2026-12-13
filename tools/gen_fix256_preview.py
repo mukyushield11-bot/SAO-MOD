@@ -77,21 +77,20 @@ d.text((gx0 - 8, gy0 - 26), "引き量", font=tiny, fill=(80, 80, 80))
 
 # Gun silhouettes at three phases (schematic side view)
 def gun(cx, cy, pullv, label):
-    back = pullv * 46
-    dip = pullv * 16
-    cant = pullv * 10
+    back = pullv * 30
+    dip = pullv * 14
     # receiver + barrel, shifted back/dipped by pull
-    d.rectangle([cx - 90 - back, cy - 12 + dip, cx + 130 - back, cy + 2 + dip],
+    d.rectangle([cx - 62 - back, cy - 10 + dip, cx + 88 - back, cy + 2 + dip],
                 fill=(45, 45, 52))
-    d.rectangle([cx - 60 - back, cy + 2 + dip, cx - 38 - back, cy + 34 + dip],
+    d.rectangle([cx - 42 - back, cy + 2 + dip, cx - 26 - back, cy + 30 + dip],
                 fill=(45, 45, 52))  # grip
-    d.rectangle([cx + 20 - back, cy + 2 + dip, cx + 44 - back, cy + 26 + dip],
+    d.rectangle([cx + 12 - back, cy + 2 + dip, cx + 30 - back, cy + 24 + dip],
                 fill=(45, 45, 52))  # magazine
     # support hand sliding back with pull
-    hx = cx + 84 - back - pullv * 52
-    d.ellipse([hx - 15, cy + 4 + dip, hx + 15, cy + 30 + dip],
+    hx = cx + 58 - back - pullv * 38
+    d.ellipse([hx - 13, cy + 4 + dip, hx + 13, cy + 27 + dip],
               fill=(0xE8, 0xB8, 0x8A))
-    d.text((cx - 40, cy + 52), label, font=small, fill=(40, 40, 40))
+    d.text((cx - 40, cy + 58), label, font=small, fill=(40, 40, 40))
 
 py = 560
 d.rectangle([60, 470, 760, 800], fill=(255, 255, 255))
