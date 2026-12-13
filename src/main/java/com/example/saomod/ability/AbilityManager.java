@@ -6,6 +6,7 @@ import com.example.saomod.ModEntities;
 import com.example.saomod.ModItems;
 import com.example.saomod.entity.BossEntity;
 import com.example.saomod.item.GunItem;
+import com.example.saomod.item.MateChopperItem;
 import com.example.saomod.item.SilvaryEternityItem;
 import com.example.saomod.ModSaopItems;
 import com.example.saomod.entity.ThrownWeaponEntity;
@@ -1094,6 +1095,7 @@ public class AbilityManager {
         tickAnnihilateCharge(event.getServer(), now);
         tickTerariaTotems(event.getServer(), now);
         tickLiberatorCounter(event.getServer(), now);
+        tickMateChopperAura(event.getServer(), now);
     }
 
     private static void tickState(ServerPlayer player, State state, int now) {
@@ -1798,6 +1800,11 @@ public class AbilityManager {
 
     @SubscribeEvent
     public static void onLivingDeath(LivingDeathEvent event) {
+        // fix115: killing a person feeds メイトチョッパー much more.
+        if (event.getSource().getEntity() instanceof ServerPlayer mateKiller
+                && event.getSource().getDirectEntity() == mateKiller) {
+            feedMateChopper(mateKiller, event.getEntity(), true);
+        }
         if (event.getEntity() instanceof ServerPlayer player) {
             State state = STATES.get(player.getUUID());
             setPetalsOut(player, false);
@@ -1883,6 +1890,14 @@ public class AbilityManager {
                     return;
                 }
             }
+        }
+        // fix115: メイトチョッパー grows by cutting people. Direct
+        // melee/skill hits only (source entity == attacker), and not
+        // for hits already cancelled above.
+        if (event.getAmount() > 0
+                && event.getSource().getEntity() instanceof ServerPlayer mateAttacker
+                && event.getSource().getDirectEntity() == mateAttacker) {
+            feedMateChopper(mateAttacker, event.getEntity(), false);
         }
         if (tryQueueDelayedCut(event)) {
             return; // cut lands in 5 s; 心意 registers when it lands
@@ -2865,6 +2880,84 @@ public class AbilityManager {
      *  the buffed version stays ラディアント・ライト only). */
     private static void macuahuitlRosario(ServerPlayer player, int now) {
         startCombo(player, now, 20 * 20, "マザーズロザリオ", 11, 4.0F, 4);
+    }
+
+    /** fix115: メイトチョッパー専用 ラピッドバイト (中級突進技):
+     *  rush in and bite 5 times in quick succession; per-hit damage
+     *  equals the blade's current attack (3 fresh -> 10 grown), so
+     *  feeding it people makes the skill itself stronger. Black
+     *  smoke marks the bites. Cooldown 8 s placeholder. */
+    static boolean rapidBite(ServerPlayer player, int now) {
+        int attack = MateChopperItem.attackOf(player.getMainHandItem());
+        boolean started = startCombo(player, now, 8 * 20,
+                "ソードスキル「ラピッドバイト」", 5, attack, 3);
+        if (started) {
+            ring(player, player.position(), 2.0, ParticleTypes.SMOKE);
+            sound(player, SoundEvents.PLAYER_ATTACK_CRIT, 1.0F, 0.6F);
+        }
+        return started;
+    }
+
+    // ---- fix115: メイトチョッパー 黒いオーラ + 成長 ----
+
+    /** Black aura while holding メイトチョッパー (either hand), from
+     *  the start; denser as the blade grows. Server particles so
+     *  other players see it too. */
+    private static void tickMateChopperAura(
+            net.minecraft.server.MinecraftServer server, int now) {
+        if (now % 4 != 0) {
+            return;
+        }
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            ItemStack stack = player.getMainHandItem()
+                    .is(ModSaopItems.MATE_CHOPPER.get())
+                    ? player.getMainHandItem()
+                    : player.getOffhandItem()
+                            .is(ModSaopItems.MATE_CHOPPER.get())
+                            ? player.getOffhandItem() : null;
+            if (stack == null || !player.isAlive()) {
+                continue;
+            }
+            int growth = MateChopperItem.growthOf(stack);
+            int count = 3 + growth * 2;
+            double spread = 0.35 + growth * 0.05;
+            player.serverLevel().sendParticles(ParticleTypes.SMOKE,
+                    player.getX(), player.getY() + 1.0, player.getZ(),
+                    count, spread, 0.7, spread, 0.01);
+            if (growth >= 4) {
+                player.serverLevel().sendParticles(
+                        ParticleTypes.LARGE_SMOKE,
+                        player.getX(), player.getY() + 0.8, player.getZ(),
+                        2, spread, 0.5, spread, 0.01);
+            }
+        }
+    }
+
+    /** Feed the blade: cutting a person (hit) or killing one grows
+     *  メイトチョッパー toward attack 10. Feedback on attack-up. */
+    private static void feedMateChopper(ServerPlayer attacker,
+                                        LivingEntity victim, boolean kill) {
+        ItemStack stack = attacker.getMainHandItem();
+        if (!stack.is(ModSaopItems.MATE_CHOPPER.get())
+                || !MateChopperItem.isHuman(victim)
+                || victim == attacker) {
+            return;
+        }
+        boolean leveled = MateChopperItem.addPoints(stack,
+                kill ? MateChopperItem.KILL_POINTS
+                        : MateChopperItem.HIT_POINTS, kill);
+        if (leveled) {
+            int attack = MateChopperItem.attackOf(stack);
+            message(attacker, "メイトチョッパーが成長した（攻撃力 " + attack
+                    + (attack >= MateChopperItem.MAX_ATTACK ? "・上限" : "")
+                    + "）");
+            attacker.serverLevel().sendParticles(ParticleTypes.LARGE_SMOKE,
+                    attacker.getX(), attacker.getY() + 1.2, attacker.getZ(),
+                    30, 0.5, 0.8, 0.5, 0.03);
+            sound(attacker, SoundEvents.WITHER_AMBIENT, 0.7F, 0.7F);
+            // Refresh the held model (blade size) on all clients.
+            attacker.inventoryMenu.broadcastChanges();
+        }
     }
 
     // ---- fix90: リベレイター 神聖剣 ----

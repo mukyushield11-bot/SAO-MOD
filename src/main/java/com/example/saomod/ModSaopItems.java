@@ -3,6 +3,7 @@ package com.example.saomod;
 import com.example.saomod.item.AbilitySwordItem;
 import com.example.saomod.item.ConsumableThrowingWeaponItem;
 import com.example.saomod.item.LiberatorShieldItem;
+import com.example.saomod.item.MateChopperItem;
 import com.example.saomod.item.ReturningThrowingWeaponItem;
 import com.example.saomod.item.ThrowingWeaponItem;
 import java.util.ArrayList;
@@ -60,7 +61,9 @@ public class ModSaopItems {
     public static final RegistryObject<Item> NAM_DAGGER = weapon("nam_dagger", "DAGGER", 4.0F, -1.2F);
     public static final RegistryObject<Item> DIRK_OF_AGONY = weapon("dirk_of_agony", "DAGGER", 4.0F, -1.2F);
     public static final RegistryObject<Item> EBON_DAGGER = weapon("ebon_dagger", "DAGGER", 4.0F, -1.2F);
-    public static final RegistryObject<Item> MATE_CHOPPER = weapon("mate_chopper", "DAGGER", 4.0F, -1.2F);
+    // fix115: メイトチョッパー -- attack 3 -> 10 by cutting people,
+    // black aura, dedicated skill ラピッドバイト (MateChopperItem).
+    public static final RegistryObject<Item> MATE_CHOPPER = mateChopper();
     public static final RegistryObject<Item> SWORD_BREAKER = weapon("sword_breaker", "DAGGER", 4.0F, -1.2F);
     public static final RegistryObject<Item> SCIMITAR = weapon("scimitar", "CURVED", 6.0F, -2.0F);
     public static final RegistryObject<Item> SABER_OF_SANTARAM_KNIGHTS = weapon("saber_of_santaram_knights", "CURVED", 6.0F, -2.0F);
@@ -109,6 +112,14 @@ public class ModSaopItems {
     public static final RegistryObject<Item> JUMONJI_YARI = weapon("jumonji_yari", "LANCE", 7.0F, -2.6F);
     public static final RegistryObject<Item> GUILTY_THORN = weapon("guilty_thorn", "LANCE", 7.0F, -2.6F);
     public static final RegistryObject<Item> IRON_SCYTHE = weapon("iron_scythe", "SCYTHE", 9.0F, -2.6F);
+
+    private static RegistryObject<Item> mateChopper() {
+        CATEGORY.put("mate_chopper", "DAGGER");
+        RegistryObject<Item> obj = ITEMS.register("mate_chopper",
+                () -> new MateChopperItem(tier(), new Item.Properties()));
+        ALL.add(obj);
+        return obj;
+    }
 
     private static RegistryObject<Item> shield(String id) {
         CATEGORY.put(id, "SHIELD");

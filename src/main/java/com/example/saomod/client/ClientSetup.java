@@ -9,6 +9,7 @@ import com.example.saomod.ability.DualWield;
 import com.example.saomod.SaoMod;
 import com.example.saomod.entity.BossEntity;
 import com.example.saomod.item.GunItem;
+import com.example.saomod.item.MateChopperItem;
 import com.example.saomod.item.SilvaryEternityItem;
 import com.example.saomod.network.ModNetwork;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -234,6 +235,12 @@ public class ClientSetup {
                     new ResourceLocation(SaoMod.MOD_ID, "form"),
                     (stack, level, entity, seed) ->
                             SilvaryEternityItem.formOf(stack).ordinal());
+            // fix115: メイトチョッパー growth stage (0-7, NBT) --
+            // held blade model grows with attack power.
+            ItemProperties.register(ModSaopItems.MATE_CHOPPER.get(),
+                    new ResourceLocation(SaoMod.MOD_ID, "growth"),
+                    (stack, level, entity, seed) ->
+                            MateChopperItem.growthOf(stack));
             // fix18: SAOP sword-like categories (fix17 large-display set),
             // plus guilty_thorn. Elucidator/dark_repulser are SWORD here.
             java.util.Set<String> heldCats = java.util.Set.of(

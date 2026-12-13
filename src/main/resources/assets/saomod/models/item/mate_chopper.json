@@ -79,6 +79,55 @@
         "saomod:held": 1
       },
       "model": "saomod:item/mate_chopper_held"
+    },
+    {
+      "predicate": {
+        "saomod:held": 1,
+        "saomod:growth": 1
+      },
+      "model": "saomod:item/mate_chopper_held_g1"
+    },
+    {
+      "predicate": {
+        "saomod:held": 1,
+        "saomod:growth": 2
+      },
+      "model": "saomod:item/mate_chopper_held_g2"
+    },
+    {
+      "predicate": {
+        "saomod:held": 1,
+        "saomod:growth": 3
+      },
+      "model": "saomod:item/mate_chopper_held_g3"
+    },
+    {
+      "predicate": {
+        "saomod:held": 1,
+        "saomod:growth": 4
+      },
+      "model": "saomod:item/mate_chopper_held_g4"
+    },
+    {
+      "predicate": {
+        "saomod:held": 1,
+        "saomod:growth": 5
+      },
+      "model": "saomod:item/mate_chopper_held_g5"
+    },
+    {
+      "predicate": {
+        "saomod:held": 1,
+        "saomod:growth": 6
+      },
+      "model": "saomod:item/mate_chopper_held_g6"
+    },
+    {
+      "predicate": {
+        "saomod:held": 1,
+        "saomod:growth": 7
+      },
+      "model": "saomod:item/mate_chopper_held_g7"
     }
   ]
 }

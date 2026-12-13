@@ -50,6 +50,11 @@ public class SaopSkills {
                 AbilityManager.sound(p, SoundEvents.BEACON_AMBIENT, 0.8F, 2.0F);
             });
         }
+        // fix115: メイトチョッパー専用スキル ラピッドバイト (中級突進技),
+        // instead of the dagger-category ケイナイン below.
+        if (player.getMainHandItem().is(ModSaopItems.MATE_CHOPPER.get())) {
+            return AbilityManager.rapidBite(player, now);
+        }
         ResourceLocation id = BuiltInRegistries.ITEM.getKey(player.getMainHandItem().getItem());
         if (id == null) {
             return false;
@@ -63,9 +68,34 @@ public class SaopSkills {
                 AbilityManager.dash(p, 1.5, 0.15);
                 AbilityManager.coneDamage(p, 8.0, 0.92, 11.0F, ParticleTypes.CRIT);
             });
-            case "DAGGER", "KNIFE" -> AbilityManager.swordSkill(player, now, 5 * 20, "フェイタル・スラッシュ", p -> {
-                AbilityManager.dash(p, 1.3, 0.2);
-                AbilityManager.coneDamage(p, 6.0, 0.6, 12.0F, ParticleTypes.CRIT);
+            // fix115: 短剣/ナイフ全体のソードスキルはケイナイン
+            // (下段からの突き上げ技): rush in low and thrust upward,
+            // launching enemies in front into the air.
+            case "DAGGER", "KNIFE" -> AbilityManager.swordSkill(player, now, 5 * 20, "ケイナイン", p -> {
+                AbilityManager.dash(p, 1.3, 0.1);
+                net.minecraft.world.phys.Vec3 dir = p.getLookAngle();
+                for (LivingEntity t : AbilityManager.enemies(p, 5.5, true)) {
+                    net.minecraft.world.phys.Vec3 to =
+                            t.position().subtract(p.position());
+                    if (to.lengthSqr() > 0.01
+                            && to.normalize().dot(dir) >= 0.5) {
+                        AbilityManager.damage(p, t, 12.0F);
+                        // 突き上げ: launch upward, slight forward push.
+                        t.setDeltaMovement(dir.x * 0.35, 0.85, dir.z * 0.35);
+                        t.hurtMarked = true;
+                        t.fallDistance = 0.0F;
+                    }
+                }
+                // Rising slash arc from low to high in front.
+                for (int i = 0; i < 10; i++) {
+                    double f = i / 9.0;
+                    net.minecraft.world.phys.Vec3 pos = p.position()
+                            .add(dir.x * (1.2 + f * 1.6), 0.2 + f * 2.2,
+                                    dir.z * (1.2 + f * 1.6));
+                    p.serverLevel().sendParticles(ParticleTypes.CRIT,
+                            pos.x, pos.y, pos.z, 2, 0.15, 0.15, 0.15, 0.0);
+                }
+                AbilityManager.sound(p, SoundEvents.PLAYER_ATTACK_CRIT, 1.0F, 1.6F);
             });
             case "CURVED" -> AbilityManager.swordSkill(player, now, 7 * 20, "フェル・クレセント", p -> {
                 for (LivingEntity t : AbilityManager.enemies(p, 5.0, true)) {
