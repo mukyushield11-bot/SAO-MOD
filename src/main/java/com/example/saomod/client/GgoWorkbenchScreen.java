@@ -13,37 +13,38 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * fix171: 総督府 equipment workbench screen. fix175: mixed with the
- * user's CUSTOMIZE GUI reference (image-ac033df1.png) -- light grey
- * customize panel, the gun large in the centre over a yellow-green
- * wireframe silhouette, attachment slots placed around the gun part
- * they belong to (SIGHTS above, STOCK left, UNDER BARREL and
- * BULLET below, BARREL right; the diagonal gun icon is rotated
- * horizontal, muzzle right) with cyan leader lines, grey slots
- * with a red X while empty. The dark GGO outer frame, header,
- * enhance/repair buttons and inventory are kept. The whole gun
- * silhouette and the enlarged slot frames are clickable (forwarded
- * to the real 16px slots). Drawn entirely in code.
+ * user's CUSTOMIZE GUI reference (image-ac033df1.png) -- the gun
+ * large in the centre over a wireframe silhouette, attachment
+ * slots placed around the gun part they belong to (SIGHTS above,
+ * STOCK left, UNDER BARREL and BULLET below, BARREL right; the
+ * diagonal gun icon is rotated horizontal, muzzle right) with
+ * leader lines. fix176: black/green palette per user feedback --
+ * the light grey/white centre panel is gone, the gun sits
+ * directly on the dark background with only a faint green grid
+ * and corner brackets; slots are dark green with a dim green X
+ * while empty. The whole gun silhouette and the enlarged slot
+ * frames are clickable (forwarded to the real 16px slots).
+ * Drawn entirely in code.
  */
 public class GgoWorkbenchScreen
         extends AbstractContainerScreen<GgoWorkbenchMenu> {
 
-    private static final int BG_TOP = 0xF21A1E26;
-    private static final int BG_BOTTOM = 0xF20C0E13;
-    private static final int FRAME = 0xFF2EE6C8;
-    private static final int FRAME_DIM = 0xFF1E7A6C;
-    private static final int PANEL = 0xD81E242E;
-    private static final int SLOT_BG = 0xC812161D;
-    private static final int TEXT = 0xFFE8F4F2;
-    private static final int TEXT_DIM = 0xFF9FB8B2;
+    private static final int BG_TOP = 0xF20A1710;
+    private static final int BG_BOTTOM = 0xF2030805;
+    private static final int FRAME = 0xFF3CE88A;
+    private static final int FRAME_DIM = 0xFF1E7A4C;
+    private static final int PANEL = 0xD80C1F14;
+    private static final int SLOT_BG = 0xC808140D;
+    private static final int TEXT = 0xFFDFF5E4;
+    private static final int TEXT_DIM = 0xFF8FB89C;
     private static final int GOLD = 0xFFF0C850;
-    // CUSTOMIZE GUI reference palette.
-    private static final int GREY_PANEL = 0xFFBDBDBD;
-    private static final int GREY_SLOT = 0xFF8F8F8F;
-    private static final int INK = 0xFF141414;
-    private static final int INK_DIM = 0xFF3A3A3A;
-    private static final int WIRE = 0xFFC6E86B;
-    private static final int LEADER = 0xFF2E9BD8;
-    private static final int RED_X = 0xFFB02020;
+    // CUSTOMIZE GUI palette (fix176: black / green).
+    private static final int SLOT_FILL = 0xE00A1F12;
+    private static final int INK = 0xFFDFF5E4;
+    private static final int INK_DIM = 0xFF8FB89C;
+    private static final int WIRE = 0xFF7DE86B;
+    private static final int LEADER = 0xFF3CE88A;
+    private static final int EMPTY_X = 0xFF2E7A4C;
 
     private static final int PANEL_X = 14;
     private static final int PANEL_Y = 42;
@@ -88,14 +89,17 @@ public class GgoWorkbenchScreen
         g.fill(x + 52, y + 8, x + 328, y + 34, PANEL);
         frame(g, x + 52, y + 8, 276, 26, FRAME, 1);
 
-        // Light grey CUSTOMIZE panel.
-        g.fill(x + PANEL_X, y + PANEL_Y,
-                x + PANEL_X + PANEL_W, y + PANEL_Y + PANEL_H, GREY_PANEL);
-        frame(g, x + PANEL_X, y + PANEL_Y, PANEL_W, PANEL_H, INK, 1);
+        // fix176: no centre panel -- faint green grid and corner
+        // brackets only, gun directly on the dark background.
         for (int gx = PANEL_X + 24; gx < PANEL_X + PANEL_W; gx += 24) {
             g.fill(x + gx, y + PANEL_Y + 2, x + gx + 1,
-                    y + PANEL_Y + PANEL_H - 2, 0x18FFFFFF);
+                    y + PANEL_Y + PANEL_H - 2, 0x143CE88A);
         }
+        for (int gy = PANEL_Y + 24; gy < PANEL_Y + PANEL_H; gy += 24) {
+            g.fill(x + PANEL_X + 2, y + gy,
+                    x + PANEL_X + PANEL_W - 2, y + gy + 1, 0x143CE88A);
+        }
+        cornerBrackets(g, x + PANEL_X, y + PANEL_Y, PANEL_W, PANEL_H);
         gunWireframe(g, x, y);
 
         ItemStack stack = menu.equipmentStack();
@@ -106,29 +110,28 @@ public class GgoWorkbenchScreen
             int[] pos = GgoWorkbenchMenu.ATTACH_POS[i];
             line(g, x + pos[0] + 8, y + pos[1] + 8,
                     x + LEADER_TO[i][0], y + LEADER_TO[i][1],
-                    gun ? LEADER : 0xFF7A8A94);
+                    gun ? LEADER : 0xFF2E5A3E);
         }
 
         // Equipment slot frame at the gun centre.
         int sx = x + GgoWorkbenchMenu.EQUIP_X;
         int sy = y + GgoWorkbenchMenu.EQUIP_Y;
-        frame(g, sx - 10, sy - 10, 36, 36, INK, 1);
-        frame(g, sx - 9, sy - 9, 34, 34, 0xFFFFFFFF, 1);
+        frame(g, sx - 10, sy - 10, 36, 36, FRAME_DIM, 1);
         if (stack.isEmpty()) {
-            g.fill(sx - 5, sy - 5, sx + 21, sy + 21, GREY_SLOT);
-            redX(g, sx - 5, sy - 5, 26);
+            g.fill(sx - 5, sy - 5, sx + 21, sy + 21, SLOT_FILL);
+            emptyX(g, sx - 5, sy - 5, 26);
         }
 
-        // Attachment slots: grey boxes, red X while empty.
+        // Attachment slots: dark green boxes, dim green X empty.
         for (int i = 0; i < GunAttachmentItem.Slot.values().length; i++) {
             int[] pos = GgoWorkbenchMenu.ATTACH_POS[i];
             int ax = x + pos[0];
             int ay = y + pos[1];
-            g.fill(ax - 5, ay - 5, ax + 21, ay + 21, GREY_SLOT);
-            frame(g, ax - 5, ay - 5, 26, 26, 0xFFFFFFFF, 1);
-            frame(g, ax - 6, ay - 6, 28, 28, INK, 1);
+            g.fill(ax - 5, ay - 5, ax + 21, ay + 21, SLOT_FILL);
+            frame(g, ax - 5, ay - 5, 26, 26, FRAME, 1);
+            frame(g, ax - 6, ay - 6, 28, 28, FRAME_DIM, 1);
             if (!menu.slots.get(1 + i).hasItem()) {
-                redX(g, ax - 5, ay - 5, 26);
+                emptyX(g, ax - 5, ay - 5, 26);
             }
         }
 
@@ -177,9 +180,23 @@ public class GgoWorkbenchScreen
         frame(g, x, y, w, h, WIRE, 2);
     }
 
-    private static void redX(GuiGraphics g, int x, int y, int size) {
-        line(g, x + 3, y + 3, x + size - 4, y + size - 4, RED_X);
-        line(g, x + size - 4, y + 3, x + 3, y + size - 4, RED_X);
+    private static void emptyX(GuiGraphics g, int x, int y, int size) {
+        line(g, x + 3, y + 3, x + size - 4, y + size - 4, EMPTY_X);
+        line(g, x + size - 4, y + 3, x + 3, y + size - 4, EMPTY_X);
+    }
+
+    /** Green corner brackets marking the customize area. */
+    private static void cornerBrackets(GuiGraphics g, int x, int y,
+                                       int w, int h) {
+        int len = 14;
+        g.fill(x, y, x + len, y + 2, FRAME);
+        g.fill(x, y, x + 2, y + len, FRAME);
+        g.fill(x + w - len, y, x + w, y + 2, FRAME);
+        g.fill(x + w - 2, y, x + w, y + len, FRAME);
+        g.fill(x, y + h - 2, x + len, y + h, FRAME);
+        g.fill(x, y + h - len, x + 2, y + h, FRAME);
+        g.fill(x + w - len, y + h - 2, x + w, y + h, FRAME);
+        g.fill(x + w - 2, y + h - len, x + w, y + h, FRAME);
     }
 
     /** Stepped 2px line (leader lines / wireframe / red X). */
@@ -199,7 +216,7 @@ public class GgoWorkbenchScreen
 
     private void button(GuiGraphics g, int x, int y, boolean enabled) {
         g.fill(x, y, x + BTN_W, y + BTN_H,
-                enabled ? 0xD81E5C50 : 0xD82A2E36);
+                enabled ? 0xD81E5C38 : 0xD8121F16);
         frame(g, x, y, BTN_W, BTN_H, enabled ? FRAME : FRAME_DIM, 1);
     }
 
@@ -234,7 +251,7 @@ public class GgoWorkbenchScreen
             drawCentered(g, "装備を置く", GUN_CX, GUN_CY + 24, INK_DIM);
         }
 
-        // Equipment info, top-left of the grey panel.
+        // Equipment info, top-left of the customize area.
         if (!stack.isEmpty()) {
             String name = stack.getHoverName().getString();
             if (font.width(name) > 96) {
@@ -245,11 +262,11 @@ public class GgoWorkbenchScreen
             g.drawString(font, "強化 +" + level + " / +"
                     + EquipmentData.MAX_ENHANCE,
                     PANEL_X + 8, PANEL_Y + 18,
-                    level > 0 ? 0xFF9A6A00 : INK_DIM, false);
+                    level > 0 ? GOLD : INK_DIM, false);
             for (int i = 0; i < EquipmentData.MAX_ENHANCE; i++) {
                 int px = PANEL_X + 8 + i * 7;
                 g.fill(px, PANEL_Y + 29, px + 5, PANEL_Y + 32,
-                        i < level ? GOLD : 0xFF9A9A9A);
+                        i < level ? GOLD : 0xFF2E5A3E);
             }
             if (stack.isDamageableItem()) {
                 g.drawString(font, "耐久 "

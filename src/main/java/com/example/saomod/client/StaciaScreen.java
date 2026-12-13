@@ -155,21 +155,21 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
                 WING_BTN_W, WING_BTN_H, FRAME, 1);
 
         // fix171: attachment slot backdrops (gun in the slot only).
-        // fix175: CUSTOMIZE GUI mix -- grey boxes with a red X
-        // while empty, like the workbench / reference image.
+        // fix175: CUSTOMIZE GUI mix. fix176: dark green boxes
+        // with a dim green X while empty, like the workbench.
         for (int i = 0; i < GunAttachmentItem.Slot.values().length; i++) {
             int ax = x + StaciaMenu.ATTACH_X + i * StaciaMenu.ATTACH_DX;
             int ay = y + StaciaMenu.ATTACH_Y;
-            g.fill(ax - 5, ay - 5, ax + 21, ay + 21, 0xFF8F8F8F);
+            g.fill(ax - 5, ay - 5, ax + 21, ay + 21, 0xE00A1F12);
             frame(g, ax - 5, ay - 5, 26, 26,
                     EquipmentData.isAttachableGun(stack)
                             ? FRAME : FRAME_DIM, 1);
             if (!menu.slots.get(1 + i).hasItem()) {
                 for (int d = 0; d < 20; d++) {
                     g.fill(ax - 2 + d, ay - 2 + d, ax + d, ay + d,
-                            0xFFB02020);
+                            0xFF2E7A4C);
                     g.fill(ax + 18 - d, ay - 2 + d, ax + 20 - d, ay + d,
-                            0xFFB02020);
+                            0xFF2E7A4C);
                 }
             }
         }
