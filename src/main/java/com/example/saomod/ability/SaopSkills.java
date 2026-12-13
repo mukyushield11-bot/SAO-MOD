@@ -164,7 +164,7 @@ public class SaopSkills {
             case "VERTICAL_ARC" -> {
                 boolean ok = AbilityManager.multiHitCombo(player, now,
                         6 * 20, "ソードスキル「バーチカル・アーク」",
-                        2, 7.0F, 4);
+                        2, 7.0F, 8);
                 if (ok) {
                     slashArc(player, 2);
                 }
@@ -174,7 +174,7 @@ public class SaopSkills {
             case "SHARP_NAIL" -> {
                 boolean ok = AbilityManager.multiHitCombo(player, now,
                         7 * 20, "ソードスキル「シャープネイル」",
-                        3, 6.0F, 4);
+                        3, 6.0F, 8);
                 if (ok) {
                     slashArc(player, 3);
                 }
@@ -184,7 +184,7 @@ public class SaopSkills {
             case "VERTICAL_SQUARE" -> {
                 boolean ok = AbilityManager.multiHitCombo(player, now,
                         8 * 20, "ソードスキル「バーチカル・スクエア」",
-                        4, 6.0F, 4);
+                        4, 6.0F, 8);
                 if (ok) {
                     slashArc(player, 4);
                 }
@@ -464,7 +464,7 @@ public class SaopSkills {
             // 幻月: three crescent slashes.
             case "GENGETSU" -> {
                 boolean ok = AbilityManager.multiHitCombo(player, now,
-                        9 * 20, "ソードスキル「幻月」", 3, 7.0F, 4);
+                        9 * 20, "ソードスキル「幻月」", 3, 7.0F, 8);
                 if (ok) {
                     slashArc(player, 3);
                     AbilityManager.ring(player, player.position(), 2.6,
@@ -679,7 +679,7 @@ public class SaopSkills {
             // カタラクト: 2連撃。上段斬りを連続で繰り出す.
             case "CATARACT" -> {
                 boolean ok = AbilityManager.multiHitCombo(player, now,
-                        8 * 20, "ソードスキル「カタラクト」", 2, 10.0F, 5);
+                        8 * 20, "ソードスキル「カタラクト」", 2, 10.0F, 9);
                 if (ok) {
                     slashArc(player, 2);
                 }

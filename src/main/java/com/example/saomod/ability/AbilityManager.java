@@ -836,12 +836,12 @@ public class AbilityManager {
     // ------------------------------------------------- スターバーストストリーム
 
     /** 二刀流 combo (fix11, generalised to any sword pair in fix13):
-     *  16 alternating hits over ~1.6 s. Per-hit damage scales with the
+     *  16 alternating hits over ~3.2 s (fix150: slower, motion readable). Per-hit damage scales with the
      *  swinging weapon (placeholder: 25% of weapon damage, final hit
      *  70%; エリュシデータ/ダークリパルサー at 9 damage gives roughly
      *  the old fixed 2.0 / 6.0). */
     private static final int STARBURST_HITS = 16;
-    private static final int STARBURST_HIT_INTERVAL_TICKS = 2;
+    private static final int STARBURST_HIT_INTERVAL_TICKS = 4;
     private static final float STARBURST_HIT_DAMAGE_RATIO = 0.25F;
     private static final float STARBURST_FINAL_DAMAGE_RATIO = 0.7F;
     private static final DustParticleOptions STARBURST_TEAL =
@@ -2898,19 +2898,12 @@ public class AbilityManager {
         // fix137: blade glow for the whole combo sequence.
         skillGlow(player, target == null ? 16 : 6 + hits * interval + 8, 1);
         if (target == null) {
+            // fix150: no-target whiff also plays hit-by-hit (was: all
+            // FX at once), so the motion reads at the slower tempo.
             dash(player, 1.2, 0.2);
-            if (style == ComboStyle.LAMBENT_STAR_SPLASH) {
-                // No target: still show the full 8-hit sequence in front.
-                for (int i = 0; i < hits; i++) {
-                    lambentStarSplashFx(player, null, i);
-                }
-            } else if (style == ComboStyle.MOTHERS_ROSARIO) {
-                // No target: still show the full 11-hit sequence in front.
-                for (int i = 0; i < hits; i++) {
-                    mothersRosarioFx(player, null, i);
-                }
-            }
-            coneDamage(player, 6.0, 0.8, damagePerHit * 2, ParticleTypes.CRIT);
+            COMBOS.put(player.getUUID(), new Combo(null,
+                    player.serverLevel(), player.getMainHandItem().getItem(),
+                    hits, damagePerHit, now + 6, interval, style));
             return true;
         }
         faceTarget(player, target);
@@ -2925,9 +2918,12 @@ public class AbilityManager {
         for (UUID id : new ArrayList<>(COMBOS.keySet())) {
             Combo combo = COMBOS.get(id);
             ServerPlayer player = server.getPlayerList().getPlayer(id);
-            Entity e = combo.level.getEntity(combo.targetId);
-            if (player == null || !(e instanceof LivingEntity target)
-                    || !target.isAlive()
+            Entity e = combo.targetId == null ? null
+                    : combo.level.getEntity(combo.targetId);
+            LivingEntity target = e instanceof LivingEntity living
+                    && living.isAlive() ? living : null;
+            if (player == null || !player.isAlive()
+                    || (combo.targetId != null && target == null)
                     || !player.getMainHandItem().is(combo.held)) {
                 COMBOS.remove(id);
                 continue;
@@ -2936,12 +2932,47 @@ public class AbilityManager {
                 continue;
             }
             combo.nextTick = now + combo.interval;
+            // fix150: brief pause before the final hit of longer
+            // combos, so the finisher lands as its own beat.
+            if (combo.totalHits >= 4 && combo.hitsLeft == 2) {
+                combo.nextTick += combo.interval / 2;
+            }
             int hitIndex = combo.totalHits - combo.hitsLeft;
             combo.hitsLeft--;
+            // fix150: swing every hit (was particles only) so each
+            // strike's motion is visible at the slower tempo.
+            player.swing(InteractionHand.MAIN_HAND, true);
+            if (target == null) {
+                // Whiff sequence in front of the player.
+                if (combo.style == ComboStyle.LAMBENT_STAR_SPLASH) {
+                    lambentStarSplashFx(player, null, hitIndex);
+                } else if (combo.style == ComboStyle.MOTHERS_ROSARIO) {
+                    mothersRosarioFx(player, null, hitIndex);
+                } else {
+                    Vec3 c = player.position()
+                            .add(player.getLookAngle().scale(2.0))
+                            .add(0, 1.2, 0);
+                    combo.level.sendParticles(ParticleTypes.SWEEP_ATTACK,
+                            c.x, c.y, c.z, 2, 0.3, 0.3, 0.3, 0.0);
+                }
+                if (hitIndex == 0) {
+                    coneDamage(player, 6.0, 0.8, combo.damage * 2,
+                            ParticleTypes.CRIT);
+                }
+                sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 0.7F,
+                        1.2F + hitIndex * 0.05F);
+                if (combo.hitsLeft <= 0) {
+                    COMBOS.remove(id);
+                }
+                continue;
+            }
             Arts.mark(target,"combo");
             faceTarget(player, target);
             if (target.distanceToSqr(player) > 36.0) {
                 dash(player, 1.2, 0.2);
+            } else if (target.distanceToSqr(player) > 9.0) {
+                // Step in between hits instead of hitting from afar.
+                dash(player, 0.4, 0.05);
             }
             target.invulnerableTime = 0;
             damage(player, target, combo.damage);
@@ -2978,7 +3009,7 @@ public class AbilityManager {
     }
 
     private static void mothersRosario(ServerPlayer player, int now) {
-        if (startCombo(player, now, 30 * 20, "マザーズロザリオ", 11, 4.0F, 4,
+        if (startCombo(player, now, 30 * 20, "マザーズロザリオ", 11, 4.0F, 7,
                 ComboStyle.MOTHERS_ROSARIO)) {
             effect(player, MobEffects.MOVEMENT_SPEED, 30 * 20, 1);
             effect(player, MobEffects.DAMAGE_BOOST, 30 * 20, 1);
@@ -2989,7 +3020,7 @@ public class AbilityManager {
     /** fix89: マクアフィテル専用 マザーズロザリオ (11連撃, no buffs;
      *  the buffed version stays ラディアント・ライト only). */
     private static void macuahuitlRosario(ServerPlayer player, int now) {
-        startCombo(player, now, 20 * 20, "マザーズロザリオ", 11, 4.0F, 4,
+        startCombo(player, now, 20 * 20, "マザーズロザリオ", 11, 4.0F, 7,
                 ComboStyle.MOTHERS_ROSARIO);
     }
 
@@ -3178,7 +3209,7 @@ public class AbilityManager {
     static boolean rapidBite(ServerPlayer player, int now) {
         int attack = MateChopperItem.attackOf(player.getMainHandItem());
         boolean started = startCombo(player, now, 8 * 20,
-                "ソードスキル「ラピッドバイト」", 5, attack, 3);
+                "ソードスキル「ラピッドバイト」", 5, attack, 6);
         if (started) {
             ring(player, player.position(), 2.0, ParticleTypes.SMOKE);
             sound(player, SoundEvents.PLAYER_ATTACK_CRIT, 1.0F, 0.6F);
@@ -3413,7 +3444,7 @@ public class AbilityManager {
         switch (form) {
             case SWORD -> {
                 if (startCombo(player, now, 10 * 20, "バーチカルスクエア",
-                        4, 7.0F, 5)) {
+                        4, 7.0F, 8)) {
                     effect(player, MobEffects.DAMAGE_BOOST, 30 * 20, 1);
                     effect(player, MobEffects.REGENERATION, 30 * 20, 1);
                 }
