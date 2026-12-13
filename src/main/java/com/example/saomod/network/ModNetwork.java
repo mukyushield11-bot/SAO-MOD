@@ -29,7 +29,8 @@ public class ModNetwork {
     // fix138: combo packets removed with the built-in combo combat;
     // packet ids after them shifted, so the protocol is bumped and
     // every player needs the same jar.
-    private static final String PROTOCOL_VERSION = "10-nocombo1";
+    // fix137: SkillGlowPacket added (sword-skill blade glow).
+    private static final String PROTOCOL_VERSION = "11-glow1";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(SaoMod.MOD_ID, "main"),
             () -> PROTOCOL_VERSION,
@@ -70,6 +71,10 @@ public class ModNetwork {
         CHANNEL.registerMessage(nextId++, LaserShotPacket.class,
                 LaserShotPacket::encode, LaserShotPacket::decode,
                 LaserShotPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(nextId++, SkillGlowPacket.class,
+                SkillGlowPacket::encode, SkillGlowPacket::decode,
+                SkillGlowPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     }
 
@@ -306,6 +311,47 @@ public class ModNetwork {
             ctx.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
                     () -> () -> com.example.saomod.client.LaserSightRenderer
                             .onShot(packet.entityId)));
+            ctx.setPacketHandled(true);
+        }
+    }
+
+    /** fix137: server -> clients, a sword skill / art just activated;
+     *  light the blade in its own colour for the skill's duration
+     *  (client/SwordGlowRenderer). handMask: 1 = main, 2 = off,
+     *  3 = both (スターバーストストリーム / 雙翼刃). The charge
+     *  pre-motion glow needs no packet (item use is synced). */
+    public static class SkillGlowPacket {
+        private final int entityId;
+        private final int durationTicks;
+        private final int handMask;
+
+        public SkillGlowPacket(int entityId, int durationTicks,
+                               int handMask) {
+            this.entityId = entityId;
+            this.durationTicks = durationTicks;
+            this.handMask = handMask;
+        }
+
+        public static void encode(SkillGlowPacket packet,
+                                  FriendlyByteBuf buf) {
+            buf.writeVarInt(packet.entityId);
+            buf.writeVarInt(packet.durationTicks);
+            buf.writeVarInt(packet.handMask);
+        }
+
+        public static SkillGlowPacket decode(FriendlyByteBuf buf) {
+            return new SkillGlowPacket(buf.readVarInt(), buf.readVarInt(),
+                    buf.readVarInt());
+        }
+
+        public static void handle(SkillGlowPacket packet,
+                                  Supplier<NetworkEvent.Context> ctxSupplier) {
+            NetworkEvent.Context ctx = ctxSupplier.get();
+            ctx.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+                    () -> () -> com.example.saomod.client.SwordGlowRenderer
+                            .onSkillGlow(packet.entityId,
+                                    packet.durationTicks,
+                                    packet.handMask)));
             ctx.setPacketHandled(true);
         }
     }

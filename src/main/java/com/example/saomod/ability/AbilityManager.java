@@ -555,6 +555,17 @@ public class AbilityManager {
         return swordSkill(player, now, cooldownTicks, name, action, lunge, false);
     }
 
+    /** fix137: broadcast the sword-skill blade glow (the blade renders
+     *  as one flat colour -- the sword's own -- on every client).
+     *  handMask: 1 = main, 2 = off, 3 = both. */
+    public static void skillGlow(ServerPlayer player, int durationTicks,
+                                 int handMask) {
+        ModNetwork.CHANNEL.send(
+                PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> player),
+                new ModNetwork.SkillGlowPacket(player.getId(),
+                        durationTicks, handMask));
+    }
+
     static boolean swordSkill(ServerPlayer player, int now, int cooldownTicks,
                               String name, SkillAction action, boolean lunge,
                               boolean requireDualWield) {
@@ -568,6 +579,10 @@ public class AbilityManager {
         if (!player.isCreative()) {
             SWORD_SKILL_COOLDOWN_END.put(player.getUUID(), now + cooldownTicks);
         }
+        // fix137: blade glows in the sword's colour while the skill
+        // runs (lunge + strike; スターバースト = both blades, 16 hits).
+        skillGlow(player, requireDualWield ? 55 : lunge ? 24 : 14,
+                requireDualWield ? 3 : 1);
         LivingEntity target = lunge ? lungeTarget(player) : null;
         if (target == null) {
             if (lunge) {
@@ -2862,6 +2877,8 @@ public class AbilityManager {
         SWORD_SKILL_COOLDOWN_END.put(player.getUUID(), now + cooldownTicks);
         message(player, name);
         sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 1.4F);
+        // fix137: blade glow for the whole combo sequence.
+        skillGlow(player, target == null ? 16 : 6 + hits * interval + 8, 1);
         if (target == null) {
             dash(player, 1.2, 0.2);
             if (style == ComboStyle.LAMBENT_STAR_SPLASH) {
@@ -3243,6 +3260,8 @@ public class AbilityManager {
             SWORD_SKILL_COOLDOWN_END.put(player.getUUID(), now + 40 * 20);
         }
         COUNTER_END.put(player.getUUID(), now + COUNTER_TICKS);
+        // fix137: the holy sword glows for the whole counter stance.
+        skillGlow(player, COUNTER_TICKS, 1);
         message(player, "ソードスキル「神聖剣」カウンター状態 20秒");
         sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 1.6F);
         player.serverLevel().sendParticles(ParticleTypes.END_ROD,
@@ -3429,6 +3448,7 @@ public class AbilityManager {
             return;
         }
         SUPER_COOLDOWN_END.put(player.getUUID(), now + 60 * 20);
+        skillGlow(player, 30, 1); // fix137
         message(player, "スーパーアカウント003:テラリア 発動");
         Arts.mark(player,"teraria");
         effect(player, MobEffects.REGENERATION, 30 * 20, 2);

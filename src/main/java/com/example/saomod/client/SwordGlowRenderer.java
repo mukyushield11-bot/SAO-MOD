@@ -1,0 +1,701 @@
+package com.example.saomod.client;
+
+import com.example.saomod.ModSaopItems;
+import com.example.saomod.SaoMod;
+import com.example.saomod.item.AbilitySwordItem;
+import com.example.saomod.item.GunItem;
+import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
+import java.io.InputStream;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Set;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.ArmedModel;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.resources.Resource;
+import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
+import net.minecraftforge.client.event.RenderHandEvent;
+import net.minecraftforge.client.event.RenderLivingEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+/**
+ * fix137: SAO sword-skill blade glow. While a sword skill is being
+ * charged (right-click hold, the pre-motion) and while it executes,
+ * the blade renders as one flat glowing colour -- the sword's own
+ * colour -- instead of its normal texture, the way the blade lights
+ * up in the anime before the strike lands.
+ *
+ * <p>How: the held item model is re-rendered through a
+ * {@link VertexConsumer} wrapper that forces every vertex colour to
+ * the glow colour and the lightmap to full-bright, keeping UVs, so
+ * the silhouette (texture alpha) is exactly the weapon's shape but
+ * the fill is a single colour. A slightly larger, deeper-coloured
+ * pass under a lighter core pass gives the light-blade halo. The
+ * enchantment glint is dropped from the copy so no foil streaks
+ * break the flat colour.
+ *
+ * <p>Charge glow needs no packet: item use is vanilla-synced, so
+ * every client sees any player holding the charge pose, and the
+ * glow ramps up over the 12-tick charge threshold. Execution glow
+ * is broadcast by the server (ModNetwork.SkillGlowPacket) with the
+ * skill's duration and which hand(s) glow -- both blades for
+ * スターバーストストリーム / 雙翼刃. Swapping the weapon away ends
+ * the glow (the item id is remembered and checked).
+ *
+ * <p>Colour: 神器 / ユニーク weapons have hand-picked colours; every
+ * other weapon's colour is sampled from its held texture (dominant
+ * saturated hue), so a new weapon glows in its own colour with no
+ * table to update. Silver blades sample blue-grey and glow pale
+ * blue, like the anime's default skill light.
+ */
+@Mod.EventBusSubscriber(modid = SaoMod.MOD_ID, value = Dist.CLIENT)
+public final class SwordGlowRenderer {
+
+    private SwordGlowRenderer() {}
+
+    /** Charge ticks to full glow (AbilityManager.CHARGE_MIN_TICKS). */
+    private static final int CHARGE_FULL_TICKS = 12;
+
+    private record Glow(long endTick, int handMask,
+                        String mainItemId, String offItemId) {}
+
+    private static final Map<Integer, Glow> GLOWS = new HashMap<>();
+    private static final Map<String, Integer> COLOR_CACHE = new HashMap<>();
+    private static Object lastLevel;
+
+    /** ModNetwork.SkillGlowPacket: a skill just activated server-side. */
+    public static void onSkillGlow(int entityId, int durationTicks,
+                                   int handMask) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) {
+            return;
+        }
+        checkLevel(mc);
+        String mainId = null;
+        String offId = null;
+        if (mc.level.getEntity(entityId) instanceof LivingEntity living) {
+            mainId = itemId(living.getMainHandItem());
+            offId = itemId(living.getOffhandItem());
+        }
+        long end = mc.level.getGameTime() + Math.max(1, durationTicks);
+        Glow old = GLOWS.get(entityId);
+        if (old != null && old.endTick > end
+                && (old.handMask & handMask) == handMask) {
+            return; // a longer glow already covers this one
+        }
+        GLOWS.put(entityId, new Glow(end, handMask, mainId, offId));
+    }
+
+    @SubscribeEvent
+    public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
+        GLOWS.clear();
+        lastLevel = null;
+    }
+
+    private static void checkLevel(Minecraft mc) {
+        if (mc.level != lastLevel) {
+            lastLevel = mc.level;
+            GLOWS.clear();
+        }
+    }
+
+    private static String itemId(ItemStack stack) {
+        if (stack.isEmpty()) {
+            return "";
+        }
+        ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
+        return id == null ? "" : id.toString();
+    }
+
+    // ------------------------------------------------------------ state
+
+    /** Weapons whose right-click charge is a sword skill / art
+     *  pre-motion (so the blade lights while charging). Bows, guns,
+     *  throwing weapons, the flag and the shield never glow here;
+     *  雙翼刃 / 金木犀 arts are on X and arrive via packet instead. */
+    private static boolean chargeGlows(ItemStack stack) {
+        if (stack.isEmpty()) {
+            return false;
+        }
+        String id = itemId(stack);
+        String path = id.substring(id.indexOf(':') + 1);
+        if (path.equals("frost_scale_whip")
+                || path.equals("fragrant_olive_sword")
+                || path.equals("variable_sickle")
+                || path.equals("flag_of_valor")) {
+            return false;
+        }
+        if (stack.getItem() instanceof GunItem gun) {
+            return gun.gunClass() == GunItem.GunClass.LIGHTBLADE;
+        }
+        if (stack.getItem() instanceof AbilitySwordItem) {
+            return true;
+        }
+        String category = ModSaopItems.CATEGORY.get(path);
+        if (category != null) {
+            return switch (category) {
+                case "SWORD", "RAPIER", "DAGGER", "CURVED", "KATANA",
+                        "KNIFE", "GREATSWORD", "LANCE", "AXE", "HAMMER",
+                        "SCYTHE" -> true;
+                default -> false;
+            };
+        }
+        // Vanilla straight swords (fix116 charge) and material rapiers
+        // are AbilitySwordItems / SAOP items above; the vanilla five:
+        return Set.of("wooden_sword", "stone_sword", "iron_sword",
+                "diamond_sword", "netherite_sword").contains(path);
+    }
+
+    /** Glow intensity 0..1 for one hand, or -1 for no glow. */
+    private static float intensity(Minecraft mc, LivingEntity entity,
+                                   InteractionHand hand) {
+        float best = -1.0F;
+        // Execution glow (server broadcast).
+        Glow glow = GLOWS.get(entity.getId());
+        if (glow != null && mc.level != null) {
+            double remain = glow.endTick
+                    - (mc.level.getGameTime() + mc.getFrameTime());
+            int bit = hand == InteractionHand.MAIN_HAND ? 1 : 2;
+            String heldId = itemId(entity.getItemInHand(hand));
+            String wantId = hand == InteractionHand.MAIN_HAND
+                    ? glow.mainItemId : glow.offItemId;
+            if (remain > 0 && (glow.handMask & bit) != 0
+                    && (wantId == null || wantId.equals(heldId))) {
+                // Full strength, easing out over the last 3 ticks.
+                best = (float) Mth.clamp(remain / 3.0, 0.25, 1.0);
+            } else if (remain <= 0) {
+                GLOWS.remove(entity.getId());
+            }
+        }
+        // Charge glow (pre-motion, vanilla-synced item use).
+        if (hand == InteractionHand.MAIN_HAND && entity.isUsingItem()
+                && entity.getUsedItemHand() == InteractionHand.MAIN_HAND
+                && chargeGlows(entity.getMainHandItem())) {
+            int used = entity.getTicksUsingItem();
+            float ramp = Mth.clamp(used / (float) CHARGE_FULL_TICKS,
+                    0.0F, 1.0F);
+            best = Math.max(best, 0.35F + 0.65F * ramp);
+        }
+        return best;
+    }
+
+    // ------------------------------------------------------------ colour
+
+    /** Hand-picked colours for 神器 / ユニーク weapons whose sampled
+     *  colour would misread (black blades sample blue-grey fringe). */
+    private static final Map<String, Integer> COLOR_OVERRIDES = Map.ofEntries(
+            Map.entry("night_sky_sword", 0x8A3FFC),
+            Map.entry("blue_rose_sword", 0x35B6FF),
+            Map.entry("red_rose_sword", 0xFF3355),
+            Map.entry("fragrant_olive_sword", 0xFFC233),
+            Map.entry("time_piercing_sword", 0x7FB2FF),
+            Map.entry("heaven_piercing_sword", 0xFFD94D),
+            Map.entry("black_lily_sword", 0xA64DFF),
+            Map.entry("twin_wing_blade", 0x66D9FF),
+            Map.entry("frost_scale_whip", 0x7FD4FF),
+            Map.entry("radiant_light", 0xFFC94D),
+            Map.entry("verduras_anima", 0x7DFF8A),
+            Map.entry("silvary_eternity", 0x9A7BFF),
+            Map.entry("elucidator", 0x7A4DFF),
+            Map.entry("dark_repulser", 0x2EE6C8),
+            Map.entry("lambent_light", 0x7DFFB0),
+            Map.entry("sweep_saber", 0x66FF99),
+            Map.entry("mate_chopper", 0xFF2244),
+            Map.entry("muramasa_f9_pink", 0xFF4DD8),
+            Map.entry("nosada_n2", 0x4DD8FF));
+
+    private static int colorFor(ItemStack stack) {
+        String id = itemId(stack);
+        String path = id.substring(id.indexOf(':') + 1);
+        Integer override = COLOR_OVERRIDES.get(path);
+        if (override != null) {
+            return override;
+        }
+        return COLOR_CACHE.computeIfAbsent(id,
+                key -> sampleColor(id, path));
+    }
+
+    /** Dominant saturated hue of the held (else icon) texture,
+     *  boosted to a glowing version of itself. Falls back to a
+     *  material colour, then pale skill-blue. */
+    private static int sampleColor(String id, String path) {
+        String namespace = id.substring(0, id.indexOf(':'));
+        Minecraft mc = Minecraft.getInstance();
+        for (String suffix : new String[] {"_held", ""}) {
+            ResourceLocation tex = new ResourceLocation(namespace,
+                    "textures/item/" + path + suffix + ".png");
+            try {
+                java.util.Optional<Resource> resource =
+                        mc.getResourceManager().getResource(tex);
+                if (resource.isEmpty()) {
+                    continue;
+                }
+                try (InputStream in = resource.get().open();
+                     NativeImage image = NativeImage.read(in)) {
+                    int color = dominantColor(image);
+                    if (color != -1) {
+                        return color;
+                    }
+                }
+            } catch (Exception ignored) {
+                // Missing/unreadable texture: try the next candidate.
+            }
+        }
+        if (path.contains("wooden") || path.contains("bronze")) {
+            return 0xFF9A3C;
+        }
+        if (path.contains("diamond")) {
+            return 0x4FF2E0;
+        }
+        if (path.contains("netherite")) {
+            return 0xFF6A4D;
+        }
+        if (path.contains("gold")) {
+            return 0xFFD94D;
+        }
+        if (path.contains("stone")) {
+            return 0xB8C4CC;
+        }
+        return 0x9FD8FF;
+    }
+
+    /** @return boosted dominant colour, or -1 if the texture has no
+     *  saturated pixels worth sampling (plain grey steel etc.). */
+    private static int dominantColor(NativeImage image) {
+        int w = image.getWidth();
+        int h = image.getHeight();
+        int step = Math.max(1, Math.max(w, h) / 160);
+        double[] bins = new double[24];
+        // First pass: hue histogram weighted by saturation x value.
+        for (int y = 0; y < h; y += step) {
+            for (int x = 0; x < w; x += step) {
+                int px = image.getPixelRGBA(x, y); // ABGR
+                if ((px >>> 24) < 200) {
+                    continue;
+                }
+                int r = px & 0xFF;
+                int g = (px >> 8) & 0xFF;
+                int b = (px >> 16) & 0xFF;
+                float[] hsv = rgbToHsv(r, g, b);
+                if (hsv[1] < 0.25F || hsv[2] < 0.15F) {
+                    continue;
+                }
+                bins[(int) (hsv[0] * 24) % 24] += hsv[1] * hsv[2];
+            }
+        }
+        int best = -1;
+        double bestWeight = 0.0;
+        for (int i = 0; i < 24; i++) {
+            double smoothed = bins[(i + 23) % 24] + 2 * bins[i]
+                    + bins[(i + 1) % 24];
+            if (smoothed > bestWeight) {
+                bestWeight = smoothed;
+                best = i;
+            }
+        }
+        if (best < 0 || bestWeight < 2.0) {
+            return -1;
+        }
+        float center = (best + 0.5F) / 24.0F;
+        double sr = 0, sg = 0, sb = 0, sw = 0;
+        for (int y = 0; y < h; y += step) {
+            for (int x = 0; x < w; x += step) {
+                int px = image.getPixelRGBA(x, y);
+                if ((px >>> 24) < 200) {
+                    continue;
+                }
+                int r = px & 0xFF;
+                int g = (px >> 8) & 0xFF;
+                int b = (px >> 16) & 0xFF;
+                float[] hsv = rgbToHsv(r, g, b);
+                if (hsv[1] < 0.25F || hsv[2] < 0.15F) {
+                    continue;
+                }
+                float d = Math.abs(hsv[0] - center);
+                d = Math.min(d, 1.0F - d);
+                if (d >= 1.0F / 16.0F) {
+                    continue;
+                }
+                double weight = hsv[1] * hsv[2];
+                sr += r * weight;
+                sg += g * weight;
+                sb += b * weight;
+                sw += weight;
+            }
+        }
+        if (sw <= 0) {
+            return -1;
+        }
+        float[] hsv = rgbToHsv((int) (sr / sw), (int) (sg / sw),
+                (int) (sb / sw));
+        return hsvToRgb(hsv[0], Math.max(hsv[1], 0.65F), 1.0F);
+    }
+
+    private static float[] rgbToHsv(int r, int g, int b) {
+        float rf = r / 255.0F, gf = g / 255.0F, bf = b / 255.0F;
+        float max = Math.max(rf, Math.max(gf, bf));
+        float min = Math.min(rf, Math.min(gf, bf));
+        float d = max - min;
+        float hue = 0.0F;
+        if (d > 0.0001F) {
+            if (max == rf) {
+                hue = ((gf - bf) / d) % 6.0F;
+            } else if (max == gf) {
+                hue = (bf - rf) / d + 2.0F;
+            } else {
+                hue = (rf - gf) / d + 4.0F;
+            }
+            hue /= 6.0F;
+            if (hue < 0) {
+                hue += 1.0F;
+            }
+        }
+        float sat = max <= 0.0001F ? 0.0F : d / max;
+        return new float[] {hue, sat, max};
+    }
+
+    private static int hsvToRgb(float h, float s, float v) {
+        float c = v * s;
+        float x = c * (1.0F - Math.abs((h * 6.0F) % 2.0F - 1.0F));
+        float m = v - c;
+        float r, g, b;
+        int sector = (int) (h * 6.0F) % 6;
+        switch (sector) {
+            case 0 -> { r = c; g = x; b = 0; }
+            case 1 -> { r = x; g = c; b = 0; }
+            case 2 -> { r = 0; g = c; b = x; }
+            case 3 -> { r = 0; g = x; b = c; }
+            case 4 -> { r = x; g = 0; b = c; }
+            default -> { r = c; g = 0; b = x; }
+        }
+        return ((int) ((r + m) * 255) << 16)
+                | ((int) ((g + m) * 255) << 8)
+                | (int) ((b + m) * 255);
+    }
+
+    private static int scaleColor(int rgb, float factor) {
+        int r = Math.min(255, (int) (((rgb >> 16) & 0xFF) * factor));
+        int g = Math.min(255, (int) (((rgb >> 8) & 0xFF) * factor));
+        int b = Math.min(255, (int) ((rgb & 0xFF) * factor));
+        return (r << 16) | (g << 8) | b;
+    }
+
+    private static int mixWhite(int rgb, float amount) {
+        int r = (int) (((rgb >> 16) & 0xFF) * (1 - amount) + 255 * amount);
+        int g = (int) (((rgb >> 8) & 0xFF) * (1 - amount) + 255 * amount);
+        int b = (int) ((rgb & 0xFF) * (1 - amount) + 255 * amount);
+        return (r << 16) | (g << 8) | b;
+    }
+
+    // ------------------------------------------------------------ render
+
+    /** Buffer wrapper forcing flat colour + full-bright light. */
+    private record FlatBuffers(MultiBufferSource delegate, int rgb)
+            implements MultiBufferSource {
+        @Override
+        public VertexConsumer getBuffer(RenderType type) {
+            return new FlatConsumer(delegate.getBuffer(type), rgb);
+        }
+    }
+
+    private static final class FlatConsumer implements VertexConsumer {
+        private final VertexConsumer delegate;
+        private final int r, g, b;
+
+        FlatConsumer(VertexConsumer delegate, int rgb) {
+            this.delegate = delegate;
+            this.r = (rgb >> 16) & 0xFF;
+            this.g = (rgb >> 8) & 0xFF;
+            this.b = rgb & 0xFF;
+        }
+
+        @Override
+        public VertexConsumer vertex(double x, double y, double z) {
+            delegate.vertex(x, y, z);
+            return this;
+        }
+
+        @Override
+        public VertexConsumer color(int red, int green, int blue,
+                                    int alpha) {
+            delegate.color(r, g, b, 255);
+            return this;
+        }
+
+        @Override
+        public VertexConsumer uv(float u, float v) {
+            delegate.uv(u, v);
+            return this;
+        }
+
+        @Override
+        public VertexConsumer overlayCoords(int u, int v) {
+            delegate.overlayCoords(OverlayTexture.NO_OVERLAY);
+            return this;
+        }
+
+        @Override
+        public VertexConsumer uv2(int u, int v) {
+            delegate.uv2(0xF0, 0xF0); // full-bright
+            return this;
+        }
+
+        @Override
+        public VertexConsumer normal(float x, float y, float z) {
+            delegate.normal(x, y, z);
+            return this;
+        }
+
+        @Override
+        public void endVertex() {
+            delegate.endVertex();
+        }
+
+        @Override
+        public void defaultColor(int red, int green, int blue, int alpha) {
+            delegate.defaultColor(r, g, b, 255);
+        }
+
+        @Override
+        public void unsetDefaultColor() {
+            delegate.unsetDefaultColor();
+        }
+    }
+
+    /** Render the held model twice: larger deep halo, lighter core. */
+    private static void renderGlowItem(Minecraft mc, LivingEntity entity,
+                                       ItemStack stack,
+                                       ItemDisplayContext context,
+                                       boolean leftHand, PoseStack pose,
+                                       MultiBufferSource buffers,
+                                       int packedLight, float intensity,
+                                       float haloScale, float coreScale) {
+        ItemStack copy = stack.copy();
+        if (copy.hasTag()) {
+            // No enchantment foil over the flat colour.
+            copy.getTag().remove("Enchantments");
+            copy.getTag().remove("StoredEnchantments");
+        }
+        int base = colorFor(stack);
+        float brightness = 0.45F + 0.55F * intensity;
+        int halo = scaleColor(base, brightness * 0.85F);
+        int core = scaleColor(mixWhite(base, 0.35F * intensity),
+                brightness);
+        pose.pushPose();
+        pose.scale(haloScale, haloScale, haloScale);
+        mc.getItemRenderer().renderStatic(entity, copy, context, leftHand,
+                pose, new FlatBuffers(buffers, halo), entity.level(),
+                packedLight, OverlayTexture.NO_OVERLAY, entity.getId());
+        pose.popPose();
+        pose.pushPose();
+        pose.scale(coreScale, coreScale, coreScale);
+        mc.getItemRenderer().renderStatic(entity, copy, context, leftHand,
+                pose, new FlatBuffers(buffers, core), entity.level(),
+                packedLight, OverlayTexture.NO_OVERLAY, entity.getId());
+        pose.popPose();
+    }
+
+    // ------------------------------------------------------- first person
+
+    /**
+     * Replace the vanilla first-person item with the glowing one.
+     * Runs last (LOWEST) so pose changes from earlier listeners
+     * (gun arms, etc.) are already in the stack; the vanilla
+     * arm/use transforms are then replicated exactly for the two
+     * branches a glowing weapon can be in: BOW use-anim (the charge
+     * pose every sword skill uses) and the normal swing/idle pose.
+     * Other use-anims (block, spear throw) are left vanilla.
+     */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onRenderHand(RenderHandEvent event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.level == null || mc.player.isScoping()
+                || event.getItemStack().isEmpty()) {
+            return;
+        }
+        checkLevel(mc);
+        float intensity = intensity(mc, mc.player, event.getHand());
+        if (intensity < 0) {
+            return;
+        }
+        boolean mainHand = event.getHand() == InteractionHand.MAIN_HAND;
+        HumanoidArm arm = mainHand ? mc.player.getMainArm()
+                : mc.player.getMainArm().getOpposite();
+        boolean using = mc.player.isUsingItem()
+                && mc.player.getUsedItemHand() == event.getHand();
+        if (using && event.getItemStack().getUseAnimation()
+                != net.minecraft.world.item.UseAnim.BOW) {
+            return; // block / spear / eat poses stay vanilla
+        }
+        PoseStack pose = event.getPoseStack();
+        pose.pushPose();
+        if (using) {
+            applyBowChargeTransform(mc, pose, arm, event);
+        } else {
+            applySwingTransform(pose, arm, event);
+        }
+        renderGlowItem(mc, mc.player, event.getItemStack(),
+                arm == HumanoidArm.RIGHT
+                        ? ItemDisplayContext.FIRST_PERSON_RIGHT_HAND
+                        : ItemDisplayContext.FIRST_PERSON_LEFT_HAND,
+                arm == HumanoidArm.LEFT, pose,
+                event.getMultiBufferSource(), event.getPackedLight(),
+                intensity, 1.06F, 1.0F);
+        pose.popPose();
+        event.setCanceled(true);
+    }
+
+    private static void applyItemArmTransform(PoseStack pose,
+                                              HumanoidArm arm,
+                                              float equipProgress) {
+        int side = arm == HumanoidArm.RIGHT ? 1 : -1;
+        pose.translate(side * 0.56F, -0.52F + equipProgress * -0.6F,
+                -0.72F);
+    }
+
+    /** Vanilla BOW use-anim first-person transform (the charge pose). */
+    private static void applyBowChargeTransform(Minecraft mc, PoseStack pose,
+                                                HumanoidArm arm,
+                                                RenderHandEvent event) {
+        int side = arm == HumanoidArm.RIGHT ? 1 : -1;
+        applyItemArmTransform(pose, arm, event.getEquipProgress());
+        pose.translate(side * -0.2785682F, 0.18344387F, 0.15731531F);
+        pose.mulPose(Axis.XP.rotationDegrees(-13.935F));
+        pose.mulPose(Axis.YP.rotationDegrees(side * 35.3F));
+        pose.mulPose(Axis.ZP.rotationDegrees(side * -9.785F));
+        ItemStack stack = event.getItemStack();
+        float used = stack.getUseDuration()
+                - (mc.player.getUseItemRemainingTicks()
+                        - event.getPartialTick() + 1.0F);
+        float pull = used / 20.0F;
+        pull = (pull * pull + pull * 2.0F) / 3.0F;
+        if (pull > 1.0F) {
+            pull = 1.0F;
+        }
+        if (pull > 0.1F) {
+            float shake = Mth.sin((used - 0.1F) * 1.3F) * (pull - 0.1F);
+            pose.translate(0.0F, shake * 0.004F, 0.0F);
+        }
+        pose.translate(0.0F, 0.0F, pull * 0.04F);
+        pose.scale(1.0F, 1.0F, 1.0F + pull * 0.2F);
+        pose.mulPose(Axis.YN.rotationDegrees(side * 45.0F));
+    }
+
+    /** Vanilla idle/swing first-person transform. */
+    private static void applySwingTransform(PoseStack pose, HumanoidArm arm,
+                                            RenderHandEvent event) {
+        int side = arm == HumanoidArm.RIGHT ? 1 : -1;
+        float swing = event.getSwingProgress();
+        float f = -0.4F * Mth.sin(Mth.sqrt(swing) * (float) Math.PI);
+        float g = 0.2F * Mth.sin(Mth.sqrt(swing) * (float) (Math.PI * 2));
+        float h = -0.2F * Mth.sin(swing * (float) Math.PI);
+        pose.translate(side * f, g, h);
+        applyItemArmTransform(pose, arm, event.getEquipProgress());
+        // applyItemArmAttackTransform
+        float f1 = Mth.sin(swing * swing * (float) Math.PI);
+        pose.mulPose(Axis.YP.rotationDegrees(side * (45.0F + f1 * -20.0F)));
+        float f2 = Mth.sin(Mth.sqrt(swing) * (float) Math.PI);
+        pose.mulPose(Axis.ZP.rotationDegrees(side * f2 * -20.0F));
+        pose.mulPose(Axis.XP.rotationDegrees(f2 * -80.0F));
+        pose.mulPose(Axis.YP.rotationDegrees(side * -45.0F));
+    }
+
+    // ------------------------------------------------------- third person
+
+    /**
+     * Re-render the glowing blade over the vanilla one for every
+     * player (self in third person and everyone else in
+     * multiplayer), replicating the LivingEntityRenderer +
+     * ItemInHandLayer transform. The model arm pose is whatever
+     * setupAnim left behind this frame, so the glow follows the
+     * charge pose, swings and lunges exactly. Slightly larger than
+     * the vanilla blade so it covers it without z-fighting.
+     */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void onRenderLivingPost(
+            RenderLivingEvent.Post<?, ?> event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null
+                || !(event.getEntity() instanceof Player player)
+                || !player.isAlive() || player.isSpectator()
+                || player.isSwimming() || player.isFallFlying()
+                || player.isSleeping() || player.isPassenger()
+                || player.isAutoSpinAttack()
+                || !(event.getRenderer().getModel()
+                        instanceof ArmedModel armed)) {
+            return;
+        }
+        checkLevel(mc);
+        float mainIntensity = intensity(mc, player,
+                InteractionHand.MAIN_HAND);
+        float offIntensity = intensity(mc, player,
+                InteractionHand.OFF_HAND);
+        if (mainIntensity < 0 && offIntensity < 0) {
+            return;
+        }
+        float partial = event.getPartialTick();
+        // The event pose is already translated to the entity origin
+        // (camera-relative) by EntityRenderDispatcher; only the
+        // LivingEntityRenderer model transform needs replicating.
+        PoseStack pose = event.getPoseStack();
+        pose.pushPose();
+        float yaw = Mth.rotLerp(partial, player.yBodyRotO,
+                player.yBodyRot);
+        pose.mulPose(Axis.YP.rotationDegrees(180.0F - yaw));
+        pose.scale(-1.0F, -1.0F, 1.0F);
+        pose.scale(0.9375F, 0.9375F, 0.9375F);
+        pose.translate(0.0F, -1.501F, 0.0F);
+        if (mainIntensity >= 0) {
+            renderHandGlow(mc, player, InteractionHand.MAIN_HAND, armed,
+                    pose, event, mainIntensity);
+        }
+        if (offIntensity >= 0) {
+            renderHandGlow(mc, player, InteractionHand.OFF_HAND, armed,
+                    pose, event, offIntensity);
+        }
+        pose.popPose();
+    }
+
+    private static void renderHandGlow(Minecraft mc, Player player,
+                                       InteractionHand hand,
+                                       ArmedModel armed, PoseStack pose,
+                                       RenderLivingEvent.Post<?, ?> event,
+                                       float intensity) {
+        ItemStack stack = player.getItemInHand(hand);
+        if (stack.isEmpty()) {
+            return;
+        }
+        HumanoidArm arm = hand == InteractionHand.MAIN_HAND
+                ? player.getMainArm()
+                : player.getMainArm().getOpposite();
+        boolean left = arm == HumanoidArm.LEFT;
+        pose.pushPose();
+        armed.translateToHand(arm, pose);
+        pose.mulPose(Axis.XP.rotationDegrees(-90.0F));
+        pose.mulPose(Axis.YP.rotationDegrees(180.0F));
+        pose.translate((left ? -1.0F : 1.0F) / 16.0F, 0.125F, -0.625F);
+        renderGlowItem(mc, player, stack,
+                left ? ItemDisplayContext.THIRD_PERSON_LEFT_HAND
+                        : ItemDisplayContext.THIRD_PERSON_RIGHT_HAND,
+                left, pose, event.getMultiBufferSource(),
+                event.getPackedLight(), intensity, 1.08F, 1.02F);
+        pose.popPose();
+    }
+}
