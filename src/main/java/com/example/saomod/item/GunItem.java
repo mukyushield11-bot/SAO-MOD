@@ -51,6 +51,9 @@ import net.minecraftforge.registries.ForgeRegistries;
  *
  * Magazine counts live in stack NBT ("Magazine"); a stack without the tag
  * counts as a full magazine (placeholder). All numbers are placeholders.
+ * fix255: shotguns consume one round per pellet (6 rounds -> 6 pellets,
+ * magazine 36 = 6 shots), each pellet gets its own hitscan, and pellet
+ * damage falls off with distance (full to 6 m, 25% at max range).
  */
 public class GunItem extends Item implements ChargeAbilityItem {
 
@@ -260,7 +263,8 @@ public class GunItem extends Item implements ChargeAbilityItem {
             case ASSAULT_RIFLE -> 30;
             case BATTLE_RIFLE -> 20;
             case SNIPER, ANTIMATERIEL -> 5;
-            case SHOTGUN -> 6;
+            // fix255: 36 rounds = 6 shots x 6 pellets.
+            case SHOTGUN -> 36;
             case LMG -> 100;
             case GRENADE_LAUNCHER -> 6;
             case LIGHTBLADE -> 0;
@@ -367,6 +371,12 @@ public class GunItem extends Item implements ChargeAbilityItem {
                             + (scopeType(stack) == ScopeType.HIGH
                                     ? " / ホイール・Z=倍率切替 / Shift=息止め" : "")
                             + "）"));
+            if (gunClass == GunClass.SHOTGUN) {
+                tooltip.add(Component.literal(
+                        "ショットガン: 1射撃で" + pellets + "発消費・"
+                                + pellets + "ペレット同時射出"
+                                + "（各ペレット判定・距離で威力減衰）"));
+            }
             int enhanceLevel = EquipmentData.enhanceLevel(stack);
             if (enhanceLevel > 0) {
                 tooltip.add(Component.literal("強化 +" + enhanceLevel
@@ -484,12 +494,17 @@ public class GunItem extends Item implements ChargeAbilityItem {
             return;
         }
         LAST_SHOT.put(player.getUUID(), now);
+        // fix255: a shotgun trigger pull consumes one round per
+        // pellet and fires that many pellets. A partly loaded
+        // magazine fires only as many pellets as rounds left.
+        int pelletsToFire = pellets;
         if (!player.isCreative() && !solus) {
-            setMagazine(stack, mag - 1);
+            pelletsToFire = Math.min(pellets, mag);
+            setMagazine(stack, mag - pelletsToFire);
         }
         boolean ads = player.isUsingItem() && player.getUseItem() == stack;
         int aimTicks = ads ? player.getTicksUsingItem() : 0;
-        fire(player, aimTicks, ads, ads
+        fire(player, aimTicks, ads, pelletsToFire, ads
                 && scopeType(stack) != ScopeType.IRON
                 && breathBenefit(player, breathHeld));
         if (!solus) {
@@ -892,7 +907,7 @@ public class GunItem extends Item implements ChargeAbilityItem {
     }
 
     private void fire(ServerPlayer player, int usedTicks, boolean ads,
-                      boolean breathHeld) {
+                      int pelletsToFire, boolean breathHeld) {
         ServerLevel level = player.serverLevel();
         ItemStack stack = player.getMainHandItem();
         float spread = currentSpreadDeg(player, stack, usedTicks, ads,
@@ -903,12 +918,22 @@ public class GunItem extends Item implements ChargeAbilityItem {
         Map<LivingEntity, Float> pelletDamage = new HashMap<>();
         Vec3 baseDir = applyCircleOffset(player, stack,
                 player.getLookAngle(), ads, breathHeld);
-        for (int i = 0; i < pellets; i++) {
+        // fix255: every pellet is its own hitscan (own spread roll,
+        // own target, own distance). Damage is still applied as one
+        // aggregated hurt() per target (fix12: same-tick repeat
+        // hurts are eaten by invulnerableTime), but each pellet's
+        // contribution is decided separately, including shotgun
+        // distance falloff.
+        for (int i = 0; i < pelletsToFire; i++) {
             Vec3 dir = spreadDirection(baseDir, spread, level);
-            LivingEntity hit = hitscan(player, stack, dir);
+            PelletHit hit = hitscan(player, stack, dir);
             if (hit != null) {
                 float dmg = isSolus(stack) ? 50.0F : gunDamage(stack);
-                pelletDamage.merge(hit, dmg, Float::sum);
+                if (gunClass == GunClass.SHOTGUN) {
+                    dmg *= shotgunFalloff(hit.distance(),
+                            range(stack));
+                }
+                pelletDamage.merge(hit.target(), dmg, Float::sum);
             }
         }
         for (Map.Entry<LivingEntity, Float> entry : pelletDamage.entrySet()) {
@@ -941,9 +966,25 @@ public class GunItem extends Item implements ChargeAbilityItem {
                 .add(realUp.scale(Math.sin(theta) * Math.tan(r))).normalize();
     }
 
-    /** @return entity hit (damage applied by caller, aggregated), or null. */
-    private LivingEntity hitscan(ServerPlayer player, ItemStack stack,
-                                 Vec3 dir) {
+    /** One pellet's result: target + distance to the hit point. */
+    private record PelletHit(LivingEntity target, double distance) {
+    }
+
+    /** fix255: shotgun pellet damage falloff: full damage up to
+     *  6 m, then linear down to 25% at max range. */
+    static float shotgunFalloff(double distance, double maxRange) {
+        if (distance <= 6.0) {
+            return 1.0F;
+        }
+        double span = Math.max(1.0, maxRange - 6.0);
+        double frac = Math.min(1.0, (distance - 6.0) / span);
+        return (float) (1.0 - 0.75 * frac);
+    }
+
+    /** @return entity hit + distance (damage applied by caller,
+     *  aggregated per target), or null. */
+    private PelletHit hitscan(ServerPlayer player, ItemStack stack,
+                              Vec3 dir) {
         ServerLevel level = player.serverLevel();
         double effectiveRange = range(stack);
         Vec3 start = player.getEyePosition();
@@ -984,7 +1025,7 @@ public class GunItem extends Item implements ChargeAbilityItem {
                     SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 1.0F, 0.8F);
             return null;
         }
-        return best;
+        return best == null ? null : new PelletHit(best, bestDist);
     }
 
     /** fix12: EnderDragon.hurt(source, amount) always returns false; the

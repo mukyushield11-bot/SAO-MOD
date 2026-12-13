@@ -310,6 +310,10 @@ public class GgoMerchantEntity extends PathfinderMob implements Merchant {
                                 offers.add(sell(obj.get(), 8, 6));
                         case "energy_cell" ->
                                 offers.add(sell(obj.get(), 4, 4));
+                        // fix255: shotguns burn 6 rounds per shot,
+                        // so 12-gauge sells in a bigger bundle.
+                        case "ammo_12gauge" ->
+                                offers.add(sell(obj.get(), 48, 2));
                         default -> offers.add(sell(obj.get(), 16, 2));
                     }
                 }

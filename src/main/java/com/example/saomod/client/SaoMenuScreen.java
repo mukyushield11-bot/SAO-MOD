@@ -1293,12 +1293,15 @@ public class SaoMenuScreen extends Screen {
         },
     };
 
-    private static final int ICON_D = 26;
-    private static final int ICON_GAP = 7;
-    private static final int ROW_W = 150;
-    private static final int ROW_H = 22;
+    // fix255: UI全体を約25%小さく（アイコン26->20、行150x22->
+    // 116x18、プロフィール150->116）。文字はバニラフォントの
+    // ままなので行高18でも読める範囲に収めた。
+    private static final int ICON_D = 20;
+    private static final int ICON_GAP = 5;
+    private static final int ROW_W = 116;
+    private static final int ROW_H = 18;
     private static final int ROW_GAP = 1;
-    private static final int PROFILE_W = 150;
+    private static final int PROFILE_W = 116;
 
     // Jar theme / screenshots: white rows, #888 text, orange hover.
     private static final int ORANGE = 0xE8A33D;
@@ -1366,13 +1369,13 @@ public class SaoMenuScreen extends Screen {
 
     /** Left edge of the whole layout, profile panel included. */
     private int layoutX() {
-        int total = ICON_D + 12 + ROW_W + 10 + ROW_W
-                + Math.round(profileP * (PROFILE_W + 14));
+        int total = ICON_D + 9 + ROW_W + 8 + ROW_W
+                + Math.round(profileP * (PROFILE_W + 10));
         return Math.max(8, (width - total) / 2);
     }
 
     private int railX() {
-        return layoutX() + Math.round(profileP * (PROFILE_W + 14))
+        return layoutX() + Math.round(profileP * (PROFILE_W + 10))
                 + Math.round(driftX);
     }
 
@@ -1388,11 +1391,11 @@ public class SaoMenuScreen extends Screen {
     }
 
     private int rowX() {
-        return railX() + ICON_D + 12;
+        return railX() + ICON_D + 9;
     }
 
     private int childX() {
-        return rowX() + ROW_W + 10;
+        return rowX() + ROW_W + 8;
     }
 
     /** Cascade top: pointer row centred on the rail icon. */
@@ -1512,9 +1515,9 @@ public class SaoMenuScreen extends Screen {
     public void render(GuiGraphics g, int mouseX, int mouseY,
                        float partialTick) {
         float targetX = width > 0
-                ? (0.5F - (float) mouseX / width) * 8.0F : 0.0F;
+                ? (0.5F - (float) mouseX / width) * 6.0F : 0.0F;
         float targetY = height > 0
-                ? (0.5F - (float) mouseY / height) * 6.0F : 0.0F;
+                ? (0.5F - (float) mouseY / height) * 5.0F : 0.0F;
         driftX += (targetX - driftX) * 0.12F;
         driftY += (targetY - driftY) * 0.12F;
         float profileTarget = open == Entry.PROFILE.ordinal()
@@ -1677,7 +1680,7 @@ public class SaoMenuScreen extends Screen {
         if (p <= 0.0F) {
             return;
         }
-        int drop = Math.round((1.0F - p) * -18);
+        int drop = Math.round((1.0F - p) * -14);
         int cx = railX() + ICON_D / 2;
         int cy = iconY(index) + ICON_D / 2 + drop;
         boolean active = index == hovered || index == open;
@@ -1701,13 +1704,13 @@ public class SaoMenuScreen extends Screen {
                 continue;
             }
             Row row = rows.get(r);
-            int x = x0 + Math.round((1.0F - p) * -12);
+            int x = x0 + Math.round((1.0F - p) * -9);
             int y = top + r * (ROW_H + ROW_GAP);
             boolean active = r == hover || r == openRowIndex;
             if (pointer && r == rows.size() / 2) {
-                for (int t = 0; t < 6; t++) {
-                    g.fill(x - 6 + t, y + ROW_H / 2 - t,
-                            x - 5 + t, y + ROW_H / 2 + t + 1,
+                for (int t = 0; t < 5; t++) {
+                    g.fill(x - 5 + t, y + ROW_H / 2 - t,
+                            x - 4 + t, y + ROW_H / 2 + t + 1,
                             argb(active ? ORANGE : PAPER,
                                     p * 0.95F));
                 }
@@ -1720,28 +1723,28 @@ public class SaoMenuScreen extends Screen {
                     : row.action() == null
                             && row.children().isEmpty()
                             ? DISABLED : TEXT;
-            circle(g, x + 13, y + ROW_H / 2, 8,
+            circle(g, x + 11, y + ROW_H / 2, 7,
                     argb(active ? DISC : DISC, p * 0.90F));
-            glyph(g, row.glyph(), x + 13, y + ROW_H / 2,
+            glyph(g, row.glyph(), x + 11, y + ROW_H / 2,
                     0xFFFFFF, p);
-            g.drawString(font, row.label(), x + 27, y + 7,
+            g.drawString(font, row.label(), x + 22, y + 5,
                     argb(ink, p), false);
             if (row.right() != null) {
                 int tw = font.width(row.right());
                 g.drawString(font, row.right(),
-                        x + ROW_W - 8 - tw, y + 7,
+                        x + ROW_W - 6 - tw, y + 5,
                         argb(ink, p), false);
             }
         }
     }
 
     private int profileH() {
-        return Math.min(320, height - 16);
+        return Math.min(248, height - 16);
     }
 
     private int profileX() {
         return layoutX() - Math.round((1.0F - profileP)
-                * (PROFILE_W + 14)) + Math.round(driftX);
+                * (PROFILE_W + 10)) + Math.round(driftX);
     }
 
     private int profileY() {
@@ -1767,18 +1770,18 @@ public class SaoMenuScreen extends Screen {
         g.fill(x, y + whiteH, x + PROFILE_W, y + h,
                 argb(PANEL_GREY, p * 0.97F));
         // Small white notch where the grey section begins.
-        for (int t = 0; t < 7; t++) {
-            g.fill(x + 8 + t, y + whiteH + t,
-                    x + 22 - t, y + whiteH + t + 1,
+        for (int t = 0; t < 6; t++) {
+            g.fill(x + 6 + t, y + whiteH + t,
+                    x + 18 - t, y + whiteH + t + 1,
                     argb(PAPER, p * 0.97F));
         }
         String name = player.getGameProfile().getName();
         g.drawString(font, name,
-                x + (PROFILE_W - font.width(name)) / 2, y + 8,
+                x + (PROFILE_W - font.width(name)) / 2, y + 6,
                 argb(TEXT, p), false);
         int cx = x + PROFILE_W / 2;
-        int cy = y + 24 + (whiteH - 30) / 2;
-        int ringR = Math.min(58, (whiteH - 36) / 2);
+        int cy = y + 18 + (whiteH - 24) / 2;
+        int ringR = Math.min(44, (whiteH - 28) / 2);
         // fix233: nine circles = the nine hotbar slots. Top is
         // slot 1 and they run clockwise to slot 9; empty slots
         // stay plain grey circles, the selected slot is ringed
@@ -1790,14 +1793,14 @@ public class SaoMenuScreen extends Screen {
             double ang = -Math.PI / 2 + Math.PI * 2 * i / 9;
             slotX[i] = cx + (int) Math.round(Math.cos(ang) * ringR);
             slotY[i] = cy + (int) Math.round(Math.sin(ang) * ringR);
-            circle(g, slotX[i], slotY[i], 10,
+            circle(g, slotX[i], slotY[i], 8,
                     argb(SLOT, p * 0.95F));
-            ring(g, slotX[i], slotY[i], 10,
+            ring(g, slotX[i], slotY[i], 8,
                     argb(0xFFFFFF, p * 0.8F));
         }
         InventoryScreen.renderEntityInInventoryFollowsMouse(g,
-                cx, cy + 52, 42, (float) cx - mouseX,
-                (float) (cy - 40) - mouseY, player);
+                cx, cy + 40, 32, (float) cx - mouseX,
+                (float) (cy - 30) - mouseY, player);
         int selected = player.getInventory().selected;
         net.minecraft.world.item.ItemStack hoveredStack =
                 net.minecraft.world.item.ItemStack.EMPTY;
@@ -1806,29 +1809,29 @@ public class SaoMenuScreen extends Screen {
             if (!stack.isEmpty()) {
                 g.pose().pushPose();
                 g.pose().translate(slotX[i], slotY[i], 100);
-                float s = Math.max(0.01F, Math.min(1.0F, p));
+                float s = Math.max(0.01F, Math.min(1.0F, p)) * 0.75F;
                 g.pose().scale(s, s, 1.0F);
                 g.renderItem(stack, -8, -8);
                 g.renderItemDecorations(font, stack, -8, -8);
                 g.pose().popPose();
             }
             if (i == selected) {
-                ring(g, slotX[i], slotY[i], 11,
+                ring(g, slotX[i], slotY[i], 9,
                         argb(ORANGE, p * 0.95F));
-                ring(g, slotX[i], slotY[i], 10,
+                ring(g, slotX[i], slotY[i], 8,
                         argb(ORANGE, p * 0.95F));
             }
             int dx = mouseX - slotX[i];
             int dy = mouseY - slotY[i];
-            if (p > 0.5F && dx * dx + dy * dy <= 11 * 11
+            if (p > 0.5F && dx * dx + dy * dy <= 9 * 9
                     && !stack.isEmpty()) {
                 hoveredStack = stack;
             }
         }
-        int ty = y + whiteH + 12;
-        g.drawString(font, "Profile", x + 14, ty,
+        int ty = y + whiteH + 9;
+        g.drawString(font, "Profile", x + 10, ty,
                 argb(0x555555, p), false);
-        ty += 20;
+        ty += 16;
         String[] lines = {
             "Level: " + player.experienceLevel,
             "Experience: "
@@ -1844,12 +1847,12 @@ public class SaoMenuScreen extends Screen {
                     Attributes.ARMOR)),
         };
         for (String line : lines) {
-            if (ty > y + h - 12) {
+            if (ty > y + h - 10) {
                 break;
             }
-            g.drawString(font, line, x + 14, ty,
+            g.drawString(font, line, x + 10, ty,
                     argb(0x555555, p), false);
-            ty += 14;
+            ty += 11;
         }
         if (!hoveredStack.isEmpty()) {
             g.renderTooltip(font, hoveredStack, mouseX, mouseY);
@@ -1866,11 +1869,11 @@ public class SaoMenuScreen extends Screen {
     // ---- fix208: Skills > category > individual cascade ----
 
     private int profW() {
-        return Math.min(300, Math.max(260, width - 16));
+        return Math.min(236, Math.max(208, width - 16));
     }
 
     private int profH() {
-        return Math.min(304, Math.max(220, height - 16));
+        return Math.min(240, Math.max(176, height - 16));
     }
 
     private int profX() {
@@ -1884,11 +1887,11 @@ public class SaoMenuScreen extends Screen {
     }
 
     private int profContentY() {
-        return profY() + 32;
+        return profY() + 26;
     }
 
     private int profContentH() {
-        return profH() - 32 - 28;
+        return profH() - 26 - 22;
     }
 
     private int visiblePanelRows() {
@@ -2218,16 +2221,16 @@ public class SaoMenuScreen extends Screen {
                     "未使用SP: " + SkillClientState.skillPoints();
             case NONE -> "";
         };
-        g.fill(x + 2, y + 3, x + w + 2, y + 27,
+        g.fill(x + 2, y + 3, x + w + 2, y + 23,
                 argb(0x000000, 0.30F));
-        g.fill(x, y, x + w, y + 24, argb(ORANGE, 0.97F));
-        circle(g, x + 13, y + 12, 8, argb(DISC, 0.90F));
-        glyph(g, skillHeaderGlyph(), x + 13, y + 12,
+        g.fill(x, y, x + w, y + 20, argb(ORANGE, 0.97F));
+        circle(g, x + 11, y + 10, 7, argb(DISC, 0.90F));
+        glyph(g, skillHeaderGlyph(), x + 11, y + 10,
                 0xFFFFFF, 1.0F);
-        g.drawString(font, title, x + 27, y + 8,
+        g.drawString(font, title, x + 22, y + 6,
                 argb(0xFFFFFF, 1.0F), false);
         g.drawString(font, headerRight,
-                x + w - 10 - font.width(headerRight), y + 8,
+                x + w - 8 - font.width(headerRight), y + 6,
                 argb(0xFFFFFF, 1.0F), false);
 
         int count = panelRowCount();
@@ -2324,43 +2327,43 @@ public class SaoMenuScreen extends Screen {
                     ? (hover ? 0xCFCFCF : 0xD9D9D9)
                     : (hover ? ORANGE : PAPER);
             g.fill(x, ry, x + w, ry + ROW_H, argb(fill, 0.97F));
-            circle(g, x + 13, ry + ROW_H / 2, 8,
+            circle(g, x + 11, ry + ROW_H / 2, 7,
                     argb(locked ? 0x9A9A9A : DISC, 0.90F));
             // fix212: locked rows keep their meaning icon in
             // the grey disc; the padlock is at the right end.
-            glyph(g, rowGlyph, x + 13, ry + ROW_H / 2,
+            glyph(g, rowGlyph, x + 11, ry + ROW_H / 2,
                     0xFFFFFF, 0.95F);
             int ink = locked ? 0x777777
                     : hover ? 0xFFFFFF : TEXT;
-            int labelW = w - 110;
-            g.drawString(font, trunc(label, labelW), x + 27, ry + 7,
+            int labelW = w - 88;
+            g.drawString(font, trunc(label, labelW), x + 22, ry + 5,
                     argb(ink, 1.0F), false);
             g.drawString(font, right,
-                    x + w - 10 - font.width(right), ry + 7,
+                    x + w - 8 - font.width(right), ry + 5,
                     argb(ink, 1.0F), false);
             if (locked && skillPanel == SkillPanel.SWORD_SKILLS) {
-                padlock(g, x + w - 16, ry + ROW_H / 2);
+                padlock(g, x + w - 14, ry + ROW_H / 2);
             } else if (locked
                     && skillPanel == SkillPanel.NORMAL_SKILLS) {
-                padlock(g, x + w - 44, ry + ROW_H / 2);
+                padlock(g, x + w - 36, ry + ROW_H / 2);
             }
         }
 
         String footer = panelFooter();
-        int fy = y + h - 24;
-        g.fill(x + 2, fy + 2, x + w + 2, fy + 22,
+        int fy = y + h - 20;
+        g.fill(x + 2, fy + 2, x + w + 2, fy + 18,
                 argb(0x000000, 0.30F));
-        g.fill(x, fy, x + w, fy + 20, argb(PAPER, 0.97F));
+        g.fill(x, fy, x + w, fy + 16, argb(PAPER, 0.97F));
         String scroll = count > visible
                 ? "▼ " + (skillScroll + 1) + "/"
                         + (count - visible + 1)
                 : "";
         g.drawString(font,
-                trunc(footer, w - 20 - font.width(scroll)),
-                x + 10, fy + 6, argb(TEXT, 1.0F), false);
+                trunc(footer, w - 16 - font.width(scroll)),
+                x + 8, fy + 4, argb(TEXT, 1.0F), false);
         if (!scroll.isEmpty()) {
             g.drawString(font, scroll,
-                    x + w - 10 - font.width(scroll), fy + 6,
+                    x + w - 8 - font.width(scroll), fy + 4,
                     argb(TEXT, 1.0F), false);
         }
     }
@@ -2486,8 +2489,8 @@ public class SaoMenuScreen extends Screen {
 
     /** Blue ring cursor replacing the OS cursor. */
     private void drawCursor(GuiGraphics g, int mouseX, int mouseY) {
-        ring(g, mouseX, mouseY, 6, argb(CURSOR_BLUE, 0.95F));
         ring(g, mouseX, mouseY, 5, argb(CURSOR_BLUE, 0.95F));
+        ring(g, mouseX, mouseY, 4, argb(CURSOR_BLUE, 0.95F));
         circle(g, mouseX, mouseY, 1, argb(CURSOR_BLUE, 0.95F));
     }
 
