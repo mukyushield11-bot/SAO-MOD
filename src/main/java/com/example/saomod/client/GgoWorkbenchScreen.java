@@ -20,31 +20,38 @@ import net.minecraft.world.item.ItemStack;
  * diagonal gun icon is rotated horizontal, muzzle right) with
  * leader lines. fix176: black/green palette per user feedback --
  * the light grey/white centre panel is gone, the gun sits
- * directly on the dark background with only a faint green grid
+ * directly on the dark background with only a faint cyan grid
  * and corner brackets; slots are dark green with a dim green X
- * while empty. The whole gun silhouette and the enlarged slot
+ * while empty. fix178: recoloured to the GGO reference
+ * (image-33d4cc47.png) -- smoky black translucent panels, bright
+ * sky-blue header/selection bars with white text, pale cyan
+ * wireframe and grid, dim slate empty-slot X. The whole gun
+ * silhouette and the enlarged slot
  * frames are clickable (forwarded to the real 16px slots).
  * Drawn entirely in code.
  */
 public class GgoWorkbenchScreen
         extends AbstractContainerScreen<GgoWorkbenchMenu> {
 
-    private static final int BG_TOP = 0xF20A1710;
-    private static final int BG_BOTTOM = 0xF2030805;
-    private static final int FRAME = 0xFF3CE88A;
-    private static final int FRAME_DIM = 0xFF1E7A4C;
-    private static final int PANEL = 0xD80C1F14;
-    private static final int SLOT_BG = 0xC808140D;
-    private static final int TEXT = 0xFFDFF5E4;
-    private static final int TEXT_DIM = 0xFF8FB89C;
-    private static final int GOLD = 0xFFF0C850;
-    // CUSTOMIZE GUI palette (fix176: black / green).
-    private static final int SLOT_FILL = 0xE00A1F12;
-    private static final int INK = 0xFFDFF5E4;
-    private static final int INK_DIM = 0xFF8FB89C;
-    private static final int WIRE = 0xFF7DE86B;
-    private static final int LEADER = 0xFF3CE88A;
-    private static final int EMPTY_X = 0xFF2E7A4C;
+    // fix178: GGO black/blue palette from the reference -- smoky
+    // black panels, sky-blue bars, white text, slate secondary.
+    private static final int BG_TOP = 0xF2141A20;
+    private static final int BG_BOTTOM = 0xF2050709;
+    private static final int FRAME = 0xFF35B6F2;
+    private static final int FRAME_DIM = 0xFF35505E;
+    private static final int PANEL = 0xD81A2128;
+    private static final int SLOT_BG = 0xC8141A20;
+    private static final int TEXT = 0xFFF2F7FA;
+    private static final int TEXT_DIM = 0xFF9FB4C0;
+    private static final int ACCENT = 0xFF35B6F2;
+    private static final int BLUE_BAR = 0xE81E9BD8;
+    private static final int SLOT_FILL = 0xE0141D24;
+    private static final int SLOT_EDGE = 0xFF8AA5B2;
+    private static final int INK = 0xFFF2F7FA;
+    private static final int INK_DIM = 0xFF9FB4C0;
+    private static final int WIRE = 0xFF3E7E9E;
+    private static final int LEADER = 0xFF35B6F2;
+    private static final int EMPTY_X = 0xFF546E7A;
 
     private static final int PANEL_X = 14;
     private static final int PANEL_Y = 42;
@@ -85,19 +92,22 @@ public class GgoWorkbenchScreen
         frame(g, x, y, imageWidth, imageHeight, FRAME_DIM, 2);
         frame(g, x + 4, y + 4, imageWidth - 8, imageHeight - 8, FRAME, 1);
 
-        // Header.
-        g.fill(x + 52, y + 8, x + 328, y + 34, PANEL);
-        frame(g, x + 52, y + 8, 276, 26, FRAME, 1);
+        // Header: bright blue bar (white title) over a dark strip,
+        // like the blue selection bars in the reference.
+        g.fill(x + 52, y + 8, x + 328, y + 24, BLUE_BAR);
+        g.fill(x + 52, y + 24, x + 328, y + 34, PANEL);
+        frame(g, x + 52, y + 8, 276, 26, FRAME_DIM, 1);
+        frame(g, x + 60, y + 12, 8, 8, TEXT, 1);
 
         // fix176: no centre panel -- faint green grid and corner
         // brackets only, gun directly on the dark background.
         for (int gx = PANEL_X + 24; gx < PANEL_X + PANEL_W; gx += 24) {
             g.fill(x + gx, y + PANEL_Y + 2, x + gx + 1,
-                    y + PANEL_Y + PANEL_H - 2, 0x143CE88A);
+                    y + PANEL_Y + PANEL_H - 2, 0x1435B6F2);
         }
         for (int gy = PANEL_Y + 24; gy < PANEL_Y + PANEL_H; gy += 24) {
             g.fill(x + PANEL_X + 2, y + gy,
-                    x + PANEL_X + PANEL_W - 2, y + gy + 1, 0x143CE88A);
+                    x + PANEL_X + PANEL_W - 2, y + gy + 1, 0x1435B6F2);
         }
         cornerBrackets(g, x + PANEL_X, y + PANEL_Y, PANEL_W, PANEL_H);
         gunWireframe(g, x, y);
@@ -110,7 +120,7 @@ public class GgoWorkbenchScreen
             int[] pos = GgoWorkbenchMenu.ATTACH_POS[i];
             line(g, x + pos[0] + 8, y + pos[1] + 8,
                     x + LEADER_TO[i][0], y + LEADER_TO[i][1],
-                    gun ? LEADER : 0xFF2E5A3E);
+                    gun ? LEADER : 0xFF35505E);
         }
 
         // Equipment slot frame at the gun centre.
@@ -122,13 +132,15 @@ public class GgoWorkbenchScreen
             emptyX(g, sx - 5, sy - 5, 26);
         }
 
-        // Attachment slots: dark green boxes, dim green X empty.
+        // Attachment slots: near-black chips, blue frame when
+        // filled, pale slate frame + dim slate X while empty.
         for (int i = 0; i < GunAttachmentItem.Slot.values().length; i++) {
             int[] pos = GgoWorkbenchMenu.ATTACH_POS[i];
             int ax = x + pos[0];
             int ay = y + pos[1];
             g.fill(ax - 5, ay - 5, ax + 21, ay + 21, SLOT_FILL);
-            frame(g, ax - 5, ay - 5, 26, 26, FRAME, 1);
+            frame(g, ax - 5, ay - 5, 26, 26,
+                    menu.slots.get(1 + i).hasItem() ? FRAME : SLOT_EDGE, 1);
             frame(g, ax - 6, ay - 6, 28, 28, FRAME_DIM, 1);
             if (!menu.slots.get(1 + i).hasItem()) {
                 emptyX(g, ax - 5, ay - 5, 26);
@@ -185,7 +197,7 @@ public class GgoWorkbenchScreen
         line(g, x + size - 4, y + 3, x + 3, y + size - 4, EMPTY_X);
     }
 
-    /** Green corner brackets marking the customize area. */
+    /** Blue corner brackets marking the customize area. */
     private static void cornerBrackets(GuiGraphics g, int x, int y,
                                        int w, int h) {
         int len = 14;
@@ -216,7 +228,7 @@ public class GgoWorkbenchScreen
 
     private void button(GuiGraphics g, int x, int y, boolean enabled) {
         g.fill(x, y, x + BTN_W, y + BTN_H,
-                enabled ? 0xD81E5C38 : 0xD8121F16);
+                enabled ? 0xD81E7FB8 : 0xD81A2128);
         frame(g, x, y, BTN_W, BTN_H, enabled ? FRAME : FRAME_DIM, 1);
     }
 
@@ -231,7 +243,7 @@ public class GgoWorkbenchScreen
         g.drawString(font, title, -font.width(title) / 2, 0, TEXT, false);
         g.pose().popPose();
         drawCentered(g, "総督府 装備強化施設 / GGO EQUIPMENT WORKBENCH",
-                imageWidth / 2, 26, TEXT_DIM);
+                imageWidth / 2, 25, TEXT_DIM);
 
         // The gun, large in the centre (over its 16px slot icon).
         if (!stack.isEmpty()) {
@@ -262,11 +274,11 @@ public class GgoWorkbenchScreen
             g.drawString(font, "強化 +" + level + " / +"
                     + EquipmentData.MAX_ENHANCE,
                     PANEL_X + 8, PANEL_Y + 18,
-                    level > 0 ? GOLD : INK_DIM, false);
+                    level > 0 ? ACCENT : INK_DIM, false);
             for (int i = 0; i < EquipmentData.MAX_ENHANCE; i++) {
                 int px = PANEL_X + 8 + i * 7;
                 g.fill(px, PANEL_Y + 29, px + 5, PANEL_Y + 32,
-                        i < level ? GOLD : 0xFF2E5A3E);
+                        i < level ? ACCENT : 0xFF35505E);
             }
             if (stack.isDamageableItem()) {
                 g.drawString(font, "耐久 "
