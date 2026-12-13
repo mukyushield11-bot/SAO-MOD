@@ -68,7 +68,7 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
     private SwordSkill.Category selectedCategory =
             SwordSkill.Category.ONE_HAND_SWORD;
     private int skillScroll;
-    // fix205: 熟練度/スキルPT UI moved to the SAO menu
+    // fix205/fix207: スキルPT UI moved to the SAO menu
     // (Profile > Skills); this window only keeps the sword-skill
     // tree / motion-slot sets.
     // fix198: no SKILL / GGO icons in this window any more (they
@@ -774,7 +774,7 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
                     y + LIST_PANEL_Y + 152, TEXT_DIM, false);
         }
         g.drawString(font,
-                "熟練度/スキルPTはSAOメニュー（E）のSkillsから",
+                "スキルPTはSAOメニュー（E）のSkillsから",
                 x + LIST_X + 2, y + 240, TEXT, false);
         g.drawString(font, "左の動作を選んで、習得済みの技をクリックでセット",
                 x + LIST_X + 2, y + 252, TEXT_DIM, false);

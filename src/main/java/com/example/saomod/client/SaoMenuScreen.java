@@ -35,10 +35,10 @@ import org.lwjgl.glfw.GLFW;
  * back; E/Esc closes. The game keeps running and the player can
  * keep moving (InvMove).
  *
- * fix205: proficiency / skill-point UI lives here (Profile >
- * Skills > 熟練度/スキルPT) in the same white/orange SAO style,
- * not in the ステイシアの窓. The panel lists every proficiency
- * category (bar + value/2000) and the normal skills with their
+ * fix205: skill-point UI lives here (Profile > Skills >
+ * スキルPT) in the same white/orange SAO style, not in the
+ * ステイシアの窓. fix207: proficiency values are not shown
+ * in this panel; it lists only the normal skills with their
  * ranks and + allocation buttons (server-validated packet).
  */
 public class SaoMenuScreen extends Screen {
@@ -425,7 +425,7 @@ public class SaoMenuScreen extends Screen {
                             ModNetwork.CHANNEL.sendToServer(
                                     new ModNetwork.OpenStaciaPacket());
                         }),
-                        new Row("熟練度/スキルPT", 6,
+                        new Row("スキルPT", 6,
                                 () -> proficiencyOpen = true))));
             }
             case SOCIAL -> {
@@ -772,10 +772,10 @@ public class SaoMenuScreen extends Screen {
     }
 
 
-    // ---- fix205: proficiency / skill-point panel (SAO style) ----
+    // ---- fix205/fix207: skill-point panel (SAO style) ----
 
     private int profW() {
-        return Math.min(452, Math.max(280, width - 16));
+        return Math.min(300, Math.max(260, width - 16));
     }
 
     private int profH() {
@@ -793,20 +793,16 @@ public class SaoMenuScreen extends Screen {
     }
 
     private int profContentY() {
-        return profY() + 52;
+        return profY() + 32;
     }
 
     private int profContentH() {
-        return profH() - 52 - 20;
+        return profH() - 32 - 28;
     }
 
-    private int profRowH() {
-        return Math.max(11, profContentH()
-                / SkillTree.ProficiencyCategory.values().length);
-    }
 
     private int normalX() {
-        return profX() + profW() / 2 + 6;
+        return profX() + 14;
     }
 
     private int normalRowH() {
@@ -828,64 +824,28 @@ public class SaoMenuScreen extends Screen {
                         + "…";
     }
 
-    /** White/orange cascade-style panel: proficiency bars on the
-     *  left, normal-skill ranks + allocation on the right. */
+    /** Cascade rows like the reference image: an orange header
+     *  row, then separated white rows (orange on hover) for the
+     *  normal skills. fix207: no proficiency display here. */
     private void drawProficiencyPanel(GuiGraphics g, int mouseX,
                                       int mouseY) {
         int x = profX();
         int y = profY();
         int w = profW();
         int h = profH();
-        g.fill(x + 2, y + 3, x + w + 2, y + h + 3,
-                argb(0x000000, 0.30F));
-        g.fill(x, y, x + w, y + h, argb(PAPER, 0.97F));
         // Orange header row, like a hovered cascade row.
+        g.fill(x + 2, y + 3, x + w + 2, y + 27,
+                argb(0x000000, 0.30F));
         g.fill(x, y, x + w, y + 24, argb(ORANGE, 0.97F));
         circle(g, x + 13, y + 12, 8, argb(DISC, 0.90F));
         glyph(g, 6, x + 13, y + 12, 0xFFFFFF, 1.0F);
-        g.drawString(font, "熟練度 / スキルPT", x + 27, y + 8,
+        g.drawString(font, "スキルPT", x + 27, y + 8,
                 argb(0xFFFFFF, 1.0F), false);
         String points = "未使用pt: " + SkillClientState.skillPoints();
         g.drawString(font, points,
                 x + w - 10 - font.width(points), y + 8,
                 argb(0xFFFFFF, 1.0F), false);
-        // Column titles.
-        int leftW = w / 2 - 14;
-        g.drawString(font, "熟練度（最大"
-                        + SkillTree.MAX_PROFICIENCY + "）",
-                x + 10, y + 32, argb(0x555555, 1.0F), false);
-        g.drawString(font, "スキル（pt割り振り）",
-                normalX(), y + 32, argb(0x555555, 1.0F), false);
-        g.fill(x + w / 2, y + 30, x + w / 2 + 1, y + h - 20,
-                argb(PANEL_GREY, 0.9F));
-        // Left: proficiency categories with bars.
-        for (SkillTree.ProficiencyCategory category
-                : SkillTree.ProficiencyCategory.values()) {
-            int ry = profContentY()
-                    + category.ordinal() * profRowH();
-            if (category.ordinal() % 2 == 1) {
-                g.fill(x + 6, ry, x + 6 + leftW, ry + profRowH(),
-                        argb(0xEEEEEE, 0.95F));
-            }
-            int value = SkillClientState.proficiency(category);
-            int ty = ry + Math.max(0, (profRowH() - 9) / 2);
-            g.drawString(font, category.label, x + 10, ty,
-                    argb(TEXT, 1.0F), false);
-            int barX = x + 58;
-            int barW = Math.max(30, leftW - 92);
-            int barY = ry + Math.max(1, (profRowH() - 6) / 2);
-            g.fill(barX, barY, barX + barW, barY + 6,
-                    argb(0xDDDDDD, 1.0F));
-            g.fill(barX, barY,
-                    barX + barW * value / SkillTree.MAX_PROFICIENCY,
-                    barY + 6, argb(value >= SkillTree.MAX_PROFICIENCY
-                            ? 0xE8A33D : 0x7AC74F, 1.0F));
-            String text = String.valueOf(value);
-            g.drawString(font, text,
-                    x + 6 + leftW - 4 - font.width(text), ty,
-                    argb(0x555555, 1.0F), false);
-        }
-        // Right: normal skills, ranks and + buttons.
+        // Normal skills, ranks and + buttons.
         boolean creative = minecraft != null
                 && minecraft.player != null
                 && minecraft.player.isCreative();
@@ -893,19 +853,20 @@ public class SaoMenuScreen extends Screen {
                 : SkillTree.NormalSkill.values()) {
             int ry = normalRowY(skill.ordinal());
             boolean hover = skill.ordinal() == hoveredNormal;
-            if (hover) {
-                g.fill(normalX() - 4, ry, x + w - 6,
-                        ry + normalRowH(), argb(ORANGE, 0.95F));
-            } else if (skill.ordinal() % 2 == 1) {
-                g.fill(normalX() - 4, ry, x + w - 6,
-                        ry + normalRowH(), argb(0xEEEEEE, 0.95F));
-            }
+            int rowH = normalRowH() - 3;
+            g.fill(x + 2, ry + 2, x + w + 2, ry + rowH + 2,
+                    argb(0x000000, 0.30F));
+            g.fill(x, ry, x + w, ry + rowH,
+                    argb(hover ? ORANGE : PAPER, 0.97F));
+            circle(g, x + 12, ry + rowH / 2, 7,
+                    argb(DISC, 0.90F));
+            glyph(g, 6, x + 12, ry + rowH / 2, 0xFFFFFF, 0.9F);
             int ink = hover ? 0xFFFFFF : TEXT;
             int ty = ry + Math.max(0, (normalRowH() - 9) / 2);
-            g.drawString(font, skill.group, normalX(), ty,
+            g.drawString(font, skill.group, normalX() + 12, ty,
                     argb(ink, hover ? 1.0F : 0.75F), false);
-            g.drawString(font, trunc(skill.displayName, 64),
-                    normalX() + 36, ty, argb(ink, 1.0F), false);
+            g.drawString(font, trunc(skill.displayName, 84),
+                    normalX() + 48, ty, argb(ink, 1.0F), false);
             int rank = SkillClientState.rank(skill);
             int pipX = plusX() - 52;
             for (int i = 0; i < SkillTree.NormalSkill.MAX_RANK; i++) {
@@ -929,8 +890,12 @@ public class SaoMenuScreen extends Screen {
                         .displayName + "》 "
                         + SkillTree.NormalSkill.values()[hoveredNormal]
                                 .description
-                : "神器・銃に熟練度はない／レベルアップで1pt";
-        g.drawString(font, trunc(footer, w - 20), x + 10, y + h - 15,
+                : "レベルアップで1pt獲得";
+        int fy = y + h - 24;
+        g.fill(x + 2, fy + 2, x + w + 2, fy + 22,
+                argb(0x000000, 0.30F));
+        g.fill(x, fy, x + w, fy + 20, argb(PAPER, 0.97F));
+        g.drawString(font, trunc(footer, w - 20), x + 10, fy + 6,
                 argb(TEXT, 1.0F), false);
     }
 
