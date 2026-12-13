@@ -104,6 +104,19 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
     private static final int WING_X = 14, WING_Y = 172, WING_W = 92, WING_H = 88;
     private static final int WING_BTN_X = WING_X + 10, WING_BTN_Y = WING_Y + 62;
     private static final int WING_BTN_W = 72, WING_BTN_H = 16;
+    // fix263: sword-skill set UI in the strip freed by fix254
+    // (gun-customize slots removed): five motion-slot chips under
+    // the detail panel, click opens a learned-skill picker overlay.
+    private static final int SET_X = 114, SET_Y = 148;
+    private static final int SET_W = 252, SET_H = 26;
+    private static final int CHIP_W = 48, CHIP_GAP = 2;
+    private static final int PICK_X = 114, PICK_Y = 42;
+    private static final int PICK_W = 252, PICK_H = 104;
+    private static final int PICK_ROW_Y = PICK_Y + 16, PICK_ROW_H = 13;
+    private static final int PICK_ROWS = 6;
+    /** Motion slot whose picker is open (null = closed). */
+    private SkillTree.MotionSlot pickerSlot;
+    private int pickerScroll;
 
 
     @Override
@@ -193,6 +206,9 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
         // fix254: gun-customize (attachment) slots removed from
         // this window; customization is in the SAO menu Items /
         // inventory G tab / 総督府 workbench only.
+        // fix263: the freed strip holds the sword-skill set chips
+        // (drawn with labels in render()).
+        panel(g, x + SET_X, y + SET_Y, SET_W, SET_H);
         // Inventory slot backdrops along the bottom.
         for (int i = 1; i < menu.slots.size(); i++) {
             var slot = menu.slots.get(i);
@@ -508,6 +524,29 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
             }
             return true;
         }
+        // fix263: skill picker overlay swallows clicks first.
+        if (pickerSlot != null) {
+            if (button == 0) {
+                pickerClicked(rx, ry);
+            } else {
+                pickerSlot = null;
+            }
+            return true;
+        }
+        // fix263: motion-slot chips (left = pick, right = clear).
+        for (SkillTree.MotionSlot slot : SkillTree.MotionSlot.values()) {
+            int cx = SET_X + 2 + slot.ordinal() * (CHIP_W + CHIP_GAP);
+            if (rx >= cx && rx < cx + CHIP_W
+                    && ry >= SET_Y + 2 && ry < SET_Y + SET_H - 2) {
+                if (button == 0) {
+                    pickerSlot = slot;
+                    pickerScroll = 0;
+                } else if (button == 1) {
+                    sendSkillSet(slot, "");
+                }
+                return true;
+            }
+        }
         boolean closeX = rx >= imageWidth - 34 && rx < imageWidth - 12
                 && ry >= 8 && ry < 30;
         boolean closeBtn = rx >= 150 && rx < 230
@@ -536,6 +575,12 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
             skillScroll = Math.max(0, Math.min(skillScroll, max));
             return true;
         }
+        if (pickerSlot != null) {
+            pickerScroll -= (int) Math.signum(delta);
+            int max = Math.max(0, pickerSkills().size() + 1 - PICK_ROWS);
+            pickerScroll = Math.max(0, Math.min(pickerScroll, max));
+            return true;
+        }
         scrollLines -= (int) Math.signum(delta);
         return true;
     }
@@ -547,7 +592,14 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
         if (skillPage) {
             renderSkillPage(g, mouseX, mouseY);
         } else {
-            renderTooltip(g, mouseX, mouseY);
+            // fix263: set chips + picker overlay (above the slots).
+            renderSkillSetChips(g, mouseX, mouseY);
+            if (pickerSlot != null) {
+                renderSkillPicker(g, mouseX, mouseY);
+            } else {
+                renderTooltip(g, mouseX, mouseY);
+                renderChipTooltip(g, mouseX, mouseY);
+            }
         }
         // fix198: only the ITEM back button (SKILL page) keeps a
         // tooltip; the SKILL / GGO icons are gone from this window.
@@ -559,6 +611,163 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
             g.renderTooltip(font, Component.literal("アイテム詳細に戻る"),
                     mouseX, mouseY);
         }
+    }
+
+    // ---- fix263: sword-skill set chips + picker (item page) ----
+
+    private void sendSkillSet(SkillTree.MotionSlot slot, String skillId) {
+        com.example.saomod.network.ModNetwork.CHANNEL.sendToServer(
+                new com.example.saomod.network.ModNetwork.SkillSetPacket(
+                        slot.ordinal(), skillId));
+    }
+
+    /** Learned skills in category order (creative: all). */
+    private List<SwordSkill> pickerSkills() {
+        List<SwordSkill> out = new ArrayList<>();
+        for (SwordSkill.Category category : SwordSkill.Category.values()) {
+            for (SwordSkill skill : SwordSkill.byCategory(category)) {
+                if (learnedClient(skill)) {
+                    out.add(skill);
+                }
+            }
+        }
+        return out;
+    }
+
+    private void renderSkillSetChips(GuiGraphics g, int mouseX, int mouseY) {
+        int x = leftPos;
+        int y = topPos;
+        for (SkillTree.MotionSlot slot : SkillTree.MotionSlot.values()) {
+            int cx = x + SET_X + 2 + slot.ordinal() * (CHIP_W + CHIP_GAP);
+            int cy = y + SET_Y + 2;
+            boolean hover = mouseX >= cx && mouseX < cx + CHIP_W
+                    && mouseY >= cy && mouseY < cy + SET_H - 4;
+            boolean open = slot == pickerSlot;
+            SwordSkill set = SkillClientState.setSkill(slot);
+            g.fill(cx, cy, cx + CHIP_W, cy + SET_H - 4,
+                    open ? 0xD83B2E8F : hover ? 0xAA4A1668 : 0x664A1668);
+            frame(g, cx, cy, CHIP_W, SET_H - 4,
+                    open || hover ? CYAN : FRAME_DIM, 1);
+            drawCentered(g, trunc(slot.label, CHIP_W - 4),
+                    cx + CHIP_W / 2, cy + 1, TEXT_DIM);
+            String name = set == null ? "空き" : set.displayName;
+            drawCentered(g, trunc(name, CHIP_W - 4),
+                    cx + CHIP_W / 2, cy + 11,
+                    set == null ? 0xFF8A739E : 0xFFFFD75E);
+        }
+    }
+
+    private void renderChipTooltip(GuiGraphics g, int mouseX, int mouseY) {
+        double rx = mouseX - leftPos;
+        double ry = mouseY - topPos;
+        for (SkillTree.MotionSlot slot : SkillTree.MotionSlot.values()) {
+            int cx = SET_X + 2 + slot.ordinal() * (CHIP_W + CHIP_GAP);
+            if (rx >= cx && rx < cx + CHIP_W
+                    && ry >= SET_Y + 2 && ry < SET_Y + SET_H - 2) {
+                SwordSkill set = SkillClientState.setSkill(slot);
+                g.renderTooltip(font, List.of(
+                        Component.literal("ソードスキル設定: " + slot.label
+                                + (slot == SkillTree.MotionSlot.NORMAL
+                                        ? "（右長押し）" : "（左クリック）")),
+                        Component.literal(set == null
+                                ? "空き（武器の割当スキルが出る）"
+                                : "セット中: 《" + set.displayName + "》")
+                                .withStyle(ChatFormatting.GRAY),
+                        Component.literal("クリック: 習得済みの技から選ぶ"
+                                + " / 右クリック: 空きに戻す")
+                                .withStyle(ChatFormatting.DARK_GRAY)),
+                        java.util.Optional.empty(), mouseX, mouseY);
+                return;
+            }
+        }
+    }
+
+    private void renderSkillPicker(GuiGraphics g, int mouseX, int mouseY) {
+        int x = leftPos;
+        int y = topPos;
+        g.fill(x + PICK_X, y + PICK_Y, x + PICK_X + PICK_W,
+                y + PICK_Y + PICK_H, 0xF22E0D47);
+        panel(g, x + PICK_X, y + PICK_Y, PICK_W, PICK_H);
+        g.drawString(font, "《" + pickerSlot.label
+                        + "》にセットするソードスキル",
+                x + PICK_X + 8, y + PICK_Y + 4, TEXT, false);
+        List<SwordSkill> skills = pickerSkills();
+        int total = skills.size() + 1; // + clear row
+        int maxScroll = Math.max(0, total - PICK_ROWS);
+        pickerScroll = Math.max(0, Math.min(pickerScroll, maxScroll));
+        SwordSkill current = SkillClientState.setSkill(pickerSlot);
+        for (int row = 0; row < PICK_ROWS; row++) {
+            int index = pickerScroll + row;
+            if (index >= total) {
+                break;
+            }
+            int ry = y + PICK_ROW_Y + row * PICK_ROW_H;
+            boolean hover = mouseX >= x + PICK_X + 4
+                    && mouseX < x + PICK_X + PICK_W - 4
+                    && mouseY >= ry && mouseY < ry + PICK_ROW_H - 1;
+            if (hover) {
+                g.fill(x + PICK_X + 4, ry, x + PICK_X + PICK_W - 4,
+                        ry + PICK_ROW_H - 1, 0x5535D6F2);
+            }
+            if (index == 0) {
+                g.drawString(font, "空きにする（武器の割当スキル）",
+                        x + PICK_X + 8, ry + 2,
+                        current == null ? CYAN : TEXT_DIM, false);
+            } else {
+                SwordSkill skill = skills.get(index - 1);
+                String label = "《" + skill.displayName + "》"
+                        + (skill.hits > 1 ? " " + skill.hits + "連撃" : "");
+                g.drawString(font, trunc(label, 170), x + PICK_X + 8,
+                        ry + 2, skill == current ? 0xFFFFD75E : TEXT,
+                        false);
+                String cat = skill.category.label;
+                g.drawString(font, cat,
+                        x + PICK_X + PICK_W - 8 - font.width(cat),
+                        ry + 2, TEXT_DIM, false);
+            }
+        }
+        if (skills.isEmpty()) {
+            g.drawString(font, "習得済みの技がない（Eメニュー Skillsで解放）",
+                    x + PICK_X + 8, y + PICK_ROW_Y + PICK_ROW_H + 2,
+                    TEXT_DIM, false);
+        }
+        if (maxScroll > 0) {
+            String hint = "▼ ホイール " + (pickerScroll + 1)
+                    + "/" + (maxScroll + 1);
+            g.drawString(font, hint,
+                    x + PICK_X + PICK_W - 8 - font.width(hint),
+                    y + PICK_Y + PICK_H - 11, TEXT_DIM, false);
+        }
+    }
+
+    private void pickerClicked(double rx, double ry) {
+        List<SwordSkill> skills = pickerSkills();
+        int total = skills.size() + 1;
+        for (int row = 0; row < PICK_ROWS; row++) {
+            int index = pickerScroll + row;
+            if (index >= total) {
+                break;
+            }
+            int rowY = PICK_ROW_Y + row * PICK_ROW_H;
+            if (rx >= PICK_X + 4 && rx < PICK_X + PICK_W - 4
+                    && ry >= rowY && ry < rowY + PICK_ROW_H - 1) {
+                sendSkillSet(pickerSlot,
+                        index == 0 ? "" : skills.get(index - 1).id);
+                pickerSlot = null;
+                return;
+            }
+        }
+        // Clicking another chip switches the picker to that slot.
+        for (SkillTree.MotionSlot slot : SkillTree.MotionSlot.values()) {
+            int cx = SET_X + 2 + slot.ordinal() * (CHIP_W + CHIP_GAP);
+            if (rx >= cx && rx < cx + CHIP_W
+                    && ry >= SET_Y + 2 && ry < SET_Y + SET_H - 2) {
+                pickerSlot = slot == pickerSlot ? null : slot;
+                pickerScroll = 0;
+                return;
+            }
+        }
+        pickerSlot = null; // click outside closes
     }
 
     // ---- fix182: SKILL page ----
@@ -1136,7 +1345,7 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
         if (EquipmentData.isAttachableGun(stack)) {
             var installed = EquipmentData.attachments(stack);
             lines.add(Component.literal(installed.isEmpty()
-                    ? "アタッチメント: なし（下のスロットで付け替え）"
+                    ? "アタッチメント: なし（Eメニュー Items／Gタブ／総督府で付け替え）"
                     : "アタッチメント: " + installed.stream()
                             .map(a -> a.getDescription().getString())
                             .collect(java.util.stream.Collectors
