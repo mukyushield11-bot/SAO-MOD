@@ -1,0 +1,386 @@
+#!/usr/bin/env python3
+"""fix50-52: boss faces + Fatal Scythe v3 (B eyes), baked into rigs.
+
+User decisions: Fatal eye variant B (red dot glow, no black pupil);
+scythe shape/grip stay current (no v3 oversized scythe, no new bone
+arms) -- the whole rig incl. scythe scales uniformly so the grip is
+unchanged relative to the body. Teeth irregular/sharp/chipped with a
+dark open jaw. Other bosses get the fix50 faces; Sword Golem purple
+diamond eyes. Kagachi and Abyssal Horror rigs untouched.
+Idempotent: reads originals from tools/rig_fix49/ (backed up on
+first run), writes to the rig resource dir. Added plates are
+extruded (front/back/side walls) so they have thickness from the side,
+and are attached to the head/body joint so animation carries them.
+"""
+import struct, math, os, shutil, importlib.util
+import numpy as np
+
+HERE = os.path.dirname(__file__)
+ROOT = os.path.join(HERE, '..')
+RIGDIR = os.path.join(ROOT, 'src/main/resources/assets/saomod/rig')
+BACKUP = os.path.join(HERE, 'rig_fix49')
+spec = importlib.util.spec_from_file_location(
+    'g50', os.path.join(HERE, 'gen_fix50_face_preview.py'))
+g = importlib.util.module_from_spec(spec); spec.loader.exec_module(g)
+
+HEAD = {'xrphan': 1, 'illfang': 5, 'illfang2': 5, 'fatal_scythe': 1,
+        'skull_reaper': 50, 'gleam_eyes': 5, 'incarnate': 9,
+        'nicholas': 5, 'sword_golem': 1}
+
+def load(path):
+    d = open(path, 'rb').read(); o = [0]
+    def f():
+        v = struct.unpack_from('>f', d, o[0])[0]; o[0] += 4; return v
+    def i():
+        v = struct.unpack_from('>i', d, o[0])[0]; o[0] += 4; return v
+    scale = f(); joints = []
+    for _ in range(i()):
+        parent, typ = i(), i()
+        side, phase, x, y, z = f(), f(), f(), f(), f()
+        quads = []
+        for _ in range(i()):
+            ink = i(); pts = [f() for _ in range(15)]
+            quads.append([ink, pts])
+        joints.append(dict(parent=parent, type=typ, side=side, phase=phase,
+                           pivot=[x, y, z], quads=quads))
+    assert o[0] == len(d)
+    return scale, joints
+
+def save(path, scale, joints):
+    out = [struct.pack('>f', scale), struct.pack('>i', len(joints))]
+    for j in joints:
+        out.append(struct.pack('>ii', j['parent'], j['type']))
+        out.append(struct.pack('>fffff', j['side'], j['phase'], *j['pivot']))
+        out.append(struct.pack('>i', len(j['quads'])))
+        for ink, pts in j['quads']:
+            out.append(struct.pack('>i', ink))
+            out.append(struct.pack('>15f', *pts))
+    open(path, 'wb').write(b''.join(out))
+
+def ink_of(rgb, emissive=False):
+    r, gg, b = [max(0, min(255, int(c))) for c in rgb]
+    return ((1 if emissive else 0) << 24) | (r << 16) | (gg << 8) | b
+
+def bright(rgb, f=1.35):
+    return tuple(min(255, int(c * f)) for c in rgb)
+
+def normal_of(a, b, c):
+    n = np.cross(np.array(b) - np.array(a), np.array(c) - np.array(a))
+    ln = np.linalg.norm(n)
+    return list(n / ln) if ln > 1e-9 else [0.0, 0.0, 1.0]
+
+def add_plate(quads, pts2, z, rgb, emissive=False, thick=0.12):
+    """Extruded polygon plate facing +z (front/back/side walls)."""
+    if len(pts2) < 3:
+        return
+    front = [[x, y, z] for x, y in pts2]
+    back = [[x, y, z - thick] for x, y in pts2]
+    ink = ink_of(rgb, emissive)
+    side_ink = ink_of(tuple(int(c * 0.45) for c in rgb), emissive)
+    # front fan (normal +z; ensure CCW when viewed from +z)
+    area = sum(pts2[i][0] * pts2[(i + 1) % len(pts2)][1]
+               - pts2[(i + 1) % len(pts2)][0] * pts2[i][1]
+               for i in range(len(pts2)))
+    order = list(range(len(pts2))) if area > 0 else list(reversed(range(len(pts2))))
+    for i in range(1, len(order) - 1):
+        tri = [front[order[0]], front[order[i]], front[order[i + 1]]]
+        quads.append([ink, [0, 0, 1] + [v for p in tri for v in p] + list(tri[2])])
+        tri_b = [back[order[0]], back[order[i + 1]], back[order[i]]]
+        quads.append([side_ink, [0, 0, -1] + [v for p in tri_b for v in p] + list(tri_b[2])])
+    for i in range(len(pts2)):
+        a, b = front[i], front[(i + 1) % len(pts2)]
+        a2, b2 = back[i], back[(i + 1) % len(pts2)]
+        quad = [a, b, b2, a2]
+        quads.append([side_ink, normal_of(a, b, b2) + [v for p in quad for v in p]])
+
+def warp_all(joints, centre, radius, factor, only_joint=None):
+    for ji, j in enumerate(joints):
+        if only_joint is not None and ji != only_joint:
+            continue
+        for ink, p in j['quads']:
+            for k in range(4):
+                v = g.warp_pt(list(p[3 + k * 3:6 + k * 3]), centre, radius, factor)
+                p[3 + k * 3:6 + k * 3] = v
+
+
+def darken_old_eyes(joints, eyes):
+    """Mute pre-existing emissive eye quads near the new eye positions
+    so the old eye colour does not peek out from behind the socket."""
+    for j in joints:
+        for q in j['quads']:
+            ink, p = q
+            if ((ink >> 24) & 255) != 1:
+                continue
+            cc = [sum(p[3 + k * 3 + a] for k in range(4)) / 4 for a in range(3)]
+            for (ex, ey, ez, *_r) in eyes:
+                if abs(cc[0] - ex) < 0.5 and abs(cc[1] - ey) < 0.5 and cc[2] > ez - 0.6:
+                    q[0] = ink_of((18, 14, 24))
+                    break
+
+def face_boss(cfg):
+    name, label, centre, crop, wr, wf, eyes, eye_col, brow_col, horn_col, fangs, note = cfg
+    scale, joints = load(os.path.join(BACKUP, name + '.rig'))
+    head = joints[HEAD[name]]['quads']
+    darken_old_eyes(joints, eyes)
+    warp_all(joints, centre, wr, wf, only_joint=HEAD[name])
+    for (ex, ey, ez, shape, w, h) in eyes:
+        side = 1 if ex >= centre[0] else -1
+        wx, wy = g.warp_pt([ex, ey, ez], centre, wr, wf)[:2]
+        w2, h2 = w * 1.38, h * 1.38
+        sf = 1.12 if shape == 'diamond' else 1.38
+        sock = g.eye_shape_pts('round' if shape in ('round', 'diamond') else shape,
+                               wx, wy, w2 * sf, h2 * sf * 1.17, side)
+        add_plate(head, sock, ez + 0.05, (14, 11, 18), thick=0.10)
+        by = wy + h2 * 0.88
+        brow = [(wx - side * w2 * 0.72, by - 0.05), (wx + side * w2 * 0.80, by + 0.16),
+                (wx + side * w2 * 0.80, by + 0.30), (wx - side * w2 * 0.72, by + 0.08)]
+        if shape not in ('round', 'diamond') or name == 'skull_reaper':
+            add_plate(head, brow, ez + 0.07, bright(brow_col, 1.5), thick=0.14)
+        add_plate(head, g.eye_shape_pts(shape, wx, wy, w2, h2, side),
+                  ez + 0.11, eye_col, emissive=True, thick=0.08)
+        if shape == 'slit':
+            add_plate(head, g.eye_shape_pts('diamond', wx, wy, w2 * 0.16, h2 * 0.92, side),
+                      ez + 0.14, (8, 8, 12), thick=0.05)
+        elif shape == 'round':
+            add_plate(head, g.eye_shape_pts('round', wx, wy, w2 * 0.42, h2 * 0.42, side),
+                      ez + 0.14, (255, 240, 235), emissive=True, thick=0.05)
+        elif shape == 'almond':
+            add_plate(head, g.eye_shape_pts('diamond', wx, wy, w2 * 0.20, h2 * 0.85, side),
+                      ez + 0.14, (8, 16, 28), thick=0.05)
+        elif shape == 'diamond':
+            add_plate(head, g.eye_shape_pts('diamond', wx, wy, w2 * 0.4, h2 * 0.4, side),
+                      ez + 0.14, (255, 235, 240), emissive=True, thick=0.05)
+    if fangs:
+        fy, spread, flen = fangs
+        fz = max(e[2] for e in eyes) - 0.10
+        for side in (-1, 1):
+            cx = centre[0] + side * spread
+            add_plate(head, [(cx - 0.13, fy), (cx + 0.13, fy),
+                             (cx + side * 0.03, fy - flen)], fz,
+                      (255, 250, 238), thick=0.12)
+            cx2 = centre[0] + side * spread * 0.45
+            add_plate(head, [(cx2 - 0.09, fy - flen * 0.72),
+                             (cx2 + 0.09, fy - flen * 0.72),
+                             (cx2, fy - flen * 0.72 + flen * 0.55)], fz,
+                      (238, 230, 216), thick=0.10)
+    save(os.path.join(RIGDIR, name + '.rig'), scale, joints)
+    return sum(len(j['quads']) for j in joints)
+
+def golem():
+    cfg = [c for c in g.BOSSES if c[0] == 'sword_golem'][0]
+    centre = cfg[2]
+    scale, joints = load(os.path.join(BACKUP, 'sword_golem.rig'))
+    head = joints[HEAD['sword_golem']]['quads']
+    darken_old_eyes(joints, cfg[6])
+    warp_all(joints, centre, cfg[4], cfg[5], only_joint=HEAD['sword_golem'])
+    for (ex, ey, ez, *_r) in cfg[6]:
+        side = 1 if ex >= centre[0] else -1
+        wx, wy = g.warp_pt([ex, ey, ez], centre, cfg[4], cfg[5])[:2]
+        for w, h, col, dz, em in ((0.27, 0.50, (26, 10, 44), 0.05, False),
+                                  (0.22, 0.42, (168, 60, 255), 0.09, True),
+                                  (0.10, 0.21, (232, 190, 255), 0.12, True)):
+            tilt = -side * 0.10
+            add_plate(head, [(wx + tilt, wy + h / 2), (wx + w / 2, wy + tilt * 0.4),
+                             (wx - tilt, wy - h / 2), (wx - w / 2, wy - tilt * 0.4)],
+                      ez + dz, col, emissive=em, thick=0.08)
+    save(os.path.join(RIGDIR, 'sword_golem.rig'), scale, joints)
+    return sum(len(j['quads']) for j in joints)
+
+# ---- Fatal Scythe v3 (B eyes, current scythe/grip, jagged teeth) ----
+def fatal_transform(v):
+    x, y, z = v
+    if y < 3.2:
+        xf = 1.55 - 0.16 * y
+    elif y < 6.2:
+        xf = 1.18
+    elif y < 8.2:
+        xf = 1.38
+    else:
+        xf = 1.16
+    x *= xf
+    z += max(0.0, y - 4.5) * 0.16
+    x += max(0.0, y - 4.5) * 0.045
+    return [x * 1.22, y * 1.22, z * 1.22]
+
+def fatal_clean():
+    scale, joints = load(os.path.join(BACKUP, 'fatal_scythe.rig'))
+    for j in joints:
+        j['pivot'] = fatal_transform(j['pivot'])
+        new_quads = []
+        for ink, p in j['quads']:
+            cc = [sum(p[3 + k * 3 + a] for k in range(4)) / 4 for a in range(3)]
+            em = ((ink >> 24) & 255) == 1
+            rgb = tuple((ink >> s) & 255 for s in (16, 8, 0))
+            if -1.15 < cc[0] < 1.2 and 7.2 < cc[1] < 9.7 and cc[2] > 1.6:
+                rgb = tuple(int(c * 0.30) for c in rgb)
+            elif cc[1] < 7.0 and not em:
+                rgb = tuple(int(c * 0.82) for c in rgb)
+            if rgb[0] > 165 and rgb[1] > 145 and rgb[2] < 150 and 4.5 < cc[1] < 8.0:
+                rgb = (128, 142, 168)
+            q = list(p)
+            for k in range(4):
+                q[3 + k * 3:6 + k * 3] = fatal_transform(list(p[3 + k * 3:6 + k * 3]))
+            new_quads.append([ink_of(rgb, em), q])
+        j['quads'] = new_quads
+
+    HOOD = (20, 17, 38); HOOD_RIM = (96, 76, 158); ROBE = (28, 22, 52)
+    ROBE_RIM = (78, 60, 136)
+    body = joints[0]['quads']; head = joints[1]['quads']
+
+    def plate(quads, pts2, z, rgb, em=False, thick=0.14):
+        # pts in pre-transform rig coords -> transform each vertex
+        tpts = []
+        for x, y in pts2:
+            v = fatal_transform([x, y, z])
+            tpts.append((v[0], v[1]))
+        ay = sum(y for x, y in pts2) / len(pts2)
+        tz = fatal_transform([0, ay, z])[2]
+        add_plate(quads, tpts, tz, rgb, emissive=em, thick=thick * 1.22)
+
+    # huge deep hood arch behind skull (head joint, follows head anim)
+    arch = [(-2.15, 6.9), (-2.30, 8.6), (-1.75, 10.15), (-0.7, 10.85),
+            (0.35, 10.95), (1.45, 10.45), (2.15, 9.3), (2.25, 7.6),
+            (1.7, 6.7), (0.6, 7.15), (-0.8, 7.15), (-1.75, 6.75)]
+    plate(head, arch, 0.9, HOOD, thick=0.30)
+    plate(head, [(-2.15, 6.9), (-2.30, 8.6), (-1.75, 10.15), (-1.45, 9.95),
+                 (-1.95, 8.55), (-1.85, 7.05)], 1.0, HOOD_RIM, thick=0.22)
+    plate(head, [(2.15, 9.3), (2.25, 7.6), (1.95, 7.55), (1.88, 9.15)],
+          1.0, (56, 44, 100), thick=0.22)
+    # shoulder mantle spikes (body joint)
+    for s in (-1, 1):
+        for i, (bx, by, tx, ty) in enumerate([
+                (1.55, 7.55, 2.85, 8.75), (1.85, 7.05, 3.25, 7.75),
+                (1.95, 6.45, 3.30, 6.55)]):
+            plate(body, [(s * bx, by - 0.34), (s * bx, by + 0.34), (s * tx, ty)],
+                  1.15, ROBE_RIM if i == 0 else ROBE, thick=0.20)
+    # tattered robe strips to the ground (body joint)
+    strips = [(-2.5, 3.6, -3.15, -0.15), (-1.85, 3.9, -2.25, 0.55),
+              (-1.2, 4.1, -1.35, -0.25), (-0.55, 4.2, -0.55, 0.75),
+              (0.1, 4.25, 0.25, -0.3), (0.75, 4.15, 1.0, 0.6),
+              (1.4, 4.0, 1.85, -0.2), (2.05, 3.7, 2.7, 0.5),
+              (2.6, 3.3, 3.35, -0.1)]
+    for i, (tx, ty, bx, by) in enumerate(strips):
+        w = 0.34
+        plate(body, [(tx - w, ty), (tx + w, ty), (bx, by)], 1.55,
+              ROBE if i % 2 == 0 else (36, 28, 66), thick=0.16)
+        plate(body, [(tx - w, ty), (tx - w + 0.10, ty), (bx, by)], 1.57,
+              ROBE_RIM, thick=0.16)
+    # chest ribs hint (body joint)
+    for i in range(4):
+        y = 6.55 - i * 0.42; w = 0.46 - i * 0.05
+        plate(body, [(-w, y), (w, y), (w * 0.82, y - 0.2), (-w * 0.82, y - 0.2)],
+              2.05, (66, 76, 104) if i % 2 else (108, 122, 152), thick=0.12)
+
+    # ---- skull plate (fix51) with B eyes + jagged chipped teeth ----
+    BONE_HI = (196, 212, 236); BONE = (156, 174, 202); BONE_MID = (122, 142, 172)
+    BONE_SH = (96, 114, 148); BONE_DK = (56, 68, 98)
+    SOCKET = (8, 6, 12); RED = (255, 36, 28); RED_HI = (255, 110, 70)
+    TEETH = (208, 220, 238); TEETH_SH = (140, 156, 184); GUM = (34, 30, 52)
+    cx = 0.02
+    def circle(ccx, ccy, r, n=24):
+        return [(ccx + r * math.cos(a), ccy + r * math.sin(a))
+                for a in [i * 2 * math.pi / n for i in range(n)]]
+    arch2 = [(cx - 1.28, 7.30), (cx - 1.34, 8.55), (cx - 1.02, 9.55),
+             (cx - 0.45, 9.92), (cx + 0.10, 10.00), (cx + 0.72, 9.78),
+             (cx + 1.18, 9.20), (cx + 1.34, 8.30), (cx + 1.22, 7.30),
+             (cx + 0.55, 7.62), (cx - 0.55, 7.62)]
+    plate(head, arch2, 2.40, (22, 19, 42), thick=0.20)
+    plate(head, [(cx - 1.28, 7.55), (cx - 1.34, 8.55), (cx - 1.02, 9.55),
+                 (cx - 0.86, 9.42), (cx - 1.14, 8.50), (cx - 1.08, 7.60)],
+          2.42, (70, 60, 118), thick=0.16)
+    skull_l = [(cx, 9.48), (cx - 0.52, 9.42), (cx - 0.80, 9.05),
+               (cx - 0.86, 8.55), (cx - 0.92, 8.10), (cx - 0.70, 7.82),
+               (cx - 0.52, 7.45), (cx - 0.30, 7.28), (cx, 7.24)]
+    skull_r = [(2 * cx - x, y) for x, y in reversed(skull_l)]
+    plate(head, skull_l, 2.46, BONE, thick=0.22)
+    plate(head, skull_r, 2.46, BONE_MID, thick=0.22)
+    plate(head, [(cx - 0.45, 9.40), (cx + 0.05, 9.47), (cx + 0.10, 8.95),
+                 (cx - 0.38, 8.92), (cx - 0.62, 9.15)], 2.48, BONE_HI, thick=0.10)
+    plate(head, [(cx - 0.80, 9.05), (cx - 0.62, 9.15), (cx - 0.55, 8.60),
+                 (cx - 0.84, 8.45)], 2.48, BONE_SH, thick=0.10)
+    plate(head, [(cx + 0.82, 9.02), (cx + 0.62, 9.12), (cx + 0.58, 8.58),
+                 (cx + 0.86, 8.42)], 2.48, BONE_DK, thick=0.10)
+    plate(head, [(cx - 0.78, 8.86), (cx - 0.30, 8.98), (cx + 0.02, 8.90),
+                 (cx - 0.05, 8.74), (cx - 0.55, 8.72), (cx - 0.80, 8.70)],
+          2.52, BONE_MID, thick=0.14)
+    plate(head, [(cx + 0.80, 8.84), (cx + 0.34, 8.96), (cx + 0.02, 8.90),
+                 (cx + 0.08, 8.72), (cx + 0.58, 8.70), (cx + 0.82, 8.68)],
+          2.52, BONE_SH, thick=0.14)
+    for hx, hy, hr in ((-0.38, 9.18, 0.075), (0.42, 9.22, 0.09), (0.02, 9.34, 0.055)):
+        plate(head, circle(cx + hx, hy, hr, 14), 2.54, SOCKET, thick=0.06)
+    for s in (-1, 1):
+        plate(head, [(cx + s * 0.92, 8.12), (cx + s * 0.60, 8.22),
+                     (cx + s * 0.48, 7.98), (cx + s * 0.70, 7.84)],
+              2.52, BONE_HI if s < 0 else BONE, thick=0.12)
+        plate(head, [(cx + s * 0.70, 7.84), (cx + s * 0.48, 7.98),
+                     (cx + s * 0.40, 7.66), (cx + s * 0.60, 7.52)],
+              2.50, BONE_DK, thick=0.10)
+    plate(head, [(cx, 8.38), (cx - 0.13, 8.08), (cx - 0.07, 7.94),
+                 (cx + 0.07, 7.94), (cx + 0.14, 8.10)], 2.54, SOCKET, thick=0.08)
+    # open jaw: dark mouth cavity + gum shadow, lower jaw dropped
+    plate(head, [(cx - 0.48, 7.98), (cx + 0.50, 7.98), (cx + 0.42, 7.34),
+                 (cx - 0.40, 7.34)], 2.50, GUM, thick=0.10)
+    plate(head, [(cx - 0.44, 7.86), (cx + 0.46, 7.86), (cx + 0.38, 7.42),
+                 (cx - 0.36, 7.42)], 2.53, (5, 4, 9), thick=0.06)
+    # upper teeth: irregular lengths, pointed, some chipped/missing
+    upper = [0.30, 0.16, 0.38, 0.22, 0.44, 0.12, 0.34, 0.26,
+             0.46, 0.18, 0.36, 0.14, 0.28]  # length per tooth (0.12=chipped)
+    for i, ln in enumerate(upper):
+        tx = cx - 0.42 + i * 0.068
+        tipx = tx + 0.028 + (0.012 if i % 3 == 0 else -0.008 if i % 3 == 1 else 0.0)
+        if ln < 0.15:  # chipped stub, jagged flat bottom
+            pts = [(tx, 7.92), (tx + 0.056, 7.92), (tx + 0.050, 7.92 - ln),
+                   (tx + 0.030, 7.92 - ln + 0.035), (tx + 0.006, 7.92 - ln)]
+        else:
+            pts = [(tx, 7.92), (tx + 0.056, 7.92), (tipx, 7.92 - ln)]
+        plate(head, pts, 2.56, TEETH if i % 2 == 0 else TEETH_SH, thick=0.10)
+    # long side fangs
+    for s in (-1, 1):
+        fx = cx + s * 0.47
+        plate(head, [(fx - 0.045, 7.94), (fx + 0.045, 7.94),
+                     (fx + s * 0.02, 7.38)], 2.56, TEETH, thick=0.12)
+    # lower teeth: up-pointing, irregular, jaw shadow beneath
+    lower = [0.20, 0.34, 0.13, 0.28, 0.40, 0.17, 0.31, 0.12, 0.36, 0.22, 0.26]
+    for i, ln in enumerate(lower):
+        tx = cx - 0.37 + i * 0.068
+        tipx = tx + 0.028 + (-0.010 if i % 2 else 0.010)
+        if ln < 0.15:
+            pts = [(tx, 7.36), (tx + 0.056, 7.36), (tx + 0.048, 7.36 + ln),
+                   (tx + 0.028, 7.36 + ln - 0.03), (tx + 0.008, 7.36 + ln)]
+        else:
+            pts = [(tx, 7.36), (tx + 0.056, 7.36), (tipx, 7.36 + ln)]
+        plate(head, pts, 2.55, TEETH_SH if i % 2 == 0 else TEETH, thick=0.10)
+    plate(head, [(cx - 0.40, 7.38), (cx + 0.42, 7.38), (cx + 0.30, 7.18),
+                 (cx - 0.28, 7.18)], 2.50, BONE_SH, thick=0.16)  # dropped chin
+    plate(head, [(cx - 0.40, 7.40), (cx + 0.42, 7.40), (cx + 0.40, 7.33),
+                 (cx - 0.38, 7.33)], 2.54, (10, 9, 18), thick=0.06)  # jaw shadow line
+    for pts in ([(cx - 0.58, 9.30), (cx - 0.48, 9.05), (cx - 0.56, 8.88)],
+                [(cx + 0.66, 8.55), (cx + 0.56, 8.32), (cx + 0.64, 8.18)]):
+        for a, b in zip(pts, pts[1:]):
+            plate(head, [(a[0] - 0.018, a[1]), (a[0] + 0.018, a[1]),
+                         (b[0] + 0.018, b[1]), (b[0] - 0.018, b[1])],
+                  2.54, BONE_DK, thick=0.05)
+    # B eyes: dark socket + solid red dot glow, NO black pupil
+    for s in (-1, 1):
+        ex, ey = cx + s * 0.36, 8.52
+        plate(head, circle(ex, ey, 0.255, 26), 2.53, SOCKET, thick=0.08)
+        plate(head, circle(ex, ey, 0.105, 26), 2.56, RED, em=True, thick=0.06)
+        plate(head, circle(ex, ey, 0.055, 22), 2.58, RED_HI, em=True, thick=0.04)
+    save(os.path.join(RIGDIR, 'fatal_scythe.rig'), scale, joints)
+    return sum(len(j['quads']) for j in joints)
+
+def main():
+    os.makedirs(BACKUP, exist_ok=True)
+    for fn in os.listdir(RIGDIR):
+        if fn.endswith('.rig') and not os.path.exists(os.path.join(BACKUP, fn)):
+            shutil.copy(os.path.join(RIGDIR, fn), os.path.join(BACKUP, fn))
+    for cfg in g.BOSSES:
+        if cfg[0] in ('fatal_scythe', 'sword_golem'):
+            continue
+        print(cfg[0], face_boss(cfg))
+    print('sword_golem', golem())
+    print('fatal_scythe', fatal_clean())
+    print('kagachi/abyssal untouched')
+
+if __name__ == '__main__':
+    main()

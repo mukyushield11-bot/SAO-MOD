@@ -17,7 +17,7 @@ import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 
 /** SAO boss entity types (10) + thrown weapon projectile.
- * fix49: hitboxes enlarged to match the rebuilt boss bodies
+ * fix49/52: hitboxes enlarged to match the rebuilt boss bodies
  * (Kagachi unchanged). Heights sit below the full model height
  * (weapons/wings excluded) so bosses still fit through terrain. */
 @Mod.EventBusSubscriber(modid = SaoMod.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD)
@@ -31,7 +31,7 @@ public class ModEntities {
     public static final RegistryObject<EntityType<BossEntity>> ILLFANG_KOBOLD_LORD = register(
             "illfang_kobold_lord", BossEntity.Kind.ILLFANG, 2.4F, 6.0F);
     public static final RegistryObject<EntityType<BossEntity>> FATAL_SCYTHE = register(
-            "fatal_scythe", BossEntity.Kind.FATAL_SCYTHE, 2.8F, 8.5F);
+            "fatal_scythe", BossEntity.Kind.FATAL_SCYTHE, 3.4F, 10.2F);
     public static final RegistryObject<EntityType<BossEntity>> INCARNATE_OF_RADIUS = register(
             "incarnate_of_radius", BossEntity.Kind.INCARNATE, 4.9F, 11.0F);
     public static final RegistryObject<EntityType<BossEntity>> SKULL_REAPER = register(

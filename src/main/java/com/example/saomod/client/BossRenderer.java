@@ -36,6 +36,13 @@ import org.joml.Matrix4f;
  * scale, proportion warp, subdivided armoured facets, back spikes) plus
  * darker value curve, rim light, pure emissive eyes, a forward lean and
  * a pulsing ground aura ring. Kagachi keeps the fix46/47 look exactly.
+ *
+ * fix50-52: character faces baked into the rigs (tools/gen_fix50_52.py;
+ * extruded eye/brow/fang plates on the head joint), Sword Golem purple
+ * diamond eyes, Fatal Scythe v3 body (x1.22, huge hood, tattered robe,
+ * skull plate, red dot-glow eyes with no black pupil, jagged chipped
+ * teeth) with the current scythe shape/grip kept. Kagachi and Abyssal
+ * Horror rigs untouched.
  */
 public class BossRenderer extends EntityRenderer<BossEntity> {
 
@@ -83,7 +90,8 @@ public class BossRenderer extends EntityRenderer<BossEntity> {
             case XRPHAN -> 3.2F;
             case SKULL_REAPER -> 3.6F;
             case KAGACHI -> 2.0F;
-            case FATAL_SCYTHE, GLEAM_EYES -> 2.4F;
+            case FATAL_SCYTHE -> 3.0F;
+            case GLEAM_EYES -> 2.4F;
             case ILLFANG, NICHOLAS -> 1.7F;
         };
     }
