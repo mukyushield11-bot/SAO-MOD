@@ -4,6 +4,11 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import org.joml.Matrix4f;
@@ -17,7 +22,7 @@ public final class Bloom {
  static void accept(Arts a){
   var l=Minecraft.getInstance().level;sync(l);if(l==null)return;
   long t=l.getGameTime();String key=a.id()+":"+a.kind();
-  if(a.kind().equals("cancel")){active.remove(a.id()+":enhance");active.remove(a.id()+":release");return;}
+  if(a.kind().equals("cancel")){active.remove(a.id()+":enhance");active.remove(a.id()+":release");active.remove(a.id()+":field");return;}
   Trace old=active.get(key);
   if(active.size()>=512&&old==null)active.remove(active.keySet().iterator().next());
   active.put(key,new Trace(a,old==null||old.end<t||a.kind().equals("combo")||a.kind().equals("future")?t:old.start,t+a.life()));
@@ -44,9 +49,10 @@ public final class Bloom {
    v(l[i],d);v(l[j],d);v(r[j],d);v(r[i],d);
   }
  }
- static void draw(Entity e,Trace f,double time){
+ static void draw(Entity e,Trace f,double time,Vec3 pos,Vec3 camera){
   Arts a=f.art;double age=time-f.start,t=time*.09,H=e.getBbHeight(),R=e.getBbWidth()*.64+.09;
   if(a.kind().equals("enhance")||a.kind().equals("release")){system(e,f,age);return;}
+  if(a.kind().equals("field")){field(e,f,age,time,pos,camera);return;}
   switch(a.kind()){
    case "root","rose" -> {
     boolean black=a.kind().equals("root");int color=black?0x20162c:a.rgb();
@@ -120,11 +126,75 @@ public final class Bloom {
    if(time>=f.end||e==null||!e.isAlive()||!e.getUUID().equals(f.art.uuid())){it.remove();continue;}
    var pos=e.getPosition(ev.getPartialTick());
    double x=pos.x-camera.x,y=pos.y-camera.y,z=pos.z-camera.z;
-   if(x*x+y*y+z*z>2304)continue;
+   double limit=f.art.kind().equals("field")?pow((f.art.rgb()>>>24)+64,2):2304;
+   if(x*x+y*y+z*z>limit)continue;
    stack.pushPose();stack.translate(x,y,z);mat=stack.last().pose();
-   draw(e,f,time);stack.popPose();
+   draw(e,f,time,pos,camera);stack.popPose();
   }
   buffers.endBatch(TYPE);buf=null;mat=null;
+ }
+
+ // fix147: 範囲系武装/記憶の地面システムウィンドウ。効果範囲内の
+ // 地面ブロック1つにつき窓パネル1枚を地形に沿って敷く。
+ static void quad(double x0,double z0,double x1,double z1,double y,int c,int a){
+  pixel(x0,z0,y,c,a);pixel(x0,z1,y,c,a);pixel(x1,z1,y,c,a);pixel(x1,z0,y,c,a);
+ }
+ static double groundY(Level l,int x,int z,double ey){
+  int top=(int)floor(ey)+1,bottom=(int)floor(ey)-32;
+  var pos=new BlockPos.MutableBlockPos();
+  for(int y=top;y>=bottom;y--){
+   pos.set(x,y,z);
+   var st=l.getBlockState(pos);
+   if(!st.getFluidState().isEmpty()&&l.getFluidState(pos.above()).isEmpty())return y+.88;
+   var shape=st.getCollisionShape(l,pos);
+   if(!shape.isEmpty()){
+    double h=shape.max(Direction.Axis.Y);
+    if(h<=1.01)return y+h;
+   }
+  }
+  // Flying high above the ground: fall back to the surface heightmap.
+  int hm=l.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,x,z)-1;
+  if(hm<bottom){
+   pos.set(x,hm,z);
+   var st=l.getBlockState(pos);
+   if(!st.getFluidState().isEmpty())return hm+.88;
+   var shape=st.getCollisionShape(l,pos);
+   if(!shape.isEmpty()&&shape.max(Direction.Axis.Y)<=1.01)return hm+shape.max(Direction.Axis.Y);
+  }
+  return Double.NaN;
+ }
+ static void field(Entity e,Trace f,double age,double time,Vec3 pos,Vec3 camera){
+  int radius=f.art.rgb()>>>24;if(radius<=0)return;
+  int c=f.art.rgb()&0xffffff;
+  double fade=min(1,min(age/10.,(f.end-time)/8.));if(fade<=0)return;
+  var l=Minecraft.getInstance().level;if(l==null)return;
+  int bright=0x808080+((c&0xfefefe)>>1);
+  double pulse=.85+.15*sin(time*.35);
+  int fillA=(int)(36*fade*pulse),glyphA=(int)(125*fade);
+  double ex=pos.x,ey=pos.y,ez=pos.z;
+  for(int x=(int)floor(ex-radius);x<=floor(ex+radius);x++)
+  for(int z=(int)floor(ez-radius);z<=floor(ez+radius);z++){
+   double cx=x+.5-ex,cz=z+.5-ez,d2=cx*cx+cz*cz;
+   if(d2>radius*radius)continue;
+   if(!l.getChunkSource().hasChunk(x>>4,z>>4))continue;
+   double gy=groundY(l,x,z,ey);if(Double.isNaN(gy))continue;
+   double dx=x-ex,dz=z-ez,y=gy-ey+.04;
+   boolean rim=sqrt(d2)>radius-1.2;
+   int borderA=min(255,(int)(150*fade*(rim?1.7:1)));
+   quad(dx,dz,dx+1,dz+1,y,c,fillA);
+   double b=.055;
+   quad(dx,dz,dx+1,dz+b,y+.001,bright,borderA);
+   quad(dx,dz+1-b,dx+1,dz+1,y+.001,bright,borderA);
+   quad(dx,dz,dx+b,dz+1,y+.001,bright,borderA);
+   quad(dx+1-b,dz,dx+1,dz+1,y+.001,bright,borderA);
+   // Window detail (title bar, centre glyph, text line) near the viewer.
+   double camD2=pow(x+.5-camera.x,2)+pow(z+.5-camera.z,2);
+   if(camD2>1600)continue;
+   quad(dx+.12,dz+.13,dx+.58,dz+.21,y+.002,bright,glyphA);
+   pixel(dx+.5,dz+.34,y+.002,bright,glyphA);pixel(dx+.34,dz+.5,y+.002,bright,glyphA);
+   pixel(dx+.5,dz+.66,y+.002,bright,glyphA);pixel(dx+.66,dz+.5,y+.002,bright,glyphA);
+   quad(dx+.2,dz+.79,dx+.8,dz+.84,y+.002,bright,glyphA);
+  }
  }
 
  public static void hud(net.minecraftforge.client.event.RenderGuiEvent.Post ev){

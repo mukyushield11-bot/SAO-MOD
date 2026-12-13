@@ -20,6 +20,15 @@ public record Arts(int id,UUID uuid,String kind,int rgb,int life) {
  static void send(Entity e,String k,int c,int duration){
   ModNetwork.CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(()->e),new Arts(e.getId(),e.getUUID(),k,c,duration));
  }
+ /** fix147: self-centred area art -- tile system windows over every
+  *  ground block within radius of the user (Bloom.field). The radius
+  *  rides in the top byte of rgb; the low 24 bits stay the colour. */
+ public static void field(Entity e,int radius,int color,int duration){
+  send(e,"field",(radius<<24)|(color&0xffffff),duration);
+ }
+ /** fix147: art ended early (unequip etc.) -- drop its field now
+  *  instead of waiting for the refresh life to run out. */
+ public static void cancel(Entity e){send(e,"cancel",0,0);}
  public static void vines(ServerLevel l,LivingEntity e,ParticleOptions p){
   if(!(p instanceof DustParticleOptions d))return;
   var c=d.getColor();
