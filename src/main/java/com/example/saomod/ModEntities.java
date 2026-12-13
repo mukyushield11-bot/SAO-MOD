@@ -16,7 +16,10 @@ import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 
-/** SAO boss entity types (10) + thrown weapon projectile. */
+/** SAO boss entity types (10) + thrown weapon projectile.
+ * fix49: hitboxes enlarged to match the rebuilt boss bodies
+ * (Kagachi unchanged). Heights sit below the full model height
+ * (weapons/wings excluded) so bosses still fit through terrain. */
 @Mod.EventBusSubscriber(modid = SaoMod.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD)
 public class ModEntities {
     public static final DeferredRegister<EntityType<?>> ENTITIES =
@@ -24,25 +27,25 @@ public class ModEntities {
     public static final List<RegistryObject<EntityType<BossEntity>>> ALL = new ArrayList<>();
 
     public static final RegistryObject<EntityType<BossEntity>> XRPHAN_WHITE_WYRM = register(
-            "xrphan_white_wyrm", BossEntity.Kind.XRPHAN, 3.8F, 3.8F);
+            "xrphan_white_wyrm", BossEntity.Kind.XRPHAN, 5.5F, 6.5F);
     public static final RegistryObject<EntityType<BossEntity>> ILLFANG_KOBOLD_LORD = register(
-            "illfang_kobold_lord", BossEntity.Kind.ILLFANG, 1.6F, 3.4F);
+            "illfang_kobold_lord", BossEntity.Kind.ILLFANG, 2.4F, 6.0F);
     public static final RegistryObject<EntityType<BossEntity>> FATAL_SCYTHE = register(
-            "fatal_scythe", BossEntity.Kind.FATAL_SCYTHE, 1.9F, 5.4F);
+            "fatal_scythe", BossEntity.Kind.FATAL_SCYTHE, 2.8F, 8.5F);
     public static final RegistryObject<EntityType<BossEntity>> INCARNATE_OF_RADIUS = register(
-            "incarnate_of_radius", BossEntity.Kind.INCARNATE, 3.6F, 7.2F);
+            "incarnate_of_radius", BossEntity.Kind.INCARNATE, 4.9F, 11.0F);
     public static final RegistryObject<EntityType<BossEntity>> SKULL_REAPER = register(
-            "skull_reaper", BossEntity.Kind.SKULL_REAPER, 3.0F, 3.8F);
+            "skull_reaper", BossEntity.Kind.SKULL_REAPER, 4.2F, 8.0F);
     public static final RegistryObject<EntityType<BossEntity>> GLEAM_EYES = register(
-            "gleam_eyes", BossEntity.Kind.GLEAM_EYES, 2.0F, 4.5F);
+            "gleam_eyes", BossEntity.Kind.GLEAM_EYES, 3.0F, 7.5F);
     public static final RegistryObject<EntityType<BossEntity>> NICHOLAS_RENEGADE = register(
-            "nicholas_renegade", BossEntity.Kind.NICHOLAS, 1.5F, 3.8F);
+            "nicholas_renegade", BossEntity.Kind.NICHOLAS, 2.3F, 5.5F);
     public static final RegistryObject<EntityType<BossEntity>> KAGACHI_SAMURAI_LORD = register(
             "kagachi_samurai_lord", BossEntity.Kind.KAGACHI, 1.7F, 4.5F);
     public static final RegistryObject<EntityType<BossEntity>> ABYSSAL_HORROR = register(
-            "abyssal_horror", BossEntity.Kind.ABYSSAL_HORROR, 5.6F, 5.6F);
+            "abyssal_horror", BossEntity.Kind.ABYSSAL_HORROR, 7.0F, 7.5F);
     public static final RegistryObject<EntityType<BossEntity>> SWORD_GOLEM = register(
-            "sword_golem", BossEntity.Kind.SWORD_GOLEM, 2.6F, 6.4F);
+            "sword_golem", BossEntity.Kind.SWORD_GOLEM, 3.8F, 9.0F);
 
     /** Thrown weapon projectile (all throwing weapons share one type). */
     public static final RegistryObject<EntityType<ThrownWeaponEntity>> THROWN_WEAPON =

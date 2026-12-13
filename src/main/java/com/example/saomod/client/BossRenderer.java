@@ -30,6 +30,12 @@ import org.joml.Matrix4f;
  * fix47: Bloom10 all-boss rigs + fix46 shading/plain-white texture/
  * emissive eyes/idle-attack motion/larger scale. Sprite fallback if a
  * .rig resource is missing.
+ *
+ * fix49: every boss except Kagachi (the approved reference, kept as-is)
+ * uses a rebuilt high-density rig (tools/gen_fix49.py: baked x1.35-1.50
+ * scale, proportion warp, subdivided armoured facets, back spikes) plus
+ * darker value curve, rim light, pure emissive eyes, a forward lean and
+ * a pulsing ground aura ring. Kagachi keeps the fix46/47 look exactly.
  */
 public class BossRenderer extends EntityRenderer<BossEntity> {
 
@@ -42,7 +48,25 @@ public class BossRenderer extends EntityRenderer<BossEntity> {
     private static final ResourceLocation RIG_TEXTURE =
             new ResourceLocation(SaoMod.MOD_ID, "textures/entity/rig_white.png");
 
+    /** fix49 aura ring colour per boss; Kagachi is the untouched reference. */
+    private static int auraColour(BossEntity.Kind kind) {
+        return switch (kind) {
+            case XRPHAN -> 0x4682C8;
+            case ILLFANG -> 0xC83C1E;
+            case FATAL_SCYTHE -> 0x823CC8;
+            case SKULL_REAPER -> 0xC82828;
+            case GLEAM_EYES -> 0x2878E6;
+            case INCARNATE -> 0xDC3246;
+            case ABYSSAL_HORROR -> 0x9632C8;
+            case NICHOLAS -> 0xBE2832;
+            case SWORD_GOLEM -> 0xE6AA28;
+            case KAGACHI -> 0;
+        };
+    }
+
     private final BossEntity.Kind kind;
+    private final boolean enhanced;
+    private final int aura;
     /** Lazily loaded rig model; null until loaded or if loading failed. */
     private Rig rig, secondForm;
     private boolean rigLoadFailed, secondFormLoadFailed;
@@ -50,14 +74,17 @@ public class BossRenderer extends EntityRenderer<BossEntity> {
     public BossRenderer(EntityRendererProvider.Context context, BossEntity.Kind kind) {
         super(context);
         this.kind = kind;
+        this.enhanced = kind != BossEntity.Kind.KAGACHI;
+        this.aura = auraColour(kind);
+        // fix49: shadows follow the rebuilt (larger) bodies; Kagachi same.
         this.shadowRadius = switch (kind) {
-            case ABYSSAL_HORROR -> 3.0F;
-            case INCARNATE, SWORD_GOLEM -> 2.4F;
-            case XRPHAN -> 2.2F;
-            case SKULL_REAPER -> 2.6F;
+            case ABYSSAL_HORROR -> 4.2F;
+            case INCARNATE, SWORD_GOLEM -> 3.4F;
+            case XRPHAN -> 3.2F;
+            case SKULL_REAPER -> 3.6F;
             case KAGACHI -> 2.0F;
-            case FATAL_SCYTHE, GLEAM_EYES -> 1.6F;
-            case ILLFANG, NICHOLAS -> 1.1F;
+            case FATAL_SCYTHE, GLEAM_EYES -> 2.4F;
+            case ILLFANG, NICHOLAS -> 1.7F;
         };
     }
 
@@ -113,6 +140,9 @@ public class BossRenderer extends EntityRenderer<BossEntity> {
         float walkSpeed = Math.min(1.0F, entity.walkAnimation.speed(partialTick) * 3.0F);
         float attack = attackCurve(entity, partialTick);
         rig.pose(time, walkPos, walkSpeed, attack);
+        if (enhanced && entity.deathTime == 0) {
+            drawAuraRing(entity, time, pose, buffers);
+        }
         pose.pushPose();
         pose.mulPose(Axis.YP.rotationDegrees(-entityYaw));
         // fix46: idle breathing sway, walk bob and an attack lunge lean.
@@ -121,7 +151,8 @@ public class BossRenderer extends EntityRenderer<BossEntity> {
                         + Mth.sin(time * 0.06F) * 0.03F,
                 attack * 0.35F);
         pose.mulPose(Axis.ZP.rotationDegrees(Mth.sin(time * 0.05F) * 1.2F));
-        pose.mulPose(Axis.XP.rotationDegrees(attack * 7.0F));
+        // fix49: constant threatening forward lean on rebuilt bosses.
+        pose.mulPose(Axis.XP.rotationDegrees(attack * 7.0F + (enhanced ? 3.0F : 0.0F)));
         if (entity.deathTime > 0) {
             pose.mulPose(Axis.XP.rotationDegrees(
                     -85.0F * Math.min(1.0F, (entity.deathTime + partialTick) / 19.0F)));
@@ -142,26 +173,56 @@ public class BossRenderer extends EntityRenderer<BossEntity> {
                 int q = i * 15;
                 boolean emissive = (colour >>> 24) == 1;
                 int light = emissive ? 15728880 : packedLight;
-                // fix46: contrast/saturation boost + directional shading.
-                float r = boost((colour >> 16) & 255);
-                float g = boost((colour >> 8) & 255);
-                float b = boost(colour & 255);
-                float mean = (r + g + b) / 3.0F;
-                r = clamp255(mean + (r - mean) * 1.25F);
-                g = clamp255(mean + (g - mean) * 1.25F);
-                b = clamp255(mean + (b - mean) * 1.25F);
-                if (emissive) {
-                    r = clamp255(r * 1.15F + 30.0F);
-                    g *= 0.75F;
-                    b *= 0.75F;
+                float r, g, b;
+                if (enhanced) {
+                    // fix49: crush shadows, stronger contrast/saturation,
+                    // hard directional shading + side rim light; emissive
+                    // parts (eyes, spike tips) go to a pure saturated glow.
+                    r = curve((colour >> 16) & 255);
+                    g = curve((colour >> 8) & 255);
+                    b = curve(colour & 255);
+                    float mean = (r + g + b) / 3.0F;
+                    r = clamp255(mean + (r - mean) * 1.5F);
+                    g = clamp255(mean + (g - mean) * 1.5F);
+                    b = clamp255(mean + (b - mean) * 1.5F);
+                    if (emissive) {
+                        float mx = Math.max(1.0F, Math.max(r, Math.max(g, b)));
+                        r = clamp255(r / mx * 255.0F);
+                        g = clamp255(g / mx * 255.0F);
+                        b = clamp255(b / mx * 255.0F);
+                    } else {
+                        float dot = Math.max(0.0F,
+                                points[q] * -0.35F + points[q + 1] * 0.82F
+                                        + points[q + 2] * 0.45F);
+                        float f = 0.34F + 0.85F * dot;
+                        float rim = Math.max(0.0F, Math.abs(points[q]) - 0.55F) * 0.55F;
+                        r = clamp255(r * f + 90.0F * rim);
+                        g = clamp255(g * f + 110.0F * rim);
+                        b = clamp255(b * f + 150.0F * rim);
+                    }
                 } else {
-                    float dot = Math.max(0.0F,
-                            points[q] * -0.35F + points[q + 1] * 0.82F
-                                    + points[q + 2] * 0.45F);
-                    float f = 0.52F + 0.58F * dot;
-                    r *= f;
-                    g *= f;
-                    b *= f;
+                    // fix46 (Kagachi reference): contrast/saturation boost
+                    // + directional shading.
+                    r = boost((colour >> 16) & 255);
+                    g = boost((colour >> 8) & 255);
+                    b = boost(colour & 255);
+                    float mean = (r + g + b) / 3.0F;
+                    r = clamp255(mean + (r - mean) * 1.25F);
+                    g = clamp255(mean + (g - mean) * 1.25F);
+                    b = clamp255(mean + (b - mean) * 1.25F);
+                    if (emissive) {
+                        r = clamp255(r * 1.15F + 30.0F);
+                        g *= 0.75F;
+                        b *= 0.75F;
+                    } else {
+                        float dot = Math.max(0.0F,
+                                points[q] * -0.35F + points[q + 1] * 0.82F
+                                        + points[q + 2] * 0.45F);
+                        float f = 0.52F + 0.58F * dot;
+                        r *= f;
+                        g *= f;
+                        b *= f;
+                    }
                 }
                 if (hurt) {
                     g = g * 110 / 255;
@@ -185,6 +246,44 @@ public class BossRenderer extends EntityRenderer<BossEntity> {
 
     private static float boost(int v) {
         return clamp255((v - 128) * 1.18F + 128.0F);
+    }
+
+    /** fix49 dark value curve: shadows crushed, highlights kept. */
+    private static float curve(int v) {
+        float curved = 255.0F * (float) Math.pow(v / 255.0F, 1.45);
+        return clamp255((curved - 110.0F) * 1.30F + 110.0F);
+    }
+
+    /** fix49: pulsing translucent aura ring on the ground under the boss. */
+    private void drawAuraRing(BossEntity entity, float time, PoseStack pose,
+                              MultiBufferSource buffers) {
+        float pulse = 1.0F + Mth.sin(time * 0.12F) * 0.05F;
+        float outer = shadowRadius * 0.95F * pulse;
+        float inner = outer * 0.80F;
+        int r = (aura >> 16) & 255, g = (aura >> 8) & 255, b = aura & 255;
+        VertexConsumer vc = buffers.getBuffer(RenderType.entityTranslucent(RIG_TEXTURE));
+        Matrix4f matrix = pose.last().pose();
+        Matrix3f normal = pose.last().normal();
+        int segments = 40;
+        for (int i = 0; i < segments; i++) {
+            double a0 = i * Math.PI * 2.0 / segments;
+            double a1 = (i + 1) * Math.PI * 2.0 / segments;
+            float[][] ring = {
+                    {(float) (Math.cos(a0) * inner), (float) (Math.sin(a0) * inner)},
+                    {(float) (Math.cos(a1) * inner), (float) (Math.sin(a1) * inner)},
+                    {(float) (Math.cos(a1) * outer), (float) (Math.sin(a1) * outer)},
+                    {(float) (Math.cos(a0) * outer), (float) (Math.sin(a0) * outer)},
+            };
+            for (float[] p : ring) {
+                vc.vertex(matrix, p[0], 0.04F, p[1])
+                        .color(r, g, b, 110)
+                        .uv(0.5F, 0.5F)
+                        .overlayCoords(0, 10)
+                        .uv2(15728880)
+                        .normal(normal, 0.0F, 1.0F, 0.0F)
+                        .endVertex();
+            }
+        }
     }
 
     private static float clamp255(float v) {
