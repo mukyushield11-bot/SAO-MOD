@@ -56,20 +56,25 @@ import net.minecraftforge.registries.ForgeRegistries;
  * three wide panels on the right (CLASS + OBJECT LEVEL / DURABILITY
  * segmented bar / detail lines) -- the same composition as
  * StaciaScreen (fix155), compacted for the HUD.
+ *
+ * fix170: the whole window is drawn at 0.76x (262x92 -> about
+ * 199x70) with translucent panels (about 60% alpha) so it stops
+ * covering the view; text and the icon stay opaque and text gets a
+ * shadow so it remains readable over bright scenery.
  */
 @Mod.EventBusSubscriber(modid = SaoMod.MOD_ID, value = Dist.CLIENT,
         bus = Mod.EventBusSubscriber.Bus.MOD)
 public final class TargetInfoHud {
 
     // Purple system-window palette, matching StaciaScreen (fix155).
-    private static final int BG_TOP = 0xE02A1145;
-    private static final int BG_BOTTOM = 0xE0140826;
-    private static final int FRAME = 0xFFE14FD8;
-    private static final int FRAME_DIM = 0xFF8E2FA8;
-    private static final int PANEL_DARK = 0xD82E0D47;
-    private static final int BOX_BLUE = 0xD83B2E8F;
-    private static final int BOX_EDGE = 0xFF6E5CFF;
-    private static final int SLOT_BG = 0xC83A1454;
+    private static final int BG_TOP = 0x992A1145;
+    private static final int BG_BOTTOM = 0x99140826;
+    private static final int FRAME = 0xCCE14FD8;
+    private static final int FRAME_DIM = 0xAA8E2FA8;
+    private static final int PANEL_DARK = 0x992E0D47;
+    private static final int BOX_BLUE = 0x993B2E8F;
+    private static final int BOX_EDGE = 0xCC6E5CFF;
+    private static final int SLOT_BG = 0x993A1454;
     private static final int TEXT = 0xFFF6E9FF;
     private static final int TEXT_DIM = 0xFFC9A6E8;
     private static final int CYAN = 0xFF35D6F2;
@@ -79,6 +84,8 @@ public final class TargetInfoHud {
     // fix157 layout: main card + vertical 3 boxes + right 3 panels.
     private static final int W = 262;
     private static final int H = 92;
+    // fix170: on-screen scale (262x92 -> about 199x70).
+    private static final float SCALE = 0.76F;
     private static final int CARD_X = 4, CARD_W = 60;
     private static final int BOX_X = 68, BOX_W = 44;
     private static final int RIGHT_X = 116, RIGHT_W = 142;
@@ -134,29 +141,35 @@ public final class TargetInfoHud {
         // Sit under the 心意 gauge (8,8,132x30) while it is showing.
         int y = ClientSetup.isIncarnationHudVisible() ? 42 : 8;
 
-        // Background gradient + faint grid + double magenta frame.
-        gradient(g, x, y, W, H, BG_TOP, BG_BOTTOM);
-        for (int gx = x + 16; gx < x + W; gx += 16) {
-            g.fill(gx, y + 3, gx + 1, y + H - 3, 0x14E14FD8);
-        }
-        for (int gy = y + 16; gy < y + H; gy += 16) {
-            g.fill(x + 3, gy, x + W - 3, gy + 1, 0x14E14FD8);
-        }
-        frame(g, x, y, W, H, FRAME_DIM, 1);
-        frame(g, x + 2, y + 2, W - 4, H - 4, FRAME, 1);
+        // fix170: shrink the whole window; internal layout unchanged.
+        g.pose().pushPose();
+        g.pose().translate(x, y, 0);
+        g.pose().scale(SCALE, SCALE, 1.0F);
 
-        drawMainCard(g, mc, info, x + CARD_X, y + ROW_Y);
-        drawMiddleBoxes(g, mc, info, x + BOX_X, y + ROW_Y);
-        drawRightPanels(g, mc, info, x + RIGHT_X, y + ROW_Y);
+        // Background gradient + faint grid + double magenta frame.
+        gradient(g, 0, 0, W, H, BG_TOP, BG_BOTTOM);
+        for (int gx = 16; gx < W; gx += 16) {
+            g.fill(gx, 3, gx + 1, H - 3, 0x0AE14FD8);
+        }
+        for (int gy = 16; gy < H; gy += 16) {
+            g.fill(3, gy, W - 3, gy + 1, 0x0AE14FD8);
+        }
+        frame(g, 0, 0, W, H, FRAME_DIM, 1);
+        frame(g, 2, 2, W - 4, H - 4, FRAME, 1);
+
+        drawMainCard(g, mc, info, CARD_X, ROW_Y);
+        drawMiddleBoxes(g, mc, info, BOX_X, ROW_Y);
+        drawRightPanels(g, mc, info, RIGHT_X, ROW_Y);
+        g.pose().popPose();
     }
 
     /** Left magenta card: UNIT ID, big icon, name, waveform. */
     private static void drawMainCard(GuiGraphics g, Minecraft mc,
                                      Info info, int cx, int cy) {
         int cardH = H - ROW_Y * 2;
-        gradient(g, cx, cy, CARD_W, cardH, 0xE8A81E9E, 0xE83A0D54);
+        gradient(g, cx, cy, CARD_W, cardH, 0x99A81E9E, 0x993A0D54);
         frame(g, cx, cy, CARD_W, cardH, FRAME, 1);
-        g.fill(cx, cy, cx + CARD_W, cy + 3, 0x88FFB7F7);
+        g.fill(cx, cy, cx + CARD_W, cy + 3, 0x55FFB7F7);
         int center = cx + CARD_W / 2;
         drawCenteredFit(g, mc, "UNIT ID:", center, cy + 4,
                 CARD_W - 6, TEXT);
@@ -168,8 +181,8 @@ public final class TargetInfoHud {
         int sx = center - slot / 2;
         int sy = cy + 23;
         g.fill(sx - 2, sy - 2, sx + slot + 2, sy + slot + 2,
-                0xD8B9A8C9);
-        frame(g, sx - 2, sy - 2, slot + 4, slot + 4, 0xFFF0E6FF, 1);
+                0x99B9A8C9);
+        frame(g, sx - 2, sy - 2, slot + 4, slot + 4, 0xCCF0E6FF, 1);
         g.fill(sx, sy, sx + slot, sy + slot, SLOT_BG);
         if (info.face() != null) {
             ResourceLocation skin = info.face().getSkinTextureLocation();
@@ -223,19 +236,19 @@ public final class TargetInfoHud {
                                         Info info, int rx, int ry) {
         // Panel 1: CLASS + OBJECT LEVEL / AUTHORITY.
         panel(g, rx, ry);
-        g.drawString(mc.font, "CLASS", rx + 6, ry + 3, TEXT, false);
+        g.drawString(mc.font, "CLASS", rx + 6, ry + 3, TEXT, true);
         drawRightFit(g, mc,
                 "[ OBJECT LEVEL: " + info.objectLevel() + " ]",
                 rx + RIGHT_W - 8, ry + 3, RIGHT_W - 44, TEXT_DIM);
         g.drawString(mc.font, "[ CLASS: " + info.classValue() + " ]",
-                rx + 6, ry + 14, TEXT, false);
+                rx + 6, ry + 14, TEXT, true);
         drawRightFit(g, mc, "[ AUTHORITY: " + info.classValue() + " ]",
                 rx + RIGHT_W - 8, ry + 14, RIGHT_W - 74, TEXT_DIM);
 
         // Panel 2: DURABILITY value + segmented magenta-to-cyan bar.
         int y2 = ry + ROW_H + ROW_GAP;
         panel(g, rx, y2);
-        g.drawString(mc.font, "DURABILITY", rx + 6, y2 + 3, TEXT, false);
+        g.drawString(mc.font, "DURABILITY", rx + 6, y2 + 3, TEXT, true);
         drawRightFit(g, mc, info.durabilityValue(), rx + RIGHT_W - 8,
                 y2 + 3, RIGHT_W - 70, TEXT);
         durabilityBar(g, rx + 6, y2 + 16, RIGHT_W - 16,
@@ -278,7 +291,7 @@ public final class TargetInfoHud {
             boolean filled = (i + 0.5F) / segments <= frac;
             int color = filled
                     ? lerpColor(FRAME, CYAN, (float) i / (segments - 1))
-                    : 0x664A1668;
+                    : 0x444A1668;
             g.fill(sx + 1, y, sx + segW - 1, y + 5, color);
             g.fill(sx + segW / 2, y - 2, sx + segW / 2 + 1, y + 7,
                     color);
@@ -294,9 +307,9 @@ public final class TargetInfoHud {
             seed = seed * 1103515245 + 12345;
             int amp = ((seed >>> 16) % 5) - 2;
             int px = x + i * 3;
-            g.fill(px, mid + amp, px + 2, mid + amp + 2, 0xFFE8D8FF);
+            g.fill(px, mid + amp, px + 2, mid + amp + 2, 0xCCE8D8FF);
             if (i % 4 == 0) {
-                g.fill(px, mid, px + 2, mid + 2, 0x99E8D8FF);
+                g.fill(px, mid, px + 2, mid + 2, 0x66E8D8FF);
             }
         }
     }
@@ -308,14 +321,14 @@ public final class TargetInfoHud {
                                         int maxW, int color) {
         int width = mc.font.width(text);
         if (width <= maxW) {
-            g.drawString(mc.font, text, cx - width / 2, y, color, false);
+            g.drawString(mc.font, text, cx - width / 2, y, color, true);
             return;
         }
         float scale = (float) maxW / width;
         g.pose().pushPose();
         g.pose().translate(cx, y + (9.0F - 9.0F * scale) / 2.0F, 0);
         g.pose().scale(scale, scale, 1.0F);
-        g.drawString(mc.font, text, -width / 2, 0, color, false);
+        g.drawString(mc.font, text, -width / 2, 0, color, true);
         g.pose().popPose();
     }
 
@@ -324,14 +337,14 @@ public final class TargetInfoHud {
                                      int maxW, int color) {
         int width = mc.font.width(text);
         if (width <= maxW) {
-            g.drawString(mc.font, text, rightX - width, y, color, false);
+            g.drawString(mc.font, text, rightX - width, y, color, true);
             return;
         }
         float scale = (float) maxW / width;
         g.pose().pushPose();
         g.pose().translate(rightX, y + (9.0F - 9.0F * scale) / 2.0F, 0);
         g.pose().scale(scale, scale, 1.0F);
-        g.drawString(mc.font, text, -width, 0, color, false);
+        g.drawString(mc.font, text, -width, 0, color, true);
         g.pose().popPose();
     }
 
@@ -340,7 +353,7 @@ public final class TargetInfoHud {
         if (mc.font.width(text) > maxW) {
             text = mc.font.plainSubstrByWidth(text, maxW - 8) + "…";
         }
-        g.drawString(mc.font, text, x, y, color, false);
+        g.drawString(mc.font, text, x, y, color, true);
     }
 
     private static void gradient(GuiGraphics g, int x, int y, int w, int h,
