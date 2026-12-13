@@ -27,7 +27,11 @@ import org.joml.Matrix4f;
  * No dependency MOD needed. Illfang switches to the katana form below
  * half health (both forms were in the supplied image).
  *
- * Bloom10 uses the embedded rig loader for all bosses, with a sprite fallback.
+ * fix44: KAGACHI and SKULL_REAPER instead use the Bloom9 joint-rig 3D
+ * models (assets/saomod/rig/*.rig, runtime in client/rig/Rig). The other
+ * eight bosses keep the sprite billboard above. If a .rig resource is
+ * missing (jar built before the rig ZIP upload) the sprite is used as a
+ * fallback instead of crashing.
  */
 public class BossRenderer extends EntityRenderer<BossEntity> {
 
@@ -36,13 +40,22 @@ public class BossRenderer extends EntityRenderer<BossEntity> {
             WAVE = 5, LEG_L = 6, LEG_R = 7, TAIL = 8, SLAM_L = 9, SLAM_R = 10,
             HEAD = 11, SWAY = 12, PULSE = 13;
 
-    /** Vertex colours carry the model colours; texture is plain white. */
+    /** fix44: bosses drawn with the Bloom9 rig models instead of sprites. */
+    private static boolean usesRig(BossEntity.Kind kind) {
+        return kind == BossEntity.Kind.KAGACHI || kind == BossEntity.Kind.SKULL_REAPER;
+    }
+
+    /**
+     * Vertex colours carry the model colours; texture is plain white.
+     * fix46: was minecraft white_concrete, whose mottled noise was stretched
+     * over every quad (full 0..1 UVs) and muddied all colours in game.
+     */
     private static final ResourceLocation RIG_TEXTURE =
-            new ResourceLocation("minecraft", "textures/block/white_concrete.png");
+            new ResourceLocation(SaoMod.MOD_ID, "textures/entity/rig_white.png");
 
     private final BossEntity.Kind kind;
     /** Lazily loaded rig model; null until loaded or if loading failed. */
-    private Rig rig, secondForm;
+    private Rig rig;
     private boolean rigLoadFailed;
 
     public BossRenderer(EntityRendererProvider.Context context, BossEntity.Kind kind) {
@@ -51,8 +64,10 @@ public class BossRenderer extends EntityRenderer<BossEntity> {
         this.shadowRadius = switch (kind) {
             case ABYSSAL_HORROR -> 3.0F;
             case INCARNATE, SWORD_GOLEM -> 2.4F;
-            case XRPHAN, SKULL_REAPER -> 2.2F;
-            case FATAL_SCYTHE, GLEAM_EYES, KAGACHI -> 1.6F;
+            case XRPHAN -> 2.2F;
+            case SKULL_REAPER -> 2.6F;
+            case KAGACHI -> 2.0F;
+            case FATAL_SCYTHE, GLEAM_EYES -> 1.6F;
             case ILLFANG, NICHOLAS -> 1.1F;
         };
     }
@@ -66,7 +81,7 @@ public class BossRenderer extends EntityRenderer<BossEntity> {
     @Override
     public void render(BossEntity entity, float entityYaw, float partialTick,
                        PoseStack pose, MultiBufferSource buffers, int packedLight) {
-        if (drawRig(entity, entityYaw, partialTick, pose, buffers, packedLight)) {
+        if (usesRig(kind) && drawRig(entity, entityYaw, partialTick, pose, buffers, packedLight)) {
             super.render(entity, entityYaw, partialTick, pose, buffers, packedLight);
             return;
         }
@@ -78,18 +93,16 @@ public class BossRenderer extends EntityRenderer<BossEntity> {
     }
 
     /**
-     * Use a separate rig for the second Illfang phase. Returns false
+     * fix44: Bloom9 rig rendering for KAGACHI / SKULL_REAPER. Returns false
      * (so the sprite fallback runs) when the .rig resource is unavailable.
      */
     private boolean drawRig(BossEntity entity, float entityYaw, float partialTick,
                             PoseStack pose, MultiBufferSource buffers, int packedLight) {
-        boolean second = kind == BossEntity.Kind.ILLFANG && entity.getHealth() < entity.getMaxHealth() * 0.5F;
-        Rig rig = second ? secondForm : this.rig;
         if (rig == null) {
             if (rigLoadFailed) {
                 return false;
             }
-            String file = second ? "illfang2" : kind.name().toLowerCase(java.util.Locale.ROOT);
+            String file = kind == BossEntity.Kind.KAGACHI ? "kagachi" : "skull_reaper";
             try (java.io.InputStream in = BossRenderer.class.getResourceAsStream(
                     "/assets/saomod/rig/" + file + ".rig")) {
                 if (in == null) {
@@ -97,24 +110,33 @@ public class BossRenderer extends EntityRenderer<BossEntity> {
                     return false;
                 }
                 rig = new Rig(in);
-                if (second) secondForm = rig;
-                else this.rig = rig;
             } catch (Exception e) {
                 rigLoadFailed = true;
                 return false;
             }
         }
-        rig.pose(entity.tickCount + partialTick,
-                entity.walkAnimation.position(partialTick),
-                Math.min(1.0F, entity.walkAnimation.speed(partialTick) * 3.0F),
-                attackCurve(entity, partialTick));
+        float time = entity.tickCount + partialTick;
+        float walkPos = entity.walkAnimation.position(partialTick);
+        float walkSpeed = Math.min(1.0F, entity.walkAnimation.speed(partialTick) * 3.0F);
+        float attack = attackCurve(entity, partialTick);
+        rig.pose(time, walkPos, walkSpeed, attack);
         pose.pushPose();
         pose.mulPose(Axis.YP.rotationDegrees(-entityYaw));
+        // fix46: idle breathing sway, walk bob and an attack lunge lean so
+        // the rig bosses do not stand like statues between joint motions.
+        pose.translate(0.0F,
+                Math.abs(Mth.sin(walkPos)) * 0.09F * walkSpeed
+                        + Mth.sin(time * 0.06F) * 0.03F,
+                attack * 0.35F);
+        pose.mulPose(Axis.ZP.rotationDegrees(Mth.sin(time * 0.05F) * 1.2F));
+        pose.mulPose(Axis.XP.rotationDegrees(attack * 7.0F));
         if (entity.deathTime > 0) {
             pose.mulPose(Axis.XP.rotationDegrees(
                     -85.0F * Math.min(1.0F, (entity.deathTime + partialTick) / 19.0F)));
         }
-        pose.scale(rig.scale, rig.scale, rig.scale);
+        // fix46: slightly larger so they read as bosses next to the player.
+        float s = rig.scale * 1.12F;
+        pose.scale(s, s, s);
         VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(RIG_TEXTURE));
         int overlay = LivingEntityRenderer.getOverlayCoords(entity, 0.0F);
         boolean hurt = entity.hurtTime > 0 || entity.deathTime > 0;
@@ -127,18 +149,42 @@ public class BossRenderer extends EntityRenderer<BossEntity> {
             for (int i = 0; i < joint.ink.length; i++) {
                 int colour = joint.ink[i];
                 int q = i * 15;
-                int light = (colour >>> 24) == 1 ? 15728880 : packedLight;
-                int r = (colour >> 16) & 255;
-                int g = (colour >> 8) & 255;
-                int b = colour & 255;
+                boolean emissive = (colour >>> 24) == 1;
+                int light = emissive ? 15728880 : packedLight;
+                // fix46: contrast/saturation boost so armour reds, gold and
+                // bone read at distance instead of washing out.
+                float r = boost((colour >> 16) & 255);
+                float g = boost((colour >> 8) & 255);
+                float b = boost(colour & 255);
+                float mean = (r + g + b) / 3.0F;
+                r = clamp255(mean + (r - mean) * 1.25F);
+                g = clamp255(mean + (g - mean) * 1.25F);
+                b = clamp255(mean + (b - mean) * 1.25F);
+                if (emissive) {
+                    // Glowing eyes: push red, pull green/blue down.
+                    r = clamp255(r * 1.15F + 30.0F);
+                    g *= 0.75F;
+                    b *= 0.75F;
+                } else {
+                    // fix46: directional shading from the quad normal gives
+                    // the flat vertex colours depth (top lit, sides dark).
+                    float dot = Math.max(0.0F,
+                            points[q] * -0.35F + points[q + 1] * 0.82F
+                                    + points[q + 2] * 0.45F);
+                    float f = 0.52F + 0.58F * dot;
+                    r *= f;
+                    g *= f;
+                    b *= f;
+                }
                 if (hurt) {
                     g = g * 110 / 255;
                     b = b * 110 / 255;
                 }
+                int ri = (int) clamp255(r), gi = (int) clamp255(g), bi = (int) clamp255(b);
                 for (int j = 0; j < 4; j++) {
                     int base = q + 3 + j * 3;
                     vc.vertex(matrix, points[base], points[base + 1], points[base + 2])
-                            .color(r, g, b, 255)
+                            .color(ri, gi, bi, 255)
                             .uv(j == 0 || j == 3 ? 0 : 1, j < 2 ? 0 : 1)
                             .overlayCoords(overlay)
                             .uv2(light)
@@ -149,6 +195,15 @@ public class BossRenderer extends EntityRenderer<BossEntity> {
         }
         pose.popPose();
         return true;
+    }
+
+    /** fix46: mild contrast curve for rig vertex colours. */
+    private static float boost(int v) {
+        return clamp255((v - 128) * 1.18F + 128.0F);
+    }
+
+    private static float clamp255(float v) {
+        return Math.max(0.0F, Math.min(255.0F, v));
     }
 
     private void drawSprite(BossEntity entity, BossSpriteData.Sprite sprite,
