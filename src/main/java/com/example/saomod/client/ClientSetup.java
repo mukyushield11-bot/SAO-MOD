@@ -213,6 +213,9 @@ public class ClientSetup {
                 ItemProperties.register(sword.get(), held,
                         ClientSetup::heldPredicate);
             }
+            // fix90: liberator shield held = 1024 full-view art.
+            ItemProperties.register(ModSaopItems.LIBERATOR_SHIELD.get(), held,
+                    ClientSetup::heldPredicate);
             // fix40/41: silvary eternity form (0=剣 1=刀 2=レイピア 3=杖, NBT).
             // Base-model overrides combine held+form; icon unchanged.
             ItemProperties.register(ModItems.SILVARY_ETERNITY.get(),

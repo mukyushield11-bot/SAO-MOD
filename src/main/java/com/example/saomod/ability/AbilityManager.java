@@ -61,6 +61,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.event.entity.living.LivingShieldBlockEvent;
 import net.minecraftforge.event.entity.player.ArrowLooseEvent;
 import net.minecraftforge.event.entity.player.AttackEntityEvent;
 import net.minecraftforge.event.entity.ProjectileImpactEvent;
@@ -246,6 +247,8 @@ public class AbilityManager {
     private static final Map<UUID, State> STATES = new HashMap<>();
     private static final Map<UUID, Integer> COOLDOWN_END = new HashMap<>();
     private static final Map<UUID, Integer> SWORD_SKILL_COOLDOWN_END = new HashMap<>();
+    /** fix90: リベレイター 神聖剣 counter stance end tick per player. */
+    private static final Map<UUID, Integer> COUNTER_END = new HashMap<>();
     private static final Map<UUID, Integer> FROZEN_REFCOUNT = new HashMap<>();
     /** 青薔薇/赤薔薇 freezes only: drives the ice-encased-feet client visual
      *  (fix9). Separate from FROZEN_REFCOUNT so 霜麟鞭 freezes don't show it. */
@@ -442,7 +445,10 @@ public class AbilityManager {
             tryStartFullControl(player, weapon, now);
             return;
         }
-        if (player.getMainHandItem().is(ModSaopItems.MACUAHUITL.get())) {
+        if (player.getMainHandItem().is(ModSaopItems.LIBERATOR_SWORD.get())) {
+            // fix90: リベレイター専用ソードスキル 神聖剣 (sword+shield).
+            liberatorHolySword(player, now);
+        } else if (player.getMainHandItem().is(ModSaopItems.MACUAHUITL.get())) {
             // fix89: マクアフィテル専用ソードスキル マザーズロザリオ.
             macuahuitlRosario(player, now);
         } else if (player.getMainHandItem().is(ModItems.LAMBENT_LIGHT.get())) {
@@ -1087,6 +1093,7 @@ public class AbilityManager {
         tickSolus(event.getServer(), now);
         tickAnnihilateCharge(event.getServer(), now);
         tickTerariaTotems(event.getServer(), now);
+        tickLiberatorCounter(event.getServer(), now);
     }
 
     private static void tickState(ServerPlayer player, State state, int now) {
@@ -1781,6 +1788,7 @@ public class AbilityManager {
         SOLUS_SHOTS.clear();
         TERRAIN.clear();
         SUPER_COOLDOWN_END.clear();
+        COUNTER_END.clear();
         TOTEM_EXPIRY.clear();
         FROZEN_REFCOUNT.clear();
         ROSE_FROZEN_REFCOUNT.clear();
@@ -1802,6 +1810,7 @@ public class AbilityManager {
             Incarnation.clear(player.getUUID());
             restoreSolusHecateIfNeeded(player);
             COMBOS.remove(player.getUUID());
+            COUNTER_END.remove(player.getUUID());
             TERRAIN.remove(player.getUUID());
             PENDING_SKILLS.remove(player.getUUID());
             STARBURST_COMBOS.remove(player.getUUID());
@@ -1830,6 +1839,12 @@ public class AbilityManager {
 
     @SubscribeEvent
     public static void onLivingHurt(LivingHurtEvent event) {
+        // fix90: 神聖剣 counter stance negates hostile attacks and
+        // counterattacks the attacker. Checked first so the counter
+        // also covers hits the shield would only reduce.
+        if (tryLiberatorCounter(event)) {
+            return;
+        }
         // 金木犀の花盾: damage reduction while shielding.
         if (event.getEntity() instanceof ServerPlayer shielded
                 && shielded.isUsingItem()
@@ -2850,6 +2865,145 @@ public class AbilityManager {
      *  the buffed version stays ラディアント・ライト only). */
     private static void macuahuitlRosario(ServerPlayer player, int now) {
         startCombo(player, now, 20 * 20, "マザーズロザリオ", 11, 4.0F, 4);
+    }
+
+    // ---- fix90: リベレイター 神聖剣 ----
+    private static final int COUNTER_TICKS = 20 * 20; // 20 s stance
+    private static boolean applyingCounter = false;
+
+    private static boolean hasLiberatorPair(ServerPlayer player) {
+        return player.getMainHandItem().is(ModSaopItems.LIBERATOR_SWORD.get())
+                && player.getOffhandItem().is(ModSaopItems.LIBERATOR_SHIELD.get());
+    }
+
+    /** 神聖剣: sword+shield equipped, right-click charge release.
+     *  20 s counter stance: hostile attacks are negated and the
+     *  attacker takes counter damage (placeholder: max(6, 1.5x the
+     *  negated hit), capped at 30) plus knockback. Cooldown 40 s.
+     *  Unequipping either piece ends the stance. */
+    private static void liberatorHolySword(ServerPlayer player, int now) {
+        if (!hasLiberatorPair(player)) {
+            message(player, "神聖剣はリベレイターの剣と盾を両方装備しないと使えない");
+            return;
+        }
+        if (!player.isCreative() && now < SWORD_SKILL_COOLDOWN_END
+                .getOrDefault(player.getUUID(), 0)) {
+            message(player, "クールダウン中（あと" + remainSec(
+                    SWORD_SKILL_COOLDOWN_END.get(player.getUUID()), now) + "秒）");
+            return;
+        }
+        if (!player.isCreative()) {
+            SWORD_SKILL_COOLDOWN_END.put(player.getUUID(), now + 40 * 20);
+        }
+        COUNTER_END.put(player.getUUID(), now + COUNTER_TICKS);
+        message(player, "ソードスキル「神聖剣」カウンター状態 20秒");
+        sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 1.6F);
+        player.serverLevel().sendParticles(ParticleTypes.END_ROD,
+                player.getX(), player.getY() + 1.2, player.getZ(),
+                40, 0.7, 0.9, 0.7, 0.03);
+    }
+
+    private static void tickLiberatorCounter(net.minecraft.server.MinecraftServer server,
+            int now) {
+        if (COUNTER_END.isEmpty()) {
+            return;
+        }
+        for (UUID id : new ArrayList<>(COUNTER_END.keySet())) {
+            ServerPlayer player = server.getPlayerList().getPlayer(id);
+            if (player == null) {
+                COUNTER_END.remove(id);
+                continue;
+            }
+            if (!hasLiberatorPair(player)) {
+                COUNTER_END.remove(id);
+                message(player, "神聖剣 解除（剣か盾を持ち替えた）");
+                continue;
+            }
+            if (now >= COUNTER_END.get(id)) {
+                COUNTER_END.remove(id);
+                message(player, "神聖剣 終了");
+                continue;
+            }
+            if (now % 5 == 0) {
+                player.serverLevel().sendParticles(ParticleTypes.END_ROD,
+                        player.getX(), player.getY() + 1.2, player.getZ(),
+                        3, 0.6, 0.8, 0.6, 0.01);
+            }
+        }
+    }
+
+    /** True when the hit was negated + countered. Only hostile-mob
+     *  attacks (melee or projectile) are countered; fall/fire/lava
+     *  and other players are unaffected. */
+    private static boolean tryLiberatorCounter(LivingHurtEvent event) {
+        if (applyingCounter || event.getAmount() <= 0
+                || !(event.getEntity() instanceof ServerPlayer player)) {
+            return false;
+        }
+        Integer end = COUNTER_END.get(player.getUUID());
+        if (end == null || player.server.getTickCount() >= end
+                || !hasLiberatorPair(player)) {
+            return false;
+        }
+        if (!(event.getSource().getEntity() instanceof LivingEntity attacker)
+                || !isHostile(attacker) || !attacker.isAlive()
+                || attacker.distanceToSqr(player) > 32.0 * 32.0) {
+            return false;
+        }
+        event.setCanceled(true);
+        doLiberatorCounter(player, attacker, event.getAmount(), true);
+        return true;
+    }
+
+    /** Fully blocked hits never reach LivingHurtEvent, so counter
+     *  them from the shield-block event instead (Codex fix90). */
+    @SubscribeEvent
+    public static void onShieldBlock(LivingShieldBlockEvent event) {
+        if (applyingCounter || event.getBlockedDamage() <= 0
+                || !(event.getEntity() instanceof ServerPlayer player)) {
+            return;
+        }
+        Integer end = COUNTER_END.get(player.getUUID());
+        if (end == null || player.server.getTickCount() >= end
+                || !hasLiberatorPair(player)
+                || !player.getUseItem().is(ModSaopItems.LIBERATOR_SHIELD.get())) {
+            return;
+        }
+        if (event.getDamageSource().getEntity() instanceof LivingEntity attacker
+                && isHostile(attacker) && attacker.isAlive()
+                && attacker.distanceToSqr(player) <= 32.0 * 32.0) {
+            doLiberatorCounter(player, attacker, event.getBlockedDamage(), false);
+        }
+    }
+
+    private static void doLiberatorCounter(ServerPlayer player,
+            LivingEntity attacker, float negated, boolean wearShield) {
+        float counter = Math.min(30.0F, Math.max(6.0F, negated * 1.5F));
+        player.invulnerableTime = Math.max(player.invulnerableTime, 10);
+        ServerLevel level = player.serverLevel();
+        level.sendParticles(ParticleTypes.CRIT,
+                player.getX(), player.getY() + 1.2, player.getZ(),
+                20, 0.5, 0.6, 0.5, 0.05);
+        level.sendParticles(ParticleTypes.END_ROD,
+                attacker.getX(), attacker.getY() + 1.0, attacker.getZ(),
+                20, 0.4, 0.6, 0.4, 0.03);
+        sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 1.8F);
+        applyingCounter = true;
+        try {
+            attacker.invulnerableTime = 0;
+            damage(player, attacker, counter);
+        } finally {
+            applyingCounter = false;
+        }
+        if (attacker.isAlive() && !isBoss(attacker)) {
+            knockback(attacker, player.position(), 0.9);
+        }
+        // Shield durability pays for the negated hit (vanilla-like);
+        // a real block already wears it via vanilla, so skip then.
+        if (wearShield) {
+            player.getOffhandItem().hurtAndBreak(1, player,
+                    p -> p.broadcastBreakEvent(InteractionHand.OFF_HAND));
+        }
     }
 
     private static void silvarySkill(ServerPlayer player, int now) {

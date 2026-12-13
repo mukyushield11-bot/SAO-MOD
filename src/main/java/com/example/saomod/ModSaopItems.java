@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ShieldItem;
 import net.minecraft.world.item.Tier;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraftforge.common.ForgeTier;
@@ -39,6 +40,11 @@ public class ModSaopItems {
     // fix89: マクアフィテル (SAO series). Dedicated sword skill
     // マザーズロザリオ on right-click charge (AbilityManager).
     public static final RegistryObject<Item> MACUAHUITL = weapon("macuahuitl", "SWORD", 5.0F, -2.4F);
+    // fix90: リベレイター sword + shield. Both equipped (sword main,
+    // shield offhand) unlocks ソードスキル 神聖剣: 20 s counter stance
+    // (AbilityManager). Shield blocks like a vanilla shield.
+    public static final RegistryObject<Item> LIBERATOR_SWORD = weapon("liberator_sword", "SWORD", 7.0F, -2.4F);
+    public static final RegistryObject<Item> LIBERATOR_SHIELD = shield("liberator_shield");
     public static final RegistryObject<Item> STOUT_BRAND = weapon("stout_brand", "SWORD", 5.0F, -2.4F);
     public static final RegistryObject<Item> ZANBATOU = weapon("zanbatou", "SWORD", 5.0F, -2.4F);
     public static final RegistryObject<Item> PLAIN_RAPIER = weapon("plain_rapier", "RAPIER", 4.0F, -1.8F);
@@ -102,6 +108,14 @@ public class ModSaopItems {
     public static final RegistryObject<Item> JUMONJI_YARI = weapon("jumonji_yari", "LANCE", 7.0F, -2.6F);
     public static final RegistryObject<Item> GUILTY_THORN = weapon("guilty_thorn", "LANCE", 7.0F, -2.6F);
     public static final RegistryObject<Item> IRON_SCYTHE = weapon("iron_scythe", "SCYTHE", 9.0F, -2.6F);
+
+    private static RegistryObject<Item> shield(String id) {
+        CATEGORY.put(id, "SHIELD");
+        RegistryObject<Item> obj = ITEMS.register(id, () -> new ShieldItem(
+                new Item.Properties().durability(1024)));
+        ALL.add(obj);
+        return obj;
+    }
 
     private static Tier tier() {
         return new ForgeTier(3, 1024, 8.0F, 0.0F, 12,

@@ -199,6 +199,10 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
             lines.add(Component.literal(
                     "macuahuitl".equals(id.getPath())
                             ? "右長押し=専用ソードスキル「マザーズロザリオ」11連撃"
+                            : "liberator_sword".equals(id.getPath())
+                            ? "盾と両方装備で右長押し=ソードスキル「神聖剣」20秒カウンター状態（敵の攻撃を無効化して反撃）"
+                            : "liberator_shield".equals(id.getPath())
+                            ? "リベレイターの剣と両方装備でソードスキル「神聖剣」が使える。単体では通常の盾"
                             : "右長押し=ソードスキル（近くの敵へ自動で飛びかかる）"));
         }
         if (stack.getItem() instanceof SilvaryEternityItem) {
