@@ -691,6 +691,10 @@ public class AbilityManager {
                 if (e instanceof LivingEntity target && target.isAlive()) {
                     faceTarget(player, target);
                 }
+                // fix146: refresh the blade glow on arrival so the
+                // strike itself always glows, even after a long lunge
+                // outlasted the activation glow.
+                skillGlow(player, 14, pending.requireDualWield ? 3 : 1);
                 pending.action.run(player);
             }
         }

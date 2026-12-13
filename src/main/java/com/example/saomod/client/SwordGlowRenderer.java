@@ -18,6 +18,7 @@ import net.minecraft.client.model.ArmedModel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
@@ -28,13 +29,16 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.event.RenderHandEvent;
 import net.minecraftforge.client.event.RenderLivingEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import org.joml.Vector3f;
 
 /**
  * fix137: SAO sword-skill blade glow. While a sword skill is being
@@ -79,6 +83,13 @@ import net.minecraftforge.fml.common.Mod;
  * glow-to-normal transition is just the tint/halo fading out
  * instead of a flat silhouette snapping back to the texture.
  * Every other weapon keeps the flat single-colour blade.
+ *
+ * <p>fix146: every weapon that has a sword skill glows (ノダチ and
+ * the other 大剣枠 / 刀 / 槍 / 鎌 included -- charge detection is by
+ * item class + skill category, not a name list), and while charging
+ * faint motes of the blade's colour drift inward toward the weapon
+ * so the charge reads clearly without being flashy. 神器 other than
+ * ラディアント・ライト stay excluded (fix140).
  */
 @Mod.EventBusSubscriber(modid = SaoMod.MOD_ID, value = Dist.CLIENT)
 public final class SwordGlowRenderer {
@@ -122,6 +133,65 @@ public final class SwordGlowRenderer {
     public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
         GLOWS.clear();
         lastLevel = null;
+    }
+
+    /**
+     * fix146: while right-click charging a sword skill, faint motes
+     * of light in the blade's colour gather toward the weapon.
+     * Client-side only (each client spawns them for every charging
+     * player it can see, so multiplayer needs no packet), one small
+     * mote per tick, two once the charge threshold is reached --
+     * readable, not flashy.
+     */
+    @SubscribeEvent
+    public static void onClientTick(TickEvent.ClientTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) {
+            return;
+        }
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || mc.isPaused()) {
+            return;
+        }
+        for (Player player : mc.level.players()) {
+            if (!player.isAlive() || !player.isUsingItem()
+                    || player.getUsedItemHand()
+                            != InteractionHand.MAIN_HAND
+                    || !chargeGlows(player.getMainHandItem())) {
+                continue;
+            }
+            int used = player.getTicksUsingItem();
+            int count = used >= CHARGE_FULL_TICKS ? 2 : 1;
+            int rgb = colorFor(player.getMainHandItem());
+            // A black blade （エリュシデータ) gathers dark-grey motes;
+            // pure black dust would be invisible.
+            if (rgb == 0) {
+                rgb = 0x555566;
+            }
+            DustParticleOptions mote = new DustParticleOptions(
+                    new Vector3f(((rgb >> 16) & 0xFF) / 255.0F,
+                            ((rgb >> 8) & 0xFF) / 255.0F,
+                            (rgb & 0xFF) / 255.0F),
+                    0.65F);
+            Vec3 look = player.getLookAngle();
+            Vec3 center = player.position()
+                    .add(0.0, player.getBbHeight() * 0.72, 0.0)
+                    .add(look.scale(0.65));
+            for (int i = 0; i < count; i++) {
+                double angle = player.getRandom().nextDouble()
+                        * Math.PI * 2.0;
+                double radius = 0.85
+                        + player.getRandom().nextDouble() * 0.55;
+                double x = center.x + Math.cos(angle) * radius;
+                double y = center.y
+                        + (player.getRandom().nextDouble() - 0.5) * 1.1;
+                double z = center.z + Math.sin(angle) * radius;
+                // Drift inward toward the blade, gently.
+                double vx = (center.x - x) * 0.055;
+                double vy = (center.y - y) * 0.055 + 0.008;
+                double vz = (center.z - z) * 0.055;
+                mc.level.addParticle(mote, x, y, z, vx, vy, vz);
+            }
+        }
     }
 
     private static void checkLevel(Minecraft mc) {
