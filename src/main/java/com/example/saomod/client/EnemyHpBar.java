@@ -66,10 +66,14 @@ public final class EnemyHpBar {
         cameraPos = event.getCamera().getPosition();
     }
 
+    // fix275: unique inner class name -- see ImmortalObjectHud.
+    // Two "Overlay" holders with the same handler signature made
+    // Forge's ASM handler class collide and crash common_setup
+    // with a duplicate overlay registration.
     @Mod.EventBusSubscriber(modid = SaoMod.MOD_ID, value = Dist.CLIENT,
             bus = Mod.EventBusSubscriber.Bus.MOD)
-    public static final class Overlay {
-        private Overlay() {
+    public static final class EnemyHpOverlay {
+        private EnemyHpOverlay() {
         }
 
         @SubscribeEvent

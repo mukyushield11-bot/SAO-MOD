@@ -66,10 +66,17 @@ public final class ImmortalObjectHud {
         }
     }
 
+    // fix275: the inner class name must be unique across the mod.
+    // Forge's ASM event handler generates its class name from the
+    // simple class name + method + event, so this class and
+    // EnemyHpBar's overlay holder both being called "Overlay"
+    // (fix259) made the second handler invoke this one again:
+    // "Overlay already registered: saomod:immortal_object" in the
+    // common_setup phase, crashing startup.
     @Mod.EventBusSubscriber(modid = SaoMod.MOD_ID, value = Dist.CLIENT,
             bus = Mod.EventBusSubscriber.Bus.MOD)
-    public static final class Overlay {
-        private Overlay() {
+    public static final class ImmortalOverlay {
+        private ImmortalOverlay() {
         }
 
         @SubscribeEvent
