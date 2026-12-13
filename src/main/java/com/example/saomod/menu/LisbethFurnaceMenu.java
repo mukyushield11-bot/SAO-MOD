@@ -49,14 +49,16 @@ import net.minecraft.world.level.Level;
 public class LisbethFurnaceMenu extends AbstractContainerMenu {
 
     /** Slot layout, shared with LisbethFurnaceScreen. */
-    public static final int INPUT_X = 26;
-    public static final int INPUT_Y = 30;
-    public static final int FUEL_X = 26;
-    public static final int FUEL_Y = 62;
-    public static final int OUTPUT_X = 92;
-    public static final int OUTPUT_Y = 22;
-    public static final int INV_X = 8;
-    public static final int INV_Y = 114;
+    // fix135: 340x224 background-image layout (LisbethUi), craft
+    // slots lower left, player inventory lower right.
+    public static final int INPUT_X = 20;
+    public static final int INPUT_Y = 96;
+    public static final int FUEL_X = 20;
+    public static final int FUEL_Y = 128;
+    public static final int OUTPUT_X = 94;
+    public static final int OUTPUT_Y = 96;
+    public static final int INV_X = 168;
+    public static final int INV_Y = 138;
 
     public static final int SLOT_INPUT = 0;
     public static final int SLOT_FUEL = 1;

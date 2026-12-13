@@ -38,14 +38,16 @@ import net.minecraft.world.item.Items;
 public class LisbethAnvilMenu extends AbstractContainerMenu {
 
     /** Slot layout, shared with LisbethAnvilScreen. */
-    public static final int LEFT_X = 26;
+    // fix135: 340x224 background-image layout (LisbethUi), craft
+    // slots lower left, player inventory lower right.
+    public static final int LEFT_X = 20;
     public static final int RIGHT_X = 62;
     public static final int RESULT_X = 116;
-    public static final int TOP_Y = 30;
-    public static final int HAMMER_X = 26;
-    public static final int HAMMER_Y = 60;
-    public static final int INV_X = 8;
-    public static final int INV_Y = 104;
+    public static final int TOP_Y = 96;
+    public static final int HAMMER_X = 20;
+    public static final int HAMMER_Y = 128;
+    public static final int INV_X = 168;
+    public static final int INV_Y = 138;
 
     public static final int SLOT_LEFT = 0;
     public static final int SLOT_RIGHT = 1;

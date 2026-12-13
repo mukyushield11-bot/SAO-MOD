@@ -7,25 +7,27 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 
 /**
- * fix131 リズベットの金床専用UI screen, drawn in code in the same
- * SAO-menu style as StaciaScreen (no texture). Layout follows the
- * user sketch: top row left material + right material = result,
- * hammer slot below the materials.
+ * fix131 リズベットの金床専用UI screen; fix135 puts it on the
+ * リズベットの鍛冶屋 background image (LisbethUi, layout after
+ * the user's reference mock): banner on top, craft panel lower
+ * left (left material + right material = result, hammer slot
+ * below), player inventory lower right. All slots/labels are
+ * real UI over the image.
  */
 public class LisbethAnvilScreen extends AbstractContainerScreen<LisbethAnvilMenu> {
 
-    private static final int PANEL = 0xC80A1420;
-    private static final int FRAME = 0xFF2EE6C8;
-    private static final int SLOT_BG = 0x80333F4A;
+    private static final int ACCENT = 0xFF2EE6C8;
     private static final int TEXT = 0xFFE8F4F2;
     private static final int WARN = 0xFFFFC46B;
+    private static final int DIM = 0xFFBFEFE6;
 
     public LisbethAnvilScreen(LisbethAnvilMenu menu, Inventory inventory,
                               Component title) {
         super(menu, inventory, title);
-        imageWidth = 176;
-        imageHeight = 186;
-        inventoryLabelY = imageHeight - 94;
+        imageWidth = LisbethUi.WIDTH;
+        imageHeight = LisbethUi.HEIGHT;
+        inventoryLabelX = LisbethUi.INV_X;
+        inventoryLabelY = 124;
     }
 
     @Override
@@ -33,41 +35,29 @@ public class LisbethAnvilScreen extends AbstractContainerScreen<LisbethAnvilMenu
                             int mouseX, int mouseY) {
         int x = leftPos;
         int y = topPos;
-        g.fill(x, y, x + imageWidth, y + imageHeight, PANEL);
-        g.fill(x, y, x + imageWidth, y + 2, FRAME);
-        g.fill(x, y + imageHeight - 2, x + imageWidth, y + imageHeight, FRAME);
-        g.fill(x, y, x + 2, y + imageHeight, FRAME);
-        g.fill(x + imageWidth - 2, y, x + imageWidth, y + imageHeight, FRAME);
-        g.fill(x + 8, y + 20, x + imageWidth - 8, y + 21, 0x662EE6C8);
-        // Slot backdrops; result slot framed teal, hammer slot gold-ish
-        // frame so the sketch's two areas read at a glance.
+        LisbethUi.drawBackground(g, x, y, ACCENT);
+        LisbethUi.panel(g, x + 12, y + 82, 144, 96);
+        LisbethUi.inventoryPanel(g, x, y);
         for (var slot : menu.slots) {
-            g.fill(x + slot.x - 1, y + slot.y - 1,
-                    x + slot.x + 17, y + slot.y + 17, SLOT_BG);
+            LisbethUi.slot(g, x + slot.x, y + slot.y);
         }
-        frame(g, x + LisbethAnvilMenu.RESULT_X, y + LisbethAnvilMenu.TOP_Y, FRAME);
-        frame(g, x + LisbethAnvilMenu.HAMMER_X, y + LisbethAnvilMenu.HAMMER_Y,
-                0xFFFFC46B);
-    }
-
-    private static void frame(GuiGraphics g, int sx, int sy, int color) {
-        g.fill(sx - 2, sy - 2, sx + 18, sy - 1, color);
-        g.fill(sx - 2, sy + 17, sx + 18, sy + 18, color);
-        g.fill(sx - 2, sy - 2, sx - 1, sy + 18, color);
-        g.fill(sx + 17, sy - 2, sx + 18, sy + 18, color);
+        LisbethUi.slotFrame(g, x + LisbethAnvilMenu.RESULT_X,
+                y + LisbethAnvilMenu.TOP_Y, ACCENT);
+        LisbethUi.slotFrame(g, x + LisbethAnvilMenu.HAMMER_X,
+                y + LisbethAnvilMenu.HAMMER_Y, WARN);
+        LisbethUi.drawBanner(g, font, x, y, title, ACCENT);
     }
 
     @Override
     protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
-        g.drawString(font, title, 8, 8, FRAME, false);
         // Sketch operators: left + right = result.
         g.drawString(font, "+", LisbethAnvilMenu.LEFT_X + 22,
-                LisbethAnvilMenu.TOP_Y + 4, TEXT, false);
+                LisbethAnvilMenu.TOP_Y + 4, TEXT, true);
         g.drawString(font, "=", LisbethAnvilMenu.RIGHT_X + 22,
-                LisbethAnvilMenu.TOP_Y + 4, TEXT, false);
+                LisbethAnvilMenu.TOP_Y + 4, TEXT, true);
         g.drawString(font, Component.literal("ハンマー"),
-                LisbethAnvilMenu.HAMMER_X + 22,
-                LisbethAnvilMenu.HAMMER_Y + 4, WARN, false);
+                LisbethAnvilMenu.HAMMER_X + 24,
+                LisbethAnvilMenu.HAMMER_Y + 4, WARN, true);
         Component status;
         if (menu.needsHammer()) {
             status = Component.literal("ハンマーを入れて加工");
@@ -76,11 +66,10 @@ public class LisbethAnvilScreen extends AbstractContainerScreen<LisbethAnvilMenu
         } else {
             status = Component.literal("素材を2つ入れる");
         }
-        g.drawString(font, status, LisbethAnvilMenu.HAMMER_X + 22,
-                LisbethAnvilMenu.HAMMER_Y + 14,
-                menu.needsHammer() ? WARN : 0xFF7FA8A0, false);
-        g.drawString(font, playerInventoryTitle, 8, inventoryLabelY,
-                0xFFBFEFE6, false);
+        g.drawString(font, status, 20, 154,
+                menu.needsHammer() ? WARN : DIM, true);
+        g.drawString(font, playerInventoryTitle,
+                inventoryLabelX, inventoryLabelY, DIM, true);
     }
 
     @Override
