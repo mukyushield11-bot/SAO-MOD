@@ -167,6 +167,18 @@ public class ClientSetup {
         incarnationUpdatedMs = System.currentTimeMillis();
     }
 
+    /** fix156: target indicator sits below the gauge while it shows. */
+    public static boolean isIncarnationHudVisible() {
+        return incarnationVisible
+                && System.currentTimeMillis() - incarnationUpdatedMs
+                        <= 2500L;
+    }
+
+    /** fix156: hide the target indicator inside the gun scope. */
+    public static boolean isAdsActive() {
+        return adsActive;
+    }
+
     private static final ResourceLocation ICE_TEXTURE =
             new ResourceLocation("minecraft", "textures/block/ice.png");
 
