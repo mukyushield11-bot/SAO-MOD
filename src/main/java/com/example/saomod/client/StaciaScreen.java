@@ -958,8 +958,9 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
         // ---- MOD-specific info ----
         if (stack.getItem() instanceof GunItem gun
                 && gun.gunClass() != GunItem.GunClass.LIGHTBLADE) {
-            lines.add(Component.literal("GGO銃 / " + gun.gunClass()
-                    + " / スコープ: " + gun.scopeType(stack)));
+            lines.add(Component.literal("GGOシリーズ / "
+                    + gun.gunClass().categoryLine()
+                    + " / スコープ: " + gun.scopeType(stack).label()));
             lines.add(Component.literal("威力: "
                     + String.format("%.1f", gun.gunDamage(stack))
                     + " / 連射間隔: " + gun.intervalTicks() + "tick"

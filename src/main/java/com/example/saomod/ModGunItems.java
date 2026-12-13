@@ -2,6 +2,7 @@ package com.example.saomod;
 
 import com.example.saomod.item.GunItem;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import net.minecraft.world.item.Item;
 import net.minecraftforge.registries.DeferredRegister;
@@ -100,6 +101,20 @@ public class ModGunItems {
     public static final RegistryObject<Item> XDM = gun("xdm", GunItem.GunClass.HANDGUN, 4.0F, 7, 2.5F, 1, 48.0, "ammo_9mm");
     public static final RegistryObject<Item> AC_556F = gun("ac_556f", GunItem.GunClass.ASSAULT_RIFLE, 4.5F, 5, 3.0F, 1, 64.0, "ammo_556");
     public static final RegistryObject<Item> SCAR_H = gun("scar_h", GunItem.GunClass.BATTLE_RIFLE, 7.0F, 9, 2.0F, 1, 80.0, "ammo_762_nato");
+
+    /** fix258: all guns grouped by category (GunClass declaration
+     *  order: ハンドガン -> SMG -> AR -> バトルライフル ->
+     *  ショットガン -> スナイパー -> 対物 -> LMG -> グレネード ->
+     *  光剣), registration order kept inside each category. Used by
+     *  the creative tab and the Glocken weapon merchant so the
+     *  categories read as groups instead of a shuffled list. */
+    public static List<RegistryObject<Item>> gunsByCategory() {
+        List<RegistryObject<Item>> sorted = new ArrayList<>(ALL_GUNS);
+        sorted.sort(Comparator.comparingInt(obj ->
+                obj.get() instanceof GunItem gun
+                        ? gun.gunClass().ordinal() : Integer.MAX_VALUE));
+        return sorted;
+    }
 
     private static RegistryObject<Item> ammo(String id) {
         RegistryObject<Item> obj = ITEMS.register(id, () -> new Item(new Item.Properties()));

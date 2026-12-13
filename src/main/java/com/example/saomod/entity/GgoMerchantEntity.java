@@ -291,7 +291,9 @@ public class GgoMerchantEntity extends PathfinderMob implements Merchant {
         MerchantOffers offers = new MerchantOffers();
         switch (kind) {
             case WEAPON -> {
-                for (RegistryObject<Item> obj : ModGunItems.ALL_GUNS) {
+                // fix258: offers grouped by gun category.
+                for (RegistryObject<Item> obj
+                        : ModGunItems.gunsByCategory()) {
                     Item item = obj.get();
                     int price = item instanceof GunItem gun
                             ? gunPrice(gun) : 24;

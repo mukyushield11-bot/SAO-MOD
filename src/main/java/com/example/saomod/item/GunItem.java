@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
+import net.minecraft.ChatFormatting;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -57,9 +58,54 @@ import net.minecraftforge.registries.ForgeRegistries;
  */
 public class GunItem extends Item implements ChargeAbilityItem {
 
+    /** fix258: gun categories (display only -- no proficiency for
+     *  guns, per the fix201 rule). Declaration order is the display
+     *  order used to group guns in the creative tab and at the
+     *  Glocken weapon merchant. The class already drove magazine /
+     *  reload / recoil / scope / price; now it also has a Japanese
+     *  label shown in the tooltip, the Stacia window and the GGO
+     *  workbench, instead of the raw enum name. */
     public enum GunClass {
-        HANDGUN, SMG, ASSAULT_RIFLE, BATTLE_RIFLE, SNIPER, ANTIMATERIEL,
-        SHOTGUN, LMG, GRENADE_LAUNCHER, LIGHTBLADE
+        HANDGUN("ハンドガン", "HG", "片手で扱える近距離用"),
+        SMG("SMG（短機関銃）", "SMG", "近距離で高速連射"),
+        ASSAULT_RIFLE("アサルトライフル", "AR", "中距離の万能型"),
+        BATTLE_RIFLE("バトルライフル", "BR", "威力重視の中〜遠距離用"),
+        SHOTGUN("ショットガン", "SG", "近距離で複数ペレット同時射出"),
+        SNIPER("スナイパーライフル", "SR", "遠距離狙撃用"),
+        ANTIMATERIEL("対物ライフル", "AMR", "超遠距離・最大威力（ヘカートⅡ含む）"),
+        LMG("LMG（軽機関銃）", "LMG", "大容量弾倉で制圧射撃"),
+        GRENADE_LAUNCHER("グレネードランチャー", "GL", "爆発する榴弾を発射"),
+        LIGHTBLADE("光剣", "LB", "フォトンソード（近接）");
+
+        private final String label;
+        private final String shortLabel;
+        private final String description;
+
+        GunClass(String label, String shortLabel, String description) {
+            this.label = label;
+            this.shortLabel = shortLabel;
+            this.description = description;
+        }
+
+        /** Japanese category name, e.g. スナイパーライフル. */
+        public String label() {
+            return label;
+        }
+
+        /** Short tag, e.g. SR / AR / SG. */
+        public String shortLabel() {
+            return shortLabel;
+        }
+
+        /** One-line role description for the tooltip. */
+        public String description() {
+            return description;
+        }
+
+        /** "カテゴリ: スナイパーライフル（SR）" display line. */
+        public String categoryLine() {
+            return "カテゴリ: " + label + "（" + shortLabel + "）";
+        }
     }
 
     /** fix21 scope fitted by class （ドルフロMOD/ゲリラMOD style):
@@ -68,7 +114,19 @@ public class GunItem extends Item implements ChargeAbilityItem {
      *  sight (AR / battle rifle), IRON = iron sights, light vignette
      *  only (everything else). Overlay/sway/breath rendering is client
      *  side (ClientSetup); the spread factor below is the server part. */
-    public enum ScopeType { HIGH, DOT, IRON }
+    public enum ScopeType {
+        HIGH("高倍率スコープ"), DOT("ドットサイト"), IRON("アイアンサイト");
+
+        private final String label;
+
+        ScopeType(String label) {
+            this.label = label;
+        }
+
+        public String label() {
+            return label;
+        }
+    }
 
     public ScopeType scopeType() {
         return switch (gunClass) {
@@ -219,6 +277,11 @@ public class GunItem extends Item implements ChargeAbilityItem {
         return gunClass;
     }
 
+    /** fix258: Japanese gun category name for display. */
+    public String categoryLabel() {
+        return gunClass.label();
+    }
+
     /** Registered damage (for LIGHTBLADE this is its melee damage, fix13). */
     public float gunDamage() {
         return damage;
@@ -364,6 +427,12 @@ public class GunItem extends Item implements ChargeAbilityItem {
     @Override
     public void appendHoverText(ItemStack stack, Level level,
                                 List<Component> tooltip, TooltipFlag flag) {
+        // fix258: category first, for every gun incl. light blades.
+        tooltip.add(Component.literal(gunClass.categoryLine()
+                        + " / GGOシリーズ")
+                .withStyle(ChatFormatting.AQUA));
+        tooltip.add(Component.literal(gunClass.description())
+                .withStyle(ChatFormatting.GRAY));
         if (gunClass != GunClass.LIGHTBLADE) {
             tooltip.add(Component.literal(
                     "弾倉: " + magazineOf(stack) + " / " + magazineSize(stack)

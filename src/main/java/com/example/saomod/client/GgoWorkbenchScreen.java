@@ -348,7 +348,8 @@ public class GgoWorkbenchScreen
         }
         if (stack.getItem() instanceof GunItem gun
                 && gun.gunClass() != GunItem.GunClass.LIGHTBLADE) {
-            return "威力 " + String.format("%.1f", gun.gunDamage(stack))
+            return gun.categoryLabel() + " 威力 "
+                    + String.format("%.1f", gun.gunDamage(stack))
                     + " 弾倉 " + GunItem.magazineOf(stack)
                     + "/" + gun.magazineSize(stack);
         }

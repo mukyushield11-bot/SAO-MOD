@@ -61,7 +61,10 @@ public class ModCreativeTabs {
                         output.accept(ModItems.DUNGEON_WALL.get());
                         output.accept(ModItems.NERVE_GEAR.get());
                         ModAttachmentItems.ALL.forEach(obj -> output.accept(obj.get()));
-                        ModGunItems.ALL_GUNS.forEach(obj -> output.accept(obj.get()));
+                        // fix258: GGO guns grouped by category
+                        // (ハンドガン/SMG/AR/.../光剣).
+                        ModGunItems.gunsByCategory()
+                                .forEach(obj -> output.accept(obj.get()));
                         ModGunItems.ALL_AMMO.forEach(obj -> output.accept(obj.get()));
                         // Remaining SAO-series weapons (ユニークアイテム
                         // and the liberator shield already listed above).
