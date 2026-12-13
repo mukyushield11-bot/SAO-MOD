@@ -1965,7 +1965,14 @@ public class AbilityManager {
         }
     }
 
+    /** fix253 balance: swords strengthened, guns weakened. Every
+     * sword-skill / 武装完全支配術 / 記憶解放術 hit routed through here
+     * deals x1.4. Guns do not use this path (GunItem hurts directly),
+     * so gun damage is unaffected by this multiplier. */
+    static final float SWORD_DAMAGE_MULTIPLIER = 1.4F;
+
     static void damage(ServerPlayer player, LivingEntity target, float amount) {
+        amount *= SWORD_DAMAGE_MULTIPLIER;
         var source = player.serverLevel().damageSources().playerAttack(player);
         if (target instanceof EnderDragon dragon) {
             // EnderDragon.hurt(source, amount) always returns false;

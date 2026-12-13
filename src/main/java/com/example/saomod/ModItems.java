@@ -43,59 +43,61 @@ public class ModItems {
     }
 
     // ---- Concept weapons (14) ----
-    public static final RegistryObject<Item> NIGHT_SKY_SWORD = sword("night_sky_sword", 6.0F, -2.4F);
+    // fix253: swords strengthened (+2 damageBonus each, total attack
+    // = 1 base + 3 modifier + bonus); guns weakened in ModGunItems.
+    public static final RegistryObject<Item> NIGHT_SKY_SWORD = sword("night_sky_sword", 8.0F, -2.4F);
     public static final RegistryObject<Item> BLUE_ROSE_SWORD = ITEMS.register("blue_rose_sword",
-            () -> new BlueRoseSwordItem(tier(2031, 9.0F, 5.0F, 15), 3, -2.2F,
+            () -> new BlueRoseSwordItem(tier(2031, 9.0F, 7.0F, 15), 3, -2.2F,
                     new Item.Properties().fireResistant()));
     public static final RegistryObject<Item> RED_ROSE_SWORD = ITEMS.register("red_rose_sword",
-            () -> new RedRoseSwordItem(tier(2031, 9.0F, 7.0F, 15), 3, -2.2F,
+            () -> new RedRoseSwordItem(tier(2031, 9.0F, 9.0F, 15), 3, -2.2F,
                     new Item.Properties().fireResistant()));
     public static final RegistryObject<Item> FRAGRANT_OLIVE_SWORD = ITEMS.register(
             "fragrant_olive_sword",
-            () -> new OliveSwordItem(tier(2031, 9.0F, 5.0F, 15), 3, -2.2F,
+            () -> new OliveSwordItem(tier(2031, 9.0F, 7.0F, 15), 3, -2.2F,
                     new Item.Properties().fireResistant()));
-    public static final RegistryObject<Item> TIME_PIERCING_SWORD = sword("time_piercing_sword", 4.0F, -1.9F);
-    public static final RegistryObject<Item> HEAVEN_PIERCING_SWORD = sword("heaven_piercing_sword", 4.0F, -1.9F);
+    public static final RegistryObject<Item> TIME_PIERCING_SWORD = sword("time_piercing_sword", 6.0F, -1.9F);
+    public static final RegistryObject<Item> HEAVEN_PIERCING_SWORD = sword("heaven_piercing_sword", 6.0F, -1.9F);
     // 熾焔弓 (fix41): real flame bow; X = 武装完全支配術 (Infinity +
     // arrow rain), no 記憶解放術.
     public static final RegistryObject<Item> SCORCHING_FLAME_BOW = ITEMS.register("scorching_flame_bow",
             () -> new FlameBowItem(new Item.Properties().durability(2031).fireResistant()));
-    public static final RegistryObject<Item> BLACK_LILY_SWORD = sword("black_lily_sword", 4.0F, -1.6F);
+    public static final RegistryObject<Item> BLACK_LILY_SWORD = sword("black_lily_sword", 6.0F, -1.6F);
     // 雙翼刃: concept weapon exception (right-click hold = throw, so
     // X = 武装完全支配術, X again while active = 記憶解放術) that is also a
-    // charge-thrown returning blade on right-click. Placeholder thrown
-    // damage 12, pierces 6 entities outbound (and again on return).
+    // charge-thrown returning blade on right-click. fix253: thrown
+    // damage 15 (was 12), pierces 6 entities outbound (and again on return).
     public static final RegistryObject<Item> TWIN_WING_BLADE = ITEMS.register("twin_wing_blade",
-            () -> new ReturningThrowingWeaponItem(tier(2031, 9.0F, 3.0F, 15), 3, -1.4F,
+            () -> new ReturningThrowingWeaponItem(tier(2031, 9.0F, 5.0F, 15), 3, -1.4F,
                     new Item.Properties().fireResistant(),
                     new ThrowingWeaponItem.ThrowStats(ThrowingWeaponItem.Mode.RETURNING,
-                            12.0F, 1.5F, 2.7F, 0.01, 6, 40, 0, false, 45.0F, 1.1F)));
-    public static final RegistryObject<Item> FROST_SCALE_WHIP = sword("frost_scale_whip", 3.0F, -1.8F);
+                            15.0F, 1.5F, 2.7F, 0.01, 6, 40, 0, false, 45.0F, 1.1F)));
+    public static final RegistryObject<Item> FROST_SCALE_WHIP = sword("frost_scale_whip", 5.0F, -1.8F);
     // Radiant Light: infinite durability (tier uses = 0), thin rapier.
     public static final RegistryObject<Item> RADIANT_LIGHT = ITEMS.register("radiant_light",
-            () -> new AbilitySwordItem(tier(0, 10.0F, 6.0F, 20), 3, -1.8F,
+            () -> new AbilitySwordItem(tier(0, 10.0F, 8.0F, 20), 3, -1.8F,
                     new Item.Properties().fireResistant()));
     // Annihilate Ray: bow-shaped; right-click hold charges 武装完全支配術.
     public static final RegistryObject<Item> ANNIHILATE_RAY = ITEMS.register("annihilate_ray",
             () -> new AbilityBowItem(new Item.Properties().durability(2031).fireResistant()));
-    public static final RegistryObject<Item> VERDURAS_ANIMA = sword("verduras_anima", 6.0F, -2.0F);
+    public static final RegistryObject<Item> VERDURAS_ANIMA = sword("verduras_anima", 8.0F, -2.0F);
     // シルヴァリー・エタニティ: 4形態 (剣/刀/レイピア/杖, Xキーで切替, fix41).
     public static final RegistryObject<Item> SILVARY_ETERNITY = ITEMS.register(
             "silvary_eternity",
-            () -> new SilvaryEternityItem(tier(2031, 9.0F, 8.0F, 15), 3, -2.4F,
+            () -> new SilvaryEternityItem(tier(2031, 9.0F, 10.0F, 15), 3, -2.4F,
                     new Item.Properties().fireResistant()));
 
     // ---- Base weapons (acquisition TBD; creative only in phase 1) ----
-    public static final RegistryObject<Item> LAMBENT_LIGHT = sword("lambent_light", 4.0F, -1.8F);
+    public static final RegistryObject<Item> LAMBENT_LIGHT = sword("lambent_light", 6.0F, -1.8F);
     // ヘカートⅡ: anti-materiel rifle. Must be a GunItem (not the old bow
     // placeholder) so ADS / bullet circle / prediction line / magazine /
     // reload / 3D held model all apply like the other GGO guns (fix11).
     // Stats match the other ANTIMATERIEL guns (placeholder), .50 BMG ammo.
     public static final RegistryObject<Item> HECATE_II = ITEMS.register("hecate_ii",
             () -> new GunItem(new Item.Properties().durability(1024),
-                    GunItem.GunClass.ANTIMATERIEL, 36.0F, 45, 0.4F, 1, 160.0,
+                    GunItem.GunClass.ANTIMATERIEL, 26.0F, 45, 0.4F, 1, 160.0,
                     "ammo_50bmg"));
-    public static final RegistryObject<Item> SWEEP_SABER = sword("sweep_saber", 4.0F, -2.0F);
+    public static final RegistryObject<Item> SWEEP_SABER = sword("sweep_saber", 6.0F, -2.0F);
 
     // ---- Materials ----
     public static final RegistryObject<Item> GIGAS_CEDAR_LOG = simple("gigas_cedar_log");

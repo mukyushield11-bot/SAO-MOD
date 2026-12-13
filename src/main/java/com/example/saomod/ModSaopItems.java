@@ -34,35 +34,35 @@ public class ModSaopItems {
     public static final RegistryObject<Item> SMALL_SWORD = weapon("small_sword", "SWORD", 5.0F, -2.4F);
     public static final RegistryObject<Item> SHORT_SWORD = weapon("short_sword", "SWORD", 5.0F, -2.4F);
     public static final RegistryObject<Item> BRONZE_SWORD = weapon("bronze_sword", "SWORD", 5.0F, -2.4F);
-    public static final RegistryObject<Item> STEEL_BLADE = weapon("steel_blade", "SWORD", 5.0F, -2.4F);
-    public static final RegistryObject<Item> ANNEAL_BLADE = weapon("anneal_blade", "SWORD", 5.0F, -2.4F);
-    public static final RegistryObject<Item> ELVEN_STOUT_SWORD = weapon("elven_stout_sword", "SWORD", 5.0F, -2.4F);
-    public static final RegistryObject<Item> SWORD_OF_EVENTIDE = weapon("sword_of_eventide", "SWORD", 5.0F, -2.4F);
-    public static final RegistryObject<Item> SWORD_OF_VOLUPTA = weapon("sword_of_volupta", "SWORD", 5.0F, -2.4F);
-    public static final RegistryObject<Item> QUEENS_KNIGHTSWORD = weapon("queens_knightsword", "SWORD", 5.0F, -2.4F);
-    public static final RegistryObject<Item> ELUCIDATOR = weapon("elucidator", "SWORD", 5.0F, -2.4F);
-    public static final RegistryObject<Item> DARK_REPULSER = weapon("dark_repulser", "SWORD", 5.0F, -2.4F);
+    public static final RegistryObject<Item> STEEL_BLADE = weapon("steel_blade", "SWORD", 6.0F, -2.4F);
+    public static final RegistryObject<Item> ANNEAL_BLADE = weapon("anneal_blade", "SWORD", 6.0F, -2.4F);
+    public static final RegistryObject<Item> ELVEN_STOUT_SWORD = weapon("elven_stout_sword", "SWORD", 7.0F, -2.4F);
+    public static final RegistryObject<Item> SWORD_OF_EVENTIDE = weapon("sword_of_eventide", "SWORD", 7.0F, -2.4F);
+    public static final RegistryObject<Item> SWORD_OF_VOLUPTA = weapon("sword_of_volupta", "SWORD", 7.0F, -2.4F);
+    public static final RegistryObject<Item> QUEENS_KNIGHTSWORD = weapon("queens_knightsword", "SWORD", 8.0F, -2.4F);
+    public static final RegistryObject<Item> ELUCIDATOR = weapon("elucidator", "SWORD", 8.0F, -2.4F);
+    public static final RegistryObject<Item> DARK_REPULSER = weapon("dark_repulser", "SWORD", 8.0F, -2.4F);
     // fix89: マクアフィテル (SAO series). Dedicated sword skill
     // マザーズロザリオ on right-click charge (AbilityManager).
-    public static final RegistryObject<Item> MACUAHUITL = weapon("macuahuitl", "SWORD", 5.0F, -2.4F);
+    public static final RegistryObject<Item> MACUAHUITL = weapon("macuahuitl", "SWORD", 8.0F, -2.4F);
     // fix90: リベレイター sword + shield. Both equipped (sword main,
     // shield offhand) unlocks ソードスキル 神聖剣: 20 s counter stance
     // (AbilityManager). fix102: shield blocks like a vanilla shield
     // (plain right-hold raises it; sneak + right-hold charges skills).
-    public static final RegistryObject<Item> LIBERATOR_SWORD = weapon("liberator_sword", "SWORD", 7.0F, -2.4F);
+    public static final RegistryObject<Item> LIBERATOR_SWORD = weapon("liberator_sword", "SWORD", 9.0F, -2.4F);
     public static final RegistryObject<Item> LIBERATOR_SHIELD = shield("liberator_shield");
     // fix116: スタウトブランド/斬馬刀は片手直剣ではなく大剣枠
     // (fix123 大剣スキル + 大剣コンボ)。
-    public static final RegistryObject<Item> STOUT_BRAND = weapon("stout_brand", "GREATSWORD", 5.0F, -2.8F);
-    public static final RegistryObject<Item> ZANBATOU = weapon("zanbatou", "GREATSWORD", 5.0F, -2.8F);
+    public static final RegistryObject<Item> STOUT_BRAND = weapon("stout_brand", "GREATSWORD", 9.0F, -2.8F);
+    public static final RegistryObject<Item> ZANBATOU = weapon("zanbatou", "GREATSWORD", 9.0F, -2.8F);
     public static final RegistryObject<Item> PLAIN_RAPIER = weapon("plain_rapier", "RAPIER", 4.0F, -1.8F);
     public static final RegistryObject<Item> IRON_RAPIER = weapon("iron_rapier", "RAPIER", 4.0F, -1.8F);
-    public static final RegistryObject<Item> STEEL_RAPIER = weapon("steel_rapier", "RAPIER", 4.0F, -1.8F);
-    public static final RegistryObject<Item> GUARDS_RAPIER = weapon("guards_rapier", "RAPIER", 4.0F, -1.8F);
-    public static final RegistryObject<Item> WIND_FLEURET = weapon("wind_fleuret", "RAPIER", 4.0F, -1.8F);
-    public static final RegistryObject<Item> TARAN_VILLAGE_RAPIER = weapon("taran_village_rapier", "RAPIER", 4.0F, -1.8F);
-    public static final RegistryObject<Item> CHIVALRIC_RAPIER = weapon("chivalric_rapier", "RAPIER", 4.0F, -1.8F);
-    public static final RegistryObject<Item> WINTRY_STROKE = weapon("wintry_stroke", "RAPIER", 5.0F, -1.8F);
+    public static final RegistryObject<Item> STEEL_RAPIER = weapon("steel_rapier", "RAPIER", 5.0F, -1.8F);
+    public static final RegistryObject<Item> GUARDS_RAPIER = weapon("guards_rapier", "RAPIER", 5.0F, -1.8F);
+    public static final RegistryObject<Item> WIND_FLEURET = weapon("wind_fleuret", "RAPIER", 6.0F, -1.8F);
+    public static final RegistryObject<Item> TARAN_VILLAGE_RAPIER = weapon("taran_village_rapier", "RAPIER", 6.0F, -1.8F);
+    public static final RegistryObject<Item> CHIVALRIC_RAPIER = weapon("chivalric_rapier", "RAPIER", 7.0F, -1.8F);
+    public static final RegistryObject<Item> WINTRY_STROKE = weapon("wintry_stroke", "RAPIER", 7.0F, -1.8F);
     // fix117: 素材レイピア (木/石/鉄/ダイヤ/ネザライト). Vanilla tier
     // durability/repair, rapier speed. 鉄のレイピア is vanilla_iron_rapier,
     // distinct from iron_rapier (アイアン・レイピア). Skill tiers in
@@ -72,35 +72,35 @@ public class ModSaopItems {
     public static final RegistryObject<Item> VANILLA_IRON_RAPIER = materialRapier("vanilla_iron_rapier", Tiers.IRON);
     public static final RegistryObject<Item> DIAMOND_RAPIER = materialRapier("diamond_rapier", Tiers.DIAMOND);
     public static final RegistryObject<Item> NETHERITE_RAPIER = materialRapier("netherite_rapier", Tiers.NETHERITE);
-    public static final RegistryObject<Item> TABLE_KNIFE = weapon("table_knife", "DAGGER", 4.0F, -1.2F);
-    public static final RegistryObject<Item> NAM_DAGGER = weapon("nam_dagger", "DAGGER", 4.0F, -1.2F);
-    public static final RegistryObject<Item> DIRK_OF_AGONY = weapon("dirk_of_agony", "DAGGER", 4.0F, -1.2F);
-    public static final RegistryObject<Item> EBON_DAGGER = weapon("ebon_dagger", "DAGGER", 4.0F, -1.2F);
+    public static final RegistryObject<Item> TABLE_KNIFE = weapon("table_knife", "DAGGER", 5.0F, -1.2F);
+    public static final RegistryObject<Item> NAM_DAGGER = weapon("nam_dagger", "DAGGER", 5.0F, -1.2F);
+    public static final RegistryObject<Item> DIRK_OF_AGONY = weapon("dirk_of_agony", "DAGGER", 5.0F, -1.2F);
+    public static final RegistryObject<Item> EBON_DAGGER = weapon("ebon_dagger", "DAGGER", 5.0F, -1.2F);
     // fix115: メイトチョッパー -- attack 3 -> 10 by cutting people,
     // black aura, dedicated skill ラピッドバイト (MateChopperItem).
     public static final RegistryObject<Item> MATE_CHOPPER = mateChopper();
-    public static final RegistryObject<Item> SWORD_BREAKER = weapon("sword_breaker", "DAGGER", 4.0F, -1.2F);
-    public static final RegistryObject<Item> SCIMITAR = weapon("scimitar", "CURVED", 6.0F, -2.0F);
-    public static final RegistryObject<Item> SABER_OF_SANTARAM_KNIGHTS = weapon("saber_of_santaram_knights", "CURVED", 6.0F, -2.0F);
-    public static final RegistryObject<Item> CUTLASS = weapon("cutlass", "CURVED", 6.0F, -2.0F);
-    public static final RegistryObject<Item> TALWAR = weapon("talwar", "CURVED", 6.0F, -2.0F);
-    public static final RegistryObject<Item> PALE_EDGE = weapon("pale_edge", "CURVED", 6.0F, -2.0F);
-    public static final RegistryObject<Item> NODACHI = weapon("nodachi", "KATANA", 7.0F, -2.2F);
+    public static final RegistryObject<Item> SWORD_BREAKER = weapon("sword_breaker", "DAGGER", 5.0F, -1.2F);
+    public static final RegistryObject<Item> SCIMITAR = weapon("scimitar", "CURVED", 7.0F, -2.0F);
+    public static final RegistryObject<Item> SABER_OF_SANTARAM_KNIGHTS = weapon("saber_of_santaram_knights", "CURVED", 7.0F, -2.0F);
+    public static final RegistryObject<Item> CUTLASS = weapon("cutlass", "CURVED", 7.0F, -2.0F);
+    public static final RegistryObject<Item> TALWAR = weapon("talwar", "CURVED", 7.0F, -2.0F);
+    public static final RegistryObject<Item> PALE_EDGE = weapon("pale_edge", "CURVED", 7.0F, -2.0F);
+    public static final RegistryObject<Item> NODACHI = weapon("nodachi", "KATANA", 8.0F, -2.2F);
     // fix118: 刀 + 天下五剣 + 村正/正宗. Category KATANA; skills fix119
     // (カタナ/村正/正宗=絶空, 童子切=辻風, 鬼丸=緋扇, 三日月=幻月,
     //  大典太=旋車, 数珠丸=浮舟; ノダチは大剣枠バックラッシュ fix123).
     // Recipes: katana = iron x2 + stick; named = katana + material.
-    public static final RegistryObject<Item> KATANA = weapon("katana", "KATANA", 6.0F, -2.2F);
-    public static final RegistryObject<Item> DOJIGIRI_YASUTSUNA = weapon("dojigiri_yasutsuna", "KATANA", 7.0F, -2.2F);
-    public static final RegistryObject<Item> ONIMARU_KUNITSUNA = weapon("onimaru_kunitsuna", "KATANA", 7.0F, -2.2F);
-    public static final RegistryObject<Item> MIKAZUKI_MUNECHIKA = weapon("mikazuki_munechika", "KATANA", 7.0F, -2.2F);
-    public static final RegistryObject<Item> ODENTA_MITSUYO = weapon("odenta_mitsuyo", "KATANA", 7.0F, -2.2F);
-    public static final RegistryObject<Item> JUZUMARU_TSUNETSUGU = weapon("juzumaru_tsunetsugu", "KATANA", 7.0F, -2.2F);
-    public static final RegistryObject<Item> MURAMASA = weapon("muramasa", "KATANA", 7.0F, -2.2F);
-    public static final RegistryObject<Item> MASAMUNE = weapon("masamune", "KATANA", 7.0F, -2.2F);
-    public static final RegistryObject<Item> HARSH_HATCHET = weapon("harsh_hatchet", "AXE", 8.0F, -2.8F);
-    public static final RegistryObject<Item> SMART_LANCE = weapon("smart_lance", "LANCE", 6.0F, -2.6F);
-    public static final RegistryObject<Item> GUARD_LANCE = weapon("guard_lance", "LANCE", 6.0F, -2.6F);
+    public static final RegistryObject<Item> KATANA = weapon("katana", "KATANA", 7.0F, -2.2F);
+    public static final RegistryObject<Item> DOJIGIRI_YASUTSUNA = weapon("dojigiri_yasutsuna", "KATANA", 8.0F, -2.2F);
+    public static final RegistryObject<Item> ONIMARU_KUNITSUNA = weapon("onimaru_kunitsuna", "KATANA", 8.0F, -2.2F);
+    public static final RegistryObject<Item> MIKAZUKI_MUNECHIKA = weapon("mikazuki_munechika", "KATANA", 8.0F, -2.2F);
+    public static final RegistryObject<Item> ODENTA_MITSUYO = weapon("odenta_mitsuyo", "KATANA", 8.0F, -2.2F);
+    public static final RegistryObject<Item> JUZUMARU_TSUNETSUGU = weapon("juzumaru_tsunetsugu", "KATANA", 8.0F, -2.2F);
+    public static final RegistryObject<Item> MURAMASA = weapon("muramasa", "KATANA", 8.0F, -2.2F);
+    public static final RegistryObject<Item> MASAMUNE = weapon("masamune", "KATANA", 8.0F, -2.2F);
+    public static final RegistryObject<Item> HARSH_HATCHET = weapon("harsh_hatchet", "AXE", 9.0F, -2.8F);
+    public static final RegistryObject<Item> SMART_LANCE = weapon("smart_lance", "LANCE", 7.0F, -2.6F);
+    public static final RegistryObject<Item> GUARD_LANCE = weapon("guard_lance", "LANCE", 7.0F, -2.6F);
     // fix127: ハンマーは武器ではなく鍛冶道具。攻撃力は低め (2-3)、
     // リズベットの金床の加工に必要 (ModEvents, 消費なし)。スキルは
     // 2秒溜める重撃「鍛冶撃」(SaopSkills.hammerSkill)。
@@ -129,21 +129,21 @@ public class ModSaopItems {
             "jet_black_throwing_dagger", stats(9.0F, 1.9F, 12, true, 40.0F, 0.7F), 8.0F);
     public static final RegistryObject<Item> BOOMERANG = returning("boomerang",
             new ThrowingWeaponItem.ThrowStats(ThrowingWeaponItem.Mode.RETURNING,
-                    7.0F, 1.3F, 2.0F, 0.005, 1, 24, 0, false, 40.0F, 0.8F));
+                    9.0F, 1.3F, 2.0F, 0.005, 1, 24, 0, false, 40.0F, 0.8F));
     public static final RegistryObject<Item> CHAKRAM = returning("chakram",
             new ThrowingWeaponItem.ThrowStats(ThrowingWeaponItem.Mode.RETURNING,
-                    10.0F, 1.4F, 2.5F, 0.01, 4, 36, 0, false, 50.0F, 0.9F));
-    public static final RegistryObject<Item> KITCHEN_KNIFE = weapon("kitchen_knife", "KNIFE", 5.0F, -1.4F);
-    public static final RegistryObject<Item> INCISIVE_KITCHEN_KNIFE = weapon("incisive_kitchen_knife", "KNIFE", 5.0F, -1.4F);
+                    12.0F, 1.4F, 2.5F, 0.01, 4, 36, 0, false, 50.0F, 0.9F));
+    public static final RegistryObject<Item> KITCHEN_KNIFE = weapon("kitchen_knife", "KNIFE", 6.0F, -1.4F);
+    public static final RegistryObject<Item> INCISIVE_KITCHEN_KNIFE = weapon("incisive_kitchen_knife", "KNIFE", 6.0F, -1.4F);
     public static final RegistryObject<Item> GREATSWORD = weapon("greatsword", "GREATSWORD", 10.0F, -2.8F);
     public static final RegistryObject<Item> OBJECT_ERASER = weapon("object_eraser", "GREATSWORD", 10.0F, -2.8F);
     // fix132: フラグ・オブ・バラーは武器ではなく設置型オブジェクト。
     // ソードスキルなし。設置で300mバフ、ギルド設定でメンバー専用。
     public static final RegistryObject<Item> FLAG_OF_VALOR = flagOfValor();
-    public static final RegistryObject<Item> CROSS_SPEAR = weapon("cross_spear", "LANCE", 7.0F, -2.6F);
-    public static final RegistryObject<Item> JUMONJI_YARI = weapon("jumonji_yari", "LANCE", 7.0F, -2.6F);
-    public static final RegistryObject<Item> GUILTY_THORN = weapon("guilty_thorn", "LANCE", 7.0F, -2.6F);
-    public static final RegistryObject<Item> IRON_SCYTHE = weapon("iron_scythe", "SCYTHE", 9.0F, -2.6F);
+    public static final RegistryObject<Item> CROSS_SPEAR = weapon("cross_spear", "LANCE", 8.0F, -2.6F);
+    public static final RegistryObject<Item> JUMONJI_YARI = weapon("jumonji_yari", "LANCE", 8.0F, -2.6F);
+    public static final RegistryObject<Item> GUILTY_THORN = weapon("guilty_thorn", "LANCE", 8.0F, -2.6F);
+    public static final RegistryObject<Item> IRON_SCYTHE = weapon("iron_scythe", "SCYTHE", 10.0F, -2.6F);
     // fix134: ヴァリアブル・シックル (unique item). No sword skill:
     // right-click hold charges and throws it, it pierces and homes
     // back (ReturningThrowingWeaponItem). Category SCYTHE keeps the
@@ -173,7 +173,7 @@ public class ModSaopItems {
                         new Item.Properties(),
                         new ThrowingWeaponItem.ThrowStats(
                                 ThrowingWeaponItem.Mode.RETURNING,
-                                14.0F, 1.2F, 1.6F, 0.01, 3, 40, 10,
+                                16.0F, 1.2F, 1.6F, 0.01, 3, 40, 10,
                                 false, 35.0F, 1.2F)));
         ALL.add(obj);
         return obj;
@@ -222,22 +222,26 @@ public class ModSaopItems {
             float damageBonus, float attackSpeed) {
         CATEGORY.put(id, category);
         // Right-click hold charges the category ソードスキル.
+        // fix253: damageBonus was previously ignored (every SAOP weapon
+        // hit for 4); it is now the damage modifier, so displayed attack
+        // = 1 base + damageBonus (tier bonus 0). Swords strengthened.
         RegistryObject<Item> obj = ITEMS.register(id, () -> new AbilitySwordItem(
-                tier(), 3, attackSpeed, new Item.Properties()));
+                tier(), Math.round(damageBonus), attackSpeed,
+                new Item.Properties()));
         ALL.add(obj);
         return obj;
     }
 
     private static RegistryObject<Item> materialRapier(String id, Tier tier) {
         CATEGORY.put(id, "RAPIER");
-        // damage 1 + tier bonus (wood 1 / stone 2 / iron 3 / diamond 4 /
+        // fix253: damage 2 + tier bonus (wood 1 / stone 2 / iron 3 / diamond 4 /
         // netherite 5), rapier speed; netherite is fire-resistant.
         Item.Properties props = new Item.Properties();
         if (tier == Tiers.NETHERITE) {
             props.fireResistant();
         }
         RegistryObject<Item> obj = ITEMS.register(id, () -> new AbilitySwordItem(
-                tier, 1, -1.8F, props));
+                tier, 2, -1.8F, props));
         ALL.add(obj);
         return obj;
     }
