@@ -1,0 +1,10406 @@
+{
+ "total": 1300,
+ "note": "fix279 monster catalog foundation: 300 base x4 stages + 100 floor bosses. Textures supplied per family; same-look duplicates removed, names renamed by look.",
+ "monsters": [
+  {
+   "name": "ダイアウルフ",
+   "category": "獣・哺乳類",
+   "floor": 1,
+   "region": "草原",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "ナイトウルフ",
+   "category": "獣・哺乳類",
+   "floor": 1,
+   "region": "草原",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "フロストウルフ",
+   "category": "獣・哺乳類",
+   "floor": 1,
+   "region": "草原",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《赤牙》ルグル",
+   "category": "獣・哺乳類",
+   "floor": 1,
+   "region": "草原",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "フレンジーボア",
+   "category": "獣・哺乳類",
+   "floor": 2,
+   "region": "牧草地",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "フレイムボア",
+   "category": "獣・哺乳類",
+   "floor": 2,
+   "region": "牧草地",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "アーマードボア",
+   "category": "獣・哺乳類",
+   "floor": 2,
+   "region": "牧草地",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《森の暴君》グラド",
+   "category": "獣・哺乳類",
+   "floor": 2,
+   "region": "牧草地",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "ホーンラビット",
+   "category": "獣・哺乳類",
+   "floor": 2,
+   "region": "牧草地",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "スノーラビット",
+   "category": "獣・哺乳類",
+   "floor": 2,
+   "region": "牧草地",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "ブレードラビット",
+   "category": "獣・哺乳類",
+   "floor": 2,
+   "region": "牧草地",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "ゴールデンラビット",
+   "category": "獣・哺乳類",
+   "floor": 2,
+   "region": "牧草地",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "ワイルドフォックス",
+   "category": "獣・哺乳類",
+   "floor": 3,
+   "region": "巨大樹林",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "夕霧のワイルドフォックス",
+   "category": "獣・哺乳類",
+   "floor": 3,
+   "region": "巨大樹林",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "剛角・ワイルドフォックス",
+   "category": "獣・哺乳類",
+   "floor": 3,
+   "region": "巨大樹林",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《巨大樹林の主》ワイルドフォックス",
+   "category": "獣・哺乳類",
+   "floor": 3,
+   "region": "巨大樹林",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "リバーカワウソ",
+   "category": "獣・哺乳類",
+   "floor": 4,
+   "region": "水路",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "清流のリバーカワウソ",
+   "category": "獣・哺乳類",
+   "floor": 4,
+   "region": "水路",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "牙鎧・リバーカワウソ",
+   "category": "獣・哺乳類",
+   "floor": 4,
+   "region": "水路",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《水路の主》リバーカワウソ",
+   "category": "獣・哺乳類",
+   "floor": 4,
+   "region": "水路",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "ジャイアントラット",
+   "category": "獣・哺乳類",
+   "floor": 5,
+   "region": "古代遺跡",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "苔石のジャイアントラット",
+   "category": "獣・哺乳類",
+   "floor": 5,
+   "region": "古代遺跡",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "鋼爪・ジャイアントラット",
+   "category": "獣・哺乳類",
+   "floor": 5,
+   "region": "古代遺跡",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《古代遺跡の主》ジャイアントラット",
+   "category": "獣・哺乳類",
+   "floor": 5,
+   "region": "古代遺跡",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "山猫",
+   "category": "獣・哺乳類",
+   "floor": 7,
+   "region": "竹林",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "竹影の山猫",
+   "category": "獣・哺乳類",
+   "floor": 7,
+   "region": "竹林",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "牙鎧・山猫",
+   "category": "獣・哺乳類",
+   "floor": 7,
+   "region": "竹林",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《竹林の主》山猫",
+   "category": "獣・哺乳類",
+   "floor": 7,
+   "region": "竹林",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "竹槍猿",
+   "category": "獣・哺乳類",
+   "floor": 7,
+   "region": "竹林",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "竹影の竹槍猿",
+   "category": "獣・哺乳類",
+   "floor": 7,
+   "region": "竹林",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "鋼爪・竹槍猿",
+   "category": "獣・哺乳類",
+   "floor": 7,
+   "region": "竹林",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《竹林の災厄》竹槍猿",
+   "category": "獣・哺乳類",
+   "floor": 7,
+   "region": "竹林",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "グリズリー",
+   "category": "獣・哺乳類",
+   "floor": 9,
+   "region": "峡谷",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "赤土のグリズリー",
+   "category": "獣・哺乳類",
+   "floor": 9,
+   "region": "峡谷",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "剛角・グリズリー",
+   "category": "獣・哺乳類",
+   "floor": 9,
+   "region": "峡谷",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《峡谷の主》グリズリー",
+   "category": "獣・哺乳類",
+   "floor": 9,
+   "region": "峡谷",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "沼狼",
+   "category": "獣・哺乳類",
+   "floor": 11,
+   "region": "葦原",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "沼霧の沼狼",
+   "category": "獣・哺乳類",
+   "floor": 11,
+   "region": "葦原",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "鋼爪・沼狼",
+   "category": "獣・哺乳類",
+   "floor": 11,
+   "region": "葦原",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《葦原の主》沼狼",
+   "category": "獣・哺乳類",
+   "floor": 11,
+   "region": "葦原",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "黒豹",
+   "category": "獣・哺乳類",
+   "floor": 12,
+   "region": "雨林",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "豪雨の黒豹",
+   "category": "獣・哺乳類",
+   "floor": 12,
+   "region": "雨林",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "剛角・黒豹",
+   "category": "獣・哺乳類",
+   "floor": 12,
+   "region": "雨林",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《雨林の主》黒豹",
+   "category": "獣・哺乳類",
+   "floor": 12,
+   "region": "雨林",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "穴熊",
+   "category": "獣・哺乳類",
+   "floor": 13,
+   "region": "菌糸洞",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "毒胞子の穴熊",
+   "category": "獣・哺乳類",
+   "floor": 13,
+   "region": "菌糸洞",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "牙鎧・穴熊",
+   "category": "獣・哺乳類",
+   "floor": 13,
+   "region": "菌糸洞",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《菌糸洞の主》穴熊",
+   "category": "獣・哺乳類",
+   "floor": 13,
+   "region": "菌糸洞",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "泥豚",
+   "category": "獣・哺乳類",
+   "floor": 14,
+   "region": "泥炭地",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "泥濘の泥豚",
+   "category": "獣・哺乳類",
+   "floor": 14,
+   "region": "泥炭地",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "鋼爪・泥豚",
+   "category": "獣・哺乳類",
+   "floor": 14,
+   "region": "泥炭地",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《泥炭地の主》泥豚",
+   "category": "獣・哺乳類",
+   "floor": 14,
+   "region": "泥炭地",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "角鹿",
+   "category": "獣・哺乳類",
+   "floor": 16,
+   "region": "樹海",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "深緑の角鹿",
+   "category": "獣・哺乳類",
+   "floor": 16,
+   "region": "樹海",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "牙鎧・角鹿",
+   "category": "獣・哺乳類",
+   "floor": 16,
+   "region": "樹海",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《樹海の主》角鹿",
+   "category": "獣・哺乳類",
+   "floor": 16,
+   "region": "樹海",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "蜜熊",
+   "category": "獣・哺乳類",
+   "floor": 18,
+   "region": "花園",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "花粉の蜜熊",
+   "category": "獣・哺乳類",
+   "floor": 18,
+   "region": "花園",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "剛角・蜜熊",
+   "category": "獣・哺乳類",
+   "floor": 18,
+   "region": "花園",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《花園の主》蜜熊",
+   "category": "獣・哺乳類",
+   "floor": 18,
+   "region": "花園",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "砂狐",
+   "category": "獣・哺乳類",
+   "floor": 21,
+   "region": "砂丘",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "熱砂の砂狐",
+   "category": "獣・哺乳類",
+   "floor": 21,
+   "region": "砂丘",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "剛角・砂狐",
+   "category": "獣・哺乳類",
+   "floor": 21,
+   "region": "砂丘",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《砂丘の主》砂狐",
+   "category": "獣・哺乳類",
+   "floor": 21,
+   "region": "砂丘",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "鬣犬",
+   "category": "獣・哺乳類",
+   "floor": 22,
+   "region": "隊商路",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "砂塵の鬣犬",
+   "category": "獣・哺乳類",
+   "floor": 22,
+   "region": "隊商路",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "牙鎧・鬣犬",
+   "category": "獣・哺乳類",
+   "floor": 22,
+   "region": "隊商路",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《隊商路の主》鬣犬",
+   "category": "獣・哺乳類",
+   "floor": 22,
+   "region": "隊商路",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "塩角牛",
+   "category": "獣・哺乳類",
+   "floor": 23,
+   "region": "塩湖",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "塩晶の塩角牛",
+   "category": "獣・哺乳類",
+   "floor": 23,
+   "region": "塩湖",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "鋼爪・塩角牛",
+   "category": "獣・哺乳類",
+   "floor": 23,
+   "region": "塩湖",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《塩湖の主》塩角牛",
+   "category": "獣・哺乳類",
+   "floor": 23,
+   "region": "塩湖",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "穴掘り鼠",
+   "category": "獣・哺乳類",
+   "floor": 24,
+   "region": "石窟",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "地鳴りの穴掘り鼠",
+   "category": "獣・哺乳類",
+   "floor": 24,
+   "region": "石窟",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "剛角・穴掘り鼠",
+   "category": "獣・哺乳類",
+   "floor": 24,
+   "region": "石窟",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《石窟の主》穴掘り鼠",
+   "category": "獣・哺乳類",
+   "floor": 24,
+   "region": "石窟",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "戦猪",
+   "category": "獣・哺乳類",
+   "floor": 25,
+   "region": "荒城",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "戦塵の戦猪",
+   "category": "獣・哺乳類",
+   "floor": 25,
+   "region": "荒城",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "牙鎧・戦猪",
+   "category": "獣・哺乳類",
+   "floor": 25,
+   "region": "荒城",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《荒城の主》戦猪",
+   "category": "獣・哺乳類",
+   "floor": 25,
+   "region": "荒城",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "砂駱駝",
+   "category": "獣・哺乳類",
+   "floor": 27,
+   "region": "熱砂",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "陽炎の砂駱駝",
+   "category": "獣・哺乳類",
+   "floor": 27,
+   "region": "熱砂",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "剛角・砂駱駝",
+   "category": "獣・哺乳類",
+   "floor": 27,
+   "region": "熱砂",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《熱砂の主》砂駱駝",
+   "category": "獣・哺乳類",
+   "floor": 27,
+   "region": "熱砂",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "岩羊",
+   "category": "獣・哺乳類",
+   "floor": 28,
+   "region": "石柱群",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "砂岩の岩羊",
+   "category": "獣・哺乳類",
+   "floor": 28,
+   "region": "石柱群",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "牙鎧・岩羊",
+   "category": "獣・哺乳類",
+   "floor": 28,
+   "region": "石柱群",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《石柱群の主》岩羊",
+   "category": "獣・哺乳類",
+   "floor": 28,
+   "region": "石柱群",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "金獅子",
+   "category": "獣・哺乳類",
+   "floor": 30,
+   "region": "太陽神殿",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "灼日の金獅子",
+   "category": "獣・哺乳類",
+   "floor": 30,
+   "region": "太陽神殿",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "剛角・金獅子",
+   "category": "獣・哺乳類",
+   "floor": 30,
+   "region": "太陽神殿",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《太陽神殿の主》金獅子",
+   "category": "獣・哺乳類",
+   "floor": 30,
+   "region": "太陽神殿",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "鉱石モグラ",
+   "category": "獣・哺乳類",
+   "floor": 31,
+   "region": "廃坑",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "黒鉱の鉱石モグラ",
+   "category": "獣・哺乳類",
+   "floor": 31,
+   "region": "廃坑",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "牙鎧・鉱石モグラ",
+   "category": "獣・哺乳類",
+   "floor": 31,
+   "region": "廃坑",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《廃坑の主》鉱石モグラ",
+   "category": "獣・哺乳類",
+   "floor": 31,
+   "region": "廃坑",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "銅角兎",
+   "category": "獣・哺乳類",
+   "floor": 32,
+   "region": "銅脈",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "赤銅の銅角兎",
+   "category": "獣・哺乳類",
+   "floor": 32,
+   "region": "銅脈",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "鋼爪・銅角兎",
+   "category": "獣・哺乳類",
+   "floor": 32,
+   "region": "銅脈",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《銅脈の主》銅角兎",
+   "category": "獣・哺乳類",
+   "floor": 32,
+   "region": "銅脈",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "炭喰い犬",
+   "category": "獣・哺乳類",
+   "floor": 35,
+   "region": "鍛冶街",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "炉火の炭喰い犬",
+   "category": "獣・哺乳類",
+   "floor": 35,
+   "region": "鍛冶街",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "鋼爪・炭喰い犬",
+   "category": "獣・哺乳類",
+   "floor": 35,
+   "region": "鍛冶街",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《鍛冶街の主》炭喰い犬",
+   "category": "獣・哺乳類",
+   "floor": 35,
+   "region": "鍛冶街",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "牙虎",
+   "category": "獣・哺乳類",
+   "floor": 36,
+   "region": "化石層",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "太古の牙虎",
+   "category": "獣・哺乳類",
+   "floor": 36,
+   "region": "化石層",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "剛角・牙虎",
+   "category": "獣・哺乳類",
+   "floor": 36,
+   "region": "化石層",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《化石層の主》牙虎",
+   "category": "獣・哺乳類",
+   "floor": 36,
+   "region": "化石層",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "鎖狼",
+   "category": "獣・哺乳類",
+   "floor": 37,
+   "region": "獄舎",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "鉄鎖の鎖狼",
+   "category": "獣・哺乳類",
+   "floor": 37,
+   "region": "獄舎",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "牙鎧・鎖狼",
+   "category": "獣・哺乳類",
+   "floor": 37,
+   "region": "獄舎",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《獄舎の主》鎖狼",
+   "category": "獣・哺乳類",
+   "floor": 37,
+   "region": "獄舎",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "鉄鼠",
+   "category": "獣・哺乳類",
+   "floor": 38,
+   "region": "廃線",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "煤煙の鉄鼠",
+   "category": "獣・哺乳類",
+   "floor": 38,
+   "region": "廃線",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "鋼爪・鉄鼠",
+   "category": "獣・哺乳類",
+   "floor": 38,
+   "region": "廃線",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《廃線の主》鉄鼠",
+   "category": "獣・哺乳類",
+   "floor": 38,
+   "region": "廃線",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "黒曜熊",
+   "category": "獣・哺乳類",
+   "floor": 39,
+   "region": "黒曜洞",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "黒曜の黒曜熊",
+   "category": "獣・哺乳類",
+   "floor": 39,
+   "region": "黒曜洞",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "剛角・黒曜熊",
+   "category": "獣・哺乳類",
+   "floor": 39,
+   "region": "黒曜洞",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《黒曜洞の主》黒曜熊",
+   "category": "獣・哺乳類",
+   "floor": 39,
+   "region": "黒曜洞",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "地底牛",
+   "category": "獣・哺乳類",
+   "floor": 40,
+   "region": "地底王国",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "地脈の地底牛",
+   "category": "獣・哺乳類",
+   "floor": 40,
+   "region": "地底王国",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "牙鎧・地底牛",
+   "category": "獣・哺乳類",
+   "floor": 40,
+   "region": "地底王国",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《地底王国の主》地底牛",
+   "category": "獣・哺乳類",
+   "floor": 40,
+   "region": "地底王国",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "スノーウルフ",
+   "category": "獣・哺乳類",
+   "floor": 41,
+   "region": "雪原",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "粉雪のスノーウルフ",
+   "category": "獣・哺乳類",
+   "floor": 41,
+   "region": "雪原",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "鋼爪・スノーウルフ",
+   "category": "獣・哺乳類",
+   "floor": 41,
+   "region": "雪原",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《雪原の主》スノーウルフ",
+   "category": "獣・哺乳類",
+   "floor": 41,
+   "region": "雪原",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "雪兎",
+   "category": "獣・哺乳類",
+   "floor": 41,
+   "region": "雪原",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "粉雪の雪兎",
+   "category": "獣・哺乳類",
+   "floor": 41,
+   "region": "雪原",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "剛角・雪兎",
+   "category": "獣・哺乳類",
+   "floor": 41,
+   "region": "雪原",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《雪原の災厄》雪兎",
+   "category": "獣・哺乳類",
+   "floor": 41,
+   "region": "雪原",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "雪豹",
+   "category": "獣・哺乳類",
+   "floor": 42,
+   "region": "針葉樹林",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "樹氷の雪豹",
+   "category": "獣・哺乳類",
+   "floor": 42,
+   "region": "針葉樹林",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "剛角・雪豹",
+   "category": "獣・哺乳類",
+   "floor": 42,
+   "region": "針葉樹林",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《針葉樹林の主》雪豹",
+   "category": "獣・哺乳類",
+   "floor": 42,
+   "region": "針葉樹林",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "氷河アザラシ",
+   "category": "獣・哺乳類",
+   "floor": 43,
+   "region": "氷湖",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "薄氷の氷河アザラシ",
+   "category": "獣・哺乳類",
+   "floor": 43,
+   "region": "氷湖",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "牙鎧・氷河アザラシ",
+   "category": "獣・哺乳類",
+   "floor": 43,
+   "region": "氷湖",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《氷湖の主》氷河アザラシ",
+   "category": "獣・哺乳類",
+   "floor": 43,
+   "region": "氷湖",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "雪原ヤク",
+   "category": "獣・哺乳類",
+   "floor": 44,
+   "region": "雪砦",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "霜壁の雪原ヤク",
+   "category": "獣・哺乳類",
+   "floor": 44,
+   "region": "雪砦",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "鋼爪・雪原ヤク",
+   "category": "獣・哺乳類",
+   "floor": 44,
+   "region": "雪砦",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《雪砦の主》雪原ヤク",
+   "category": "獣・哺乳類",
+   "floor": 44,
+   "region": "雪砦",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "雪山羊",
+   "category": "獣・哺乳類",
+   "floor": 45,
+   "region": "白峰",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "雪崩の雪山羊",
+   "category": "獣・哺乳類",
+   "floor": 45,
+   "region": "白峰",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "剛角・雪山羊",
+   "category": "獣・哺乳類",
+   "floor": 45,
+   "region": "白峰",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《白峰の主》雪山羊",
+   "category": "獣・哺乳類",
+   "floor": 45,
+   "region": "白峰",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "氷爪熊",
+   "category": "獣・哺乳類",
+   "floor": 46,
+   "region": "氷窟",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "氷柱の氷爪熊",
+   "category": "獣・哺乳類",
+   "floor": 46,
+   "region": "氷窟",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "牙鎧・氷爪熊",
+   "category": "獣・哺乳類",
+   "floor": 46,
+   "region": "氷窟",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《氷窟の主》氷爪熊",
+   "category": "獣・哺乳類",
+   "floor": 46,
+   "region": "氷窟",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "森狼",
+   "category": "獣・哺乳類",
+   "floor": 47,
+   "region": "極夜",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "極夜の森狼",
+   "category": "獣・哺乳類",
+   "floor": 47,
+   "region": "極夜",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "鋼爪・森狼",
+   "category": "獣・哺乳類",
+   "floor": 47,
+   "region": "極夜",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《極夜の主》森狼",
+   "category": "獣・哺乳類",
+   "floor": 47,
+   "region": "極夜",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "ヘルハウンド",
+   "category": "獣・哺乳類",
+   "floor": 51,
+   "region": "火山麓",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "焦熱のヘルハウンド",
+   "category": "獣・哺乳類",
+   "floor": 51,
+   "region": "火山麓",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "剛角・ヘルハウンド",
+   "category": "獣・哺乳類",
+   "floor": 51,
+   "region": "火山麓",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《火山麓の主》ヘルハウンド",
+   "category": "獣・哺乳類",
+   "floor": 51,
+   "region": "火山麓",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "灰狼",
+   "category": "獣・哺乳類",
+   "floor": 53,
+   "region": "灰の森",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "灰燼の灰狼",
+   "category": "獣・哺乳類",
+   "floor": 53,
+   "region": "灰の森",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "鋼爪・灰狼",
+   "category": "獣・哺乳類",
+   "floor": 53,
+   "region": "灰の森",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《灰の森の主》灰狼",
+   "category": "獣・哺乳類",
+   "floor": 53,
+   "region": "灰の森",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "赤毛猿",
+   "category": "獣・哺乳類",
+   "floor": 54,
+   "region": "噴気谷",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "蒸気の赤毛猿",
+   "category": "獣・哺乳類",
+   "floor": 54,
+   "region": "噴気谷",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "剛角・赤毛猿",
+   "category": "獣・哺乳類",
+   "floor": 54,
+   "region": "噴気谷",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《噴気谷の主》赤毛猿",
+   "category": "獣・哺乳類",
+   "floor": 54,
+   "region": "噴気谷",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "鎧熊",
+   "category": "獣・哺乳類",
+   "floor": 55,
+   "region": "赤銅城",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "赤熱の鎧熊",
+   "category": "獣・哺乳類",
+   "floor": 55,
+   "region": "赤銅城",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "牙鎧・鎧熊",
+   "category": "獣・哺乳類",
+   "floor": 55,
+   "region": "赤銅城",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《赤銅城の主》鎧熊",
+   "category": "獣・哺乳類",
+   "floor": 55,
+   "region": "赤銅城",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "鉄甲犀",
+   "category": "獣・哺乳類",
+   "floor": 58,
+   "region": "黒鉄工廠",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "黒鉄の鉄甲犀",
+   "category": "獣・哺乳類",
+   "floor": 58,
+   "region": "黒鉄工廠",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "牙鎧・鉄甲犀",
+   "category": "獣・哺乳類",
+   "floor": 58,
+   "region": "黒鉄工廠",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《黒鉄工廠の主》鉄甲犀",
+   "category": "獣・哺乳類",
+   "floor": 58,
+   "region": "黒鉄工廠",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "火山牛",
+   "category": "獣・哺乳類",
+   "floor": 60,
+   "region": "大火口",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "噴炎の火山牛",
+   "category": "獣・哺乳類",
+   "floor": 60,
+   "region": "大火口",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "剛角・火山牛",
+   "category": "獣・哺乳類",
+   "floor": 60,
+   "region": "大火口",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《大火口の主》火山牛",
+   "category": "獣・哺乳類",
+   "floor": 60,
+   "region": "大火口",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "雲羊",
+   "category": "獣・哺乳類",
+   "floor": 66,
+   "region": "浮島",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "浮雲の雲羊",
+   "category": "獣・哺乳類",
+   "floor": 66,
+   "region": "浮島",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "剛角・雲羊",
+   "category": "獣・哺乳類",
+   "floor": 66,
+   "region": "浮島",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《浮島の主》雲羊",
+   "category": "獣・哺乳類",
+   "floor": 66,
+   "region": "浮島",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "疾風兎",
+   "category": "獣・哺乳類",
+   "floor": 67,
+   "region": "風車丘",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "疾風の疾風兎",
+   "category": "獣・哺乳類",
+   "floor": 67,
+   "region": "風車丘",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "牙鎧・疾風兎",
+   "category": "獣・哺乳類",
+   "floor": 67,
+   "region": "風車丘",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《風車丘の主》疾風兎",
+   "category": "獣・哺乳類",
+   "floor": 67,
+   "region": "風車丘",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "雷豹",
+   "category": "獣・哺乳類",
+   "floor": 68,
+   "region": "雷雲",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "雷光の雷豹",
+   "category": "獣・哺乳類",
+   "floor": 68,
+   "region": "雷雲",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "鋼爪・雷豹",
+   "category": "獣・哺乳類",
+   "floor": 68,
+   "region": "雷雲",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《雷雲の主》雷豹",
+   "category": "獣・哺乳類",
+   "floor": 68,
+   "region": "雷雲",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "白鹿",
+   "category": "獣・哺乳類",
+   "floor": 70,
+   "region": "雲上庭園",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "嵐の白鹿",
+   "category": "獣・哺乳類",
+   "floor": 70,
+   "region": "雲上庭園",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "牙鎧・白鹿",
+   "category": "獣・哺乳類",
+   "floor": 70,
+   "region": "雲上庭園",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《雲上庭園の主》白鹿",
+   "category": "獣・哺乳類",
+   "floor": 70,
+   "region": "雲上庭園",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "墓荒らし犬",
+   "category": "獣・哺乳類",
+   "floor": 71,
+   "region": "墓地",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "墓土の墓荒らし犬",
+   "category": "獣・哺乳類",
+   "floor": 71,
+   "region": "墓地",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "鋼爪・墓荒らし犬",
+   "category": "獣・哺乳類",
+   "floor": 71,
+   "region": "墓地",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《墓地の主》墓荒らし犬",
+   "category": "獣・哺乳類",
+   "floor": 71,
+   "region": "墓地",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "霧猫",
+   "category": "獣・哺乳類",
+   "floor": 72,
+   "region": "霧街",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "濃霧の霧猫",
+   "category": "獣・哺乳類",
+   "floor": 72,
+   "region": "霧街",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "剛角・霧猫",
+   "category": "獣・哺乳類",
+   "floor": 72,
+   "region": "霧街",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《霧街の主》霧猫",
+   "category": "獣・哺乳類",
+   "floor": 72,
+   "region": "霧街",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "黒山羊",
+   "category": "獣・哺乳類",
+   "floor": 76,
+   "region": "呪いの森",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "呪縛の黒山羊",
+   "category": "獣・哺乳類",
+   "floor": 76,
+   "region": "呪いの森",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "牙鎧・黒山羊",
+   "category": "獣・哺乳類",
+   "floor": 76,
+   "region": "呪いの森",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《呪いの森の主》黒山羊",
+   "category": "獣・哺乳類",
+   "floor": 76,
+   "region": "呪いの森",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "化け狸",
+   "category": "獣・哺乳類",
+   "floor": 78,
+   "region": "闇市場",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "暗影の化け狸",
+   "category": "獣・哺乳類",
+   "floor": 78,
+   "region": "闇市場",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "剛角・化け狸",
+   "category": "獣・哺乳類",
+   "floor": 78,
+   "region": "闇市場",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《闇市場の主》化け狸",
+   "category": "獣・哺乳類",
+   "floor": 78,
+   "region": "闇市場",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "金角鹿",
+   "category": "獣・哺乳類",
+   "floor": 82,
+   "region": "光庭",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "陽光の金角鹿",
+   "category": "獣・哺乳類",
+   "floor": 82,
+   "region": "光庭",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "牙鎧・金角鹿",
+   "category": "獣・哺乳類",
+   "floor": 82,
+   "region": "光庭",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《光庭の主》金角鹿",
+   "category": "獣・哺乳類",
+   "floor": 82,
+   "region": "光庭",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "星狐",
+   "category": "獣・哺乳類",
+   "floor": 84,
+   "region": "星廊",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "星光の星狐",
+   "category": "獣・哺乳類",
+   "floor": 84,
+   "region": "星廊",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "剛角・星狐",
+   "category": "獣・哺乳類",
+   "floor": 84,
+   "region": "星廊",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《星廊の主》星狐",
+   "category": "獣・哺乳類",
+   "floor": 84,
+   "region": "星廊",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "黄昏狼",
+   "category": "獣・哺乳類",
+   "floor": 86,
+   "region": "黄昏宮",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "黄昏の黄昏狼",
+   "category": "獣・哺乳類",
+   "floor": 86,
+   "region": "黄昏宮",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "鋼爪・黄昏狼",
+   "category": "獣・哺乳類",
+   "floor": 86,
+   "region": "黄昏宮",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《黄昏宮の主》黄昏狼",
+   "category": "獣・哺乳類",
+   "floor": 86,
+   "region": "黄昏宮",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "鏡豹",
+   "category": "獣・哺乳類",
+   "floor": 87,
+   "region": "鏡の間",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "鏡面の鏡豹",
+   "category": "獣・哺乳類",
+   "floor": 87,
+   "region": "鏡の間",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "剛角・鏡豹",
+   "category": "獣・哺乳類",
+   "floor": 87,
+   "region": "鏡の間",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《鏡の間の主》鏡豹",
+   "category": "獣・哺乳類",
+   "floor": 87,
+   "region": "鏡の間",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "虚空狼",
+   "category": "獣・哺乳類",
+   "floor": 91,
+   "region": "裂け目",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "虚空の虚空狼",
+   "category": "獣・哺乳類",
+   "floor": 91,
+   "region": "裂け目",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "牙鎧・虚空狼",
+   "category": "獣・哺乳類",
+   "floor": 91,
+   "region": "裂け目",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《裂け目の主》虚空狼",
+   "category": "獣・哺乳類",
+   "floor": 91,
+   "region": "裂け目",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "逆角鹿",
+   "category": "獣・哺乳類",
+   "floor": 92,
+   "region": "逆さの森",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "反転の逆角鹿",
+   "category": "獣・哺乳類",
+   "floor": 92,
+   "region": "逆さの森",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "鋼爪・逆角鹿",
+   "category": "獣・哺乳類",
+   "floor": 92,
+   "region": "逆さの森",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《逆さの森の主》逆角鹿",
+   "category": "獣・哺乳類",
+   "floor": 92,
+   "region": "逆さの森",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "沈黙猫",
+   "category": "獣・哺乳類",
+   "floor": 93,
+   "region": "無音都市",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "無音の沈黙猫",
+   "category": "獣・哺乳類",
+   "floor": 93,
+   "region": "無音都市",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "剛角・沈黙猫",
+   "category": "獣・哺乳類",
+   "floor": 93,
+   "region": "無音都市",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《無音都市の主》沈黙猫",
+   "category": "獣・哺乳類",
+   "floor": 93,
+   "region": "無音都市",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "血牙虎",
+   "category": "獣・哺乳類",
+   "floor": 94,
+   "region": "血晶野",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "血晶の血牙虎",
+   "category": "獣・哺乳類",
+   "floor": 94,
+   "region": "血晶野",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "牙鎧・血牙虎",
+   "category": "獣・哺乳類",
+   "floor": 94,
+   "region": "血晶野",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《血晶野の主》血牙虎",
+   "category": "獣・哺乳類",
+   "floor": 94,
+   "region": "血晶野",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "時計兎",
+   "category": "獣・哺乳類",
+   "floor": 95,
+   "region": "時の回廊",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "時渡りの時計兎",
+   "category": "獣・哺乳類",
+   "floor": 95,
+   "region": "時の回廊",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "鋼爪・時計兎",
+   "category": "獣・哺乳類",
+   "floor": 95,
+   "region": "時の回廊",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《時の回廊の主》時計兎",
+   "category": "獣・哺乳類",
+   "floor": 95,
+   "region": "時の回廊",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "双影狼",
+   "category": "獣・哺乳類",
+   "floor": 99,
+   "region": "黒白門",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "白夜の双影狼",
+   "category": "獣・哺乳類",
+   "floor": 99,
+   "region": "黒白門",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "剛角・双影狼",
+   "category": "獣・哺乳類",
+   "floor": 99,
+   "region": "黒白門",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《黒白門の主》双影狼",
+   "category": "獣・哺乳類",
+   "floor": 99,
+   "region": "黒白門",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "コボルト・ウォリアー",
+   "category": "亜人・戦士",
+   "floor": 1,
+   "region": "草原",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "コボルト・アーチャー",
+   "category": "亜人・戦士",
+   "floor": 1,
+   "region": "草原",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "コボルト・ガード",
+   "category": "亜人・戦士",
+   "floor": 1,
+   "region": "草原",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "コボルト・チーフ",
+   "category": "亜人・戦士",
+   "floor": 1,
+   "region": "草原",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "タウロス",
+   "category": "亜人・戦士",
+   "floor": 2,
+   "region": "牧草地",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "朝露のタウロス",
+   "category": "亜人・戦士",
+   "floor": 2,
+   "region": "牧草地",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "鉄甲・タウロス",
+   "category": "亜人・戦士",
+   "floor": 2,
+   "region": "牧草地",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《牧草地の覇者》タウロス",
+   "category": "亜人・戦士",
+   "floor": 2,
+   "region": "牧草地",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "笹隠れの忍鬼",
+   "category": "亜人・戦士",
+   "floor": 7,
+   "region": "竹林",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "竹影の笹隠れの忍鬼",
+   "category": "亜人・戦士",
+   "floor": 7,
+   "region": "竹林",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "先鋒・笹隠れの忍鬼",
+   "category": "亜人・戦士",
+   "floor": 7,
+   "region": "竹林",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《竹林の覇者》笹隠れの忍鬼",
+   "category": "亜人・戦士",
+   "floor": 7,
+   "region": "竹林",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "竜牙兵",
+   "category": "亜人・戦士",
+   "floor": 10,
+   "region": "竜の巣",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "燻火の竜牙兵",
+   "category": "亜人・戦士",
+   "floor": 10,
+   "region": "竜の巣",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "先鋒・竜牙兵",
+   "category": "亜人・戦士",
+   "floor": 10,
+   "region": "竜の巣",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《竜の巣の覇者》竜牙兵",
+   "category": "亜人・戦士",
+   "floor": 10,
+   "region": "竜の巣",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "リザードマン",
+   "category": "亜人・戦士",
+   "floor": 11,
+   "region": "葦原",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "沼霧のリザードマン",
+   "category": "亜人・戦士",
+   "floor": 11,
+   "region": "葦原",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "先鋒・リザードマン",
+   "category": "亜人・戦士",
+   "floor": 11,
+   "region": "葦原",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《葦原の災厄》リザードマン",
+   "category": "亜人・戦士",
+   "floor": 11,
+   "region": "葦原",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "森ゴブリン",
+   "category": "亜人・戦士",
+   "floor": 16,
+   "region": "樹海",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "深緑の森ゴブリン",
+   "category": "亜人・戦士",
+   "floor": 16,
+   "region": "樹海",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "先鋒・森ゴブリン",
+   "category": "亜人・戦士",
+   "floor": 16,
+   "region": "樹海",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《樹海の覇者》森ゴブリン",
+   "category": "亜人・戦士",
+   "floor": 16,
+   "region": "樹海",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "薔薇の騎士",
+   "category": "亜人・戦士",
+   "floor": 18,
+   "region": "花園",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "花粉の薔薇の騎士",
+   "category": "亜人・戦士",
+   "floor": 18,
+   "region": "花園",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "黒衣・薔薇の騎士",
+   "category": "亜人・戦士",
+   "floor": 18,
+   "region": "花園",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《花園の覇者》薔薇の騎士",
+   "category": "亜人・戦士",
+   "floor": 18,
+   "region": "花園",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "沼の呪術師",
+   "category": "亜人・戦士",
+   "floor": 19,
+   "region": "黒沼",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "瘴気の沼の呪術師",
+   "category": "亜人・戦士",
+   "floor": 19,
+   "region": "黒沼",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "先鋒・沼の呪術師",
+   "category": "亜人・戦士",
+   "floor": 19,
+   "region": "黒沼",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《黒沼の覇者》沼の呪術師",
+   "category": "亜人・戦士",
+   "floor": 19,
+   "region": "黒沼",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "砂賊",
+   "category": "亜人・戦士",
+   "floor": 22,
+   "region": "隊商路",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "砂塵の砂賊",
+   "category": "亜人・戦士",
+   "floor": 22,
+   "region": "隊商路",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "黒衣・砂賊",
+   "category": "亜人・戦士",
+   "floor": 22,
+   "region": "隊商路",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《隊商路の災厄》砂賊",
+   "category": "亜人・戦士",
+   "floor": 22,
+   "region": "隊商路",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "重装オーク",
+   "category": "亜人・戦士",
+   "floor": 25,
+   "region": "荒城",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "戦塵の重装オーク",
+   "category": "亜人・戦士",
+   "floor": 25,
+   "region": "荒城",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "黒衣・重装オーク",
+   "category": "亜人・戦士",
+   "floor": 25,
+   "region": "荒城",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《荒城の災厄》重装オーク",
+   "category": "亜人・戦士",
+   "floor": 25,
+   "region": "荒城",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "星読みの祭司",
+   "category": "亜人・戦士",
+   "floor": 29,
+   "region": "星見台",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "星砂の星読みの祭司",
+   "category": "亜人・戦士",
+   "floor": 29,
+   "region": "星見台",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "先鋒・星読みの祭司",
+   "category": "亜人・戦士",
+   "floor": 29,
+   "region": "星見台",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《星見台の災厄》星読みの祭司",
+   "category": "亜人・戦士",
+   "floor": 29,
+   "region": "星見台",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "神殿衛兵",
+   "category": "亜人・戦士",
+   "floor": 30,
+   "region": "太陽神殿",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "灼日の神殿衛兵",
+   "category": "亜人・戦士",
+   "floor": 30,
+   "region": "太陽神殿",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "鉄甲・神殿衛兵",
+   "category": "亜人・戦士",
+   "floor": 30,
+   "region": "太陽神殿",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《太陽神殿の災厄》神殿衛兵",
+   "category": "亜人・戦士",
+   "floor": 30,
+   "region": "太陽神殿",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "地底の魚人",
+   "category": "亜人・戦士",
+   "floor": 34,
+   "region": "地下河",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "暗流の地底の魚人",
+   "category": "亜人・戦士",
+   "floor": 34,
+   "region": "地下河",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "先鋒・地底の魚人",
+   "category": "亜人・戦士",
+   "floor": 34,
+   "region": "地下河",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《地下河の覇者》地底の魚人",
+   "category": "亜人・戦士",
+   "floor": 34,
+   "region": "地下河",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "鍛冶ゴブリン",
+   "category": "亜人・戦士",
+   "floor": 35,
+   "region": "鍛冶街",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "炉火の鍛冶ゴブリン",
+   "category": "亜人・戦士",
+   "floor": 35,
+   "region": "鍛冶街",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "先鋒・鍛冶ゴブリン",
+   "category": "亜人・戦士",
+   "floor": 35,
+   "region": "鍛冶街",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《鍛冶街の災厄》鍛冶ゴブリン",
+   "category": "亜人・戦士",
+   "floor": 35,
+   "region": "鍛冶街",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "看守オーガ",
+   "category": "亜人・戦士",
+   "floor": 37,
+   "region": "獄舎",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "鉄鎖の看守オーガ",
+   "category": "亜人・戦士",
+   "floor": 37,
+   "region": "獄舎",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "黒衣・看守オーガ",
+   "category": "亜人・戦士",
+   "floor": 37,
+   "region": "獄舎",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《獄舎の災厄》看守オーガ",
+   "category": "亜人・戦士",
+   "floor": 37,
+   "region": "獄舎",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "黒曜の魔剣士",
+   "category": "亜人・戦士",
+   "floor": 39,
+   "region": "黒曜洞",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "黒曜の黒曜の魔剣士",
+   "category": "亜人・戦士",
+   "floor": 39,
+   "region": "黒曜洞",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "黒衣・黒曜の魔剣士",
+   "category": "亜人・戦士",
+   "floor": 39,
+   "region": "黒曜洞",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《黒曜洞の覇者》黒曜の魔剣士",
+   "category": "亜人・戦士",
+   "floor": 39,
+   "region": "黒曜洞",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "ミノタウロス",
+   "category": "亜人・戦士",
+   "floor": 40,
+   "region": "地底王国",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "地脈のミノタウロス",
+   "category": "亜人・戦士",
+   "floor": 40,
+   "region": "地底王国",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "黒衣・ミノタウロス",
+   "category": "亜人・戦士",
+   "floor": 40,
+   "region": "地底王国",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《地底王国の災厄》ミノタウロス",
+   "category": "亜人・戦士",
+   "floor": 40,
+   "region": "地底王国",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "氷盾兵",
+   "category": "亜人・戦士",
+   "floor": 44,
+   "region": "雪砦",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "霜壁の氷盾兵",
+   "category": "亜人・戦士",
+   "floor": 44,
+   "region": "雪砦",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "先鋒・氷盾兵",
+   "category": "亜人・戦士",
+   "floor": 44,
+   "region": "雪砦",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《雪砦の災厄》氷盾兵",
+   "category": "亜人・戦士",
+   "floor": 44,
+   "region": "雪砦",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "イエティ",
+   "category": "亜人・戦士",
+   "floor": 45,
+   "region": "白峰",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "雪崩のイエティ",
+   "category": "亜人・戦士",
+   "floor": 45,
+   "region": "白峰",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "鉄甲・イエティ",
+   "category": "亜人・戦士",
+   "floor": 45,
+   "region": "白峰",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《白峰の災厄》イエティ",
+   "category": "亜人・戦士",
+   "floor": 45,
+   "region": "白峰",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "霜の近衛兵",
+   "category": "亜人・戦士",
+   "floor": 49,
+   "region": "氷晶宮",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "氷華の霜の近衛兵",
+   "category": "亜人・戦士",
+   "floor": 49,
+   "region": "氷晶宮",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "黒衣・霜の近衛兵",
+   "category": "亜人・戦士",
+   "floor": 49,
+   "region": "氷晶宮",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《氷晶宮の災厄》霜の近衛兵",
+   "category": "亜人・戦士",
+   "floor": 49,
+   "region": "氷晶宮",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "炎角鬼",
+   "category": "亜人・戦士",
+   "floor": 55,
+   "region": "赤銅城",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "赤熱の炎角鬼",
+   "category": "亜人・戦士",
+   "floor": 55,
+   "region": "赤銅城",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "黒衣・炎角鬼",
+   "category": "亜人・戦士",
+   "floor": 55,
+   "region": "赤銅城",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《赤銅城の災厄》炎角鬼",
+   "category": "亜人・戦士",
+   "floor": 55,
+   "region": "赤銅城",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "赤銅の騎兵",
+   "category": "亜人・戦士",
+   "floor": 55,
+   "region": "赤銅城",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "赤熱の赤銅の騎兵",
+   "category": "亜人・戦士",
+   "floor": 55,
+   "region": "赤銅城",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "先鋒・赤銅の騎兵",
+   "category": "亜人・戦士",
+   "floor": 55,
+   "region": "赤銅城",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《赤銅城の覇者》赤銅の騎兵",
+   "category": "亜人・戦士",
+   "floor": 55,
+   "region": "赤銅城",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "炉番小鬼",
+   "category": "亜人・戦士",
+   "floor": 58,
+   "region": "黒鉄工廠",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "黒鉄の炉番小鬼",
+   "category": "亜人・戦士",
+   "floor": 58,
+   "region": "黒鉄工廠",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "黒衣・炉番小鬼",
+   "category": "亜人・戦士",
+   "floor": 58,
+   "region": "黒鉄工廠",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《黒鉄工廠の災厄》炉番小鬼",
+   "category": "亜人・戦士",
+   "floor": 58,
+   "region": "黒鉄工廠",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "海賊ゴブリン",
+   "category": "亜人・戦士",
+   "floor": 62,
+   "region": "暗礁",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "渦潮の海賊ゴブリン",
+   "category": "亜人・戦士",
+   "floor": 62,
+   "region": "暗礁",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "鉄甲・海賊ゴブリン",
+   "category": "亜人・戦士",
+   "floor": 62,
+   "region": "暗礁",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《暗礁の覇者》海賊ゴブリン",
+   "category": "亜人・戦士",
+   "floor": 62,
+   "region": "暗礁",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "深淵魚人",
+   "category": "亜人・戦士",
+   "floor": 63,
+   "region": "深海",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "深海の深淵魚人",
+   "category": "亜人・戦士",
+   "floor": 63,
+   "region": "深海",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "黒衣・深淵魚人",
+   "category": "亜人・戦士",
+   "floor": 63,
+   "region": "深海",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《深海の覇者》深淵魚人",
+   "category": "亜人・戦士",
+   "floor": 63,
+   "region": "深海",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "海馬騎士",
+   "category": "亜人・戦士",
+   "floor": 64,
+   "region": "青海城",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "蒼波の海馬騎士",
+   "category": "亜人・戦士",
+   "floor": 64,
+   "region": "青海城",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "黒衣・海馬騎士",
+   "category": "亜人・戦士",
+   "floor": 64,
+   "region": "青海城",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《青海城の災厄》海馬騎士",
+   "category": "亜人・戦士",
+   "floor": 64,
+   "region": "青海城",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "波の巫女",
+   "category": "亜人・戦士",
+   "floor": 65,
+   "region": "海底神殿",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "雷潮の波の巫女",
+   "category": "亜人・戦士",
+   "floor": 65,
+   "region": "海底神殿",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "鉄甲・波の巫女",
+   "category": "亜人・戦士",
+   "floor": 65,
+   "region": "海底神殿",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《海底神殿の覇者》波の巫女",
+   "category": "亜人・戦士",
+   "floor": 65,
+   "region": "海底神殿",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "天馬騎士",
+   "category": "亜人・戦士",
+   "floor": 69,
+   "region": "天空橋",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "旋風の天馬騎士",
+   "category": "亜人・戦士",
+   "floor": 69,
+   "region": "天空橋",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "黒衣・天馬騎士",
+   "category": "亜人・戦士",
+   "floor": 69,
+   "region": "天空橋",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《天空橋の覇者》天馬騎士",
+   "category": "亜人・戦士",
+   "floor": 69,
+   "region": "天空橋",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "斧鬼",
+   "category": "亜人・戦士",
+   "floor": 77,
+   "region": "処刑場",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "断罪の斧鬼",
+   "category": "亜人・戦士",
+   "floor": 77,
+   "region": "処刑場",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "黒衣・斧鬼",
+   "category": "亜人・戦士",
+   "floor": 77,
+   "region": "処刑場",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《処刑場の主》斧鬼",
+   "category": "亜人・戦士",
+   "floor": 77,
+   "region": "処刑場",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "聖騎士",
+   "category": "亜人・戦士",
+   "floor": 83,
+   "region": "聖堂",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "聖鐘の聖騎士",
+   "category": "亜人・戦士",
+   "floor": 83,
+   "region": "聖堂",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "先鋒・聖騎士",
+   "category": "亜人・戦士",
+   "floor": 83,
+   "region": "聖堂",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《聖堂の災厄》聖騎士",
+   "category": "亜人・戦士",
+   "floor": 83,
+   "region": "聖堂",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "審判官",
+   "category": "亜人・戦士",
+   "floor": 85,
+   "region": "審判台",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "審判の審判官",
+   "category": "亜人・戦士",
+   "floor": 85,
+   "region": "審判台",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "黒衣・審判官",
+   "category": "亜人・戦士",
+   "floor": 85,
+   "region": "審判台",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《審判台の災厄》審判官",
+   "category": "亜人・戦士",
+   "floor": 85,
+   "region": "審判台",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "鏡面騎士",
+   "category": "亜人・戦士",
+   "floor": 87,
+   "region": "鏡の間",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "鏡面の鏡面騎士",
+   "category": "亜人・戦士",
+   "floor": 87,
+   "region": "鏡の間",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "鉄甲・鏡面騎士",
+   "category": "亜人・戦士",
+   "floor": 87,
+   "region": "鏡の間",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《鏡の間の災厄》鏡面騎士",
+   "category": "亜人・戦士",
+   "floor": 87,
+   "region": "鏡の間",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "月の司祭",
+   "category": "亜人・戦士",
+   "floor": 88,
+   "region": "天文塔",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "月光の月の司祭",
+   "category": "亜人・戦士",
+   "floor": 88,
+   "region": "天文塔",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "黒衣・月の司祭",
+   "category": "亜人・戦士",
+   "floor": 88,
+   "region": "天文塔",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《天文塔の災厄》月の司祭",
+   "category": "亜人・戦士",
+   "floor": 88,
+   "region": "天文塔",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "血の騎士",
+   "category": "亜人・戦士",
+   "floor": 94,
+   "region": "血晶野",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "血晶の血の騎士",
+   "category": "亜人・戦士",
+   "floor": 94,
+   "region": "血晶野",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "先鋒・血の騎士",
+   "category": "亜人・戦士",
+   "floor": 94,
+   "region": "血晶野",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《血晶野の覇者》血の騎士",
+   "category": "亜人・戦士",
+   "floor": 94,
+   "region": "血晶野",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "忘却の魔術師",
+   "category": "亜人・戦士",
+   "floor": 97,
+   "region": "忘却城",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "忘却の忘却の魔術師",
+   "category": "亜人・戦士",
+   "floor": 97,
+   "region": "忘却城",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "先鋒・忘却の魔術師",
+   "category": "亜人・戦士",
+   "floor": 97,
+   "region": "忘却城",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《忘却城の覇者》忘却の魔術師",
+   "category": "亜人・戦士",
+   "floor": 97,
+   "region": "忘却城",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "紅玉近衛兵",
+   "category": "亜人・戦士",
+   "floor": 100,
+   "region": "紅玉宮",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "紅玉の紅玉近衛兵",
+   "category": "亜人・戦士",
+   "floor": 100,
+   "region": "紅玉宮",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "黒衣・紅玉近衛兵",
+   "category": "亜人・戦士",
+   "floor": 100,
+   "region": "紅玉宮",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《紅玉宮の災厄》紅玉近衛兵",
+   "category": "亜人・戦士",
+   "floor": 100,
+   "region": "紅玉宮",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "キラービー",
+   "category": "昆虫・節足動物",
+   "floor": 3,
+   "region": "巨大樹林",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "夕霧のキラービー",
+   "category": "昆虫・節足動物",
+   "floor": 3,
+   "region": "巨大樹林",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "硬殻・キラービー",
+   "category": "昆虫・節足動物",
+   "floor": 3,
+   "region": "巨大樹林",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《巨大樹林の災厄》キラービー",
+   "category": "昆虫・節足動物",
+   "floor": 3,
+   "region": "巨大樹林",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "大水黽",
+   "category": "昆虫・節足動物",
+   "floor": 11,
+   "region": "葦原",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "沼霧の大水黽",
+   "category": "昆虫・節足動物",
+   "floor": 11,
+   "region": "葦原",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "硬殻・大水黽",
+   "category": "昆虫・節足動物",
+   "floor": 11,
+   "region": "葦原",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《葦原の覇者》大水黽",
+   "category": "昆虫・節足動物",
+   "floor": 11,
+   "region": "葦原",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "ブレードマンティス",
+   "category": "昆虫・節足動物",
+   "floor": 12,
+   "region": "雨林",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "豪雨のブレードマンティス",
+   "category": "昆虫・節足動物",
+   "floor": 12,
+   "region": "雨林",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "硬殻・ブレードマンティス",
+   "category": "昆虫・節足動物",
+   "floor": 12,
+   "region": "雨林",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《雨林の災厄》ブレードマンティス",
+   "category": "昆虫・節足動物",
+   "floor": 12,
+   "region": "雨林",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "大ヤスデ",
+   "category": "昆虫・節足動物",
+   "floor": 13,
+   "region": "菌糸洞",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "毒胞子の大ヤスデ",
+   "category": "昆虫・節足動物",
+   "floor": 13,
+   "region": "菌糸洞",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "毒針・大ヤスデ",
+   "category": "昆虫・節足動物",
+   "floor": 13,
+   "region": "菌糸洞",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《菌糸洞の災厄》大ヤスデ",
+   "category": "昆虫・節足動物",
+   "floor": 13,
+   "region": "菌糸洞",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "ジャイアントスパイダー",
+   "category": "昆虫・節足動物",
+   "floor": 16,
+   "region": "樹海",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "深緑のジャイアントスパイダー",
+   "category": "昆虫・節足動物",
+   "floor": 16,
+   "region": "樹海",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "毒針・ジャイアントスパイダー",
+   "category": "昆虫・節足動物",
+   "floor": 16,
+   "region": "樹海",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《樹海の災厄》ジャイアントスパイダー",
+   "category": "昆虫・節足動物",
+   "floor": 16,
+   "region": "樹海",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "毒蝶",
+   "category": "昆虫・節足動物",
+   "floor": 18,
+   "region": "花園",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "花粉の毒蝶",
+   "category": "昆虫・節足動物",
+   "floor": 18,
+   "region": "花園",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "硬殻・毒蝶",
+   "category": "昆虫・節足動物",
+   "floor": 18,
+   "region": "花園",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《花園の災厄》毒蝶",
+   "category": "昆虫・節足動物",
+   "floor": 18,
+   "region": "花園",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "吸血ヒル",
+   "category": "昆虫・節足動物",
+   "floor": 19,
+   "region": "黒沼",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "瘴気の吸血ヒル",
+   "category": "昆虫・節足動物",
+   "floor": 19,
+   "region": "黒沼",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "毒針・吸血ヒル",
+   "category": "昆虫・節足動物",
+   "floor": 19,
+   "region": "黒沼",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《黒沼の災厄》吸血ヒル",
+   "category": "昆虫・節足動物",
+   "floor": 19,
+   "region": "黒沼",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "砂蠍",
+   "category": "昆虫・節足動物",
+   "floor": 21,
+   "region": "砂丘",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "熱砂の砂蠍",
+   "category": "昆虫・節足動物",
+   "floor": 21,
+   "region": "砂丘",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "硬殻・砂蠍",
+   "category": "昆虫・節足動物",
+   "floor": 21,
+   "region": "砂丘",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《砂丘の災厄》砂蠍",
+   "category": "昆虫・節足動物",
+   "floor": 21,
+   "region": "砂丘",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "甲殻ムカデ",
+   "category": "昆虫・節足動物",
+   "floor": 24,
+   "region": "石窟",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "地鳴りの甲殻ムカデ",
+   "category": "昆虫・節足動物",
+   "floor": 24,
+   "region": "石窟",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "硬殻・甲殻ムカデ",
+   "category": "昆虫・節足動物",
+   "floor": 24,
+   "region": "石窟",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《石窟の災厄》甲殻ムカデ",
+   "category": "昆虫・節足動物",
+   "floor": 24,
+   "region": "石窟",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "黄金甲虫",
+   "category": "昆虫・節足動物",
+   "floor": 26,
+   "region": "王墓",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "王墓の黄金甲虫",
+   "category": "昆虫・節足動物",
+   "floor": 26,
+   "region": "王墓",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "硬殻・黄金甲虫",
+   "category": "昆虫・節足動物",
+   "floor": 26,
+   "region": "王墓",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《王墓の覇者》黄金甲虫",
+   "category": "昆虫・節足動物",
+   "floor": 26,
+   "region": "王墓",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "砂蟲",
+   "category": "昆虫・節足動物",
+   "floor": 27,
+   "region": "熱砂",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "陽炎の砂蟲",
+   "category": "昆虫・節足動物",
+   "floor": 27,
+   "region": "熱砂",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "硬殻・砂蟲",
+   "category": "昆虫・節足動物",
+   "floor": 27,
+   "region": "熱砂",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《熱砂の災厄》砂蟲",
+   "category": "昆虫・節足動物",
+   "floor": 27,
+   "region": "熱砂",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "ジャイアントアント",
+   "category": "昆虫・節足動物",
+   "floor": 31,
+   "region": "廃坑",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "黒鉱のジャイアントアント",
+   "category": "昆虫・節足動物",
+   "floor": 31,
+   "region": "廃坑",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "毒針・ジャイアントアント",
+   "category": "昆虫・節足動物",
+   "floor": 31,
+   "region": "廃坑",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《廃坑の災厄》ジャイアントアント",
+   "category": "昆虫・節足動物",
+   "floor": 31,
+   "region": "廃坑",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "銅殻ダンゴムシ",
+   "category": "昆虫・節足動物",
+   "floor": 32,
+   "region": "銅脈",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "赤銅の銅殻ダンゴムシ",
+   "category": "昆虫・節足動物",
+   "floor": 32,
+   "region": "銅脈",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "大顎・銅殻ダンゴムシ",
+   "category": "昆虫・節足動物",
+   "floor": 32,
+   "region": "銅脈",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《銅脈の災厄》銅殻ダンゴムシ",
+   "category": "昆虫・節足動物",
+   "floor": 32,
+   "region": "銅脈",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "爆弾甲虫",
+   "category": "昆虫・節足動物",
+   "floor": 38,
+   "region": "廃線",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "煤煙の爆弾甲虫",
+   "category": "昆虫・節足動物",
+   "floor": 38,
+   "region": "廃線",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "大顎・爆弾甲虫",
+   "category": "昆虫・節足動物",
+   "floor": 38,
+   "region": "廃線",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《廃線の災厄》爆弾甲虫",
+   "category": "昆虫・節足動物",
+   "floor": 38,
+   "region": "廃線",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "黒曜蜘蛛",
+   "category": "昆虫・節足動物",
+   "floor": 39,
+   "region": "黒曜洞",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "黒曜の黒曜蜘蛛",
+   "category": "昆虫・節足動物",
+   "floor": 39,
+   "region": "黒曜洞",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "硬殻・黒曜蜘蛛",
+   "category": "昆虫・節足動物",
+   "floor": 39,
+   "region": "黒曜洞",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《黒曜洞の災厄》黒曜蜘蛛",
+   "category": "昆虫・節足動物",
+   "floor": 39,
+   "region": "黒曜洞",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "樹氷蜘蛛",
+   "category": "昆虫・節足動物",
+   "floor": 42,
+   "region": "針葉樹林",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "樹氷の樹氷蜘蛛",
+   "category": "昆虫・節足動物",
+   "floor": 42,
+   "region": "針葉樹林",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "毒針・樹氷蜘蛛",
+   "category": "昆虫・節足動物",
+   "floor": 42,
+   "region": "針葉樹林",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《針葉樹林の覇者》樹氷蜘蛛",
+   "category": "昆虫・節足動物",
+   "floor": 42,
+   "region": "針葉樹林",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "灰蛾",
+   "category": "昆虫・節足動物",
+   "floor": 53,
+   "region": "灰の森",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "灰燼の灰蛾",
+   "category": "昆虫・節足動物",
+   "floor": 53,
+   "region": "灰の森",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "大顎・灰蛾",
+   "category": "昆虫・節足動物",
+   "floor": 53,
+   "region": "灰の森",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《灰の森の災厄》灰蛾",
+   "category": "昆虫・節足動物",
+   "floor": 53,
+   "region": "灰の森",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "蒸気甲虫",
+   "category": "昆虫・節足動物",
+   "floor": 54,
+   "region": "噴気谷",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "蒸気の蒸気甲虫",
+   "category": "昆虫・節足動物",
+   "floor": 54,
+   "region": "噴気谷",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "硬殻・蒸気甲虫",
+   "category": "昆虫・節足動物",
+   "floor": 54,
+   "region": "噴気谷",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《噴気谷の災厄》蒸気甲虫",
+   "category": "昆虫・節足動物",
+   "floor": 54,
+   "region": "噴気谷",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "硫黄蠍",
+   "category": "昆虫・節足動物",
+   "floor": 57,
+   "region": "硫黄沼",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "硫黄の硫黄蠍",
+   "category": "昆虫・節足動物",
+   "floor": 57,
+   "region": "硫黄沼",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "硬殻・硫黄蠍",
+   "category": "昆虫・節足動物",
+   "floor": 57,
+   "region": "硫黄沼",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《硫黄沼の災厄》硫黄蠍",
+   "category": "昆虫・節足動物",
+   "floor": 57,
+   "region": "硫黄沼",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "骨百足",
+   "category": "昆虫・節足動物",
+   "floor": 73,
+   "region": "納骨堂",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "白骨の骨百足",
+   "category": "昆虫・節足動物",
+   "floor": 73,
+   "region": "納骨堂",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "大顎・骨百足",
+   "category": "昆虫・節足動物",
+   "floor": 73,
+   "region": "納骨堂",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《納骨堂の覇者》骨百足",
+   "category": "昆虫・節足動物",
+   "floor": 73,
+   "region": "納骨堂",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "鎌脚虫",
+   "category": "昆虫・節足動物",
+   "floor": 75,
+   "region": "枯骨平原",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "枯骨の鎌脚虫",
+   "category": "昆虫・節足動物",
+   "floor": 75,
+   "region": "枯骨平原",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "硬殻・鎌脚虫",
+   "category": "昆虫・節足動物",
+   "floor": 75,
+   "region": "枯骨平原",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《枯骨平原の災厄》鎌脚虫",
+   "category": "昆虫・節足動物",
+   "floor": 75,
+   "region": "枯骨平原",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "光蝶",
+   "category": "昆虫・節足動物",
+   "floor": 82,
+   "region": "光庭",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "陽光の光蝶",
+   "category": "昆虫・節足動物",
+   "floor": 82,
+   "region": "光庭",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "毒針・光蝶",
+   "category": "昆虫・節足動物",
+   "floor": 82,
+   "region": "光庭",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《光庭の災厄》光蝶",
+   "category": "昆虫・節足動物",
+   "floor": 82,
+   "region": "光庭",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "星屑蜂",
+   "category": "昆虫・節足動物",
+   "floor": 84,
+   "region": "星廊",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "星光の星屑蜂",
+   "category": "昆虫・節足動物",
+   "floor": 84,
+   "region": "星廊",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "硬殻・星屑蜂",
+   "category": "昆虫・節足動物",
+   "floor": 84,
+   "region": "星廊",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《星廊の災厄》星屑蜂",
+   "category": "昆虫・節足動物",
+   "floor": 84,
+   "region": "星廊",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "次元虫",
+   "category": "昆虫・節足動物",
+   "floor": 91,
+   "region": "裂け目",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "虚空の次元虫",
+   "category": "昆虫・節足動物",
+   "floor": 91,
+   "region": "裂け目",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "毒針・次元虫",
+   "category": "昆虫・節足動物",
+   "floor": 91,
+   "region": "裂け目",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《裂け目の災厄》次元虫",
+   "category": "昆虫・節足動物",
+   "floor": 91,
+   "region": "裂け目",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "血晶蜘蛛",
+   "category": "昆虫・節足動物",
+   "floor": 94,
+   "region": "血晶野",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "血晶の血晶蜘蛛",
+   "category": "昆虫・節足動物",
+   "floor": 94,
+   "region": "血晶野",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "毒針・血晶蜘蛛",
+   "category": "昆虫・節足動物",
+   "floor": 94,
+   "region": "血晶野",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《血晶野の災厄》血晶蜘蛛",
+   "category": "昆虫・節足動物",
+   "floor": 94,
+   "region": "血晶野",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "星喰い蛾",
+   "category": "昆虫・節足動物",
+   "floor": 96,
+   "region": "星喰いの巣",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "星蝕の星喰い蛾",
+   "category": "昆虫・節足動物",
+   "floor": 96,
+   "region": "星喰いの巣",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "大顎・星喰い蛾",
+   "category": "昆虫・節足動物",
+   "floor": 96,
+   "region": "星喰いの巣",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《星喰いの巣の主》星喰い蛾",
+   "category": "昆虫・節足動物",
+   "floor": 96,
+   "region": "星喰いの巣",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "トレント",
+   "category": "植物・菌類",
+   "floor": 3,
+   "region": "巨大樹林",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "苔むすトレント",
+   "category": "植物・菌類",
+   "floor": 3,
+   "region": "巨大樹林",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "棘鎧トレント",
+   "category": "植物・菌類",
+   "floor": 3,
+   "region": "巨大樹林",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "王樹トレント",
+   "category": "植物・菌類",
+   "floor": 3,
+   "region": "巨大樹林",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "マンイーター",
+   "category": "植物・菌類",
+   "floor": 8,
+   "region": "毒沼",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "猛毒のマンイーター",
+   "category": "植物・菌類",
+   "floor": 8,
+   "region": "毒沼",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "棘皮・マンイーター",
+   "category": "植物・菌類",
+   "floor": 8,
+   "region": "毒沼",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《毒沼の覇者》マンイーター",
+   "category": "植物・菌類",
+   "floor": 8,
+   "region": "毒沼",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "絞め蔦",
+   "category": "植物・菌類",
+   "floor": 12,
+   "region": "雨林",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "豪雨の絞め蔦",
+   "category": "植物・菌類",
+   "floor": 12,
+   "region": "雨林",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "鋼根・絞め蔦",
+   "category": "植物・菌類",
+   "floor": 12,
+   "region": "雨林",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《雨林の覇者》絞め蔦",
+   "category": "植物・菌類",
+   "floor": 12,
+   "region": "雨林",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "歩き茸",
+   "category": "植物・菌類",
+   "floor": 13,
+   "region": "菌糸洞",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "毒胞子の歩き茸",
+   "category": "植物・菌類",
+   "floor": 13,
+   "region": "菌糸洞",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "寄生・歩き茸",
+   "category": "植物・菌類",
+   "floor": 13,
+   "region": "菌糸洞",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《菌糸洞の覇者》歩き茸",
+   "category": "植物・菌類",
+   "floor": 13,
+   "region": "菌糸洞",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "炭化樹",
+   "category": "植物・菌類",
+   "floor": 53,
+   "region": "灰の森",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "灰燼の炭化樹",
+   "category": "植物・菌類",
+   "floor": 53,
+   "region": "灰の森",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "棘皮・炭化樹",
+   "category": "植物・菌類",
+   "floor": 53,
+   "region": "灰の森",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《灰の森の覇者》炭化樹",
+   "category": "植物・菌類",
+   "floor": 53,
+   "region": "灰の森",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "天空花",
+   "category": "植物・菌類",
+   "floor": 70,
+   "region": "雲上庭園",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "嵐の天空花",
+   "category": "植物・菌類",
+   "floor": 70,
+   "region": "雲上庭園",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "鋼根・天空花",
+   "category": "植物・菌類",
+   "floor": 70,
+   "region": "雲上庭園",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《雲上庭園の災厄》天空花",
+   "category": "植物・菌類",
+   "floor": 70,
+   "region": "雲上庭園",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "呪木",
+   "category": "植物・菌類",
+   "floor": 76,
+   "region": "呪いの森",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "呪縛の呪木",
+   "category": "植物・菌類",
+   "floor": 76,
+   "region": "呪いの森",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "鋼根・呪木",
+   "category": "植物・菌類",
+   "floor": 76,
+   "region": "呪いの森",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《呪いの森の災厄》呪木",
+   "category": "植物・菌類",
+   "floor": 76,
+   "region": "呪いの森",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "逆さ樹",
+   "category": "植物・菌類",
+   "floor": 92,
+   "region": "逆さの森",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "反転の逆さ樹",
+   "category": "植物・菌類",
+   "floor": 92,
+   "region": "逆さの森",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "寄生・逆さ樹",
+   "category": "植物・菌類",
+   "floor": 92,
+   "region": "逆さの森",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《逆さの森の災厄》逆さ樹",
+   "category": "植物・菌類",
+   "floor": 92,
+   "region": "逆さの森",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "マッドフロッグ",
+   "category": "爬虫類・両生類",
+   "floor": 4,
+   "region": "水路",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "清流のマッドフロッグ",
+   "category": "爬虫類・両生類",
+   "floor": 4,
+   "region": "水路",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "硬皮・マッドフロッグ",
+   "category": "爬虫類・両生類",
+   "floor": 4,
+   "region": "水路",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《水路の覇者》マッドフロッグ",
+   "category": "爬虫類・両生類",
+   "floor": 4,
+   "region": "水路",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "ケイブリザード",
+   "category": "爬虫類・両生類",
+   "floor": 6,
+   "region": "地下迷宮",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "薄闇のケイブリザード",
+   "category": "爬虫類・両生類",
+   "floor": 6,
+   "region": "地下迷宮",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "鋼鱗・ケイブリザード",
+   "category": "爬虫類・両生類",
+   "floor": 6,
+   "region": "地下迷宮",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《地下迷宮の災厄》ケイブリザード",
+   "category": "爬虫類・両生類",
+   "floor": 6,
+   "region": "地下迷宮",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "沼蛇",
+   "category": "爬虫類・両生類",
+   "floor": 8,
+   "region": "毒沼",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "猛毒の沼蛇",
+   "category": "爬虫類・両生類",
+   "floor": 8,
+   "region": "毒沼",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "毒腺・沼蛇",
+   "category": "爬虫類・両生類",
+   "floor": 8,
+   "region": "毒沼",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《毒沼の主》沼蛇",
+   "category": "爬虫類・両生類",
+   "floor": 8,
+   "region": "毒沼",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "ポイズントード",
+   "category": "爬虫類・両生類",
+   "floor": 8,
+   "region": "毒沼",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "猛毒のポイズントード",
+   "category": "爬虫類・両生類",
+   "floor": 8,
+   "region": "毒沼",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "硬皮・ポイズントード",
+   "category": "爬虫類・両生類",
+   "floor": 8,
+   "region": "毒沼",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《毒沼の災厄》ポイズントード",
+   "category": "爬虫類・両生類",
+   "floor": 8,
+   "region": "毒沼",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "火吹き蜥蜴",
+   "category": "爬虫類・両生類",
+   "floor": 10,
+   "region": "竜の巣",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "燻火の火吹き蜥蜴",
+   "category": "爬虫類・両生類",
+   "floor": 10,
+   "region": "竜の巣",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "鋼鱗・火吹き蜥蜴",
+   "category": "爬虫類・両生類",
+   "floor": 10,
+   "region": "竜の巣",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《竜の巣の主》火吹き蜥蜴",
+   "category": "爬虫類・両生類",
+   "floor": 10,
+   "region": "竜の巣",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "大山椒魚",
+   "category": "爬虫類・両生類",
+   "floor": 15,
+   "region": "湖畔",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "湖光の大山椒魚",
+   "category": "爬虫類・両生類",
+   "floor": 15,
+   "region": "湖畔",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "硬皮・大山椒魚",
+   "category": "爬虫類・両生類",
+   "floor": 15,
+   "region": "湖畔",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《湖畔の主》大山椒魚",
+   "category": "爬虫類・両生類",
+   "floor": 15,
+   "region": "湖畔",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "鎧鰐",
+   "category": "爬虫類・両生類",
+   "floor": 19,
+   "region": "黒沼",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "瘴気の鎧鰐",
+   "category": "爬虫類・両生類",
+   "floor": 19,
+   "region": "黒沼",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "鋼鱗・鎧鰐",
+   "category": "爬虫類・両生類",
+   "floor": 19,
+   "region": "黒沼",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《黒沼の主》鎧鰐",
+   "category": "爬虫類・両生類",
+   "floor": 19,
+   "region": "黒沼",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "砂潜り蛇",
+   "category": "爬虫類・両生類",
+   "floor": 21,
+   "region": "砂丘",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "熱砂の砂潜り蛇",
+   "category": "爬虫類・両生類",
+   "floor": 21,
+   "region": "砂丘",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "毒腺・砂潜り蛇",
+   "category": "爬虫類・両生類",
+   "floor": 21,
+   "region": "砂丘",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《砂丘の覇者》砂潜り蛇",
+   "category": "爬虫類・両生類",
+   "floor": 21,
+   "region": "砂丘",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "石化蜥蜴",
+   "category": "爬虫類・両生類",
+   "floor": 28,
+   "region": "石柱群",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "砂岩の石化蜥蜴",
+   "category": "爬虫類・両生類",
+   "floor": 28,
+   "region": "石柱群",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "毒腺・石化蜥蜴",
+   "category": "爬虫類・両生類",
+   "floor": 28,
+   "region": "石柱群",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《石柱群の災厄》石化蜥蜴",
+   "category": "爬虫類・両生類",
+   "floor": 28,
+   "region": "石柱群",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "氷牙蛇",
+   "category": "爬虫類・両生類",
+   "floor": 46,
+   "region": "氷窟",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "氷柱の氷牙蛇",
+   "category": "爬虫類・両生類",
+   "floor": 46,
+   "region": "氷窟",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "毒腺・氷牙蛇",
+   "category": "爬虫類・両生類",
+   "floor": 46,
+   "region": "氷窟",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《氷窟の災厄》氷牙蛇",
+   "category": "爬虫類・両生類",
+   "floor": 46,
+   "region": "氷窟",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "火蜥蜴",
+   "category": "爬虫類・両生類",
+   "floor": 51,
+   "region": "火山麓",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "焦熱の火蜥蜴",
+   "category": "爬虫類・両生類",
+   "floor": 51,
+   "region": "火山麓",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "鋼鱗・火蜥蜴",
+   "category": "爬虫類・両生類",
+   "floor": 51,
+   "region": "火山麓",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《火山麓の災厄》火蜥蜴",
+   "category": "爬虫類・両生類",
+   "floor": 51,
+   "region": "火山麓",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "溶岩亀",
+   "category": "爬虫類・両生類",
+   "floor": 52,
+   "region": "溶岩湖",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "溶岩の溶岩亀",
+   "category": "爬虫類・両生類",
+   "floor": 52,
+   "region": "溶岩湖",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "鋼鱗・溶岩亀",
+   "category": "爬虫類・両生類",
+   "floor": 52,
+   "region": "溶岩湖",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《溶岩湖の主》溶岩亀",
+   "category": "爬虫類・両生類",
+   "floor": 52,
+   "region": "溶岩湖",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "黄鱗蛇",
+   "category": "爬虫類・両生類",
+   "floor": 57,
+   "region": "硫黄沼",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "硫黄の黄鱗蛇",
+   "category": "爬虫類・両生類",
+   "floor": 57,
+   "region": "硫黄沼",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "硬皮・黄鱗蛇",
+   "category": "爬虫類・両生類",
+   "floor": 57,
+   "region": "硫黄沼",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《硫黄沼の主》黄鱗蛇",
+   "category": "爬虫類・両生類",
+   "floor": 57,
+   "region": "硫黄沼",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "天秤蛇",
+   "category": "爬虫類・両生類",
+   "floor": 85,
+   "region": "審判台",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "審判の天秤蛇",
+   "category": "爬虫類・両生類",
+   "floor": 85,
+   "region": "審判台",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "鋼鱗・天秤蛇",
+   "category": "爬虫類・両生類",
+   "floor": 85,
+   "region": "審判台",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《審判台の主》天秤蛇",
+   "category": "爬虫類・両生類",
+   "floor": 85,
+   "region": "審判台",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "スケルトン",
+   "category": "アンデッド",
+   "floor": 5,
+   "region": "古代遺跡",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "苔石のスケルトン",
+   "category": "アンデッド",
+   "floor": 5,
+   "region": "古代遺跡",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "鎧骨・スケルトン",
+   "category": "アンデッド",
+   "floor": 5,
+   "region": "古代遺跡",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《古代遺跡の災厄》スケルトン",
+   "category": "アンデッド",
+   "floor": 5,
+   "region": "古代遺跡",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "ボグゾンビ",
+   "category": "アンデッド",
+   "floor": 14,
+   "region": "泥炭地",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "泥濘のボグゾンビ",
+   "category": "アンデッド",
+   "floor": 14,
+   "region": "泥炭地",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "呪骨・ボグゾンビ",
+   "category": "アンデッド",
+   "floor": 14,
+   "region": "泥炭地",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《泥炭地の覇者》ボグゾンビ",
+   "category": "アンデッド",
+   "floor": 14,
+   "region": "泥炭地",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "骸骨水兵",
+   "category": "アンデッド",
+   "floor": 17,
+   "region": "沈没街",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "潮錆の骸骨水兵",
+   "category": "アンデッド",
+   "floor": 17,
+   "region": "沈没街",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "鎧骨・骸骨水兵",
+   "category": "アンデッド",
+   "floor": 17,
+   "region": "沈没街",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《沈没街の災厄》骸骨水兵",
+   "category": "アンデッド",
+   "floor": 17,
+   "region": "沈没街",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "屍犬",
+   "category": "アンデッド",
+   "floor": 26,
+   "region": "王墓",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "王墓の屍犬",
+   "category": "アンデッド",
+   "floor": 26,
+   "region": "王墓",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "死灰・屍犬",
+   "category": "アンデッド",
+   "floor": 26,
+   "region": "王墓",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《王墓の主》屍犬",
+   "category": "アンデッド",
+   "floor": 26,
+   "region": "王墓",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "ミイラ",
+   "category": "アンデッド",
+   "floor": 26,
+   "region": "王墓",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "王墓のミイラ",
+   "category": "アンデッド",
+   "floor": 26,
+   "region": "王墓",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "鎧骨・ミイラ",
+   "category": "アンデッド",
+   "floor": 26,
+   "region": "王墓",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《王墓の災厄》ミイラ",
+   "category": "アンデッド",
+   "floor": 26,
+   "region": "王墓",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "鉱夫の亡霊",
+   "category": "アンデッド",
+   "floor": 31,
+   "region": "廃坑",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "黒鉱の鉱夫の亡霊",
+   "category": "アンデッド",
+   "floor": 31,
+   "region": "廃坑",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "鎧骨・鉱夫の亡霊",
+   "category": "アンデッド",
+   "floor": 31,
+   "region": "廃坑",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《廃坑の覇者》鉱夫の亡霊",
+   "category": "アンデッド",
+   "floor": 31,
+   "region": "廃坑",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "骨蜥蜴",
+   "category": "アンデッド",
+   "floor": 36,
+   "region": "化石層",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "太古の骨蜥蜴",
+   "category": "アンデッド",
+   "floor": 36,
+   "region": "化石層",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "呪骨・骨蜥蜴",
+   "category": "アンデッド",
+   "floor": 36,
+   "region": "化石層",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《化石層の災厄》骨蜥蜴",
+   "category": "アンデッド",
+   "floor": 36,
+   "region": "化石層",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "化石兵",
+   "category": "アンデッド",
+   "floor": 36,
+   "region": "化石層",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "太古の化石兵",
+   "category": "アンデッド",
+   "floor": 36,
+   "region": "化石層",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "死灰・化石兵",
+   "category": "アンデッド",
+   "floor": 36,
+   "region": "化石層",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《化石層の覇者》化石兵",
+   "category": "アンデッド",
+   "floor": 36,
+   "region": "化石層",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "鎖の亡者",
+   "category": "アンデッド",
+   "floor": 37,
+   "region": "獄舎",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "鉄鎖の鎖の亡者",
+   "category": "アンデッド",
+   "floor": 37,
+   "region": "獄舎",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "鎧骨・鎖の亡者",
+   "category": "アンデッド",
+   "floor": 37,
+   "region": "獄舎",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《獄舎の覇者》鎖の亡者",
+   "category": "アンデッド",
+   "floor": 37,
+   "region": "獄舎",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "凍死騎士",
+   "category": "アンデッド",
+   "floor": 44,
+   "region": "雪砦",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "霜壁の凍死騎士",
+   "category": "アンデッド",
+   "floor": 44,
+   "region": "雪砦",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "呪骨・凍死騎士",
+   "category": "アンデッド",
+   "floor": 44,
+   "region": "雪砦",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《雪砦の覇者》凍死騎士",
+   "category": "アンデッド",
+   "floor": 44,
+   "region": "雪砦",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "幽霊船員",
+   "category": "アンデッド",
+   "floor": 48,
+   "region": "凍港",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "流氷の幽霊船員",
+   "category": "アンデッド",
+   "floor": 48,
+   "region": "凍港",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "死灰・幽霊船員",
+   "category": "アンデッド",
+   "floor": 48,
+   "region": "凍港",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《凍港の覇者》幽霊船員",
+   "category": "アンデッド",
+   "floor": 48,
+   "region": "凍港",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "骸骨猟犬",
+   "category": "アンデッド",
+   "floor": 56,
+   "region": "火葬場",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "鬼火の骸骨猟犬",
+   "category": "アンデッド",
+   "floor": 56,
+   "region": "火葬場",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "死灰・骸骨猟犬",
+   "category": "アンデッド",
+   "floor": 56,
+   "region": "火葬場",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《火葬場の主》骸骨猟犬",
+   "category": "アンデッド",
+   "floor": 56,
+   "region": "火葬場",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "焼け焦げた亡者",
+   "category": "アンデッド",
+   "floor": 56,
+   "region": "火葬場",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "鬼火の焼け焦げた亡者",
+   "category": "アンデッド",
+   "floor": 56,
+   "region": "火葬場",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "鎧骨・焼け焦げた亡者",
+   "category": "アンデッド",
+   "floor": 56,
+   "region": "火葬場",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《火葬場の災厄》焼け焦げた亡者",
+   "category": "アンデッド",
+   "floor": 56,
+   "region": "火葬場",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "竜骨兵",
+   "category": "アンデッド",
+   "floor": 59,
+   "region": "竜骨道",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "竜火の竜骨兵",
+   "category": "アンデッド",
+   "floor": 59,
+   "region": "竜骨道",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "鎧骨・竜骨兵",
+   "category": "アンデッド",
+   "floor": 59,
+   "region": "竜骨道",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《竜骨道の災厄》竜骨兵",
+   "category": "アンデッド",
+   "floor": 59,
+   "region": "竜骨道",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "骸骨剣士",
+   "category": "アンデッド",
+   "floor": 71,
+   "region": "墓地",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "墓土の骸骨剣士",
+   "category": "アンデッド",
+   "floor": 71,
+   "region": "墓地",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "鎧骨・骸骨剣士",
+   "category": "アンデッド",
+   "floor": 71,
+   "region": "墓地",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《墓地の災厄》骸骨剣士",
+   "category": "アンデッド",
+   "floor": 71,
+   "region": "墓地",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "骨鼠",
+   "category": "アンデッド",
+   "floor": 73,
+   "region": "納骨堂",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "白骨の骨鼠",
+   "category": "アンデッド",
+   "floor": 73,
+   "region": "納骨堂",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "呪骨・骨鼠",
+   "category": "アンデッド",
+   "floor": 73,
+   "region": "納骨堂",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《納骨堂の主》骨鼠",
+   "category": "アンデッド",
+   "floor": 73,
+   "region": "納骨堂",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "骸骨弓兵",
+   "category": "アンデッド",
+   "floor": 73,
+   "region": "納骨堂",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "白骨の骸骨弓兵",
+   "category": "アンデッド",
+   "floor": 73,
+   "region": "納骨堂",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "死灰・骸骨弓兵",
+   "category": "アンデッド",
+   "floor": 73,
+   "region": "納骨堂",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《納骨堂の災厄》骸骨弓兵",
+   "category": "アンデッド",
+   "floor": 73,
+   "region": "納骨堂",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "骨馬",
+   "category": "アンデッド",
+   "floor": 75,
+   "region": "枯骨平原",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "枯骨の骨馬",
+   "category": "アンデッド",
+   "floor": 75,
+   "region": "枯骨平原",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "鎧骨・骨馬",
+   "category": "アンデッド",
+   "floor": 75,
+   "region": "枯骨平原",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《枯骨平原の主》骨馬",
+   "category": "アンデッド",
+   "floor": 75,
+   "region": "枯骨平原",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "骸骨騎兵",
+   "category": "アンデッド",
+   "floor": 75,
+   "region": "枯骨平原",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "枯骨の骸骨騎兵",
+   "category": "アンデッド",
+   "floor": 75,
+   "region": "枯骨平原",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "死灰・骸骨騎兵",
+   "category": "アンデッド",
+   "floor": 75,
+   "region": "枯骨平原",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《枯骨平原の覇者》骸骨騎兵",
+   "category": "アンデッド",
+   "floor": 75,
+   "region": "枯骨平原",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "首無し騎士",
+   "category": "アンデッド",
+   "floor": 77,
+   "region": "処刑場",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "断罪の首無し騎士",
+   "category": "アンデッド",
+   "floor": 77,
+   "region": "処刑場",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "鎧骨・首無し騎士",
+   "category": "アンデッド",
+   "floor": 77,
+   "region": "処刑場",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《処刑場の災厄》首無し騎士",
+   "category": "アンデッド",
+   "floor": 77,
+   "region": "処刑場",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "商人の亡霊",
+   "category": "アンデッド",
+   "floor": 78,
+   "region": "闇市場",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "暗影の商人の亡霊",
+   "category": "アンデッド",
+   "floor": 78,
+   "region": "闇市場",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "死灰・商人の亡霊",
+   "category": "アンデッド",
+   "floor": 78,
+   "region": "闇市場",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《闇市場の覇者》商人の亡霊",
+   "category": "アンデッド",
+   "floor": 78,
+   "region": "闇市場",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "リッチ",
+   "category": "アンデッド",
+   "floor": 79,
+   "region": "死霊塔",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "死霊のリッチ",
+   "category": "アンデッド",
+   "floor": 79,
+   "region": "死霊塔",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "死灰・リッチ",
+   "category": "アンデッド",
+   "floor": 79,
+   "region": "死霊塔",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《死霊塔の災厄》リッチ",
+   "category": "アンデッド",
+   "floor": 79,
+   "region": "死霊塔",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "ソードフィッシュ",
+   "category": "水棲生物",
+   "floor": 4,
+   "region": "水路",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "清流のソードフィッシュ",
+   "category": "水棲生物",
+   "floor": 4,
+   "region": "水路",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "渦巻・ソードフィッシュ",
+   "category": "水棲生物",
+   "floor": 4,
+   "region": "水路",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《水路の災厄》ソードフィッシュ",
+   "category": "水棲生物",
+   "floor": 4,
+   "region": "水路",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "鉄砲魚",
+   "category": "水棲生物",
+   "floor": 15,
+   "region": "湖畔",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "湖光の鉄砲魚",
+   "category": "水棲生物",
+   "floor": 15,
+   "region": "湖畔",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "鉄鰭・鉄砲魚",
+   "category": "水棲生物",
+   "floor": 15,
+   "region": "湖畔",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《湖畔の災厄》鉄砲魚",
+   "category": "水棲生物",
+   "floor": 15,
+   "region": "湖畔",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "大蟹",
+   "category": "水棲生物",
+   "floor": 17,
+   "region": "沈没街",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "潮錆の大蟹",
+   "category": "水棲生物",
+   "floor": 17,
+   "region": "沈没街",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "渦巻・大蟹",
+   "category": "水棲生物",
+   "floor": 17,
+   "region": "沈没街",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《沈没街の主》大蟹",
+   "category": "水棲生物",
+   "floor": 17,
+   "region": "沈没街",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "滝登り鮭",
+   "category": "水棲生物",
+   "floor": 20,
+   "region": "大瀑布",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "白波の滝登り鮭",
+   "category": "水棲生物",
+   "floor": 20,
+   "region": "大瀑布",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "渦巻・滝登り鮭",
+   "category": "水棲生物",
+   "floor": 20,
+   "region": "大瀑布",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《大瀑布の主》滝登り鮭",
+   "category": "水棲生物",
+   "floor": 20,
+   "region": "大瀑布",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "洞窟魚",
+   "category": "水棲生物",
+   "floor": 34,
+   "region": "地下河",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "暗流の洞窟魚",
+   "category": "水棲生物",
+   "floor": 34,
+   "region": "地下河",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "鉄鰭・洞窟魚",
+   "category": "水棲生物",
+   "floor": 34,
+   "region": "地下河",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《地下河の主》洞窟魚",
+   "category": "水棲生物",
+   "floor": 34,
+   "region": "地下河",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "鋏海老",
+   "category": "水棲生物",
+   "floor": 34,
+   "region": "地下河",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "暗流の鋏海老",
+   "category": "水棲生物",
+   "floor": 34,
+   "region": "地下河",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "渦巻・鋏海老",
+   "category": "水棲生物",
+   "floor": 34,
+   "region": "地下河",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《地下河の災厄》鋏海老",
+   "category": "水棲生物",
+   "floor": 34,
+   "region": "地下河",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "氷針魚",
+   "category": "水棲生物",
+   "floor": 43,
+   "region": "氷湖",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "薄氷の氷針魚",
+   "category": "水棲生物",
+   "floor": 43,
+   "region": "氷湖",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "渦巻・氷針魚",
+   "category": "水棲生物",
+   "floor": 43,
+   "region": "氷湖",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《氷湖の災厄》氷針魚",
+   "category": "水棲生物",
+   "floor": 43,
+   "region": "氷湖",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "セイウチ",
+   "category": "水棲生物",
+   "floor": 48,
+   "region": "凍港",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "流氷のセイウチ",
+   "category": "水棲生物",
+   "floor": 48,
+   "region": "凍港",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "深潜・セイウチ",
+   "category": "水棲生物",
+   "floor": 48,
+   "region": "凍港",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《凍港の主》セイウチ",
+   "category": "水棲生物",
+   "floor": 48,
+   "region": "凍港",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "氷殻蟹",
+   "category": "水棲生物",
+   "floor": 48,
+   "region": "凍港",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "流氷の氷殻蟹",
+   "category": "水棲生物",
+   "floor": 48,
+   "region": "凍港",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "鉄鰭・氷殻蟹",
+   "category": "水棲生物",
+   "floor": 48,
+   "region": "凍港",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《凍港の災厄》氷殻蟹",
+   "category": "水棲生物",
+   "floor": 48,
+   "region": "凍港",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "火口蟹",
+   "category": "水棲生物",
+   "floor": 52,
+   "region": "溶岩湖",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "溶岩の火口蟹",
+   "category": "水棲生物",
+   "floor": 52,
+   "region": "溶岩湖",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "深潜・火口蟹",
+   "category": "水棲生物",
+   "floor": 52,
+   "region": "溶岩湖",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《溶岩湖の覇者》火口蟹",
+   "category": "水棲生物",
+   "floor": 52,
+   "region": "溶岩湖",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "虹色魚",
+   "category": "水棲生物",
+   "floor": 61,
+   "region": "珊瑚礁",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "珊瑚の虹色魚",
+   "category": "水棲生物",
+   "floor": 61,
+   "region": "珊瑚礁",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "鉄鰭・虹色魚",
+   "category": "水棲生物",
+   "floor": 61,
+   "region": "珊瑚礁",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《珊瑚礁の主》虹色魚",
+   "category": "水棲生物",
+   "floor": 61,
+   "region": "珊瑚礁",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "珊瑚蟹",
+   "category": "水棲生物",
+   "floor": 61,
+   "region": "珊瑚礁",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "珊瑚の珊瑚蟹",
+   "category": "水棲生物",
+   "floor": 61,
+   "region": "珊瑚礁",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "渦巻・珊瑚蟹",
+   "category": "水棲生物",
+   "floor": 61,
+   "region": "珊瑚礁",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《珊瑚礁の災厄》珊瑚蟹",
+   "category": "水棲生物",
+   "floor": 61,
+   "region": "珊瑚礁",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "鋸鮫",
+   "category": "水棲生物",
+   "floor": 62,
+   "region": "暗礁",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "渦潮の鋸鮫",
+   "category": "水棲生物",
+   "floor": 62,
+   "region": "暗礁",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "渦巻・鋸鮫",
+   "category": "水棲生物",
+   "floor": 62,
+   "region": "暗礁",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《暗礁の主》鋸鮫",
+   "category": "水棲生物",
+   "floor": 62,
+   "region": "暗礁",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "毒海月",
+   "category": "水棲生物",
+   "floor": 62,
+   "region": "暗礁",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "渦潮の毒海月",
+   "category": "水棲生物",
+   "floor": 62,
+   "region": "暗礁",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "深潜・毒海月",
+   "category": "水棲生物",
+   "floor": 62,
+   "region": "暗礁",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《暗礁の災厄》毒海月",
+   "category": "水棲生物",
+   "floor": 62,
+   "region": "暗礁",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "灯籠鮟鱇",
+   "category": "水棲生物",
+   "floor": 63,
+   "region": "深海",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "深海の灯籠鮟鱇",
+   "category": "水棲生物",
+   "floor": 63,
+   "region": "深海",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "深潜・灯籠鮟鱇",
+   "category": "水棲生物",
+   "floor": 63,
+   "region": "深海",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《深海の主》灯籠鮟鱇",
+   "category": "水棲生物",
+   "floor": 63,
+   "region": "深海",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "深海烏賊",
+   "category": "水棲生物",
+   "floor": 63,
+   "region": "深海",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "深海の深海烏賊",
+   "category": "水棲生物",
+   "floor": 63,
+   "region": "深海",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "鉄鰭・深海烏賊",
+   "category": "水棲生物",
+   "floor": 63,
+   "region": "深海",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《深海の災厄》深海烏賊",
+   "category": "水棲生物",
+   "floor": 63,
+   "region": "深海",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "槍カジキ",
+   "category": "水棲生物",
+   "floor": 64,
+   "region": "青海城",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "蒼波の槍カジキ",
+   "category": "水棲生物",
+   "floor": 64,
+   "region": "青海城",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "鉄鰭・槍カジキ",
+   "category": "水棲生物",
+   "floor": 64,
+   "region": "青海城",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《青海城の主》槍カジキ",
+   "category": "水棲生物",
+   "floor": 64,
+   "region": "青海城",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "雷鰻",
+   "category": "水棲生物",
+   "floor": 65,
+   "region": "海底神殿",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "雷潮の雷鰻",
+   "category": "水棲生物",
+   "floor": 65,
+   "region": "海底神殿",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "渦巻・雷鰻",
+   "category": "水棲生物",
+   "floor": 65,
+   "region": "海底神殿",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《海底神殿の主》雷鰻",
+   "category": "水棲生物",
+   "floor": 65,
+   "region": "海底神殿",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "帯電クラゲ",
+   "category": "水棲生物",
+   "floor": 68,
+   "region": "雷雲",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "雷光の帯電クラゲ",
+   "category": "水棲生物",
+   "floor": 68,
+   "region": "雷雲",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "鉄鰭・帯電クラゲ",
+   "category": "水棲生物",
+   "floor": 68,
+   "region": "雷雲",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《雷雲の覇者》帯電クラゲ",
+   "category": "水棲生物",
+   "floor": 68,
+   "region": "雷雲",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "虚空海月",
+   "category": "水棲生物",
+   "floor": 96,
+   "region": "星喰いの巣",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "星蝕の虚空海月",
+   "category": "水棲生物",
+   "floor": 96,
+   "region": "星喰いの巣",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "鉄鰭・虚空海月",
+   "category": "水棲生物",
+   "floor": 96,
+   "region": "星喰いの巣",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《星喰いの巣の災厄》虚空海月",
+   "category": "水棲生物",
+   "floor": 96,
+   "region": "星喰いの巣",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "シャドウバット",
+   "category": "鳥・飛行生物",
+   "floor": 6,
+   "region": "地下迷宮",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "薄闇のシャドウバット",
+   "category": "鳥・飛行生物",
+   "floor": 6,
+   "region": "地下迷宮",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "風切・シャドウバット",
+   "category": "鳥・飛行生物",
+   "floor": 6,
+   "region": "地下迷宮",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《地下迷宮の主》シャドウバット",
+   "category": "鳥・飛行生物",
+   "floor": 6,
+   "region": "地下迷宮",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "岩燕",
+   "category": "鳥・飛行生物",
+   "floor": 9,
+   "region": "峡谷",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "赤土の岩燕",
+   "category": "鳥・飛行生物",
+   "floor": 9,
+   "region": "峡谷",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "鉤爪・岩燕",
+   "category": "鳥・飛行生物",
+   "floor": 9,
+   "region": "峡谷",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《峡谷の覇者》岩燕",
+   "category": "鳥・飛行生物",
+   "floor": 9,
+   "region": "峡谷",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "砂鷹",
+   "category": "鳥・飛行生物",
+   "floor": 22,
+   "region": "隊商路",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "砂塵の砂鷹",
+   "category": "鳥・飛行生物",
+   "floor": 22,
+   "region": "隊商路",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "風切・砂鷹",
+   "category": "鳥・飛行生物",
+   "floor": 22,
+   "region": "隊商路",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《隊商路の覇者》砂鷹",
+   "category": "鳥・飛行生物",
+   "floor": 22,
+   "region": "隊商路",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "砂梟",
+   "category": "鳥・飛行生物",
+   "floor": 29,
+   "region": "星見台",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "星砂の砂梟",
+   "category": "鳥・飛行生物",
+   "floor": 29,
+   "region": "星見台",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "鉤爪・砂梟",
+   "category": "鳥・飛行生物",
+   "floor": 29,
+   "region": "星見台",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《星見台の主》砂梟",
+   "category": "鳥・飛行生物",
+   "floor": 29,
+   "region": "星見台",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "水晶蝙蝠",
+   "category": "鳥・飛行生物",
+   "floor": 33,
+   "region": "結晶洞",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "紫晶の水晶蝙蝠",
+   "category": "鳥・飛行生物",
+   "floor": 33,
+   "region": "結晶洞",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "風切・水晶蝙蝠",
+   "category": "鳥・飛行生物",
+   "floor": 33,
+   "region": "結晶洞",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《結晶洞の主》水晶蝙蝠",
+   "category": "鳥・飛行生物",
+   "floor": 33,
+   "region": "結晶洞",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "雪鷲",
+   "category": "鳥・飛行生物",
+   "floor": 45,
+   "region": "白峰",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "雪崩の雪鷲",
+   "category": "鳥・飛行生物",
+   "floor": 45,
+   "region": "白峰",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "鉤爪・雪鷲",
+   "category": "鳥・飛行生物",
+   "floor": 45,
+   "region": "白峰",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《白峰の覇者》雪鷲",
+   "category": "鳥・飛行生物",
+   "floor": 45,
+   "region": "白峰",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "夜梟",
+   "category": "鳥・飛行生物",
+   "floor": 47,
+   "region": "極夜",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "極夜の夜梟",
+   "category": "鳥・飛行生物",
+   "floor": 47,
+   "region": "極夜",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "風切・夜梟",
+   "category": "鳥・飛行生物",
+   "floor": 47,
+   "region": "極夜",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《極夜の災厄》夜梟",
+   "category": "鳥・飛行生物",
+   "floor": 47,
+   "region": "極夜",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "白孔雀",
+   "category": "鳥・飛行生物",
+   "floor": 49,
+   "region": "氷晶宮",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "氷華の白孔雀",
+   "category": "鳥・飛行生物",
+   "floor": 49,
+   "region": "氷晶宮",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "鉄翼・白孔雀",
+   "category": "鳥・飛行生物",
+   "floor": 49,
+   "region": "氷晶宮",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《氷晶宮の主》白孔雀",
+   "category": "鳥・飛行生物",
+   "floor": 49,
+   "region": "氷晶宮",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "火走り鳥",
+   "category": "鳥・飛行生物",
+   "floor": 59,
+   "region": "竜骨道",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "竜火の火走り鳥",
+   "category": "鳥・飛行生物",
+   "floor": 59,
+   "region": "竜骨道",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "鉤爪・火走り鳥",
+   "category": "鳥・飛行生物",
+   "floor": 59,
+   "region": "竜骨道",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《竜骨道の主》火走り鳥",
+   "category": "鳥・飛行生物",
+   "floor": 59,
+   "region": "竜骨道",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "ハーピー",
+   "category": "鳥・飛行生物",
+   "floor": 66,
+   "region": "浮島",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "浮雲のハーピー",
+   "category": "鳥・飛行生物",
+   "floor": 66,
+   "region": "浮島",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "鉄翼・ハーピー",
+   "category": "鳥・飛行生物",
+   "floor": 66,
+   "region": "浮島",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《浮島の災厄》ハーピー",
+   "category": "鳥・飛行生物",
+   "floor": 66,
+   "region": "浮島",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "風切り隼",
+   "category": "鳥・飛行生物",
+   "floor": 67,
+   "region": "風車丘",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "疾風の風切り隼",
+   "category": "鳥・飛行生物",
+   "floor": 67,
+   "region": "風車丘",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "鉤爪・風切り隼",
+   "category": "鳥・飛行生物",
+   "floor": 67,
+   "region": "風車丘",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《風車丘の災厄》風切り隼",
+   "category": "鳥・飛行生物",
+   "floor": 67,
+   "region": "風車丘",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "雷鳥",
+   "category": "鳥・飛行生物",
+   "floor": 68,
+   "region": "雷雲",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "雷光の雷鳥",
+   "category": "鳥・飛行生物",
+   "floor": 68,
+   "region": "雷雲",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "風切・雷鳥",
+   "category": "鳥・飛行生物",
+   "floor": 68,
+   "region": "雷雲",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《雷雲の災厄》雷鳥",
+   "category": "鳥・飛行生物",
+   "floor": 68,
+   "region": "雷雲",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "吸血蝙蝠",
+   "category": "鳥・飛行生物",
+   "floor": 72,
+   "region": "霧街",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "濃霧の吸血蝙蝠",
+   "category": "鳥・飛行生物",
+   "floor": 72,
+   "region": "霧街",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "鉄翼・吸血蝙蝠",
+   "category": "鳥・飛行生物",
+   "floor": 72,
+   "region": "霧街",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《霧街の災厄》吸血蝙蝠",
+   "category": "鳥・飛行生物",
+   "floor": 72,
+   "region": "霧街",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "死霊鴉",
+   "category": "鳥・飛行生物",
+   "floor": 79,
+   "region": "死霊塔",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "死霊の死霊鴉",
+   "category": "鳥・飛行生物",
+   "floor": 79,
+   "region": "死霊塔",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "鉄翼・死霊鴉",
+   "category": "鳥・飛行生物",
+   "floor": 79,
+   "region": "死霊塔",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《死霊塔の主》死霊鴉",
+   "category": "鳥・飛行生物",
+   "floor": 79,
+   "region": "死霊塔",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "彗星鷹",
+   "category": "鳥・飛行生物",
+   "floor": 88,
+   "region": "天文塔",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "月光の彗星鷹",
+   "category": "鳥・飛行生物",
+   "floor": 88,
+   "region": "天文塔",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "鉄翼・彗星鷹",
+   "category": "鳥・飛行生物",
+   "floor": 88,
+   "region": "天文塔",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《天文塔の主》彗星鷹",
+   "category": "鳥・飛行生物",
+   "floor": 88,
+   "region": "天文塔",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "ルインセンチネル",
+   "category": "ゴーレム・機械",
+   "floor": 5,
+   "region": "古代遺跡",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "苔石のルインセンチネル",
+   "category": "ゴーレム・機械",
+   "floor": 5,
+   "region": "古代遺跡",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "重装・ルインセンチネル",
+   "category": "ゴーレム・機械",
+   "floor": 5,
+   "region": "古代遺跡",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《古代遺跡の覇者》ルインセンチネル",
+   "category": "ゴーレム・機械",
+   "floor": 5,
+   "region": "古代遺跡",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "ロックゴーレム",
+   "category": "ゴーレム・機械",
+   "floor": 9,
+   "region": "峡谷",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "赤土のロックゴーレム",
+   "category": "ゴーレム・機械",
+   "floor": 9,
+   "region": "峡谷",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "重装・ロックゴーレム",
+   "category": "ゴーレム・機械",
+   "floor": 9,
+   "region": "峡谷",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《峡谷の災厄》ロックゴーレム",
+   "category": "ゴーレム・機械",
+   "floor": 9,
+   "region": "峡谷",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "錨の魔像",
+   "category": "ゴーレム・機械",
+   "floor": 17,
+   "region": "沈没街",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "潮錆の錨の魔像",
+   "category": "ゴーレム・機械",
+   "floor": 17,
+   "region": "沈没街",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "重装・錨の魔像",
+   "category": "ゴーレム・機械",
+   "floor": 17,
+   "region": "沈没街",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《沈没街の覇者》錨の魔像",
+   "category": "ゴーレム・機械",
+   "floor": 17,
+   "region": "沈没街",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "塩の巨像",
+   "category": "ゴーレム・機械",
+   "floor": 23,
+   "region": "塩湖",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "塩晶の塩の巨像",
+   "category": "ゴーレム・機械",
+   "floor": 23,
+   "region": "塩湖",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "重装・塩の巨像",
+   "category": "ゴーレム・機械",
+   "floor": 23,
+   "region": "塩湖",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《塩湖の覇者》塩の巨像",
+   "category": "ゴーレム・機械",
+   "floor": 23,
+   "region": "塩湖",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "攻城人形",
+   "category": "ゴーレム・機械",
+   "floor": 25,
+   "region": "荒城",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "戦塵の攻城人形",
+   "category": "ゴーレム・機械",
+   "floor": 25,
+   "region": "荒城",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "魔導・攻城人形",
+   "category": "ゴーレム・機械",
+   "floor": 25,
+   "region": "荒城",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《荒城の覇者》攻城人形",
+   "category": "ゴーレム・機械",
+   "floor": 25,
+   "region": "荒城",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "石翼ガーゴイル",
+   "category": "ゴーレム・機械",
+   "floor": 28,
+   "region": "石柱群",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "砂岩の石翼ガーゴイル",
+   "category": "ゴーレム・機械",
+   "floor": 28,
+   "region": "石柱群",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "魔導・石翼ガーゴイル",
+   "category": "ゴーレム・機械",
+   "floor": 28,
+   "region": "石柱群",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《石柱群の覇者》石翼ガーゴイル",
+   "category": "ゴーレム・機械",
+   "floor": 28,
+   "region": "石柱群",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "銅の自動兵",
+   "category": "ゴーレム・機械",
+   "floor": 32,
+   "region": "銅脈",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "赤銅の銅の自動兵",
+   "category": "ゴーレム・機械",
+   "floor": 32,
+   "region": "銅脈",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "重装・銅の自動兵",
+   "category": "ゴーレム・機械",
+   "floor": 32,
+   "region": "銅脈",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《銅脈の覇者》銅の自動兵",
+   "category": "ゴーレム・機械",
+   "floor": 32,
+   "region": "銅脈",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "鋳鉄ゴーレム",
+   "category": "ゴーレム・機械",
+   "floor": 35,
+   "region": "鍛冶街",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "炉火の鋳鉄ゴーレム",
+   "category": "ゴーレム・機械",
+   "floor": 35,
+   "region": "鍛冶街",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "重装・鋳鉄ゴーレム",
+   "category": "ゴーレム・機械",
+   "floor": 35,
+   "region": "鍛冶街",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《鍛冶街の覇者》鋳鉄ゴーレム",
+   "category": "ゴーレム・機械",
+   "floor": 35,
+   "region": "鍛冶街",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "暴走トロッコ",
+   "category": "ゴーレム・機械",
+   "floor": 38,
+   "region": "廃線",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "煤煙の暴走トロッコ",
+   "category": "ゴーレム・機械",
+   "floor": 38,
+   "region": "廃線",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "重装・暴走トロッコ",
+   "category": "ゴーレム・機械",
+   "floor": 38,
+   "region": "廃線",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《廃線の覇者》暴走トロッコ",
+   "category": "ゴーレム・機械",
+   "floor": 38,
+   "region": "廃線",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "氷柱ゴーレム",
+   "category": "ゴーレム・機械",
+   "floor": 46,
+   "region": "氷窟",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "氷柱の氷柱ゴーレム",
+   "category": "ゴーレム・機械",
+   "floor": 46,
+   "region": "氷窟",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "魔導・氷柱ゴーレム",
+   "category": "ゴーレム・機械",
+   "floor": 46,
+   "region": "氷窟",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《氷窟の覇者》氷柱ゴーレム",
+   "category": "ゴーレム・機械",
+   "floor": 46,
+   "region": "氷窟",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "蒸気兵",
+   "category": "ゴーレム・機械",
+   "floor": 54,
+   "region": "噴気谷",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "蒸気の蒸気兵",
+   "category": "ゴーレム・機械",
+   "floor": 54,
+   "region": "噴気谷",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "強化・蒸気兵",
+   "category": "ゴーレム・機械",
+   "floor": 54,
+   "region": "噴気谷",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《噴気谷の覇者》蒸気兵",
+   "category": "ゴーレム・機械",
+   "floor": 54,
+   "region": "噴気谷",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "黒鉄巨兵",
+   "category": "ゴーレム・機械",
+   "floor": 58,
+   "region": "黒鉄工廠",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "黒鉄の黒鉄巨兵",
+   "category": "ゴーレム・機械",
+   "floor": 58,
+   "region": "黒鉄工廠",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "魔導・黒鉄巨兵",
+   "category": "ゴーレム・機械",
+   "floor": 58,
+   "region": "黒鉄工廠",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《黒鉄工廠の覇者》黒鉄巨兵",
+   "category": "ゴーレム・機械",
+   "floor": 58,
+   "region": "黒鉄工廠",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "貝殻巨兵",
+   "category": "ゴーレム・機械",
+   "floor": 65,
+   "region": "海底神殿",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "雷潮の貝殻巨兵",
+   "category": "ゴーレム・機械",
+   "floor": 65,
+   "region": "海底神殿",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "魔導・貝殻巨兵",
+   "category": "ゴーレム・機械",
+   "floor": 65,
+   "region": "海底神殿",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《海底神殿の災厄》貝殻巨兵",
+   "category": "ゴーレム・機械",
+   "floor": 65,
+   "region": "海底神殿",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "風車人形",
+   "category": "ゴーレム・機械",
+   "floor": 67,
+   "region": "風車丘",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "疾風の風車人形",
+   "category": "ゴーレム・機械",
+   "floor": 67,
+   "region": "風車丘",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "魔導・風車人形",
+   "category": "ゴーレム・機械",
+   "floor": 67,
+   "region": "風車丘",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《風車丘の覇者》風車人形",
+   "category": "ゴーレム・機械",
+   "floor": 67,
+   "region": "風車丘",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "墓守ゴーレム",
+   "category": "ゴーレム・機械",
+   "floor": 71,
+   "region": "墓地",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "墓土の墓守ゴーレム",
+   "category": "ゴーレム・機械",
+   "floor": 71,
+   "region": "墓地",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "重装・墓守ゴーレム",
+   "category": "ゴーレム・機械",
+   "floor": 71,
+   "region": "墓地",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《墓地の覇者》墓守ゴーレム",
+   "category": "ゴーレム・機械",
+   "floor": 71,
+   "region": "墓地",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "リビングアーマー",
+   "category": "ゴーレム・機械",
+   "floor": 74,
+   "region": "魔城",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "魔炎のリビングアーマー",
+   "category": "ゴーレム・機械",
+   "floor": 74,
+   "region": "魔城",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "魔導・リビングアーマー",
+   "category": "ゴーレム・機械",
+   "floor": 74,
+   "region": "魔城",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《魔城の災厄》リビングアーマー",
+   "category": "ゴーレム・機械",
+   "floor": 74,
+   "region": "魔城",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "処刑人形",
+   "category": "ゴーレム・機械",
+   "floor": 77,
+   "region": "処刑場",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "断罪の処刑人形",
+   "category": "ゴーレム・機械",
+   "floor": 77,
+   "region": "処刑場",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "重装・処刑人形",
+   "category": "ゴーレム・機械",
+   "floor": 77,
+   "region": "処刑場",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《処刑場の覇者》処刑人形",
+   "category": "ゴーレム・機械",
+   "floor": 77,
+   "region": "処刑場",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "白磁兵",
+   "category": "ゴーレム・機械",
+   "floor": 81,
+   "region": "白雲門",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "白雲の白磁兵",
+   "category": "ゴーレム・機械",
+   "floor": 81,
+   "region": "白雲門",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "強化・白磁兵",
+   "category": "ゴーレム・機械",
+   "floor": 81,
+   "region": "白雲門",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《白雲門の覇者》白磁兵",
+   "category": "ゴーレム・機械",
+   "floor": 81,
+   "region": "白雲門",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "鐘の魔像",
+   "category": "ゴーレム・機械",
+   "floor": 83,
+   "region": "聖堂",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "聖鐘の鐘の魔像",
+   "category": "ゴーレム・機械",
+   "floor": 83,
+   "region": "聖堂",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "重装・鐘の魔像",
+   "category": "ゴーレム・機械",
+   "floor": 83,
+   "region": "聖堂",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《聖堂の覇者》鐘の魔像",
+   "category": "ゴーレム・機械",
+   "floor": 83,
+   "region": "聖堂",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "星図人形",
+   "category": "ゴーレム・機械",
+   "floor": 84,
+   "region": "星廊",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "星光の星図人形",
+   "category": "ゴーレム・機械",
+   "floor": 84,
+   "region": "星廊",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "強化・星図人形",
+   "category": "ゴーレム・機械",
+   "floor": 84,
+   "region": "星廊",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《星廊の覇者》星図人形",
+   "category": "ゴーレム・機械",
+   "floor": 84,
+   "region": "星廊",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "天球儀兵",
+   "category": "ゴーレム・機械",
+   "floor": 88,
+   "region": "天文塔",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "月光の天球儀兵",
+   "category": "ゴーレム・機械",
+   "floor": 88,
+   "region": "天文塔",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "魔導・天球儀兵",
+   "category": "ゴーレム・機械",
+   "floor": 88,
+   "region": "天文塔",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《天文塔の覇者》天球儀兵",
+   "category": "ゴーレム・機械",
+   "floor": 88,
+   "region": "天文塔",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "砂時計兵",
+   "category": "ゴーレム・機械",
+   "floor": 95,
+   "region": "時の回廊",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "時渡りの砂時計兵",
+   "category": "ゴーレム・機械",
+   "floor": 95,
+   "region": "時の回廊",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "魔導・砂時計兵",
+   "category": "ゴーレム・機械",
+   "floor": 95,
+   "region": "時の回廊",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《時の回廊の災厄》砂時計兵",
+   "category": "ゴーレム・機械",
+   "floor": 95,
+   "region": "時の回廊",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "天蓋の守護像",
+   "category": "ゴーレム・機械",
+   "floor": 100,
+   "region": "紅玉宮",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "紅玉の天蓋の守護像",
+   "category": "ゴーレム・機械",
+   "floor": 100,
+   "region": "紅玉宮",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "魔導・天蓋の守護像",
+   "category": "ゴーレム・機械",
+   "floor": 100,
+   "region": "紅玉宮",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《紅玉宮の覇者》天蓋の守護像",
+   "category": "ゴーレム・機械",
+   "floor": 100,
+   "region": "紅玉宮",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "炎魔人",
+   "category": "悪魔・魔獣",
+   "floor": 60,
+   "region": "大火口",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "噴炎の炎魔人",
+   "category": "悪魔・魔獣",
+   "floor": 60,
+   "region": "大火口",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "狂乱・炎魔人",
+   "category": "悪魔・魔獣",
+   "floor": 60,
+   "region": "大火口",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《大火口の災厄》炎魔人",
+   "category": "悪魔・魔獣",
+   "floor": 60,
+   "region": "大火口",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "吸血鬼",
+   "category": "悪魔・魔獣",
+   "floor": 72,
+   "region": "霧街",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "濃霧の吸血鬼",
+   "category": "悪魔・魔獣",
+   "floor": 72,
+   "region": "霧街",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "獄炎・吸血鬼",
+   "category": "悪魔・魔獣",
+   "floor": 72,
+   "region": "霧街",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《霧街の覇者》吸血鬼",
+   "category": "悪魔・魔獣",
+   "floor": 72,
+   "region": "霧街",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "魔猟犬",
+   "category": "悪魔・魔獣",
+   "floor": 74,
+   "region": "魔城",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "魔炎の魔猟犬",
+   "category": "悪魔・魔獣",
+   "floor": 74,
+   "region": "魔城",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "獄炎・魔猟犬",
+   "category": "悪魔・魔獣",
+   "floor": 74,
+   "region": "魔城",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《魔城の主》魔猟犬",
+   "category": "悪魔・魔獣",
+   "floor": 74,
+   "region": "魔城",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "双角悪魔",
+   "category": "悪魔・魔獣",
+   "floor": 74,
+   "region": "魔城",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "魔炎の双角悪魔",
+   "category": "悪魔・魔獣",
+   "floor": 74,
+   "region": "魔城",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "狂乱・双角悪魔",
+   "category": "悪魔・魔獣",
+   "floor": 74,
+   "region": "魔城",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《魔城の覇者》双角悪魔",
+   "category": "悪魔・魔獣",
+   "floor": 74,
+   "region": "魔城",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "三眼狼",
+   "category": "悪魔・魔獣",
+   "floor": 80,
+   "region": "冥府",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "冥府の三眼狼",
+   "category": "悪魔・魔獣",
+   "floor": 80,
+   "region": "冥府",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "獄炎・三眼狼",
+   "category": "悪魔・魔獣",
+   "floor": 80,
+   "region": "冥府",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《冥府の主》三眼狼",
+   "category": "悪魔・魔獣",
+   "floor": 80,
+   "region": "冥府",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "冥界の番兵",
+   "category": "悪魔・魔獣",
+   "floor": 80,
+   "region": "冥府",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "冥府の冥界の番兵",
+   "category": "悪魔・魔獣",
+   "floor": 80,
+   "region": "冥府",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "呪印・冥界の番兵",
+   "category": "悪魔・魔獣",
+   "floor": 80,
+   "region": "冥府",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《冥府の災厄》冥界の番兵",
+   "category": "悪魔・魔獣",
+   "floor": 80,
+   "region": "冥府",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "堕天使",
+   "category": "悪魔・魔獣",
+   "floor": 86,
+   "region": "黄昏宮",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "黄昏の堕天使",
+   "category": "悪魔・魔獣",
+   "floor": 86,
+   "region": "黄昏宮",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "呪印・堕天使",
+   "category": "悪魔・魔獣",
+   "floor": 86,
+   "region": "黄昏宮",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《黄昏宮の災厄》堕天使",
+   "category": "悪魔・魔獣",
+   "floor": 86,
+   "region": "黄昏宮",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "忘却の猟犬",
+   "category": "悪魔・魔獣",
+   "floor": 97,
+   "region": "忘却城",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "忘却の忘却の猟犬",
+   "category": "悪魔・魔獣",
+   "floor": 97,
+   "region": "忘却城",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "狂乱・忘却の猟犬",
+   "category": "悪魔・魔獣",
+   "floor": 97,
+   "region": "忘却城",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《忘却城の主》忘却の猟犬",
+   "category": "悪魔・魔獣",
+   "floor": 97,
+   "region": "忘却城",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "黙示の騎士",
+   "category": "悪魔・魔獣",
+   "floor": 98,
+   "region": "終末平原",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "終末の黙示の騎士",
+   "category": "悪魔・魔獣",
+   "floor": 98,
+   "region": "終末平原",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "呪印・黙示の騎士",
+   "category": "悪魔・魔獣",
+   "floor": 98,
+   "region": "終末平原",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《終末平原の災厄》黙示の騎士",
+   "category": "悪魔・魔獣",
+   "floor": 98,
+   "region": "終末平原",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "ワイバーン",
+   "category": "ドラゴン",
+   "floor": 10,
+   "region": "竜の巣",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "燻火のワイバーン",
+   "category": "ドラゴン",
+   "floor": 10,
+   "region": "竜の巣",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "重鱗・ワイバーン",
+   "category": "ドラゴン",
+   "floor": 10,
+   "region": "竜の巣",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《竜の巣の災厄》ワイバーン",
+   "category": "ドラゴン",
+   "floor": 10,
+   "region": "竜の巣",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "水竜",
+   "category": "ドラゴン",
+   "floor": 20,
+   "region": "大瀑布",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "白波の水竜",
+   "category": "ドラゴン",
+   "floor": 20,
+   "region": "大瀑布",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "逆鱗・水竜",
+   "category": "ドラゴン",
+   "floor": 20,
+   "region": "大瀑布",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《大瀑布の覇者》水竜",
+   "category": "ドラゴン",
+   "floor": 20,
+   "region": "大瀑布",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "盲目の地竜",
+   "category": "ドラゴン",
+   "floor": 24,
+   "region": "石窟",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "地鳴りの盲目の地竜",
+   "category": "ドラゴン",
+   "floor": 24,
+   "region": "石窟",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "重鱗・盲目の地竜",
+   "category": "ドラゴン",
+   "floor": 24,
+   "region": "石窟",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《石窟の覇者》盲目の地竜",
+   "category": "ドラゴン",
+   "floor": 24,
+   "region": "石窟",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "日輪竜",
+   "category": "ドラゴン",
+   "floor": 30,
+   "region": "太陽神殿",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "灼日の日輪竜",
+   "category": "ドラゴン",
+   "floor": 30,
+   "region": "太陽神殿",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "重鱗・日輪竜",
+   "category": "ドラゴン",
+   "floor": 30,
+   "region": "太陽神殿",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《太陽神殿の覇者》日輪竜",
+   "category": "ドラゴン",
+   "floor": 30,
+   "region": "太陽神殿",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "結晶竜",
+   "category": "ドラゴン",
+   "floor": 33,
+   "region": "結晶洞",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "紫晶の結晶竜",
+   "category": "ドラゴン",
+   "floor": 33,
+   "region": "結晶洞",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "重鱗・結晶竜",
+   "category": "ドラゴン",
+   "floor": 33,
+   "region": "結晶洞",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《結晶洞の覇者》結晶竜",
+   "category": "ドラゴン",
+   "floor": 33,
+   "region": "結晶洞",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "地脈竜",
+   "category": "ドラゴン",
+   "floor": 40,
+   "region": "地底王国",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "地脈の地脈竜",
+   "category": "ドラゴン",
+   "floor": 40,
+   "region": "地底王国",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "双角・地脈竜",
+   "category": "ドラゴン",
+   "floor": 40,
+   "region": "地底王国",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《地底王国の覇者》地脈竜",
+   "category": "ドラゴン",
+   "floor": 40,
+   "region": "地底王国",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "氷晶竜",
+   "category": "ドラゴン",
+   "floor": 49,
+   "region": "氷晶宮",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "氷華の氷晶竜",
+   "category": "ドラゴン",
+   "floor": 49,
+   "region": "氷晶宮",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "双角・氷晶竜",
+   "category": "ドラゴン",
+   "floor": 49,
+   "region": "氷晶宮",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《氷晶宮の覇者》氷晶竜",
+   "category": "ドラゴン",
+   "floor": 49,
+   "region": "氷晶宮",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "古代白竜",
+   "category": "ドラゴン",
+   "floor": 50,
+   "region": "霊峰",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "白銀の古代白竜",
+   "category": "ドラゴン",
+   "floor": 50,
+   "region": "霊峰",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "逆鱗・古代白竜",
+   "category": "ドラゴン",
+   "floor": 50,
+   "region": "霊峰",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《霊峰の覇者》古代白竜",
+   "category": "ドラゴン",
+   "floor": 50,
+   "region": "霊峰",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "飛炎竜",
+   "category": "ドラゴン",
+   "floor": 59,
+   "region": "竜骨道",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "竜火の飛炎竜",
+   "category": "ドラゴン",
+   "floor": 59,
+   "region": "竜骨道",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "逆鱗・飛炎竜",
+   "category": "ドラゴン",
+   "floor": 59,
+   "region": "竜骨道",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《竜骨道の覇者》飛炎竜",
+   "category": "ドラゴン",
+   "floor": 59,
+   "region": "竜骨道",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "溶岩竜",
+   "category": "ドラゴン",
+   "floor": 60,
+   "region": "大火口",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "噴炎の溶岩竜",
+   "category": "ドラゴン",
+   "floor": 60,
+   "region": "大火口",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "重鱗・溶岩竜",
+   "category": "ドラゴン",
+   "floor": 60,
+   "region": "大火口",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《大火口の覇者》溶岩竜",
+   "category": "ドラゴン",
+   "floor": 60,
+   "region": "大火口",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "蒼鱗竜",
+   "category": "ドラゴン",
+   "floor": 64,
+   "region": "青海城",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "蒼波の蒼鱗竜",
+   "category": "ドラゴン",
+   "floor": 64,
+   "region": "青海城",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "双角・蒼鱗竜",
+   "category": "ドラゴン",
+   "floor": 64,
+   "region": "青海城",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《青海城の覇者》蒼鱗竜",
+   "category": "ドラゴン",
+   "floor": 64,
+   "region": "青海城",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "嵐竜",
+   "category": "ドラゴン",
+   "floor": 70,
+   "region": "雲上庭園",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "嵐の嵐竜",
+   "category": "ドラゴン",
+   "floor": 70,
+   "region": "雲上庭園",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "双角・嵐竜",
+   "category": "ドラゴン",
+   "floor": 70,
+   "region": "雲上庭園",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《雲上庭園の覇者》嵐竜",
+   "category": "ドラゴン",
+   "floor": 70,
+   "region": "雲上庭園",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "冥竜",
+   "category": "ドラゴン",
+   "floor": 80,
+   "region": "冥府",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "冥府の冥竜",
+   "category": "ドラゴン",
+   "floor": 80,
+   "region": "冥府",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "逆鱗・冥竜",
+   "category": "ドラゴン",
+   "floor": 80,
+   "region": "冥府",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《冥府の覇者》冥竜",
+   "category": "ドラゴン",
+   "floor": 80,
+   "region": "冥府",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "鏡竜",
+   "category": "ドラゴン",
+   "floor": 87,
+   "region": "鏡の間",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "鏡面の鏡竜",
+   "category": "ドラゴン",
+   "floor": 87,
+   "region": "鏡の間",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "重鱗・鏡竜",
+   "category": "ドラゴン",
+   "floor": 87,
+   "region": "鏡の間",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《鏡の間の覇者》鏡竜",
+   "category": "ドラゴン",
+   "floor": 87,
+   "region": "鏡の間",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "聖光竜",
+   "category": "ドラゴン",
+   "floor": 90,
+   "region": "天頂神殿",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "天光の聖光竜",
+   "category": "ドラゴン",
+   "floor": 90,
+   "region": "天頂神殿",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "重鱗・聖光竜",
+   "category": "ドラゴン",
+   "floor": 90,
+   "region": "天頂神殿",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《天頂神殿の覇者》聖光竜",
+   "category": "ドラゴン",
+   "floor": 90,
+   "region": "天頂神殿",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "時空竜",
+   "category": "ドラゴン",
+   "floor": 95,
+   "region": "時の回廊",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "時渡りの時空竜",
+   "category": "ドラゴン",
+   "floor": 95,
+   "region": "時の回廊",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "逆鱗・時空竜",
+   "category": "ドラゴン",
+   "floor": 95,
+   "region": "時の回廊",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《時の回廊の覇者》時空竜",
+   "category": "ドラゴン",
+   "floor": 95,
+   "region": "時の回廊",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "星骸竜",
+   "category": "ドラゴン",
+   "floor": 96,
+   "region": "星喰いの巣",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "星蝕の星骸竜",
+   "category": "ドラゴン",
+   "floor": 96,
+   "region": "星喰いの巣",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "重鱗・星骸竜",
+   "category": "ドラゴン",
+   "floor": 96,
+   "region": "星喰いの巣",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《星喰いの巣の覇者》星骸竜",
+   "category": "ドラゴン",
+   "floor": 96,
+   "region": "星喰いの巣",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "破滅竜",
+   "category": "ドラゴン",
+   "floor": 98,
+   "region": "終末平原",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "終末の破滅竜",
+   "category": "ドラゴン",
+   "floor": 98,
+   "region": "終末平原",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "逆鱗・破滅竜",
+   "category": "ドラゴン",
+   "floor": 98,
+   "region": "終末平原",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《終末平原の覇者》破滅竜",
+   "category": "ドラゴン",
+   "floor": 98,
+   "region": "終末平原",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "原初竜",
+   "category": "ドラゴン",
+   "floor": 99,
+   "region": "黒白門",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "白夜の原初竜",
+   "category": "ドラゴン",
+   "floor": 99,
+   "region": "黒白門",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "重鱗・原初竜",
+   "category": "ドラゴン",
+   "floor": 99,
+   "region": "黒白門",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《黒白門の覇者》原初竜",
+   "category": "ドラゴン",
+   "floor": 99,
+   "region": "黒白門",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "水草の精",
+   "category": "精霊",
+   "floor": 15,
+   "region": "湖畔",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "湖光の水草の精",
+   "category": "精霊",
+   "floor": 15,
+   "region": "湖畔",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "暴走・水草の精",
+   "category": "精霊",
+   "floor": 15,
+   "region": "湖畔",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《湖畔の覇者》水草の精",
+   "category": "精霊",
+   "floor": 15,
+   "region": "湖畔",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "水飛沫の精",
+   "category": "精霊",
+   "floor": 20,
+   "region": "大瀑布",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "白波の水飛沫の精",
+   "category": "精霊",
+   "floor": 20,
+   "region": "大瀑布",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "共鳴・水飛沫の精",
+   "category": "精霊",
+   "floor": 20,
+   "region": "大瀑布",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《大瀑布の災厄》水飛沫の精",
+   "category": "精霊",
+   "floor": 20,
+   "region": "大瀑布",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "蜃気楼の精",
+   "category": "精霊",
+   "floor": 27,
+   "region": "熱砂",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "陽炎の蜃気楼の精",
+   "category": "精霊",
+   "floor": 27,
+   "region": "熱砂",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "暴走・蜃気楼の精",
+   "category": "精霊",
+   "floor": 27,
+   "region": "熱砂",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《熱砂の覇者》蜃気楼の精",
+   "category": "精霊",
+   "floor": 27,
+   "region": "熱砂",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "星屑の精",
+   "category": "精霊",
+   "floor": 29,
+   "region": "星見台",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "星砂の星屑の精",
+   "category": "精霊",
+   "floor": 29,
+   "region": "星見台",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "結晶・星屑の精",
+   "category": "精霊",
+   "floor": 29,
+   "region": "星見台",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《星見台の覇者》星屑の精",
+   "category": "精霊",
+   "floor": 29,
+   "region": "星見台",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "霜の精",
+   "category": "精霊",
+   "floor": 41,
+   "region": "雪原",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "粉雪の霜の精",
+   "category": "精霊",
+   "floor": 41,
+   "region": "雪原",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "結晶・霜の精",
+   "category": "精霊",
+   "floor": 41,
+   "region": "雪原",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《雪原の覇者》霜の精",
+   "category": "精霊",
+   "floor": 41,
+   "region": "雪原",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "雪松の精",
+   "category": "精霊",
+   "floor": 42,
+   "region": "針葉樹林",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "樹氷の雪松の精",
+   "category": "精霊",
+   "floor": 42,
+   "region": "針葉樹林",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "結晶・雪松の精",
+   "category": "精霊",
+   "floor": 42,
+   "region": "針葉樹林",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《針葉樹林の災厄》雪松の精",
+   "category": "精霊",
+   "floor": 42,
+   "region": "針葉樹林",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "雪女",
+   "category": "精霊",
+   "floor": 47,
+   "region": "極夜",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "極夜の雪女",
+   "category": "精霊",
+   "floor": 47,
+   "region": "極夜",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "結晶・雪女",
+   "category": "精霊",
+   "floor": 47,
+   "region": "極夜",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《極夜の覇者》雪女",
+   "category": "精霊",
+   "floor": 47,
+   "region": "極夜",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "風雪の精",
+   "category": "精霊",
+   "floor": 50,
+   "region": "霊峰",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "白銀の風雪の精",
+   "category": "精霊",
+   "floor": 50,
+   "region": "霊峰",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "共鳴・風雪の精",
+   "category": "精霊",
+   "floor": 50,
+   "region": "霊峰",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《霊峰の災厄》風雪の精",
+   "category": "精霊",
+   "floor": 50,
+   "region": "霊峰",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "火花の精",
+   "category": "精霊",
+   "floor": 51,
+   "region": "火山麓",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "焦熱の火花の精",
+   "category": "精霊",
+   "floor": 51,
+   "region": "火山麓",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "暴走・火花の精",
+   "category": "精霊",
+   "floor": 51,
+   "region": "火山麓",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《火山麓の覇者》火花の精",
+   "category": "精霊",
+   "floor": 51,
+   "region": "火山麓",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "鬼火",
+   "category": "精霊",
+   "floor": 56,
+   "region": "火葬場",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "鬼火の鬼火",
+   "category": "精霊",
+   "floor": 56,
+   "region": "火葬場",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "結晶・鬼火",
+   "category": "精霊",
+   "floor": 56,
+   "region": "火葬場",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《火葬場の覇者》鬼火",
+   "category": "精霊",
+   "floor": 56,
+   "region": "火葬場",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "毒煙の精",
+   "category": "精霊",
+   "floor": 57,
+   "region": "硫黄沼",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "硫黄の毒煙の精",
+   "category": "精霊",
+   "floor": 57,
+   "region": "硫黄沼",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "暴走・毒煙の精",
+   "category": "精霊",
+   "floor": 57,
+   "region": "硫黄沼",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《硫黄沼の覇者》毒煙の精",
+   "category": "精霊",
+   "floor": 57,
+   "region": "硫黄沼",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "珊瑚の精",
+   "category": "精霊",
+   "floor": 61,
+   "region": "珊瑚礁",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "珊瑚の珊瑚の精",
+   "category": "精霊",
+   "floor": 61,
+   "region": "珊瑚礁",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "共鳴・珊瑚の精",
+   "category": "精霊",
+   "floor": 61,
+   "region": "珊瑚礁",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《珊瑚礁の覇者》珊瑚の精",
+   "category": "精霊",
+   "floor": 61,
+   "region": "珊瑚礁",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "聖樹の精",
+   "category": "精霊",
+   "floor": 82,
+   "region": "光庭",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "陽光の聖樹の精",
+   "category": "精霊",
+   "floor": 82,
+   "region": "光庭",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "共鳴・聖樹の精",
+   "category": "精霊",
+   "floor": 82,
+   "region": "光庭",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《光庭の覇者》聖樹の精",
+   "category": "精霊",
+   "floor": 82,
+   "region": "光庭",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "夕焼けの精",
+   "category": "精霊",
+   "floor": 86,
+   "region": "黄昏宮",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "黄昏の夕焼けの精",
+   "category": "精霊",
+   "floor": 86,
+   "region": "黄昏宮",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "結晶・夕焼けの精",
+   "category": "精霊",
+   "floor": 86,
+   "region": "黄昏宮",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《黄昏宮の覇者》夕焼けの精",
+   "category": "精霊",
+   "floor": 86,
+   "region": "黄昏宮",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "歪みの精",
+   "category": "精霊",
+   "floor": 91,
+   "region": "裂け目",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "虚空の歪みの精",
+   "category": "精霊",
+   "floor": 91,
+   "region": "裂け目",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "共鳴・歪みの精",
+   "category": "精霊",
+   "floor": 91,
+   "region": "裂け目",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《裂け目の覇者》歪みの精",
+   "category": "精霊",
+   "floor": 91,
+   "region": "裂け目",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "白虎",
+   "category": "神獣・天使",
+   "floor": 50,
+   "region": "霊峰",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "白銀の白虎",
+   "category": "神獣・天使",
+   "floor": 50,
+   "region": "霊峰",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "金装・白虎",
+   "category": "神獣・天使",
+   "floor": 50,
+   "region": "霊峰",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《霊峰の主》白虎",
+   "category": "神獣・天使",
+   "floor": 50,
+   "region": "霊峰",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "翼獅子",
+   "category": "神獣・天使",
+   "floor": 69,
+   "region": "天空橋",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "旋風の翼獅子",
+   "category": "神獣・天使",
+   "floor": 69,
+   "region": "天空橋",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "覚醒・翼獅子",
+   "category": "神獣・天使",
+   "floor": 69,
+   "region": "天空橋",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《天空橋の主》翼獅子",
+   "category": "神獣・天使",
+   "floor": 69,
+   "region": "天空橋",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "グリフォン",
+   "category": "神獣・天使",
+   "floor": 69,
+   "region": "天空橋",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "旋風のグリフォン",
+   "category": "神獣・天使",
+   "floor": 69,
+   "region": "天空橋",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "聖印・グリフォン",
+   "category": "神獣・天使",
+   "floor": 69,
+   "region": "天空橋",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《天空橋の災厄》グリフォン",
+   "category": "神獣・天使",
+   "floor": 69,
+   "region": "天空橋",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "天馬",
+   "category": "神獣・天使",
+   "floor": 81,
+   "region": "白雲門",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "白雲の天馬",
+   "category": "神獣・天使",
+   "floor": 81,
+   "region": "白雲門",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "覚醒・天馬",
+   "category": "神獣・天使",
+   "floor": 81,
+   "region": "白雲門",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《白雲門の主》天馬",
+   "category": "神獣・天使",
+   "floor": 81,
+   "region": "白雲門",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "槍天使",
+   "category": "神獣・天使",
+   "floor": 81,
+   "region": "白雲門",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "白雲の槍天使",
+   "category": "神獣・天使",
+   "floor": 81,
+   "region": "白雲門",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "聖印・槍天使",
+   "category": "神獣・天使",
+   "floor": 81,
+   "region": "白雲門",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《白雲門の災厄》槍天使",
+   "category": "神獣・天使",
+   "floor": 81,
+   "region": "白雲門",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "聖獅子",
+   "category": "神獣・天使",
+   "floor": 83,
+   "region": "聖堂",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "聖鐘の聖獅子",
+   "category": "神獣・天使",
+   "floor": 83,
+   "region": "聖堂",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "金装・聖獅子",
+   "category": "神獣・天使",
+   "floor": 83,
+   "region": "聖堂",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《聖堂の主》聖獅子",
+   "category": "神獣・天使",
+   "floor": 83,
+   "region": "聖堂",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "鉄翼天使",
+   "category": "神獣・天使",
+   "floor": 85,
+   "region": "審判台",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "審判の鉄翼天使",
+   "category": "神獣・天使",
+   "floor": 85,
+   "region": "審判台",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "覚醒・鉄翼天使",
+   "category": "神獣・天使",
+   "floor": 85,
+   "region": "審判台",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《審判台の覇者》鉄翼天使",
+   "category": "神獣・天使",
+   "floor": 85,
+   "region": "審判台",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "麒麟",
+   "category": "神獣・天使",
+   "floor": 89,
+   "region": "神獣園",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "霊気の麒麟",
+   "category": "神獣・天使",
+   "floor": 89,
+   "region": "神獣園",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "金装・麒麟",
+   "category": "神獣・天使",
+   "floor": 89,
+   "region": "神獣園",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《神獣園の主》麒麟",
+   "category": "神獣・天使",
+   "floor": 89,
+   "region": "神獣園",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "鳳凰",
+   "category": "神獣・天使",
+   "floor": 89,
+   "region": "神獣園",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "霊気の鳳凰",
+   "category": "神獣・天使",
+   "floor": 89,
+   "region": "神獣園",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "覚醒・鳳凰",
+   "category": "神獣・天使",
+   "floor": 89,
+   "region": "神獣園",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《神獣園の災厄》鳳凰",
+   "category": "神獣・天使",
+   "floor": 89,
+   "region": "神獣園",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "九尾狐",
+   "category": "神獣・天使",
+   "floor": 89,
+   "region": "神獣園",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "霊気の九尾狐",
+   "category": "神獣・天使",
+   "floor": 89,
+   "region": "神獣園",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "聖印・九尾狐",
+   "category": "神獣・天使",
+   "floor": 89,
+   "region": "神獣園",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《神獣園の覇者》九尾狐",
+   "category": "神獣・天使",
+   "floor": 89,
+   "region": "神獣園",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "六翼獣",
+   "category": "神獣・天使",
+   "floor": 90,
+   "region": "天頂神殿",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "天光の六翼獣",
+   "category": "神獣・天使",
+   "floor": 90,
+   "region": "天頂神殿",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "覚醒・六翼獣",
+   "category": "神獣・天使",
+   "floor": 90,
+   "region": "天頂神殿",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《天頂神殿の主》六翼獣",
+   "category": "神獣・天使",
+   "floor": 90,
+   "region": "天頂神殿",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "熾天使",
+   "category": "神獣・天使",
+   "floor": 90,
+   "region": "天頂神殿",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "天光の熾天使",
+   "category": "神獣・天使",
+   "floor": 90,
+   "region": "天頂神殿",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "聖印・熾天使",
+   "category": "神獣・天使",
+   "floor": 90,
+   "region": "天頂神殿",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《天頂神殿の災厄》熾天使",
+   "category": "神獣・天使",
+   "floor": 90,
+   "region": "天頂神殿",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "終焉馬",
+   "category": "神獣・天使",
+   "floor": 98,
+   "region": "終末平原",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "終末の終焉馬",
+   "category": "神獣・天使",
+   "floor": 98,
+   "region": "終末平原",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "金装・終焉馬",
+   "category": "神獣・天使",
+   "floor": 98,
+   "region": "終末平原",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《終末平原の主》終焉馬",
+   "category": "神獣・天使",
+   "floor": 98,
+   "region": "終末平原",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "紅玉獅子",
+   "category": "神獣・天使",
+   "floor": 100,
+   "region": "紅玉宮",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "紅玉の紅玉獅子",
+   "category": "神獣・天使",
+   "floor": 100,
+   "region": "紅玉宮",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "聖印・紅玉獅子",
+   "category": "神獣・天使",
+   "floor": 100,
+   "region": "紅玉宮",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《紅玉宮の主》紅玉獅子",
+   "category": "神獣・天使",
+   "floor": 100,
+   "region": "紅玉宮",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "アクアスライム",
+   "category": "スライム",
+   "floor": 1,
+   "region": "草原",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "ポイズンスライム",
+   "category": "スライム",
+   "floor": 1,
+   "region": "草原",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "メタルスライム",
+   "category": "スライム",
+   "floor": 1,
+   "region": "草原",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "クリスタルスライム",
+   "category": "スライム",
+   "floor": 1,
+   "region": "草原",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "ヘドロスライム",
+   "category": "スライム",
+   "floor": 14,
+   "region": "泥炭地",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "泥濘のヘドロスライム",
+   "category": "スライム",
+   "floor": 14,
+   "region": "泥炭地",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "帯電・ヘドロスライム",
+   "category": "スライム",
+   "floor": 14,
+   "region": "泥炭地",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《泥炭地の災厄》ヘドロスライム",
+   "category": "スライム",
+   "floor": 14,
+   "region": "泥炭地",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "塩晶スライム",
+   "category": "スライム",
+   "floor": 23,
+   "region": "塩湖",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "塩晶の塩晶スライム",
+   "category": "スライム",
+   "floor": 23,
+   "region": "塩湖",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "帯電・塩晶スライム",
+   "category": "スライム",
+   "floor": 23,
+   "region": "塩湖",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《塩湖の災厄》塩晶スライム",
+   "category": "スライム",
+   "floor": 23,
+   "region": "塩湖",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "晶洞スライム",
+   "category": "スライム",
+   "floor": 33,
+   "region": "結晶洞",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "紫晶の晶洞スライム",
+   "category": "スライム",
+   "floor": 33,
+   "region": "結晶洞",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "硬化・晶洞スライム",
+   "category": "スライム",
+   "floor": 33,
+   "region": "結晶洞",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《結晶洞の災厄》晶洞スライム",
+   "category": "スライム",
+   "floor": 33,
+   "region": "結晶洞",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "氷塊スライム",
+   "category": "スライム",
+   "floor": 43,
+   "region": "氷湖",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "薄氷の氷塊スライム",
+   "category": "スライム",
+   "floor": 43,
+   "region": "氷湖",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "帯電・氷塊スライム",
+   "category": "スライム",
+   "floor": 43,
+   "region": "氷湖",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《氷湖の覇者》氷塊スライム",
+   "category": "スライム",
+   "floor": 43,
+   "region": "氷湖",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "マグマスライム",
+   "category": "スライム",
+   "floor": 52,
+   "region": "溶岩湖",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "溶岩のマグマスライム",
+   "category": "スライム",
+   "floor": 52,
+   "region": "溶岩湖",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "分裂・マグマスライム",
+   "category": "スライム",
+   "floor": 52,
+   "region": "溶岩湖",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《溶岩湖の災厄》マグマスライム",
+   "category": "スライム",
+   "floor": 52,
+   "region": "溶岩湖",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "雲スライム",
+   "category": "スライム",
+   "floor": 66,
+   "region": "浮島",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "浮雲の雲スライム",
+   "category": "スライム",
+   "floor": 66,
+   "region": "浮島",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "分裂・雲スライム",
+   "category": "スライム",
+   "floor": 66,
+   "region": "浮島",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《浮島の覇者》雲スライム",
+   "category": "スライム",
+   "floor": 66,
+   "region": "浮島",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "ミミック",
+   "category": "擬態・異形",
+   "floor": 6,
+   "region": "地下迷宮",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "ポーションミミック",
+   "category": "擬態・異形",
+   "floor": 6,
+   "region": "地下迷宮",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "盾箱ミミック",
+   "category": "擬態・異形",
+   "floor": 6,
+   "region": "地下迷宮",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "宝物庫ミミック",
+   "category": "擬態・異形",
+   "floor": 6,
+   "region": "地下迷宮",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "影法師",
+   "category": "擬態・異形",
+   "floor": 76,
+   "region": "呪いの森",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "呪縛の影法師",
+   "category": "擬態・異形",
+   "floor": 76,
+   "region": "呪いの森",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "擬装・影法師",
+   "category": "擬態・異形",
+   "floor": 76,
+   "region": "呪いの森",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《呪いの森の覇者》影法師",
+   "category": "擬態・異形",
+   "floor": 76,
+   "region": "呪いの森",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "宝石喰い",
+   "category": "擬態・異形",
+   "floor": 78,
+   "region": "闇市場",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "暗影の宝石喰い",
+   "category": "擬態・異形",
+   "floor": 78,
+   "region": "闇市場",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "変異・宝石喰い",
+   "category": "擬態・異形",
+   "floor": 78,
+   "region": "闇市場",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《闇市場の災厄》宝石喰い",
+   "category": "擬態・異形",
+   "floor": 78,
+   "region": "闇市場",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "呪いの魔導書",
+   "category": "擬態・異形",
+   "floor": 79,
+   "region": "死霊塔",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "死霊の呪いの魔導書",
+   "category": "擬態・異形",
+   "floor": 79,
+   "region": "死霊塔",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "擬装・呪いの魔導書",
+   "category": "擬態・異形",
+   "floor": 79,
+   "region": "死霊塔",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《死霊塔の覇者》呪いの魔導書",
+   "category": "擬態・異形",
+   "floor": 79,
+   "region": "死霊塔",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "迷い子の影",
+   "category": "擬態・異形",
+   "floor": 92,
+   "region": "逆さの森",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "反転の迷い子の影",
+   "category": "擬態・異形",
+   "floor": 92,
+   "region": "逆さの森",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "変異・迷い子の影",
+   "category": "擬態・異形",
+   "floor": 92,
+   "region": "逆さの森",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《逆さの森の覇者》迷い子の影",
+   "category": "擬態・異形",
+   "floor": 92,
+   "region": "逆さの森",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "無貌兵",
+   "category": "擬態・異形",
+   "floor": 93,
+   "region": "無音都市",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "無音の無貌兵",
+   "category": "擬態・異形",
+   "floor": 93,
+   "region": "無音都市",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "変異・無貌兵",
+   "category": "擬態・異形",
+   "floor": 93,
+   "region": "無音都市",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《無音都市の災厄》無貌兵",
+   "category": "擬態・異形",
+   "floor": 93,
+   "region": "無音都市",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "音喰い",
+   "category": "擬態・異形",
+   "floor": 93,
+   "region": "無音都市",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "無音の音喰い",
+   "category": "擬態・異形",
+   "floor": 93,
+   "region": "無音都市",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "潜伏・音喰い",
+   "category": "擬態・異形",
+   "floor": 93,
+   "region": "無音都市",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《無音都市の覇者》音喰い",
+   "category": "擬態・異形",
+   "floor": 93,
+   "region": "無音都市",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "記憶喰い",
+   "category": "擬態・異形",
+   "floor": 97,
+   "region": "忘却城",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "忘却の記憶喰い",
+   "category": "擬態・異形",
+   "floor": 97,
+   "region": "忘却城",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "潜伏・記憶喰い",
+   "category": "擬態・異形",
+   "floor": 97,
+   "region": "忘却城",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《忘却城の災厄》記憶喰い",
+   "category": "擬態・異形",
+   "floor": 97,
+   "region": "忘却城",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "黒白の番人",
+   "category": "擬態・異形",
+   "floor": 99,
+   "region": "黒白門",
+   "stage": 0,
+   "boss": false
+  },
+  {
+   "name": "白夜の黒白の番人",
+   "category": "擬態・異形",
+   "floor": 99,
+   "region": "黒白門",
+   "stage": 1,
+   "boss": false
+  },
+  {
+   "name": "変異・黒白の番人",
+   "category": "擬態・異形",
+   "floor": 99,
+   "region": "黒白門",
+   "stage": 2,
+   "boss": false
+  },
+  {
+   "name": "《黒白門の災厄》黒白の番人",
+   "category": "擬態・異形",
+   "floor": 99,
+   "region": "黒白門",
+   "stage": 3,
+   "boss": false
+  },
+  {
+   "name": "イルファング・ザ・コボルトロード",
+   "category": "階層ボス",
+   "floor": 1,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "バラン・ザ・ジェネラルトーラス",
+   "category": "階層ボス",
+   "floor": 2,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "千枝の老王オルム",
+   "category": "階層ボス",
+   "floor": 3,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "水門の番人ネロ",
+   "category": "階層ボス",
+   "floor": 4,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "フスクス・ザ・ヴェイカントコロッサス",
+   "category": "階層ボス",
+   "floor": 5,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "百箱喰らいマルク",
+   "category": "階層ボス",
+   "floor": 6,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "朧月の剣鬼シグレ",
+   "category": "階層ボス",
+   "floor": 7,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "毒花妃ベラドンナ",
+   "category": "階層ボス",
+   "floor": 8,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "崩山のガルド",
+   "category": "階層ボス",
+   "floor": 9,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "双首竜アグニス",
+   "category": "階層ボス",
+   "floor": 10,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "葦の狩王サルガ",
+   "category": "階層ボス",
+   "floor": 11,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "緑刃の女帝カマラ",
+   "category": "階層ボス",
+   "floor": 12,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "胞子の母ミセリア",
+   "category": "階層ボス",
+   "floor": 13,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "沼底の巨人ドロス",
+   "category": "階層ボス",
+   "floor": 14,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "鏡湖のセレーネ",
+   "category": "階層ボス",
+   "floor": 15,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "大蜘蛛アラクネア",
+   "category": "階層ボス",
+   "floor": 16,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "溺都提督バルバ",
+   "category": "階層ボス",
+   "floor": 17,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "茨姫ロザリア",
+   "category": "階層ボス",
+   "floor": 18,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "黒沼の大顎グラト",
+   "category": "階層ボス",
+   "floor": 19,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "瀑布竜王レヴィア",
+   "category": "階層ボス",
+   "floor": 20,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "砂海の大蠍ザハク",
+   "category": "階層ボス",
+   "floor": 21,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "盗賊王カシム",
+   "category": "階層ボス",
+   "floor": 22,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "白塩の巨神ハリト",
+   "category": "階層ボス",
+   "floor": 23,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "穿孔竜ドリガ",
+   "category": "階層ボス",
+   "floor": 24,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "城砕きの将軍ボルグ",
+   "category": "階層ボス",
+   "floor": 25,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "太陽の亡王ラメス",
+   "category": "階層ボス",
+   "floor": 26,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "幻砂の魔人イフリス",
+   "category": "階層ボス",
+   "floor": 27,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "石眼のメドゥーラ",
+   "category": "階層ボス",
+   "floor": 28,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "流星の占星官サビク",
+   "category": "階層ボス",
+   "floor": 29,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "日蝕の獅子王ラウ",
+   "category": "階層ボス",
+   "floor": 30,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "坑道の蟻后マトラ",
+   "category": "階層ボス",
+   "floor": 31,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "千軸の歯車王コグ",
+   "category": "階層ボス",
+   "floor": 32,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "晶冠のエメリア",
+   "category": "階層ボス",
+   "floor": 33,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "深河の怪腕ロブス",
+   "category": "階層ボス",
+   "floor": 34,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "大鍛冶師ヴォルン",
+   "category": "階層ボス",
+   "floor": 35,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "太古の暴君レグザ",
+   "category": "階層ボス",
+   "floor": 36,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "鉄獄長バスティオン",
+   "category": "階層ボス",
+   "floor": 37,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "黒煙機関グランツ",
+   "category": "階層ボス",
+   "floor": 38,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "黒鏡の剣豪オニクス",
+   "category": "階層ボス",
+   "floor": 39,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "迷宮皇アステリオ",
+   "category": "階層ボス",
+   "floor": 40,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "吹雪の牙スコル",
+   "category": "階層ボス",
+   "floor": 41,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "凍枝のヘルガ",
+   "category": "階層ボス",
+   "floor": 42,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "氷湖の白鯨ノルド",
+   "category": "階層ボス",
+   "floor": 43,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "霜壁将軍ブラム",
+   "category": "階層ボス",
+   "floor": 44,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "雪崩王ヨトゥン",
+   "category": "階層ボス",
+   "floor": 45,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "氷柱の女王エイラ",
+   "category": "階層ボス",
+   "floor": 46,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "極夜の月狼ハティ",
+   "category": "階層ボス",
+   "floor": 47,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "氷海提督ロアル",
+   "category": "階層ボス",
+   "floor": 48,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "白銀の竜妃スカディ",
+   "category": "階層ボス",
+   "floor": 49,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "天嶺の神獣アルビオン",
+   "category": "階層ボス",
+   "floor": 50,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "焦土の猟犬ケルバ",
+   "category": "階層ボス",
+   "floor": 51,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "熔岩巨亀ガメル",
+   "category": "階層ボス",
+   "floor": 52,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "灰燼の樹王アッシュ",
+   "category": "階層ボス",
+   "floor": 53,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "蒸気巨人バルブ",
+   "category": "階層ボス",
+   "floor": 54,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "紅蓮の城主アルダ",
+   "category": "階層ボス",
+   "floor": 55,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "弔鐘の火葬人ネム",
+   "category": "階層ボス",
+   "floor": 56,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "黄泉蛇ナーガル",
+   "category": "階層ボス",
+   "floor": 57,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "灼鉄王フェロス",
+   "category": "階層ボス",
+   "floor": 58,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "焔翼のヴァルガ",
+   "category": "階層ボス",
+   "floor": 59,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "噴火竜ヴェスパ",
+   "category": "階層ボス",
+   "floor": 60,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "珊瑚姫コラリア",
+   "category": "階層ボス",
+   "floor": 61,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "海賊王ラグナ",
+   "category": "階層ボス",
+   "floor": 62,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "海淵のクラーケン",
+   "category": "階層ボス",
+   "floor": 63,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "潮騒の王ネプト",
+   "category": "階層ボス",
+   "floor": 64,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "海神官トリトス",
+   "category": "階層ボス",
+   "floor": 65,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "天翔の歌姫シレナ",
+   "category": "階層ボス",
+   "floor": 66,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "翼刃のゼフィロ",
+   "category": "階層ボス",
+   "floor": 67,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "迅雷の怪鳥ガルダ",
+   "category": "階層ボス",
+   "floor": 68,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "天門の双翼オルセア",
+   "category": "階層ボス",
+   "floor": 69,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "天嵐竜テンペスタ",
+   "category": "階層ボス",
+   "floor": 70,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "骨塚の騎士モルト",
+   "category": "階層ボス",
+   "floor": 71,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "霧の伯爵ヴラド",
+   "category": "階層ボス",
+   "floor": 72,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "骨笛の奏者リベル",
+   "category": "階層ボス",
+   "floor": 73,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "ザ・グリーム・アイズ",
+   "category": "階層ボス",
+   "floor": 74,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "ザ・スカル・リーパー",
+   "category": "階層ボス",
+   "floor": 75,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "呪森の魔女ヘクセ",
+   "category": "階層ボス",
+   "floor": 76,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "断罪卿デュラハン",
+   "category": "階層ボス",
+   "floor": 77,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "強欲公マモル",
+   "category": "階層ボス",
+   "floor": 78,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "死術王オルクス",
+   "category": "階層ボス",
+   "floor": 79,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "冥門の王タナト",
+   "category": "階層ボス",
+   "floor": 80,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "白門の聖将アルク",
+   "category": "階層ボス",
+   "floor": 81,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "光冠の女王ルチア",
+   "category": "階層ボス",
+   "floor": 82,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "聖鐘の守護者ベルム",
+   "category": "階層ボス",
+   "floor": 83,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "星海の旅人オリオン",
+   "category": "階層ボス",
+   "floor": 84,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "天秤卿ユスティア",
+   "category": "階層ボス",
+   "floor": 85,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "黄昏の堕天王アザル",
+   "category": "階層ボス",
+   "floor": 86,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "万鏡の主ミラージュ",
+   "category": "階層ボス",
+   "floor": 87,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "天球王ウラノ",
+   "category": "階層ボス",
+   "floor": 88,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "神獣の祖ハクオウ",
+   "category": "階層ボス",
+   "floor": 89,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "六翼の裁定者セラフ",
+   "category": "階層ボス",
+   "floor": 90,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "裂界獣ヴォイド",
+   "category": "階層ボス",
+   "floor": 91,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "倒樹王ユグル",
+   "category": "階層ボス",
+   "floor": 92,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "無声の指揮者タクト",
+   "category": "階層ボス",
+   "floor": 93,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "緋晶公ルベウス",
+   "category": "階層ボス",
+   "floor": 94,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "刻の番人クロノス",
+   "category": "階層ボス",
+   "floor": 95,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "星を呑むものグラビア",
+   "category": "階層ボス",
+   "floor": 96,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "名無き王レーテ",
+   "category": "階層ボス",
+   "floor": 97,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "終末騎将アポロス",
+   "category": "階層ボス",
+   "floor": 98,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "双極竜アルファオメガ",
+   "category": "階層ボス",
+   "floor": 99,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  },
+  {
+   "name": "アン・インカーネーション・オブ・ザ・ラディウス",
+   "category": "階層ボス",
+   "floor": 100,
+   "region": "",
+   "stage": 4,
+   "boss": true
+  }
+ ]
+}

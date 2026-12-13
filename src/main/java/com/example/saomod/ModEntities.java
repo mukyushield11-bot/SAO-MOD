@@ -90,10 +90,32 @@ public class ModEntities {
             RED_FANG_RUGUL = registerFieldMob("red_fang_rugul",
                     FieldMobEntity.Kind.RED_FANG_RUGUL, 1.25F, 1.95F);
 
-    /** fix278: リバーカワウソ test. Spawn egg only for now. */
+    /** fix279: boar (hoglin sheet) / rabbit families, renamed by
+     *  look. Spawn eggs only for now; no natural spawn placement. */
     public static final RegistryObject<EntityType<FieldMobEntity>>
-            RIVER_OTTER = registerFieldMob("river_otter",
-                    FieldMobEntity.Kind.RIVER_OTTER, 0.8F, 1.05F);
+            FRENZY_BOAR = registerFieldMob("frenzy_boar",
+                    FieldMobEntity.Kind.FRENZY_BOAR, 1.1F, 1.2F);
+    public static final RegistryObject<EntityType<FieldMobEntity>>
+            FLAME_BOAR = registerFieldMob("flame_boar",
+                    FieldMobEntity.Kind.FLAME_BOAR, 1.1F, 1.2F);
+    public static final RegistryObject<EntityType<FieldMobEntity>>
+            ARMORED_BOAR = registerFieldMob("armored_boar",
+                    FieldMobEntity.Kind.ARMORED_BOAR, 1.15F, 1.25F);
+    public static final RegistryObject<EntityType<FieldMobEntity>>
+            GRADO_FOREST_TYRANT = registerFieldMob("grado_forest_tyrant",
+                    FieldMobEntity.Kind.GRADO_FOREST_TYRANT, 1.4F, 1.5F);
+    public static final RegistryObject<EntityType<FieldMobEntity>>
+            HORN_RABBIT = registerFieldMob("horn_rabbit",
+                    FieldMobEntity.Kind.HORN_RABBIT, 0.6F, 0.9F);
+    public static final RegistryObject<EntityType<FieldMobEntity>>
+            SNOW_RABBIT = registerFieldMob("snow_rabbit",
+                    FieldMobEntity.Kind.SNOW_RABBIT, 0.6F, 0.9F);
+    public static final RegistryObject<EntityType<FieldMobEntity>>
+            BLADE_RABBIT = registerFieldMob("blade_rabbit",
+                    FieldMobEntity.Kind.BLADE_RABBIT, 0.65F, 0.95F);
+    public static final RegistryObject<EntityType<FieldMobEntity>>
+            GOLDEN_RABBIT = registerFieldMob("golden_rabbit",
+                    FieldMobEntity.Kind.GOLDEN_RABBIT, 0.6F, 0.9F);
 
     /** fix276: slime family (27 kinds; アクアスライム stays a
      *  FieldMobEntity). No natural spawn placement: Aincrad pools
@@ -228,9 +250,23 @@ public class ModEntities {
                 FieldMobEntity.attributes(48.0, 8.0, 0.36, 4.0, 0.2).build());
         event.put(RED_FANG_RUGUL.get(),
                 FieldMobEntity.attributes(180.0, 14.0, 0.38, 6.0, 0.5).build());
-        // fix278: リバーカワウソ stats (placeholders).
-        event.put(RIVER_OTTER.get(),
-                FieldMobEntity.attributes(36.0, 7.0, 0.36, 3.0, 0.1).build());
+        // fix279: boar / rabbit stats (placeholders).
+        event.put(FRENZY_BOAR.get(),
+                FieldMobEntity.attributes(40.0, 7.0, 0.34, 2.0, 0.3).build());
+        event.put(FLAME_BOAR.get(),
+                FieldMobEntity.attributes(52.0, 9.0, 0.34, 3.0, 0.3).build());
+        event.put(ARMORED_BOAR.get(),
+                FieldMobEntity.attributes(64.0, 9.0, 0.30, 8.0, 0.6).build());
+        event.put(GRADO_FOREST_TYRANT.get(),
+                FieldMobEntity.attributes(220.0, 15.0, 0.34, 8.0, 0.7).build());
+        event.put(HORN_RABBIT.get(),
+                FieldMobEntity.attributes(24.0, 5.0, 0.42, 0.0, 0.0).build());
+        event.put(SNOW_RABBIT.get(),
+                FieldMobEntity.attributes(32.0, 6.0, 0.42, 1.0, 0.0).build());
+        event.put(BLADE_RABBIT.get(),
+                FieldMobEntity.attributes(44.0, 9.0, 0.44, 4.0, 0.1).build());
+        event.put(GOLDEN_RABBIT.get(),
+                FieldMobEntity.attributes(60.0, 8.0, 0.48, 2.0, 0.0).build());
         // fix276: slime family stats from the Kind table.
         for (SlimeMobEntity.Kind kind : SlimeMobEntity.Kind.values()) {
             event.put(SLIMES.get(kind).get(),

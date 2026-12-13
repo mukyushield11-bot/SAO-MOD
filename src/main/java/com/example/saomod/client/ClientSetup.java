@@ -732,7 +732,7 @@ public class ClientSetup {
                 ctx -> new BossRenderer(ctx, BossEntity.Kind.SWORD_GOLEM));
         // fix228: floor-1 field mobs (rig models).
         event.registerEntityRenderer(ModEntities.KOBOLD_WARRIOR.get(),
-                ctx -> new FieldMobRenderer(ctx,
+                ctx -> new WolfRenderer(ctx,
                         com.example.saomod.entity.FieldMobEntity.Kind.KOBOLD_WARRIOR));
         // fix277: wolves draw the supplied sheets as-is (WolfRenderer).
         event.registerEntityRenderer(ModEntities.DIRE_WOLF.get(),
@@ -747,9 +747,32 @@ public class ClientSetup {
         event.registerEntityRenderer(ModEntities.RED_FANG_RUGUL.get(),
                 ctx -> new WolfRenderer(ctx,
                         com.example.saomod.entity.FieldMobEntity.Kind.RED_FANG_RUGUL));
-        // fix278: リバーカワウソ draws the supplied sheet as-is.
-        event.registerEntityRenderer(ModEntities.RIVER_OTTER.get(),
-                ctx -> new RiverOtterRenderer(ctx));
+        // fix279: boar / rabbit families + kobold warrior draw the
+        // supplied sheets as-is on vanilla-layout models.
+        event.registerEntityRenderer(ModEntities.FRENZY_BOAR.get(),
+                ctx -> new WolfRenderer(ctx,
+                        com.example.saomod.entity.FieldMobEntity.Kind.FRENZY_BOAR));
+        event.registerEntityRenderer(ModEntities.FLAME_BOAR.get(),
+                ctx -> new WolfRenderer(ctx,
+                        com.example.saomod.entity.FieldMobEntity.Kind.FLAME_BOAR));
+        event.registerEntityRenderer(ModEntities.ARMORED_BOAR.get(),
+                ctx -> new WolfRenderer(ctx,
+                        com.example.saomod.entity.FieldMobEntity.Kind.ARMORED_BOAR));
+        event.registerEntityRenderer(ModEntities.GRADO_FOREST_TYRANT.get(),
+                ctx -> new WolfRenderer(ctx,
+                        com.example.saomod.entity.FieldMobEntity.Kind.GRADO_FOREST_TYRANT));
+        event.registerEntityRenderer(ModEntities.HORN_RABBIT.get(),
+                ctx -> new WolfRenderer(ctx,
+                        com.example.saomod.entity.FieldMobEntity.Kind.HORN_RABBIT));
+        event.registerEntityRenderer(ModEntities.SNOW_RABBIT.get(),
+                ctx -> new WolfRenderer(ctx,
+                        com.example.saomod.entity.FieldMobEntity.Kind.SNOW_RABBIT));
+        event.registerEntityRenderer(ModEntities.BLADE_RABBIT.get(),
+                ctx -> new WolfRenderer(ctx,
+                        com.example.saomod.entity.FieldMobEntity.Kind.BLADE_RABBIT));
+        event.registerEntityRenderer(ModEntities.GOLDEN_RABBIT.get(),
+                ctx -> new WolfRenderer(ctx,
+                        com.example.saomod.entity.FieldMobEntity.Kind.GOLDEN_RABBIT));
         event.registerEntityRenderer(ModEntities.AQUA_SLIME.get(),
                 ctx -> new FieldMobRenderer(ctx,
                         com.example.saomod.entity.FieldMobEntity.Kind.AQUA_SLIME));

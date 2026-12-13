@@ -50,9 +50,16 @@ public class FieldMobEntity extends Monster {
         NIGHT_WOLF("night_wolf"),
         FROST_WOLF("frost_wolf"),
         RED_FANG_RUGUL("red_fang_rugul"),
-        // fix278: リバーカワウソ test (supplied sheet as-is,
-        // spawn egg only; no natural spawn yet).
-        RIVER_OTTER("river_otter");
+        // fix279: boar / rabbit families from supplied sheets
+        // (renamed by look; spawn eggs, no natural spawn yet).
+        FRENZY_BOAR("frenzy_boar"),
+        FLAME_BOAR("flame_boar"),
+        ARMORED_BOAR("armored_boar"),
+        GRADO_FOREST_TYRANT("grado_forest_tyrant"),
+        HORN_RABBIT("horn_rabbit"),
+        SNOW_RABBIT("snow_rabbit"),
+        BLADE_RABBIT("blade_rabbit"),
+        GOLDEN_RABBIT("golden_rabbit");
 
         private final String id;
 
@@ -86,7 +93,14 @@ public class FieldMobEntity extends Monster {
             case NIGHT_WOLF -> 14;
             case FROST_WOLF -> 16;
             case RED_FANG_RUGUL -> 60;
-            case RIVER_OTTER -> 10;
+            case FRENZY_BOAR -> 10;
+            case FLAME_BOAR -> 16;
+            case ARMORED_BOAR -> 18;
+            case GRADO_FOREST_TYRANT -> 70;
+            case HORN_RABBIT -> 8;
+            case SNOW_RABBIT -> 12;
+            case BLADE_RABBIT -> 16;
+            case GOLDEN_RABBIT -> 40;
         };
     }
 
@@ -99,6 +113,18 @@ public class FieldMobEntity extends Monster {
         return kind == Kind.DIRE_WOLF || kind == Kind.NIGHT_WOLF
                 || kind == Kind.FROST_WOLF
                 || kind == Kind.RED_FANG_RUGUL;
+    }
+
+    public boolean isBoar() {
+        return kind == Kind.FRENZY_BOAR || kind == Kind.FLAME_BOAR
+                || kind == Kind.ARMORED_BOAR
+                || kind == Kind.GRADO_FOREST_TYRANT;
+    }
+
+    public boolean isRabbit() {
+        return kind == Kind.HORN_RABBIT || kind == Kind.SNOW_RABBIT
+                || kind == Kind.BLADE_RABBIT
+                || kind == Kind.GOLDEN_RABBIT;
     }
 
     public int getAttackTicks() {
@@ -126,12 +152,12 @@ public class FieldMobEntity extends Monster {
     @Override
     protected void registerGoals() {
         this.goalSelector.addGoal(0, new FloatGoal(this));
-        if (isWolf()) {
+        if (isWolf() || isRabbit()) {
             // Pouncing wolf: leap at the target from a few blocks out.
             this.goalSelector.addGoal(1, new LeapAtTargetGoal(this, 0.4F));
         }
         this.goalSelector.addGoal(2, new MeleeAttackGoal(this,
-                isWolf() ? 1.15 : 1.0, true));
+                (isWolf() || isBoar()) ? 1.15 : 1.0, true));
         this.goalSelector.addGoal(5,
                 new WaterAvoidingRandomStrollGoal(this, 0.8));
         this.goalSelector.addGoal(6, new LookAtPlayerGoal(this,
@@ -181,6 +207,15 @@ public class FieldMobEntity extends Monster {
                     living.addEffect(new net.minecraft.world.effect
                             .MobEffectInstance(net.minecraft.world.effect
                             .MobEffects.MOVEMENT_SLOWDOWN, 60, 1));
+                } else if (kind == Kind.FLAME_BOAR
+                        || kind == Kind.GRADO_FOREST_TYRANT) {
+                    if (kind == Kind.FLAME_BOAR) {
+                        living.setSecondsOnFire(3);
+                    } else {
+                        living.addEffect(new net.minecraft.world.effect
+                                .MobEffectInstance(net.minecraft.world.effect
+                                .MobEffects.MOVEMENT_SLOWDOWN, 60, 0));
+                    }
                 } else if (kind == Kind.RED_FANG_RUGUL) {
                     living.addEffect(new net.minecraft.world.effect
                             .MobEffectInstance(net.minecraft.world.effect
@@ -212,7 +247,7 @@ public class FieldMobEntity extends Monster {
 
     @Override
     public boolean canBreatheUnderwater() {
-        return kind == Kind.AQUA_SLIME || kind == Kind.RIVER_OTTER
+        return kind == Kind.AQUA_SLIME
                 || super.canBreatheUnderwater();
     }
 
@@ -250,12 +285,26 @@ public class FieldMobEntity extends Monster {
                             8 + random.nextInt(9 + looting * 2)));
                 }
             }
-            case RIVER_OTTER -> {
-                spawnAtLocation(new ItemStack(Items.LEATHER,
+            case FRENZY_BOAR, FLAME_BOAR, ARMORED_BOAR,
+                    GRADO_FOREST_TYRANT -> {
+                spawnAtLocation(new ItemStack(Items.PORKCHOP,
                         1 + random.nextInt(2 + looting)));
-                if (random.nextFloat() < 0.5F) {
-                    spawnAtLocation(new ItemStack(Items.COD,
+                if (kind == Kind.GRADO_FOREST_TYRANT) {
+                    spawnAtLocation(new ItemStack(ModItems.CREDIT.get(),
+                            10 + random.nextInt(11 + looting * 2)));
+                }
+            }
+            case HORN_RABBIT, SNOW_RABBIT, BLADE_RABBIT,
+                    GOLDEN_RABBIT -> {
+                spawnAtLocation(new ItemStack(Items.RABBIT,
+                        1 + random.nextInt(1 + looting)));
+                if (random.nextFloat() < 0.4F) {
+                    spawnAtLocation(new ItemStack(Items.RABBIT_HIDE,
                             1 + random.nextInt(1 + looting)));
+                }
+                if (kind == Kind.GOLDEN_RABBIT) {
+                    spawnAtLocation(new ItemStack(Items.GOLD_NUGGET,
+                            2 + random.nextInt(3 + looting)));
                 }
             }
             case AQUA_SLIME -> {
@@ -275,7 +324,8 @@ public class FieldMobEntity extends Monster {
             case KOBOLD_WARRIOR -> SoundEvents.ZOMBIE_AMBIENT;
             case DIRE_WOLF, NIGHT_WOLF, FROST_WOLF, RED_FANG_RUGUL ->
                     SoundEvents.WOLF_GROWL;
-            case RIVER_OTTER -> SoundEvents.FOX_AMBIENT;
+            case FRENZY_BOAR, FLAME_BOAR, ARMORED_BOAR, GRADO_FOREST_TYRANT -> SoundEvents.HOGLIN_AMBIENT;
+            case HORN_RABBIT, SNOW_RABBIT, BLADE_RABBIT, GOLDEN_RABBIT -> SoundEvents.RABBIT_AMBIENT;
             case AQUA_SLIME -> SoundEvents.SLIME_SQUISH_SMALL;
         };
     }
@@ -286,7 +336,8 @@ public class FieldMobEntity extends Monster {
             case KOBOLD_WARRIOR -> SoundEvents.ZOMBIE_HURT;
             case DIRE_WOLF, NIGHT_WOLF, FROST_WOLF, RED_FANG_RUGUL ->
                     SoundEvents.WOLF_HURT;
-            case RIVER_OTTER -> SoundEvents.FOX_HURT;
+            case FRENZY_BOAR, FLAME_BOAR, ARMORED_BOAR, GRADO_FOREST_TYRANT -> SoundEvents.HOGLIN_HURT;
+            case HORN_RABBIT, SNOW_RABBIT, BLADE_RABBIT, GOLDEN_RABBIT -> SoundEvents.RABBIT_HURT;
             case AQUA_SLIME -> SoundEvents.SLIME_HURT_SMALL;
         };
     }
@@ -297,7 +348,8 @@ public class FieldMobEntity extends Monster {
             case KOBOLD_WARRIOR -> SoundEvents.ZOMBIE_DEATH;
             case DIRE_WOLF, NIGHT_WOLF, FROST_WOLF, RED_FANG_RUGUL ->
                     SoundEvents.WOLF_DEATH;
-            case RIVER_OTTER -> SoundEvents.FOX_DEATH;
+            case FRENZY_BOAR, FLAME_BOAR, ARMORED_BOAR, GRADO_FOREST_TYRANT -> SoundEvents.HOGLIN_DEATH;
+            case HORN_RABBIT, SNOW_RABBIT, BLADE_RABBIT, GOLDEN_RABBIT -> SoundEvents.RABBIT_DEATH;
             case AQUA_SLIME -> SoundEvents.SLIME_DEATH_SMALL;
         };
     }

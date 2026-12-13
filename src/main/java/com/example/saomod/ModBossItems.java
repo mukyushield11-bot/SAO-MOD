@@ -55,10 +55,23 @@ public class ModBossItems {
     public static final RegistryObject<Item> RED_FANG_RUGUL_SPAWN_EGG =
             fieldMobEgg("red_fang_rugul_spawn_egg",
                     ModEntities.RED_FANG_RUGUL, 0x4A2320, 0xC22A2A);
-    // fix278: リバーカワウソ spawn egg (test placement).
-    public static final RegistryObject<Item> RIVER_OTTER_SPAWN_EGG =
-            fieldMobEgg("river_otter_spawn_egg",
-                    ModEntities.RIVER_OTTER, 0x7A5C48, 0xC8A878);
+    // fix279: boar / rabbit spawn eggs (test placement).
+    public static final RegistryObject<Item> FRENZY_BOAR_SPAWN_EGG =
+            fieldMobEgg("frenzy_boar_spawn_egg", ModEntities.FRENZY_BOAR, 0x6B4A35, 0xC8A878);
+    public static final RegistryObject<Item> FLAME_BOAR_SPAWN_EGG =
+            fieldMobEgg("flame_boar_spawn_egg", ModEntities.FLAME_BOAR, 0x4A2418, 0xE86A20);
+    public static final RegistryObject<Item> ARMORED_BOAR_SPAWN_EGG =
+            fieldMobEgg("armored_boar_spawn_egg", ModEntities.ARMORED_BOAR, 0x5A5A62, 0xB8C0C8);
+    public static final RegistryObject<Item> GRADO_FOREST_TYRANT_SPAWN_EGG =
+            fieldMobEgg("grado_forest_tyrant_spawn_egg", ModEntities.GRADO_FOREST_TYRANT, 0x4A5A35, 0x8AB85A);
+    public static final RegistryObject<Item> HORN_RABBIT_SPAWN_EGG =
+            fieldMobEgg("horn_rabbit_spawn_egg", ModEntities.HORN_RABBIT, 0x9A7A5A, 0xE8D8C0);
+    public static final RegistryObject<Item> SNOW_RABBIT_SPAWN_EGG =
+            fieldMobEgg("snow_rabbit_spawn_egg", ModEntities.SNOW_RABBIT, 0xE8F0F4, 0x8AC8E8);
+    public static final RegistryObject<Item> BLADE_RABBIT_SPAWN_EGG =
+            fieldMobEgg("blade_rabbit_spawn_egg", ModEntities.BLADE_RABBIT, 0x6A7480, 0xC22A2A);
+    public static final RegistryObject<Item> GOLDEN_RABBIT_SPAWN_EGG =
+            fieldMobEgg("golden_rabbit_spawn_egg", ModEntities.GOLDEN_RABBIT, 0xD8A820, 0xFFF0A0);
 
     // fix276: slime family spawn eggs (debug / placement).
     public static final java.util.Map<
