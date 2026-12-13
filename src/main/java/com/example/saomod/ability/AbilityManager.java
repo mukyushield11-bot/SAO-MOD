@@ -301,6 +301,41 @@ public class AbilityManager {
     }
     private static final Map<UUID, Combo> COMBOS = new HashMap<>();
 
+    /** fix235: 心意フィニッシャー -- while 心意 (Incarnation) is
+     *  active, every sword skill ends with one extra hit: after the
+     *  skill's last strike the player winds up big overhead
+     *  (WINDUP ticks, blade glowing, light gathering over the head,
+     *  feet planted on the ground) and then brings down one heavy
+     *  overhead slash. Damage scales with the held weapon and the
+     *  心意 tier (placeholder: weapon damage x1.2 / x1.5 / x2.0 for
+     *  tiers 1-3, minimum 6). Scheduled from the common sword-skill
+     *  endpoints only (swordSkill action, combo end, starburst end,
+     *  神聖剣 stance end, シルヴァリー staff summon), so 武装完全支配術 /
+     *  記憶解放術 never trigger it and it never re-triggers itself. */
+    private static final int FINISHER_WINDUP_TICKS = 14;
+
+    private static class IncarnationFinisher {
+        final ServerLevel level;
+        final Item held;
+        final UUID targetId; // may be null (whiff / stance / summon)
+        final int startTick;
+        final int strikeTick;
+        final float damage;
+
+        IncarnationFinisher(ServerLevel level, Item held, UUID targetId,
+                            int startTick, float damage) {
+            this.level = level;
+            this.held = held;
+            this.targetId = targetId;
+            this.startTick = startTick;
+            this.strikeTick = startTick + FINISHER_WINDUP_TICKS;
+            this.damage = damage;
+        }
+    }
+
+    private static final Map<UUID, IncarnationFinisher> FINISHERS =
+            new HashMap<>();
+
     /** Simulated homing arrow (visual particles + server damage on
      *  arrival; no entity spam for ソルス / アローレイン). */
     private static class HomingArrow {
@@ -728,6 +763,9 @@ public class AbilityManager {
                 dash(player, 1.0, 0.2); // no enemy: dash forward, skill in place
             }
             action.run(player);
+            // fix235: skill struck -- 心意 finisher follows (unless the
+            // action started a combo, whose end schedules it instead).
+            afterSwordSkillStrike(player, null);
             return true;
         }
         faceTarget(player, target);
@@ -739,8 +777,14 @@ public class AbilityManager {
         player.setDeltaMovement(dir.x * power, up, dir.z * power);
         player.hurtMarked = true;
         player.fallDistance = 0.0F;
-        PENDING_SKILLS.put(player.getUUID(), new PendingSkill(target.getUUID(),
-                player.getMainHandItem().getItem(), action, now + LUNGE_MAX_TICKS,
+        UUID targetId = target.getUUID();
+        PENDING_SKILLS.put(player.getUUID(), new PendingSkill(targetId,
+                player.getMainHandItem().getItem(), p -> {
+                    action.run(p);
+                    // fix235: finisher after the arrival strike (combo /
+                    // starburst actions defer to their own end hooks).
+                    afterSwordSkillStrike(p, targetId);
+                }, now + LUNGE_MAX_TICKS,
                 player.serverLevel(), requireDualWield));
         return true;
     }
@@ -823,6 +867,154 @@ public class AbilityManager {
                 pending.action.run(player);
             }
         }
+    }
+
+    /** fix235: creative debug entry (/saomod incarnation). */
+    public static void debugMaxIncarnation(ServerPlayer player) {
+        Incarnation.debugMax(player);
+        message(player, "心意 ゲージ100%（段階3、デバッグ）");
+    }
+
+    // ------------------------------------------- 心意フィニッシャー (fix235)
+
+    /** fix235: a sword skill's strike just landed. If it started a
+     *  combo / starburst, that sequence's end schedules the finisher;
+     *  otherwise schedule it now. */
+    private static void afterSwordSkillStrike(ServerPlayer player,
+                                              UUID targetId) {
+        if (COMBOS.containsKey(player.getUUID())
+                || STARBURST_COMBOS.containsKey(player.getUUID())) {
+            return;
+        }
+        scheduleIncarnationFinisher(player, targetId);
+    }
+
+    /** fix235: queue the extra overhead hit if 心意 is active. One at
+     *  a time per player; a second skill ending during the windup
+     *  does not stack another. */
+    private static void scheduleIncarnationFinisher(ServerPlayer player,
+                                                    UUID targetId) {
+        int tier = Incarnation.tier(player.getUUID());
+        if (tier < 1 || !player.isAlive()
+                || FINISHERS.containsKey(player.getUUID())) {
+            return;
+        }
+        float ratio = tier >= 3 ? 2.0F : tier == 2 ? 1.5F : 1.2F;
+        float damage = Math.max(6.0F,
+                DualWield.weaponDamage(player.getMainHandItem()) * ratio);
+        int now = player.server.getTickCount();
+        FINISHERS.put(player.getUUID(), new IncarnationFinisher(
+                player.serverLevel(), player.getMainHandItem().getItem(),
+                targetId, now, damage));
+        // Blade stays lit through the windup and the strike (神器
+        // no-glow masking is inside skillGlow).
+        skillGlow(player, FINISHER_WINDUP_TICKS + 8,
+                DualWield.isDualWielding(player) ? 3 : 1);
+        sound(player, SoundEvents.BEACON_POWER_SELECT, 0.7F, 0.9F);
+    }
+
+    private static void tickIncarnationFinishers(
+            net.minecraft.server.MinecraftServer server, int now) {
+        if (FINISHERS.isEmpty()) {
+            return;
+        }
+        for (UUID playerId : new ArrayList<>(FINISHERS.keySet())) {
+            IncarnationFinisher finisher = FINISHERS.get(playerId);
+            ServerPlayer player = server.getPlayerList().getPlayer(playerId);
+            if (player == null || !player.isAlive()
+                    || player.level() != finisher.level
+                    || !player.getMainHandItem().is(finisher.held)) {
+                FINISHERS.remove(playerId); // logout/death/swap cancels
+                continue;
+            }
+            if (now >= finisher.strikeTick) {
+                FINISHERS.remove(playerId);
+                strikeIncarnationFinisher(player, finisher);
+                continue;
+            }
+            // 大きく振りかぶる: light gathers in an arc that rises from
+            // in front of the player to over / behind the head while
+            // the feet stay planted (ground only; airborne skills keep
+            // their momentum).
+            double f = (now - finisher.startTick)
+                    / (double) FINISHER_WINDUP_TICKS;
+            Vec3 look = player.getLookAngle();
+            Vec3 flat = new Vec3(look.x, 0, look.z);
+            if (flat.lengthSqr() < 0.001) {
+                flat = new Vec3(0, 0, 1);
+            }
+            flat = flat.normalize();
+            Vec3 side = new Vec3(-flat.z, 0, flat.x);
+            Vec3 arc = player.position()
+                    .add(flat.scale(1.3 - f * 2.1))
+                    .add(side.scale(0.45))
+                    .add(0, 1.1 + f * 1.7, 0);
+            player.serverLevel().sendParticles(ParticleTypes.END_ROD,
+                    arc.x, arc.y, arc.z, 3, 0.12, 0.12, 0.12, 0.01);
+            player.serverLevel().sendParticles(ParticleTypes.CRIT,
+                    arc.x, arc.y, arc.z, 2, 0.2, 0.2, 0.2, 0.02);
+            if (player.onGround()) {
+                Vec3 v = player.getDeltaMovement();
+                player.setDeltaMovement(v.x * 0.55, v.y, v.z * 0.55);
+            }
+            player.fallDistance = 0.0F;
+        }
+    }
+
+    /** fix235: the extra hit itself -- one heavy overhead slash into
+     *  everything hostile in a wide front arc. Allies are never hit
+     *  (enemies() is hostile-only). */
+    private static void strikeIncarnationFinisher(ServerPlayer player,
+                                                  IncarnationFinisher finisher) {
+        LivingEntity target = null;
+        if (finisher.targetId != null) {
+            Entity e = finisher.level.getEntity(finisher.targetId);
+            if (e instanceof LivingEntity living && living.isAlive()
+                    && isHostile(living)
+                    && living.distanceToSqr(player) <= 10.0 * 10.0) {
+                target = living;
+            }
+        }
+        if (target != null) {
+            faceTarget(player, target);
+            if (target.distanceToSqr(player) > 3.5 * 3.5) {
+                dash(player, 0.8, 0.12); // step in for the overhead cut
+            }
+        }
+        player.swing(InteractionHand.MAIN_HAND, true);
+        Vec3 look = player.getLookAngle();
+        Vec3 flat = new Vec3(look.x, 0, look.z);
+        if (flat.lengthSqr() < 0.001) {
+            flat = new Vec3(0, 0, 1);
+        }
+        flat = flat.normalize();
+        Vec3 side = new Vec3(-flat.z, 0, flat.x);
+        // Big vertical slash arc, overhead down to the ground in front.
+        for (int i = 0; i <= 14; i++) {
+            double f = i / 14.0;
+            Vec3 pos = player.position()
+                    .add(flat.scale(0.8 + f * 2.0))
+                    .add(side.scale(0.35 - f * 0.7))
+                    .add(0, 3.1 - f * 2.9, 0);
+            player.serverLevel().sendParticles(ParticleTypes.SWEEP_ATTACK,
+                    pos.x, pos.y, pos.z, 2, 0.08, 0.08, 0.08, 0.0);
+            player.serverLevel().sendParticles(ParticleTypes.END_ROD,
+                    pos.x, pos.y, pos.z, 1, 0.05, 0.05, 0.05, 0.01);
+        }
+        ring(player, player.position().add(flat.scale(2.6)), 2.2,
+                ParticleTypes.CRIT);
+        for (LivingEntity t : enemies(player, 6.0, true)) {
+            Vec3 to = t.position().subtract(player.position());
+            if (to.lengthSqr() > 0.01
+                    && to.normalize().dot(flat) < 0.3) {
+                continue; // wide front arc only
+            }
+            t.invulnerableTime = 0;
+            damage(player, t, finisher.damage);
+            knockback(t, player.position(), isBoss(t) ? 0.3 : 1.1);
+        }
+        sound(player, SoundEvents.PLAYER_ATTACK_CRIT, 1.0F, 0.9F);
+        sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 0.7F);
     }
 
     // ------------------------------------------------------- 二刀流 (fix13)
@@ -1067,6 +1259,8 @@ public class AbilityManager {
                 Entity e = combo.level.getEntity(combo.targetId);
                 if (!(e instanceof LivingEntity living) || !living.isAlive()) {
                     STARBURST_COMBOS.remove(playerId); // target died mid-combo
+                    // fix235: skill over -- 心意 finisher still follows.
+                    scheduleIncarnationFinisher(player, null);
                     continue;
                 }
                 target = living;
@@ -1151,6 +1345,8 @@ public class AbilityManager {
             }
             if (finalHit) {
                 STARBURST_COMBOS.remove(playerId);
+                // fix235: 16th hit done -- 心意 finisher follows.
+                scheduleIncarnationFinisher(player, combo.targetId);
             }
         }
     }
@@ -1381,6 +1577,7 @@ public class AbilityManager {
         Incarnation.tick(event.getServer(), now);
         Cast.tick(now);
         tickCombos(event.getServer(), now);
+        tickIncarnationFinishers(event.getServer(), now);
         tickHomingArrows(event.getServer(), now);
         tickSolus(event.getServer(), now);
         tickAnnihilateCharge(event.getServer(), now);
@@ -2049,6 +2246,7 @@ public class AbilityManager {
         PENDING_SKILLS.remove(playerId);
         STARBURST_COMBOS.remove(playerId);
         COMBOS.remove(playerId);
+        FINISHERS.remove(playerId);
         TERRAIN.remove(playerId);
         DUAL_NEXT_MAIN.remove(playerId);
         DUAL_LAST_ATTACK_TICK.remove(playerId);
@@ -2075,6 +2273,7 @@ public class AbilityManager {
         DUAL_WIELDING.clear();
         DELAYED_CUTS.clear();
         COMBOS.clear();
+        FINISHERS.clear();
         HOMING_ARROWS.clear();
         SOLUS_TARGETS.clear();
         SOLUS_LEVELS.clear();
@@ -2108,6 +2307,7 @@ public class AbilityManager {
             Incarnation.clear(player); // fix151: also hides the HUD gauge
             restoreSolusHecateIfNeeded(player);
             COMBOS.remove(player.getUUID());
+            FINISHERS.remove(player.getUUID());
             COUNTER_END.remove(player.getUUID());
             TERRAIN.remove(player.getUUID());
             PENDING_SKILLS.remove(player.getUUID());
@@ -3147,9 +3347,16 @@ public class AbilityManager {
             LivingEntity target = e instanceof LivingEntity living
                     && living.isAlive() ? living : null;
             if (player == null || !player.isAlive()
-                    || (combo.targetId != null && target == null)
                     || !player.getMainHandItem().is(combo.held)) {
                 COMBOS.remove(id);
+                continue;
+            }
+            if (combo.targetId != null && target == null) {
+                // Target died mid-combo: the skill is over, so the
+                // fix235 心意 finisher still follows (it may catch
+                // other enemies in its arc).
+                COMBOS.remove(id);
+                scheduleIncarnationFinisher(player, null);
                 continue;
             }
             if (now < combo.nextTick) {
@@ -3187,6 +3394,8 @@ public class AbilityManager {
                         1.2F + hitIndex * 0.05F);
                 if (combo.hitsLeft <= 0) {
                     COMBOS.remove(id);
+                    // fix235: combo finished -- 心意 finisher follows.
+                    scheduleIncarnationFinisher(player, combo.targetId);
                 }
                 continue;
             }
@@ -3218,6 +3427,8 @@ public class AbilityManager {
                                     : 1.2F + (combo.hitsLeft % 5) * 0.1F);
             if (combo.hitsLeft <= 0) {
                 COMBOS.remove(id);
+                // fix235: combo finished -- 心意 finisher follows.
+                scheduleIncarnationFinisher(player, combo.targetId);
             }
         }
     }
@@ -3578,6 +3789,8 @@ public class AbilityManager {
             if (now >= COUNTER_END.get(id)) {
                 COUNTER_END.remove(id);
                 message(player, "神聖剣 終了");
+                // fix235: stance over -- 心意 finisher follows.
+                scheduleIncarnationFinisher(player, null);
                 continue;
             }
             if (now % 5 == 0) {
@@ -3681,22 +3894,27 @@ public class AbilityManager {
             }
             case RAPIER -> startCombo(player, now, 10 * 20,
                     "スター・スプラッシュ", 8, 4.5F, 3);
-            case STAFF -> summonSwordGolem(player, now);
+            case STAFF -> {
+                if (summonSwordGolem(player, now)) {
+                    // fix235: form skill done -- 心意 finisher follows.
+                    scheduleIncarnationFinisher(player, null);
+                }
+            }
         }
     }
 
-    private static void summonSwordGolem(ServerPlayer player, int now) {
+    private static boolean summonSwordGolem(ServerPlayer player, int now) {
         if (!player.isCreative() && now < SUPER_COOLDOWN_END
                 .getOrDefault(player.getUUID(), 0)) {
             message(player, "クールダウン中（あと" + remainSec(
                     SUPER_COOLDOWN_END.get(player.getUUID()), now) + "秒）");
-            return;
+            return false;
         }
         SUPER_COOLDOWN_END.put(player.getUUID(), now + 120 * 20);
         ServerLevel level = player.serverLevel();
         BossEntity golem = ModEntities.SWORD_GOLEM.get().create(level);
         if (golem == null) {
-            return;
+            return false;
         }
         Vec3 pos = player.position().add(player.getLookAngle().scale(3.0));
         golem.moveTo(pos.x, player.getY(), pos.z, player.getYRot(), 0);
@@ -3709,6 +3927,7 @@ public class AbilityManager {
         ring(player, pos, 4.0, ParticleTypes.ELECTRIC_SPARK);
         sound(player, SoundEvents.ANVIL_LAND, 0.8F, 0.8F);
         message(player, "ソードゴーレム召喚（120秒）");
+        return true;
     }
 
     // ---- スーパーアカウント003:テラリア ----
@@ -4145,6 +4364,27 @@ public class AbilityManager {
         static boolean isActive(UUID id) {
             Data data = DATA.get(id);
             return data != null && data.tier >= 1;
+        }
+
+        /** fix235: current 心意 tier (0 = inactive, 1-3 active). */
+        static int tier(UUID id) {
+            Data data = DATA.get(id);
+            return data == null ? 0 : data.tier;
+        }
+
+        /** fix235: debug (creative /saomod incarnation): jump straight
+         *  to gauge 100 / tier 3 so 心意 behaviour can be test-played
+         *  without 2 minutes of combat first. Normal reset rules
+         *  still apply afterwards (20 s without combat resets). */
+        static void debugMax(ServerPlayer player) {
+            int now = player.server.getTickCount();
+            Data data = DATA.computeIfAbsent(player.getUUID(),
+                    id -> new Data());
+            data.combatStartTick = now - COMBAT_REQUIRED_TICKS;
+            data.lastCombatTick = now;
+            data.gauge = GAUGE_MAX;
+            data.tier = 3;
+            sync(player, data, now);
         }
 
         static void clear(UUID id) {

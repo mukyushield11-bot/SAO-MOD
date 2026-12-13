@@ -75,6 +75,10 @@ public class DebugCommands {
                                                 IntegerArgumentType.integer(1, 100))
                                         .executes(ctx -> tpAincrad(ctx,
                                                 IntegerArgumentType.getInteger(ctx, "floor"))))))
+                // fix235: /saomod incarnation -- 心意 gauge to 100%
+                // (tier 3) for test play (creative only, as above).
+                .then(Commands.literal("incarnation")
+                        .executes(DebugCommands::incarnation))
                 // fix194: /saomod to aincrad 1-100 (creative only,
                 // ignores gate unlocks; same destination as tp).
                 .then(Commands.literal("to")
@@ -90,7 +94,14 @@ public class DebugCommands {
     private static int help(CommandContext<CommandSourceStack> ctx) {
         ctx.getSource().sendSuccess(() -> Component.literal(
                 "デバッグ: /saomod to aincrad [1-100]（アインクラッド全層） / tp fairy_forest（妖精の森） / glocken（総督府） / "
-                        + "/saomod tp fairy_village（妖精の村）"), false);
+                        + "/saomod tp fairy_village（妖精の村） / incarnation（心意100%）"), false);
+        return 1;
+    }
+
+    private static int incarnation(CommandContext<CommandSourceStack> ctx)
+            throws CommandSyntaxException {
+        com.example.saomod.ability.AbilityManager.debugMaxIncarnation(
+                ctx.getSource().getPlayerOrException());
         return 1;
     }
 
