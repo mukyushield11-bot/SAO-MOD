@@ -1,7 +1,6 @@
 package com.example.saomod.item;
 
 import com.example.saomod.SaoMod;
-import com.example.saomod.network.ModNetwork;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Optional;
@@ -33,7 +32,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.registries.ForgeRegistries;
 
 /**
@@ -162,14 +160,6 @@ public class GunItem extends Item implements ChargeAbilityItem {
     private static final DustParticleOptions PREDICTION_LINE =
             new DustParticleOptions(new Vector3f(0.18F, 0.90F, 0.78F), 1.0F);
 
-    /** fix97: tracer shown for an instant along the actual shot path
-     *  to the impact point (replaces the muzzle-flame effect).
-     *  fix110: brighter orange-red and fatter than the laser-sight
-     *  beam (thin deep red, client/LaserSightRenderer); fix112 the
-     *  beam only lights on the shot and lingers about a second. */
-    private static final DustParticleOptions TRACER_LINE =
-            new DustParticleOptions(new Vector3f(1.0F, 0.28F, 0.05F), 0.9F);
-
     public GunItem(Properties properties, GunClass gunClass, float damage, int intervalTicks,
                    float spreadDeg, int pellets, double range, String ammoId) {
         super(properties);
@@ -195,7 +185,7 @@ public class GunItem extends Item implements ChargeAbilityItem {
         return intervalTicks;
     }
 
-    /** Effective range in blocks (fix110: caps the laser beam). */
+    /** Effective range in blocks. */
     public double range() {
         return range;
     }
@@ -266,7 +256,7 @@ public class GunItem extends Item implements ChargeAbilityItem {
         if (gunClass != GunClass.LIGHTBLADE) {
             tooltip.add(Component.literal(
                     "弾倉: " + magazineOf(stack) + " / " + magazineSize()
-                            + "（レーザーは発砲後約1秒 / 右クリック長押し=ADS / 左クリック=射撃 / R=リロード"
+                            + "（右クリック長押し=ADS / 左クリック=射撃 / R=リロード"
                             + (scopeType() == ScopeType.HIGH
                                     ? " / ホイール・Z=倍率切替 / Shift=息止め" : "")
                             + "）"));
@@ -592,9 +582,8 @@ public class GunItem extends Item implements ChargeAbilityItem {
         return x ^ (x >>> 31);
     }
 
-    /** fix110: centre aim direction (look + bullet-circle drift),
-     *  shared by the server shot, the ADS prediction line and the
-     *  client laser-sight beam so all three point the same way. */
+    /** Centre aim direction (look + bullet-circle drift), shared by
+     *  the server shot and the ADS prediction line. */
     public Vec3 aimDirection(Player player, boolean ads,
                              boolean breathHeld) {
         return applyCircleOffset(player, player.getLookAngle(),
@@ -641,12 +630,8 @@ public class GunItem extends Item implements ChargeAbilityItem {
         }
         level.playSound(null, player.blockPosition(), SoundEvents.GENERIC_EXPLODE,
                 SoundSource.PLAYERS, 0.35F, 1.8F);
-        // fix97: no muzzle-flame particles when firing.
-        // fix112: light the laser-sight beam for ~1 s after the shot
-        // (it is not always on any more).
-        ModNetwork.CHANNEL.send(
-                PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> player),
-                new ModNetwork.LaserShotPacket(player.getId()));
+        // fix142: no red tracer / laser-sight beam when firing --
+        // the teal 弾道予測線 during ADS is the only line shown.
     }
 
     private Vec3 spreadDirection(Vec3 dir, float spreadDeg, ServerLevel level) {
@@ -691,16 +676,6 @@ public class GunItem extends Item implements ChargeAbilityItem {
                     hitPoint = clip.get();
                 }
             }
-        }
-        // fix97: instant red tracer from just past the muzzle to the
-        // impact point (block, entity, or max range). Capped point
-        // count so long-range / multi-pellet shots stay cheap.
-        double tracerDist = start.distanceTo(hitPoint);
-        double tracerStep = Math.max(1.0, tracerDist / 64.0);
-        for (double d = 1.2; d < tracerDist; d += tracerStep) {
-            Vec3 p = start.add(dir.scale(d));
-            level.sendParticles(TRACER_LINE, p.x, p.y, p.z,
-                    1, 0, 0, 0, 0.0);
         }
         level.sendParticles(ParticleTypes.CRIT, hitPoint.x, hitPoint.y, hitPoint.z,
                 3, 0.1, 0.1, 0.1, 0.02);

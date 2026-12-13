@@ -25,12 +25,14 @@ public class ModNetwork {
     // Bump so mismatched client/server versions are refused instead of
     // failing to decode.
     // fix41: 神器能力大変更 (same jar required on client and server).
-    // fix112: LaserShotPacket added (laser beam only after firing).
+    // fix142: LaserShotPacket removed (no red tracer / laser beam
+    // when firing; only the ADS prediction line remains). Packet ids
+    // after it shifted, so the protocol is bumped again.
     // fix138: combo packets removed with the built-in combo combat;
     // packet ids after them shifted, so the protocol is bumped and
     // every player needs the same jar.
     // fix137: SkillGlowPacket added (sword-skill blade glow).
-    private static final String PROTOCOL_VERSION = "11-glow1";
+    private static final String PROTOCOL_VERSION = "12-nolaser1";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(SaoMod.MOD_ID, "main"),
             () -> PROTOCOL_VERSION,
@@ -68,10 +70,6 @@ public class ModNetwork {
                 FrozenVisualPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         com.example.saomod.fx.Arts.register(nextId++);
-        CHANNEL.registerMessage(nextId++, LaserShotPacket.class,
-                LaserShotPacket::encode, LaserShotPacket::decode,
-                LaserShotPacket::handle,
-                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         CHANNEL.registerMessage(nextId++, SkillGlowPacket.class,
                 SkillGlowPacket::encode, SkillGlowPacket::decode,
                 SkillGlowPacket::handle,
@@ -282,35 +280,6 @@ public class ModNetwork {
             ctx.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
                     () -> () -> com.example.saomod.client.ClientSetup
                             .setFrozenVisual(packet.entityId, packet.frozen)));
-            ctx.setPacketHandled(true);
-        }
-    }
-
-    /** fix112: server -> clients, one gun shot was actually fired;
-     *  light the shooter's laser-sight beam for about a second
-     *  (client/LaserSightRenderer). Sent only on a real shot, never
-     *  for an empty-magazine click or a reload. */
-    public static class LaserShotPacket {
-        private final int entityId;
-
-        public LaserShotPacket(int entityId) {
-            this.entityId = entityId;
-        }
-
-        public static void encode(LaserShotPacket packet, FriendlyByteBuf buf) {
-            buf.writeVarInt(packet.entityId);
-        }
-
-        public static LaserShotPacket decode(FriendlyByteBuf buf) {
-            return new LaserShotPacket(buf.readVarInt());
-        }
-
-        public static void handle(LaserShotPacket packet,
-                                  Supplier<NetworkEvent.Context> ctxSupplier) {
-            NetworkEvent.Context ctx = ctxSupplier.get();
-            ctx.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
-                    () -> () -> com.example.saomod.client.LaserSightRenderer
-                            .onShot(packet.entityId)));
             ctx.setPacketHandled(true);
         }
     }
