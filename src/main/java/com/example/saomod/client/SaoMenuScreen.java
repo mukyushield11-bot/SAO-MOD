@@ -40,8 +40,9 @@ import org.lwjgl.glfw.GLFW;
  * same white/orange SAO style, not in the ステイシアの窓.
  * fix207: proficiency values are not shown here. fix208: the
  * cascade is Skills > category > individual skill. Sword skills
- * are a separate frame and unlock when proficiency reaches the
- * requirement (grey locked until then, no SP unlock); normal
+ * are a separate frame and unlock manually: proficiency reaching
+ * the requirement only makes a row clickable (fix215, no auto
+ * unlock, no acquisition log; grey locked until then, no SP); normal
  * skills unlock / rank up by clicking to spend SP (grey locked
  * at rank 0). fix212: the circle in each skill row carries a
  * readable icon -- weapon shape per sword category, technique
@@ -1890,6 +1891,36 @@ public class SaoMenuScreen extends Screen {
                 || SkillClientState.isLearned(skill);
     }
 
+    /**
+     * fix215: 熟練度が到達していて、クリックすれば自分で開放
+     * できる状態か（自動では開放しない・ログも流れない）。
+     * 前提技習得済み＋ユニーク前提＋必要熟練度到達。判定は
+     * サーバーでも同じ条件で検証される。
+     */
+    private boolean canUnlockClient(SwordSkill skill) {
+        if (SkillClientState.isLearned(skill)) {
+            return false;
+        }
+        if (skill.category == SwordSkill.Category.DUAL_WIELD
+                && !SkillClientState.hasUnique(
+                        SkillTree.UniqueSkill.DUAL_WIELD)) {
+            return false;
+        }
+        SwordSkill prereq = SkillTree.prerequisite(skill);
+        if (prereq != null && !SkillClientState.isLearned(prereq)) {
+            return false;
+        }
+        int prof = skill.category == SwordSkill.Category.OSS
+                ? Math.max(SkillClientState.proficiency(
+                                SkillTree.ProficiencyCategory
+                                        .ONE_HAND_SWORD),
+                        SkillClientState.proficiency(
+                                SkillTree.ProficiencyCategory.RAPIER))
+                : SkillClientState.proficiency(
+                        SkillTree.proficiencyCategoryOf(skill));
+        return prof >= SkillTree.requiredProficiency(skill);
+    }
+
     private String trunc(String text, int w) {
         return font.width(text) <= w ? text
                 : font.plainSubstrByWidth(text, Math.max(0, w - 6))
@@ -1899,8 +1930,9 @@ public class SaoMenuScreen extends Screen {
     /**
      * Cascade rows like the reference image: orange header row,
      * then separated white rows (orange on hover). Locked rows
-     * are grey (icon kept, padlock at right): sword skills unlock when
-     * proficiency reaches the requirement (separate frame, no SP),
+     * are grey (icon kept, padlock at right): sword skills unlock
+     * manually by clicking once proficiency reaches the requirement
+     * (fix215, separate frame, no SP, no log),
      * normal skills unlock / rank up by clicking to spend SP.
      * Proficiency values themselves are not shown (fix207).
      */
@@ -2028,7 +2060,7 @@ public class SaoMenuScreen extends Screen {
             case NONE -> "";
         };
         String headerRight = switch (skillPanel) {
-            case SWORD_CATEGORIES, SWORD_SKILLS -> "熟練度到達で開錠";
+            case SWORD_CATEGORIES, SWORD_SKILLS -> "到達したらクリックで解放";
             case NORMAL_CATEGORIES, NORMAL_SKILLS ->
                     "未使用SP: " + SkillClientState.skillPoints();
             case NONE -> "";
@@ -2074,11 +2106,13 @@ public class SaoMenuScreen extends Screen {
                 case SWORD_SKILLS -> {
                     SwordSkill skill = currentSwordSkills().get(index);
                     label = skill.displayName;
-                    locked = !learnedClient(skill);
-                    // fix209: no "ロック" text; a padlock icon
-                    // (drawn, since the MC font has no emoji)
-                    // is shown at the right end instead.
-                    right = locked ? "" : "習得済";
+                    // fix215: 到達済みでも自動開放しない。
+                    // 解放可の行は白地＋「解放可」で、クリック
+                    // して自分で開放する。未到達だけ灰色＋🔒。
+                    boolean unlockable = canUnlockClient(skill);
+                    locked = !learnedClient(skill) && !unlockable;
+                    right = learnedClient(skill) ? "習得済"
+                            : unlockable ? "解放可" : "";
                     rowGlyph = swordKindGlyph(skill.kind);
                 }
                 case NORMAL_CATEGORIES -> {
@@ -2177,7 +2211,7 @@ public class SaoMenuScreen extends Screen {
         int index = hoveredPanelRow;
         switch (skillPanel) {
             case SWORD_CATEGORIES -> {
-                return "カテゴリを選ぶ（別枠・熟練度到達で開錠）";
+                return "カテゴリを選ぶ（別枠・到達したらクリックで解放）";
             }
             case NORMAL_CATEGORIES -> {
                 return "カテゴリを選ぶ（クリックでSP開錠）";
@@ -2188,9 +2222,11 @@ public class SaoMenuScreen extends Screen {
                     return "《" + skill.displayName + "》 "
                             + skill.description
                             + (learnedClient(skill) ? ""
-                                    : "／熟練度到達で開錠");
+                                    : canUnlockClient(skill)
+                                            ? "／クリックで解放"
+                                            : "／熟練度到達後にクリックで解放");
                 }
-                return "灰色の行は熟練度到達で開錠";
+                return "灰色の行は未到達。「解放可」をクリックで自分で開放";
             }
             case NORMAL_SKILLS -> {
                 if (index >= 0
@@ -2224,10 +2260,18 @@ public class SaoMenuScreen extends Screen {
                 clickSound(1.2F);
             }
             case SWORD_SKILLS -> {
-                // Separate frame: proficiency reaching the
-                // requirement unlocks it; clicking spends no SP.
+                // fix215: manual unlock. Proficiency reaching the
+                // requirement does not unlock automatically and no
+                // log is broadcast; clicking an unlockable row
+                // unlocks it (server validates, spends no SP).
                 SwordSkill skill = currentSwordSkills().get(index);
-                clickSound(learnedClient(skill) ? 1.2F : 0.8F);
+                if (canUnlockClient(skill)) {
+                    clickSound(1.4F);
+                    ModNetwork.CHANNEL.sendToServer(
+                            new ModNetwork.SkillUnlockPacket(skill.id));
+                } else {
+                    clickSound(learnedClient(skill) ? 1.2F : 0.8F);
+                }
             }
             case NORMAL_SKILLS -> {
                 // Click to unlock / rank up with SP (server

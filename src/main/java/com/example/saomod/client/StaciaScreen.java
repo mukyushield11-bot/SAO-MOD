@@ -600,6 +600,24 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
                         || SkillClientState.isLearned(skill));
     }
 
+    /** fix215: 到達済みでクリックすれば自分で開放できるか。 */
+    private boolean canUnlockClient(SwordSkill skill) {
+        if (SkillClientState.isLearned(skill)) {
+            return false;
+        }
+        if (skill.category == SwordSkill.Category.DUAL_WIELD
+                && !SkillClientState.hasUnique(
+                        SkillTree.UniqueSkill.DUAL_WIELD)) {
+            return false;
+        }
+        SwordSkill prereq = SkillTree.prerequisite(skill);
+        if (prereq != null && !SkillClientState.isLearned(prereq)) {
+            return false;
+        }
+        return effectiveProficiencyClient(skill)
+                >= SkillTree.requiredProficiency(skill);
+    }
+
     private int effectiveProficiencyClient(SwordSkill skill) {
         if (skill.category == SwordSkill.Category.OSS) {
             return Math.max(SkillClientState.proficiency(
@@ -752,6 +770,10 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
             } else if (learned) {
                 status = "習得済";
                 statusColor = 0xFF55FF55;
+            } else if (canUnlockClient(skill)) {
+                // fix215: 自動開放しない。クリックで自分で開放。
+                status = "解放可（クリック）";
+                statusColor = 0xFFFFFF55;
             } else if (skill.category == SwordSkill.Category.DUAL_WIELD
                     && !SkillClientState.hasUnique(
                             SkillTree.UniqueSkill.DUAL_WIELD)) {
@@ -774,7 +796,7 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
                     y + LIST_PANEL_Y + 152, TEXT_DIM, false);
         }
         g.drawString(font,
-                "開錠はSAOメニュー（E）のSkillsから（ソードスキルは熟練度到達）",
+                "ソードスキルは到達後「解放可」をクリックで自分で開放（Eメニューでも可）",
                 x + LIST_X + 2, y + 240, TEXT, false);
         g.drawString(font, "左の動作を選んで、習得済みの技をクリックでセット",
                 x + LIST_X + 2, y + 252, TEXT_DIM, false);
@@ -894,10 +916,19 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
                     && ry >= rowY && ry < rowY + 14) {
                 SwordSkill skill = skills.get(index);
                 if (!learnedClient(skill)) {
-                    if (minecraft != null && minecraft.player != null) {
+                    if (canUnlockClient(skill)) {
+                        // fix215: 手動開放（ログは流れない）。
+                        com.example.saomod.network.ModNetwork.CHANNEL
+                                .sendToServer(
+                                        new com.example.saomod.network
+                                                .ModNetwork
+                                                .SkillUnlockPacket(
+                                                        skill.id));
+                    } else if (minecraft != null
+                            && minecraft.player != null) {
                         minecraft.player.displayClientMessage(
                                 Component.literal(
-                                        "まだ習得していない（熟練度と前提技が必要）"),
+                                        "まだ解放できない（熟練度と前提技が必要）"),
                                 true);
                     }
                     return;
