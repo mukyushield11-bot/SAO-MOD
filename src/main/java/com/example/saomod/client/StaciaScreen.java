@@ -25,80 +25,392 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraftforge.registries.ForgeRegistries;
 
 /**
- * fix22 ステイシアの窓 screen: SAO menu style, drawn entirely in code
- * (translucent panel + teal frame, no texture). Left: the single
- * inspection slot + player inventory (real container slots). Right:
- * details of the placed item -- vanilla tooltip lines (name, attributes,
- * enchantments, durability) plus MOD-specific info (gun stats / ammo,
- * SAOP category, arts, rose counters).
+ * fix22 ステイシアの窓 screen; fix155 restyled after the user's
+ * reference image (image-27ed5cd3.png): a purple STACIA SYSTEM
+ * WINDOW with a magenta frame, a left UNIT card holding the
+ * inspection slot, blue stat boxes in the middle, and CLASS /
+ * DURABILITY / detail panels on the right. Drawn entirely in code
+ * (no texture). The player inventory sits along the bottom.
+ * Details are the vanilla tooltip lines plus MOD-specific info
+ * (gun stats / ammo, SAOP category, arts, rose counters),
+ * mouse-wheel scrollable in the lower right panel.
  */
 public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
 
-    private static final int PANEL = 0xC80A1420;
-    private static final int FRAME = 0xFF2EE6C8;
-    private static final int SLOT_BG = 0x80333F4A;
+    // Purple system-window palette (reference image).
+    private static final int BG_TOP = 0xF22A1145;
+    private static final int BG_BOTTOM = 0xF2140826;
+    private static final int FRAME = 0xFFE14FD8;
+    private static final int FRAME_DIM = 0xFF8E2FA8;
+    private static final int PANEL = 0xD84A1668;
+    private static final int PANEL_DARK = 0xD82E0D47;
+    private static final int BOX_BLUE = 0xD83B2E8F;
+    private static final int BOX_EDGE = 0xFF6E5CFF;
+    private static final int SLOT_BG = 0xC83A1454;
+    private static final int TEXT = 0xFFF6E9FF;
+    private static final int TEXT_DIM = 0xFFC9A6E8;
+    private static final int CYAN = 0xFF35D6F2;
 
     private int scrollLines;
 
     public StaciaScreen(StaciaMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
-        imageWidth = 340;
-        imageHeight = 224;
+        imageWidth = 380;
+        imageHeight = 276;
     }
+
+    // ---- layout (relative to leftPos/topPos) ----
+    private static final int CARD_X = 14, CARD_Y = 42, CARD_W = 92, CARD_H = 124;
+    private static final int BOX_X = 114, BOX_W = 56;
+    private static final int RIGHT_X = 178, RIGHT_W = 188;
+    private static final int DETAIL_Y = 122, DETAIL_H = 44;
 
     @Override
     protected void renderBg(GuiGraphics g, float partialTick,
                             int mouseX, int mouseY) {
         int x = leftPos;
         int y = topPos;
-        g.fill(x, y, x + imageWidth, y + imageHeight, PANEL);
-        // Teal frame + title underline (SAO menu look).
-        g.fill(x, y, x + imageWidth, y + 2, FRAME);
-        g.fill(x, y + imageHeight - 2, x + imageWidth, y + imageHeight, FRAME);
-        g.fill(x, y, x + 2, y + imageHeight, FRAME);
-        g.fill(x + imageWidth - 2, y, x + imageWidth, y + imageHeight, FRAME);
-        g.fill(x + 10, y + 22, x + imageWidth - 10, y + 23, 0x662EE6C8);
-        // Inspection slot backdrop (bigger than the 16px item).
+        ItemStack stack = menu.staciaStack();
+        // Background: vertical purple gradient + faint grid.
+        gradient(g, x, y, imageWidth, imageHeight, BG_TOP, BG_BOTTOM);
+        for (int gx = x + 16; gx < x + imageWidth; gx += 16) {
+            g.fill(gx, y + 4, gx + 1, y + imageHeight - 4, 0x14E14FD8);
+        }
+        for (int gy = y + 16; gy < y + imageHeight; gy += 16) {
+            g.fill(x + 4, gy, x + imageWidth - 4, gy + 1, 0x14E14FD8);
+        }
+        // Double magenta frame with stepped corner brackets.
+        frame(g, x, y, imageWidth, imageHeight, FRAME_DIM, 2);
+        frame(g, x + 4, y + 4, imageWidth - 8, imageHeight - 8, FRAME, 1);
+        corner(g, x + 8, y + 8, 1, 1);
+        corner(g, x + imageWidth - 9, y + 8, -1, 1);
+        corner(g, x + 8, y + imageHeight - 9, 1, -1);
+        corner(g, x + imageWidth - 9, y + imageHeight - 9, -1, -1);
+
+        // Header plaque: STACIA SYSTEM WINDOW / UNIT TYPE.
+        g.fill(x + 52, y + 8, x + 268, y + 34, PANEL);
+        frame(g, x + 52, y + 8, 216, 26, FRAME, 1);
+        g.fill(x + 52, y + 8, x + 268, y + 10, 0x66FF8AF2);
+        // Close X button (top right).
+        g.fill(x + imageWidth - 34, y + 8, x + imageWidth - 12, y + 30,
+                0xD86E5C7E);
+        frame(g, x + imageWidth - 34, y + 8, 22, 22, FRAME_DIM, 1);
+        drawX(g, x + imageWidth - 28, y + 14, 10, TEXT);
+
+        // Left UNIT card (magenta gradient) + inspection slot.
+        gradient(g, x + CARD_X, y + CARD_Y, CARD_W, CARD_H,
+                0xE8A81E9E, 0xE83A0D54);
+        frame(g, x + CARD_X, y + CARD_Y, CARD_W, CARD_H, FRAME, 1);
+        g.fill(x + CARD_X, y + CARD_Y, x + CARD_X + CARD_W,
+                y + CARD_Y + 3, 0x88FFB7F7);
         int sx = x + StaciaMenu.SLOT_X;
         int sy = y + StaciaMenu.SLOT_Y;
+        g.fill(sx - 9, sy - 9, sx + 25, sy + 25, 0xD8B9A8C9);
+        frame(g, sx - 9, sy - 9, 34, 34, 0xFFF0E6FF, 1);
         g.fill(sx - 5, sy - 5, sx + 21, sy + 21, SLOT_BG);
-        g.fill(sx - 5, sy - 5, sx + 21, sy - 4, FRAME);
-        g.fill(sx - 5, sy + 20, sx + 21, sy + 21, FRAME);
-        g.fill(sx - 5, sy - 5, sx - 4, sy + 21, FRAME);
-        g.fill(sx + 20, sy - 5, sx + 21, sy + 21, FRAME);
-        // Inventory slot backdrops.
+        waveform(g, x + CARD_X + 12, y + CARD_Y + 92, CARD_W - 24, stack);
+
+        // Middle blue stat boxes.
+        statBox(g, x + BOX_X, y + 42);
+        statBox(g, x + BOX_X, y + 82);
+        statBox(g, x + BOX_X, y + 122);
+
+        // Right panels: CLASS / DURABILITY / details.
+        panel(g, x + RIGHT_X, y + 42, RIGHT_W, 34);
+        panel(g, x + RIGHT_X, y + 82, RIGHT_W, 34);
+        panel(g, x + RIGHT_X, y + DETAIL_Y, RIGHT_W, DETAIL_H);
+        durabilityBar(g, x + RIGHT_X + 8, y + 102, RIGHT_W - 16, stack);
+
+        // Inventory slot backdrops along the bottom.
         for (int i = 1; i < menu.slots.size(); i++) {
             var slot = menu.slots.get(i);
             g.fill(x + slot.x - 1, y + slot.y - 1,
                     x + slot.x + 17, y + slot.y + 17, SLOT_BG);
+            frame(g, x + slot.x - 1, y + slot.y - 1, 18, 18,
+                    FRAME_DIM, 1);
         }
+        // [ CLOSE ] button bottom centre.
+        g.fill(x + 150, y + imageHeight - 14, x + 230,
+                y + imageHeight - 2, 0xD86E5C7E);
+        frame(g, x + 150, y + imageHeight - 14, 80, 12, FRAME_DIM, 1);
     }
 
     @Override
     protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
-        g.drawString(font, title, 12, 8, 0xFF2EE6C8, false);
-        g.drawString(font, Component.literal("アイテム詳細"),
-                120, 30, 0xFFBFEFE6, false);
-        // Wrapped detail lines, mouse-wheel scrollable (long tooltips
-        // would otherwise push the MOD info off the panel).
-        List<net.minecraft.util.FormattedCharSequence> wrapped = new java.util.ArrayList<>();
-        for (Component line : detailLines(menu.staciaStack())) {
-            wrapped.addAll(font.split(line, imageWidth - 132));
+        ItemStack stack = menu.staciaStack();
+        // Header.
+        g.drawString(font, "STACIA SYSTEM WINDOW", 62, 11, TEXT, false);
+        g.drawString(font, "UNIT TYPE: OBJECT / " + unitType(stack),
+                62, 22, TEXT_DIM, false);
+        // Left card: UNIT ID + item name under the slot.
+        drawCentered(g, "UNIT ID:", CARD_X + CARD_W / 2, CARD_Y + 8, TEXT);
+        drawCentered(g, "[" + unitId(stack) + "]",
+                CARD_X + CARD_W / 2, CARD_Y + 19, TEXT);
+        if (!stack.isEmpty()) {
+            String name = stack.getHoverName().getString();
+            if (font.width(name) > CARD_W - 8) {
+                name = font.plainSubstrByWidth(name, CARD_W - 14) + "…";
+            }
+            drawCentered(g, name, CARD_X + CARD_W / 2, CARD_Y + 78, TEXT);
         }
-        int maxScroll = Math.max(0, wrapped.size() - 7);
+        // Middle boxes: category / ATK over SPD / enchant count.
+        drawCentered(g, categoryLabel(stack), BOX_X + BOX_W / 2, 55, TEXT);
+        double atk = attribute(stack,
+                net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE);
+        double spd = attribute(stack,
+                net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_SPEED);
+        drawCentered(g, stack.isEmpty() ? "-" : trim(atk),
+                BOX_X + BOX_W / 2, 88, TEXT);
+        g.fill(BOX_X + 10, 99, BOX_X + BOX_W - 10, 100, TEXT_DIM);
+        drawCentered(g, stack.isEmpty() ? "-" : trim(4.0 + spd),
+                BOX_X + BOX_W / 2, 103, TEXT);
+        drawCentered(g, "ATK/SPD", BOX_X + BOX_W / 2, 126, TEXT_DIM);
+        drawCentered(g, stack.isEmpty() ? "NONE"
+                        : "ENCH " + stack.getEnchantmentTags().size(),
+                BOX_X + BOX_W / 2, 139, TEXT);
+        // Right panels.
+        g.drawString(font, "CLASS", RIGHT_X + 8, 47, TEXT, false);
+        g.drawString(font, "[ CLASS: " + classValue(stack) + " ]",
+                RIGHT_X + 8, 59, TEXT, false);
+        g.drawString(font, "[ OBJECT LEVEL: " + objectLevel(stack) + " ]",
+                RIGHT_X + 104, 47, TEXT_DIM, false);
+        g.drawString(font, "[ AUTHORITY: " + classValue(stack) + " ]",
+                RIGHT_X + 118, 59, TEXT_DIM, false);
+        g.drawString(font, "DURABILITY", RIGHT_X + 8, 87, TEXT, false);
+        String dur = stack.isDamageableItem()
+                ? (stack.getMaxDamage() - stack.getDamageValue())
+                        + " / " + stack.getMaxDamage()
+                : stack.isEmpty() ? "- / -" : "∞";
+        g.drawString(font, dur, RIGHT_X + RIGHT_W - 8 - font.width(dur),
+                87, TEXT, false);
+        // Detail lines, mouse-wheel scrollable.
+        List<net.minecraft.util.FormattedCharSequence> wrapped =
+                new ArrayList<>();
+        for (Component line : detailLines(stack)) {
+            wrapped.addAll(font.split(line, RIGHT_W - 16));
+        }
+        int visible = 4;
+        int maxScroll = Math.max(0, wrapped.size() - visible);
         scrollLines = Math.max(0, Math.min(scrollLines, maxScroll));
-        int ly = 44;
-        for (int i = scrollLines; i < wrapped.size() && ly <= INV_LABEL_Y; i++) {
-            g.drawString(font, wrapped.get(i), 120, ly, 0xFFE8F4F2, false);
+        int ly = DETAIL_Y + 4;
+        for (int i = scrollLines; i < wrapped.size()
+                && i < scrollLines + visible; i++) {
+            g.drawString(font, wrapped.get(i), RIGHT_X + 8, ly, TEXT, false);
             ly += 10;
         }
         if (maxScroll > 0) {
-            g.drawString(font, Component.literal("ホイールでスクロール"),
-                    120, INV_LABEL_Y + 2, 0xFF7FA8A0, false);
+            String hint = "▼ " + (scrollLines + 1) + "/"
+                    + (maxScroll + 1);
+            g.drawString(font, hint,
+                    RIGHT_X + RIGHT_W - 8 - font.width(hint),
+                    DETAIL_Y + DETAIL_H - 11, TEXT_DIM, false);
+        }
+        drawCentered(g, "[ CLOSE ]", imageWidth / 2,
+                imageHeight - 12, TEXT);
+    }
+
+    private void drawCentered(GuiGraphics g, String text, int cx, int y,
+                              int color) {
+        g.drawString(font, text, cx - font.width(text) / 2, y, color, false);
+    }
+
+    private static String trim(double v) {
+        return v == Math.floor(v) ? Integer.toString((int) v)
+                : String.format("%.1f", v);
+    }
+
+    private static double attribute(ItemStack stack,
+            net.minecraft.world.entity.ai.attributes.Attribute attribute) {
+        double total = 0;
+        for (AttributeModifier m : stack
+                .getAttributeModifiers(EquipmentSlot.MAINHAND)
+                .get(attribute)) {
+            if (m.getOperation() == AttributeModifier.Operation.ADDITION) {
+                total += m.getAmount();
+            }
+        }
+        return total;
+    }
+
+    /** OBJECT / WEAPON / GUN / ITEM header tag. */
+    private static String unitType(ItemStack stack) {
+        if (stack.isEmpty()) {
+            return "NONE";
+        }
+        if (stack.getItem() instanceof GunItem gun
+                && gun.gunClass() != GunItem.GunClass.LIGHTBLADE) {
+            return "GUN";
+        }
+        return attribute(stack,
+                net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE) > 0
+                || WeaponCategories.isUniqueItem(stack)
+                || WeaponCategories.isShinkiNoGlow(stack)
+                ? "WEAPON" : "ITEM";
+    }
+
+    /** Short category for the top middle box. */
+    private static String categoryLabel(ItemStack stack) {
+        if (stack.isEmpty()) {
+            return "NONE";
+        }
+        if (WeaponCategories.isUniqueItem(stack)) {
+            return "UNIQUE";
+        }
+        if (WeaponCategories.isShinkiNoGlow(stack)
+                || stack.is(ModItems.RADIANT_LIGHT.get())) {
+            return "SHINKI";
+        }
+        ResourceLocation id = ForgeRegistries.ITEMS.getKey(stack.getItem());
+        if (id != null && ModSaopItems.CATEGORY.containsKey(id.getPath())) {
+            return "SAO";
+        }
+        if (stack.getItem() instanceof GunItem) {
+            return "GGO";
+        }
+        return "ITEM";
+    }
+
+    /** CLASS / PRIORITY / AUTHORITY number by series tier. */
+    private static int classValue(ItemStack stack) {
+        return switch (categoryLabel(stack)) {
+            case "SHINKI" -> 38;
+            case "UNIQUE" -> 36;
+            case "SAO", "GGO" -> 24;
+            case "ITEM" -> 10;
+            default -> 0;
+        };
+    }
+
+    /** Object level: series tier plus enchantment bonus. */
+    private static int objectLevel(ItemStack stack) {
+        if (stack.isEmpty()) {
+            return 0;
+        }
+        return classValue(stack) + stack.getEnchantmentTags().size() * 2;
+    }
+
+    /** Deterministic pseudo unit id from the registry name. */
+    private static String unitId(ItemStack stack) {
+        if (stack.isEmpty()) {
+            return "--------";
+        }
+        ResourceLocation id = ForgeRegistries.ITEMS.getKey(stack.getItem());
+        int hash = id == null ? 0 : id.toString().hashCode();
+        String digits = Integer.toString(Math.abs(hash % 100000000));
+        return "FBR" + "0".repeat(Math.max(0, 8 - digits.length())) + digits;
+    }
+
+    private void statBox(GuiGraphics g, int x, int y) {
+        g.fill(x, y, x + BOX_W, y + 34, BOX_BLUE);
+        frame(g, x, y, BOX_W, 34, BOX_EDGE, 1);
+        g.fill(x, y, x + 14, y + 3, BOX_EDGE); // folder tab
+    }
+
+    private void panel(GuiGraphics g, int x, int y, int w, int h) {
+        g.fill(x, y, x + w, y + h, PANEL_DARK);
+        frame(g, x, y, w, h, FRAME, 1);
+        g.fill(x, y, x + 14, y + 3, FRAME); // folder tab
+        // Film-strip ticks on the right edge, like the reference.
+        for (int ty = y + 5; ty < y + h - 4; ty += 6) {
+            g.fill(x + w - 6, ty, x + w - 3, ty + 3, FRAME_DIM);
         }
     }
 
-    private static final int INV_LABEL_Y = 116;
+    /** Segmented magenta-to-cyan durability bar. */
+    private void durabilityBar(GuiGraphics g, int x, int y, int w,
+                               ItemStack stack) {
+        float frac = stack.isDamageableItem()
+                ? 1.0F - (float) stack.getDamageValue()
+                        / stack.getMaxDamage()
+                : stack.isEmpty() ? 0.0F : 1.0F;
+        int segments = 16;
+        int segW = w / segments;
+        for (int i = 0; i < segments; i++) {
+            int sx = x + i * segW;
+            boolean filled = (i + 0.5F) / segments <= frac;
+            int color = filled
+                    ? lerpColor(FRAME, CYAN, (float) i / (segments - 1))
+                    : 0x664A1668;
+            g.fill(sx + 1, y, sx + segW - 1, y + 6, color);
+            g.fill(sx + segW / 2, y - 2, sx + segW / 2 + 1, y + 8,
+                    filled ? color : 0x664A1668);
+        }
+    }
+
+    /** Pixel waveform under the slot, seeded by the item id. */
+    private void waveform(GuiGraphics g, int x, int y, int w,
+                          ItemStack stack) {
+        ResourceLocation id = stack.isEmpty() ? null
+                : ForgeRegistries.ITEMS.getKey(stack.getItem());
+        int seed = id == null ? 7 : id.toString().hashCode();
+        int mid = y + 10;
+        for (int i = 0; i < w / 3; i++) {
+            seed = seed * 1103515245 + 12345;
+            int amp = stack.isEmpty() ? 0 : ((seed >>> 16) % 9) - 4;
+            int px = x + i * 3;
+            g.fill(px, mid + amp, px + 2, mid + amp + 2, 0xFFE8D8FF);
+            if (i % 4 == 0) {
+                g.fill(px, mid, px + 2, mid + 2, 0x99E8D8FF);
+            }
+        }
+    }
+
+    private static void gradient(GuiGraphics g, int x, int y, int w, int h,
+                                 int top, int bottom) {
+        for (int i = 0; i < h; i++) {
+            g.fill(x, y + i, x + w, y + i + 1,
+                    lerpColor(top, bottom, h <= 1 ? 0 : (float) i / (h - 1)));
+        }
+    }
+
+    private static int lerpColor(int a, int b, float t) {
+        int alpha = (int) (((a >>> 24) & 0xFF)
+                + (((b >>> 24) & 0xFF) - ((a >>> 24) & 0xFF)) * t);
+        int r = (int) (((a >> 16) & 0xFF)
+                + (((b >> 16) & 0xFF) - ((a >> 16) & 0xFF)) * t);
+        int gg = (int) (((a >> 8) & 0xFF)
+                + (((b >> 8) & 0xFF) - ((a >> 8) & 0xFF)) * t);
+        int bb = (int) ((a & 0xFF) + ((b & 0xFF) - (a & 0xFF)) * t);
+        return (alpha << 24) | (r << 16) | (gg << 8) | bb;
+    }
+
+    private static void frame(GuiGraphics g, int x, int y, int w, int h,
+                              int color, int t) {
+        g.fill(x, y, x + w, y + t, color);
+        g.fill(x, y + h - t, x + w, y + h, color);
+        g.fill(x, y, x + t, y + h, color);
+        g.fill(x + w - t, y, x + w, y + h, color);
+    }
+
+    private static void corner(GuiGraphics g, int x, int y, int dx, int dy) {
+        g.fill(Math.min(x, x + dx * 10), y,
+                Math.max(x, x + dx * 10) + 1, y + 1, FRAME);
+        g.fill(x, Math.min(y, y + dy * 10), x + 1,
+                Math.max(y, y + dy * 10) + 1, FRAME);
+    }
+
+    private static void drawX(GuiGraphics g, int x, int y, int size,
+                              int color) {
+        for (int i = 0; i < size; i++) {
+            g.fill(x + i, y + i, x + i + 2, y + i + 2, color);
+            g.fill(x + size - i, y + i, x + size - i + 2, y + i + 2, color);
+        }
+    }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        double rx = mouseX - leftPos;
+        double ry = mouseY - topPos;
+        boolean closeX = rx >= imageWidth - 34 && rx < imageWidth - 12
+                && ry >= 8 && ry < 30;
+        boolean closeBtn = rx >= 150 && rx < 230
+                && ry >= imageHeight - 14 && ry < imageHeight - 2;
+        if (button == 0 && (closeX || closeBtn)) {
+            onClose();
+            return true;
+        }
+        return super.mouseClicked(mouseX, mouseY, button);
+    }
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double delta) {

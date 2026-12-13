@@ -29,10 +29,10 @@ public class StaciaMenu extends AbstractContainerMenu {
     public static final String TAG = "saomod_stacia_item";
 
     /** Slot / inventory layout, shared with StaciaScreen. */
-    public static final int SLOT_X = 28;
-    public static final int SLOT_Y = 44;
-    public static final int INV_X = 28;
-    public static final int INV_Y = 128;
+    public static final int SLOT_X = 52;
+    public static final int SLOT_Y = 94;
+    public static final int INV_X = 109;
+    public static final int INV_Y = 178;
 
     private final SimpleContainer container = new SimpleContainer(1);
     private final ServerPlayer serverPlayer; // null on the client
