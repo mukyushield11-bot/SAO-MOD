@@ -19,7 +19,7 @@ title = ImageFont.truetype("/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc"
 small = ImageFont.truetype("/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc", 19)
 d.rectangle([0, 0, W, 64], fill=(0x22, 0x22, 0x22))
 d.text((24, 14), "HPバー色をSAOメニューUIに合わせた（fix271）", font=title, fill="white")
-d.text((W - 460, 20), "白フレーム・橙タブ・灰文字（メニュー色）", font=small, fill=(0xB8, 0xDC, 0xF2))
+d.text((W - 420, 20), "白フレーム・橙タブ・灰文字（メニュー色）", font=small, fill=(0xB8, 0xDC, 0xF2))
 d.rectangle([0, H - 120, W, H], fill=(0x5C, 0x9A, 0x3C))
 FRAME = (0xFF, 0xFF, 0xFF)
 DARK = (0x8E, 0x8E, 0x8E)
