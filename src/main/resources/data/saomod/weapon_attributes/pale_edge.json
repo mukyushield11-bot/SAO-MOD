@@ -1,0 +1,6 @@
+{
+  "parent": "bettercombat:cutlass",
+  "attributes": {
+    "category": "curved"
+  }
+}

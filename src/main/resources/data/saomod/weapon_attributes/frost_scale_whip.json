@@ -1,0 +1,7 @@
+{
+  "parent": "bettercombat:sickle",
+  "attributes": {
+    "category": "whip",
+    "range_bonus": 1.0
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "parent": "bettercombat:hammer",
+  "attributes": {
+    "category": "hammer"
+  }
+}

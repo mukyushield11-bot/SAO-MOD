@@ -1,0 +1,6 @@
+{
+  "parent": "bettercombat:spear",
+  "attributes": {
+    "category": "lance"
+  }
+}

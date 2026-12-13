@@ -1,0 +1,8 @@
+{
+  "parent": "bettercombat:claymore",
+  "attributes": {
+    "two_handed": false,
+    "range_bonus": 0.25,
+    "category": "sword"
+  }
+}
