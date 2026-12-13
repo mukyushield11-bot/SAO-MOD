@@ -40,9 +40,11 @@ import net.minecraftforge.registries.ForgeRegistries;
  *
  * Controls follow Flan's Mod / ドルフロMOD / ゲリラMOD (fix8):
  * <b>right-click hold = ADS</b> (zoom + centred 3D model client-side,
- * spread x0.35, 弾道予測線 particle line in teal), <b>left-click hold =
+ * spread x0.35), <b>left-click hold =
  * fire</b> (hip-fire allowed; client sends FirePacket, server enforces
  * interval), <b>R = reload</b> magazine from ammo items (creative: free).
+ * fix184: the teal 弾道予測線 is shown at all times while any gun
+ * (light blades excluded) is held in the main hand, ADS or hip-fire.
  * Hitscan with spread = バレットサークル: shrinks while aiming still,
  * expands while moving; shots land randomly inside it. Recoil is
  * client-side camera kick (ClientSetup). Light blades do not shoot:
@@ -427,24 +429,32 @@ public class GunItem extends Item implements ChargeAbilityItem {
             chargeOnUseTick(level, entity, stack, remainingTicks);
             return;
         }
-        // Right-click hold = ADS: only the 弾道予測線 runs here.
-        // Firing is left-click (FirePacket -> tryFire).
-        if (level.isClientSide || !(entity instanceof ServerPlayer player)) {
+        // Right-click hold = ADS. Firing is left-click
+        // (FirePacket -> tryFire). The 弾道予測線 is emitted from
+        // inventoryTick (fix184) so it also shows while hip-firing;
+        // emitting here as well would double the particles during ADS.
+    }
+
+    /** fix184: 弾道予測線 for every gun, all the time it is held in
+     *  the main hand -- ADS and hip-fire alike (previously ADS only).
+     *  The line follows the same bullet-circle centre drift as the
+     *  shot, using the ADS drift while aiming and the wider hip-fire
+     *  drift otherwise, so it stays an honest prediction either way. */
+    private void emitPredictionLine(ServerPlayer player, ItemStack stack) {
+        if (player.serverLevel().getGameTime() % 2 != 0) {
             return;
         }
-        int usedTicks = getUseDuration(stack) - remainingTicks;
-        if (usedTicks % 4 == 0) {
-            ServerLevel serverLevel = player.serverLevel();
-            Vec3 start = player.getEyePosition();
-            Vec3 dir = applyCircleOffset(player, stack,
-                    player.getLookAngle(),
-                    true, scopeType(stack) != ScopeType.IRON
-                            && breathWindowActive(player));
-            for (double d = 2.0; d <= Math.min(range(stack), 24.0); d += 2.0) {
-                Vec3 p = start.add(dir.scale(d));
-                serverLevel.sendParticles(PREDICTION_LINE, p.x, p.y, p.z,
-                        1, 0, 0, 0, 0.0);
-            }
+        boolean ads = player.isUsingItem() && player.getUseItem() == stack;
+        ServerLevel serverLevel = player.serverLevel();
+        Vec3 start = player.getEyePosition();
+        Vec3 dir = applyCircleOffset(player, stack,
+                player.getLookAngle(),
+                ads, ads && scopeType(stack) != ScopeType.IRON
+                        && breathWindowActive(player));
+        for (double d = 2.0; d <= Math.min(range(stack), 24.0); d += 2.0) {
+            Vec3 p = start.add(dir.scale(d));
+            serverLevel.sendParticles(PREDICTION_LINE, p.x, p.y, p.z,
+                    1, 0, 0, 0, 0.0);
         }
     }
 
@@ -544,6 +554,14 @@ public class GunItem extends Item implements ChargeAbilityItem {
                               int slotId, boolean isSelected) {
         if (level.isClientSide || !(entity instanceof ServerPlayer player)) {
             return;
+        }
+        // fix184: prediction line whenever a gun is in the main hand.
+        // isSelected covers the hotbar slot; the identity check keeps
+        // a second gun elsewhere in the inventory from also drawing.
+        if (gunClass != GunClass.LIGHTBLADE && isSelected
+                && player.getMainHandItem() == stack
+                && player.isAlive() && !player.isSpectator()) {
+            emitPredictionLine(player, stack);
         }
         ReloadState reload = RELOADS.get(player.getUUID());
         if (reload == null || reload.stack() != stack) {
@@ -740,7 +758,7 @@ public class GunItem extends Item implements ChargeAbilityItem {
     }
 
     /** Centre aim direction (look + bullet-circle drift), shared by
-     *  the server shot and the ADS prediction line. */
+     *  the server shot and the prediction line. */
     public Vec3 aimDirection(Player player, boolean ads,
                              boolean breathHeld) {
         return applyCircleOffset(player, player.getMainHandItem(),
@@ -794,7 +812,8 @@ public class GunItem extends Item implements ChargeAbilityItem {
                 SoundSource.PLAYERS, suppressed ? 0.12F : 0.35F,
                 suppressed ? 2.2F : 1.8F);
         // fix142: no red tracer / laser-sight beam when firing --
-        // the teal 弾道予測線 during ADS is the only line shown.
+        // the teal 弾道予測線 (fix184: always shown while held) is
+        // the only line shown.
     }
 
     private Vec3 spreadDirection(Vec3 dir, float spreadDeg, ServerLevel level) {
