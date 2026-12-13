@@ -180,7 +180,7 @@ public final class SkillTree {
      *  （最大5、1ランク=1pt）。効果は仮置き。
      *  fix216: 名前は「伐採」「採掘」のような2文字にし、
      *  戦闘／料理／採取／制作の各5個・計20個だけにした。
-     *  ランクはメニューの丸表示で分かるので名前には付けない。
+     *  fix218: ランクの丸5個は消し、メニュー右端のLv.表示で示す。
      *  残したスキルの id と保存ランクは従来通り。 */
     public enum NormalSkill {
         WEAPON_DEFENSE("weapon_defense", "防御", "戦闘",
@@ -274,7 +274,7 @@ public final class SkillTree {
             this.buffLabel = buffLabel;
         }
 
-        /** fix216: 短い名前だけ（ランクは丸表示／Lv.表示で示す）。 */
+        /** fix216: 短い名前だけ（ランクはLv.表示で示す、fix218）。 */
         public String displayName(int rank) {
             return displayName;
         }

@@ -2119,8 +2119,13 @@ public class SaoMenuScreen extends Screen {
                     // fix216: short two-character names (伐採/採掘…)
                     label = skill.displayName(rank);
                     locked = rank <= 0;
-                    right = rank >= SkillTree.NormalSkill.MAX_RANK
-                            ? "MAX" : "1 SP";
+                    // fix218: no five rank pips; show the rank
+                    // as compact Lv. text at the right end.
+                    right = rank <= 0 ? "1 SP"
+                            : "Lv." + rank
+                                    + (rank >= SkillTree.NormalSkill
+                                            .MAX_RANK
+                                            ? " MAX" : "  1 SP");
                     rowGlyph = normalSkillGlyph(skill);
                 }
                 default -> {
@@ -2142,20 +2147,9 @@ public class SaoMenuScreen extends Screen {
                     0xFFFFFF, 0.95F);
             int ink = locked ? 0x777777
                     : hover ? 0xFFFFFF : TEXT;
-            int labelW = rank >= 0 ? 120 : w - 110;
+            int labelW = w - 110;
             g.drawString(font, trunc(label, labelW), x + 27, ry + 7,
                     argb(ink, 1.0F), false);
-            if (rank >= 0) {
-                int pipX = x + w - 108;
-                for (int i = 0;
-                     i < SkillTree.NormalSkill.MAX_RANK; i++) {
-                    circle(g, pipX + i * 9, ry + ROW_H / 2, 3,
-                            argb(i < rank
-                                    ? (hover && !locked
-                                            ? 0xFFFFFF : ORANGE)
-                                    : 0xBBBBBB, 1.0F));
-                }
-            }
             g.drawString(font, right,
                     x + w - 10 - font.width(right), ry + 7,
                     argb(ink, 1.0F), false);
