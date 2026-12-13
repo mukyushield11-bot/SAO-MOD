@@ -4,6 +4,7 @@ import com.example.saomod.ModSaopItems;
 import com.example.saomod.SaoMod;
 import com.example.saomod.WeaponCategories;
 import com.example.saomod.item.GunItem;
+import com.example.saomod.entity.SaoCharacterEntity;
 import com.example.saomod.entity.ThrownWeaponEntity;
 import com.example.saomod.network.ModNetwork;
 import java.util.ArrayList;
@@ -163,6 +164,27 @@ public final class SkillTree {
             this.id = id;
             this.displayName = displayName;
             this.target = target;
+            this.condition = condition;
+        }
+    }
+
+    /** fix237: 実績（特定の相手を倒すと解除、虹色ログ）。
+     *  ユニークスキルとは別枠で、解除状態は persistent data の
+     *  achievement_<id> に保存する（死亡保持）。 */
+    public enum Achievement {
+        HEATHCLIFF_DEFEATED("heathcliff_defeated",
+                "ゲームクリアおめでとう", "ヒースクリフを倒す"),
+        YUUKI_DEFEATED("yuuki_defeated",
+                "ぶつからなきゃ伝わらないことだってあるよ",
+                "ユウキを倒す（ソードスキル《マザーズ・ロザリオ》開放）");
+
+        public final String id;
+        public final String title;
+        public final String condition;
+
+        Achievement(String id, String title, String condition) {
+            this.id = id;
+            this.title = title;
             this.condition = condition;
         }
     }
@@ -2065,6 +2087,15 @@ public final class SkillTree {
             sync(player);
             return;
         }
+        if (skill == SwordSkill.MOTHERS_ROSARIO) {
+            // fix237: マザーズ・ロザリオは熟練度では開かない。
+            // ユウキを倒したときだけ開放される（既習得者は保持）。
+            player.displayClientMessage(Component.literal(
+                    "《マザーズ・ロザリオ》はユウキを倒すと開放される"),
+                    true);
+            sync(player);
+            return;
+        }
         SwordSkill prereq = prerequisite(skill);
         if (prereq != null && !isLearnedRaw(tag, prereq)) {
             player.displayClientMessage(Component.literal(
@@ -2134,6 +2165,57 @@ public final class SkillTree {
         // fix215: 二刀流ツリーの技も自動では開かない。
         // ユニーク解放後、熟練度が到達していれば一覧で
         // クリックして自分で開放する。
+        sync(player);
+    }
+
+    /** fix237: 実績解除済みか。 */
+    public static boolean hasAchievement(Player player,
+                                         Achievement achievement) {
+        return data(player).getBoolean("achievement_" + achievement.id);
+    }
+
+    /** fix237: 実績解除。虹色タイトルのシステムメッセージを
+     *  全員に流す（ユニークスキル解放と同じ形式）。既に解除済み
+     *  なら何もせず false。 */
+    private static boolean grantAchievement(ServerPlayer player,
+                                            Achievement achievement) {
+        CompoundTag tag = data(player);
+        if (tag.getBoolean("achievement_" + achievement.id)) {
+            return false;
+        }
+        tag.putBoolean("achievement_" + achievement.id, true);
+        Component message = Component.literal("[SYSTEM] ")
+                .withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD)
+                .append(Component.literal(player.getGameProfile().getName())
+                        .withStyle(ChatFormatting.WHITE, ChatFormatting.BOLD))
+                .append(Component.literal(" が実績 ")
+                        .withStyle(ChatFormatting.GRAY))
+                .append(rainbow("《" + achievement.title + "》"))
+                .append(Component.literal(" を解除しました！")
+                        .withStyle(ChatFormatting.GRAY));
+        player.server.getPlayerList().broadcastSystemMessage(message, false);
+        player.serverLevel().playSound(null, player.blockPosition(),
+                SoundEvents.UI_TOAST_CHALLENGE_COMPLETE,
+                SoundSource.PLAYERS, 1.0F, 1.0F);
+        player.serverLevel().sendParticles(ParticleTypes.END_ROD,
+                player.getX(), player.getY() + 1.2, player.getZ(),
+                60, 0.6, 0.9, 0.6, 0.08);
+        sync(player);
+        return true;
+    }
+
+    /** fix237: ユウキ撃破で《マザーズ・ロザリオ》を開放する。
+     *  熟練度・前提技は不要（実績報酬）。既習得なら何もしない。 */
+    private static void unlockMothersRosario(ServerPlayer player) {
+        CompoundTag tag = data(player);
+        if (isLearnedRaw(tag, SwordSkill.MOTHERS_ROSARIO)) {
+            return;
+        }
+        learnedTag(tag).add(StringTag.valueOf(
+                SwordSkill.MOTHERS_ROSARIO.id));
+        player.displayClientMessage(Component.literal(
+                "ソードスキル《マザーズ・ロザリオ》を開放した"),
+                true);
         sync(player);
     }
 
@@ -2233,8 +2315,24 @@ public final class SkillTree {
         LivingEntity victim = event.getEntity();
         if (victim.level().isClientSide
                 || !(event.getSource().getEntity()
-                        instanceof ServerPlayer killer)
-                || !AbilityManager.isHostile(victim)) {
+                        instanceof ServerPlayer killer)) {
+            return;
+        }
+        // fix237: 実績。ヒースクリフ／ユウキは中立MOB（Monsterでは
+        // ない）ので isHostile 判定の前に処理する。倒した本人だけが
+        // 解除する（環境死・他MOBの撃破では解除しない）。
+        if (victim instanceof SaoCharacterEntity character) {
+            if (character.kind() == SaoCharacterEntity.Kind.HEATHCLIFF) {
+                grantAchievement(killer,
+                        Achievement.HEATHCLIFF_DEFEATED);
+            } else if (character.kind()
+                    == SaoCharacterEntity.Kind.YUUKI) {
+                grantAchievement(killer, Achievement.YUUKI_DEFEATED);
+                unlockMothersRosario(killer);
+            }
+            return;
+        }
+        if (!AbilityManager.isHostile(victim)) {
             return;
         }
         boolean boss = AbilityManager.isBoss(victim);

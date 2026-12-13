@@ -605,6 +605,9 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
         if (SkillClientState.isLearned(skill)) {
             return false;
         }
+        if (skill == SwordSkill.MOTHERS_ROSARIO) {
+            return false; // fix237: ユウキ撃破でのみ開放
+        }
         if (skill.category == SwordSkill.Category.DUAL_WIELD
                 && !SkillClientState.hasUnique(
                         SkillTree.UniqueSkill.DUAL_WIELD)) {
