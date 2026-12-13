@@ -688,7 +688,7 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
         g.fill(x + 52, y + 8, x + 268, y + 34, PANEL);
         frame(g, x + 52, y + 8, 216, 26, FRAME, 1);
         g.drawString(font, "SKILL TREE", x + 62, y + 11, TEXT, false);
-        g.drawString(font, "動作にソードスキルをセット（右長押しで発動）",
+        g.drawString(font, "動作にセット（通常=右長押し／他=左クリック）",
                 x + 62, y + 22, TEXT_DIM, false);
         drawGgoIcon(g, x, y, overGgoIcon(mouseX - x, mouseY - y));
 

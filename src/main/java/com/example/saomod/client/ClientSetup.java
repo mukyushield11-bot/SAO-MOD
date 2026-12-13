@@ -4,12 +4,17 @@ import com.example.saomod.ModEntities;
 import com.example.saomod.ModGunItems;
 import com.example.saomod.ModItems;
 import com.example.saomod.ModSaopItems;
+import com.example.saomod.WeaponCategories;
 import com.example.saomod.ability.AbilityManager;
 import com.example.saomod.ability.DualWield;
+import com.example.saomod.ability.SkillTree;
+import com.example.saomod.ability.SwordSkill;
 import com.example.saomod.SaoMod;
 import com.example.saomod.entity.BossEntity;
 import com.example.saomod.item.GunItem;
+import com.example.saomod.item.HammerItem;
 import com.example.saomod.item.MateChopperItem;
+import com.example.saomod.item.ReturningThrowingWeaponItem;
 import com.example.saomod.item.SilvaryEternityItem;
 import com.example.saomod.network.ModNetwork;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -29,6 +34,7 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
@@ -1034,6 +1040,23 @@ public class ClientSetup {
             ModNetwork.CHANNEL.sendToServer(new ModNetwork.FirePacket(false));
             return;
         }
+        // fix191: non-NORMAL motions （走り / 空中 / スニーク / 落下中）
+        // fire that motion's sword skill on left-click instead of the
+        // vanilla attack/mining (and instead of the dual-wield normal
+        // attack). The swing itself is left on so weapon parry
+        // (fix172) still opens its window. NORMAL stays vanilla here;
+        // its sword skill is the right-hold charge.
+        int motionSlot = motionSkillSlot(mc);
+        if (motionSlot >= 0) {
+            event.setCanceled(true);
+            long now = mc.level != null ? mc.level.getGameTime() : 0L;
+            if (now - lastMotionSkillTick >= 10L) {
+                lastMotionSkillTick = now;
+                ModNetwork.CHANNEL.sendToServer(
+                        new ModNetwork.MotionSkillPacket(motionSlot));
+            }
+            return;
+        }
         if (mc.player != null && DualWield.isDualWielding(mc.player)
                 && mc.hitResult instanceof EntityHitResult entityHit) {
             event.setSwingHand(false);
@@ -1047,6 +1070,108 @@ public class ClientSetup {
         return mc.player != null
                 && mc.player.getMainHandItem().getItem() instanceof GunItem gun
                 && gun.gunClass() != GunItem.GunClass.LIGHTBLADE;
+    }
+
+    /** fix191: last MotionSkillPacket send tick (hold-to-mine repeat
+     *  clicks are cancelled every time but only re-sent at 2 Hz). */
+    private static long lastMotionSkillTick = -1000000L;
+
+    /**
+     * fix191 client prediction for the left-click motion skill:
+     * returns the motion-slot ordinal when a sword-skill route exists
+     * for the current non-NORMAL motion, else -1 (vanilla attack).
+     * Mirrors AbilityManager.handleMotionSkillLeftClick; the server
+     * re-validates motion, set skill and cooldown, so a mispredict
+     * only eats the click (cooldown message) -- it cannot fire a
+     * skill the server would not allow.
+     */
+    private static int motionSkillSlot(Minecraft mc) {
+        if (mc.player == null || !mc.player.isAlive()
+                || mc.player.isSpectator() || mc.player.isUsingItem()
+                || mc.screen != null) {
+            return -1;
+        }
+        SkillTree.MotionSlot slot = SkillTree.motionOf(mc.player);
+        if (slot == SkillTree.MotionSlot.NORMAL) {
+            return -1;
+        }
+        ItemStack stack = mc.player.getMainHandItem();
+        if (stack.getItem() instanceof HammerItem
+                || stack.getItem() instanceof ReturningThrowingWeaponItem) {
+            return -1; // 鍛冶撃 charge / throwing keep their inputs
+        }
+        if (DualWield.isStarburstPair(mc.player)) {
+            return slot.ordinal();
+        }
+        ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
+        String path = id != null ? id.getPath() : "";
+        boolean saomod = id != null && SaoMod.MOD_ID.equals(id.getNamespace());
+        if (saomod && ("radiant_light".equals(path)
+                || "silvary_eternity".equals(path))) {
+            return slot.ordinal();
+        }
+        if (saomod && "night_sky_sword".equals(path)) {
+            return slot == SkillTree.MotionSlot.SNEAK ? slot.ordinal() : -1;
+        }
+        if (WeaponCategories.isShinkiNoGlow(stack)) {
+            return -1; // 神器 arts stay on right-hold / X
+        }
+        // Motion-slot set skill (fix182), when learned + usable.
+        SwordSkill set = SkillClientState.setSkill(slot);
+        if (set != null
+                && (mc.player.isCreative()
+                        || SkillClientState.isLearned(set))
+                && canUseSetSkillClient(mc, set)) {
+            return slot.ordinal();
+        }
+        if (SwordSkill.assigned(stack) != null) {
+            return slot.ordinal();
+        }
+        if (saomod && ("macuahuitl".equals(path)
+                || "lambent_light".equals(path)
+                || "sweep_saber".equals(path)
+                || ("liberator_sword".equals(path)
+                        && mc.player.getOffhandItem()
+                                .is(ModSaopItems.LIBERATOR_SHIELD.get())))) {
+            return slot.ordinal();
+        }
+        if (stack.getItem() instanceof GunItem gun
+                && gun.gunClass() == GunItem.GunClass.LIGHTBLADE) {
+            return slot.ordinal();
+        }
+        if (saomod) {
+            String category = ModSaopItems.CATEGORY.get(path);
+            if (category != null) {
+                return switch (category) {
+                    case "SWORD", "RAPIER", "DAGGER", "KNIFE", "CURVED",
+                            "KATANA", "GREATSWORD", "AXE", "LANCE",
+                            "SCYTHE" -> slot.ordinal();
+                    default -> -1; // HAMMER/THROWING/FLAG/SHIELD etc.
+                };
+            }
+            return -1;
+        }
+        // Vanilla straight swords with a tier skill (fix116; gold has
+        // none and stays a normal attack).
+        if (id != null && "minecraft".equals(id.getNamespace())) {
+            return switch (path) {
+                case "wooden_sword", "stone_sword", "iron_sword",
+                        "diamond_sword", "netherite_sword" -> slot.ordinal();
+                default -> -1;
+            };
+        }
+        return -1;
+    }
+
+    private static boolean canUseSetSkillClient(Minecraft mc,
+                                                SwordSkill set) {
+        if (set.category == SwordSkill.Category.DUAL_WIELD) {
+            return DualWield.isDualWielding(mc.player)
+                    && (mc.player.isCreative()
+                            || SkillClientState.hasUnique(
+                                    SkillTree.UniqueSkill.DUAL_WIELD));
+        }
+        return SkillTree.canUseWithHeld(mc.player, set);
     }
 
     private static void onClientTick(TickEvent.ClientTickEvent event) {

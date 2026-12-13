@@ -50,7 +50,8 @@ import net.minecraftforge.network.PacketDistributor;
  * （未セットの動作は従来の武器割当のまま）。セットはステイシアの窓の
  * SKILLページで行い、動作スロットは 通常 / 走り / ジャンプ・空中 /
  * スニーク / 落下中 の5つ。溜め開始〜離すまでの動作を記録し
- * （優先度 落下&gt;空中&gt;走り&gt;スニーク&gt;通常）、右長押し離しで
+ * （優先度 落下&gt;空中&gt;走り&gt;スニーク&gt;通常）。fix191:
+ * 通常スロットだけ右長押し離し、それ以外の動作は左クリックで
  * その動作にセットされた技が発動する。武器カテゴリが合わない技は
  * 発動せず従来割当に落ちる。神器の武装完全支配術や専用武器
  * （マクアフィテル等）の経路は従来通り優先される。
@@ -342,8 +343,16 @@ public final class SkillTree {
     private static final Map<UUID, CapturedMotion> CAPTURED =
             new HashMap<>();
     private static final Set<UUID> CHARGING = new HashSet<>();
+    /** fix191: last non-NORMAL motion + tick, so a left click made
+     *  just before landing / stopping sprint still counts when the
+     *  packet arrives a tick or two later. */
+    private static final Map<UUID, CapturedMotion> RECENT_MOTION =
+            new HashMap<>();
 
-    private static MotionSlot motionOf(ServerPlayer player) {
+    /** Current motion slot (fix191: shared by the client left-click
+     *  prediction and the server validation, so both agree on what
+     *  counts as 通常 vs 走り / 空中 / スニーク / 落下中). */
+    public static MotionSlot motionOf(Player player) {
         if (!player.onGround()) {
             if (player.fallDistance > 3.0F
                     && player.getDeltaMovement().y < -0.1) {
@@ -370,6 +379,11 @@ public final class SkillTree {
         int now = event.getServer().getTickCount();
         for (ServerPlayer player
                 : event.getServer().getPlayerList().getPlayers()) {
+            MotionSlot currentMotion = motionOf(player);
+            if (currentMotion != MotionSlot.NORMAL) {
+                RECENT_MOTION.put(player.getUUID(),
+                        new CapturedMotion(currentMotion, now));
+            }
             if (player.isUsingItem()) {
                 MotionSlot motion = motionOf(player);
                 CapturedMotion prev = CAPTURED.get(player.getUUID());
@@ -396,14 +410,49 @@ public final class SkillTree {
         }
     }
 
+    /** Motion captured during the current/last charge (fix191: the
+     *  right-hold release only fires sword skills for NORMAL). */
+    public static MotionSlot capturedSlot(ServerPlayer player, int now) {
+        CapturedMotion captured = CAPTURED.get(player.getUUID());
+        return captured != null && now - captured.tick() <= 40
+                ? captured.slot() : motionOf(player);
+    }
+
+    /** fix191: validate a client-reported left-click motion slot.
+     *  Accepts the slot when the server still sees a non-NORMAL motion
+     *  or saw that exact motion within the last 5 ticks (landing /
+     *  sprint-stop packet latency); otherwise null. */
+    public static MotionSlot validateLeftClickSlot(ServerPlayer player,
+                                                   int slotOrdinal,
+                                                   int now) {
+        MotionSlot[] slots = MotionSlot.values();
+        if (slotOrdinal < 0 || slotOrdinal >= slots.length) {
+            return null;
+        }
+        MotionSlot slot = slots[slotOrdinal];
+        if (slot == MotionSlot.NORMAL) {
+            return null;
+        }
+        MotionSlot current = motionOf(player);
+        if (current != MotionSlot.NORMAL) {
+            return current;
+        }
+        CapturedMotion recent = RECENT_MOTION.get(player.getUUID());
+        return recent != null && recent.slot() == slot
+                && now - recent.tick() <= 5 ? slot : null;
+    }
+
     /**
      * 動作スロットにセットされた技を発動する。未セット／カテゴリ不一致
      * なら false を返し、従来の武器割当に落ちる。
      */
     public static boolean tryMotionSkill(ServerPlayer player, int now) {
-        CapturedMotion captured = CAPTURED.get(player.getUUID());
-        MotionSlot slot = captured != null && now - captured.tick() <= 40
-                ? captured.slot() : motionOf(player);
+        return tryMotionSkill(player, now, capturedSlot(player, now));
+    }
+
+    /** fix191: explicit-slot form for left-click activation. */
+    public static boolean tryMotionSkill(ServerPlayer player, int now,
+                                         MotionSlot slot) {
         SwordSkill skill = setSkill(player, slot);
         if (skill == null || !isLearned(player, skill)
                 || !canUseWithHeld(player, skill)) {
@@ -417,7 +466,7 @@ public final class SkillTree {
     }
 
     /** Weapon-category match for a set skill. */
-    public static boolean canUseWithHeld(ServerPlayer player,
+    public static boolean canUseWithHeld(Player player,
                                          SwordSkill skill) {
         String weapon = weaponCategoryId(player.getMainHandItem());
         return switch (skill.category) {
@@ -438,7 +487,7 @@ public final class SkillTree {
         };
     }
 
-    private static boolean otherCanUse(ServerPlayer player,
+    private static boolean otherCanUse(Player player,
                                        SwordSkill skill, String weapon) {
         return switch (skill.id) {
             case "fatal_thrust", "helical_twice", "revove_arts",

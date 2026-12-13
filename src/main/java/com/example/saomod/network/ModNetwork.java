@@ -41,7 +41,9 @@ public class ModNetwork {
     // + SkillSyncPacket (learned / sets / unique progress).
     // fix187: GuildHpPacket (guild members' HP for the top-left gauge).
     // fix188: OpenGgoPacket (inventory G tab / ステイシアの窓 GGO icon).
-    private static final String PROTOCOL_VERSION = "18-ggoicon1";
+    // fix191: MotionSkillPacket (left-click sword skill in non-NORMAL
+    // motions: sprint / air / sneak / fall).
+    private static final String PROTOCOL_VERSION = "19-motionleft1";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(SaoMod.MOD_ID, "main"),
             () -> PROTOCOL_VERSION,
@@ -123,6 +125,10 @@ public class ModNetwork {
                 OpenGgoPacket::encode, OpenGgoPacket::decode,
                 OpenGgoPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CHANNEL.registerMessage(nextId++, MotionSkillPacket.class,
+                MotionSkillPacket::encode, MotionSkillPacket::decode,
+                MotionSkillPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
     }
 
     /** Sent when the player presses the ability key (default X = 記憶解放術
@@ -143,6 +149,39 @@ public class ModNetwork {
                 ServerPlayer player = ctx.getSender();
                 if (player != null) {
                     AbilityManager.handleAbilityKey(player);
+                }
+            });
+            ctx.setPacketHandled(true);
+        }
+    }
+
+    /** fix191: left-click in a non-NORMAL motion （走り / 空中 /
+     *  スニーク / 落下中） fires that motion's sword skill instead of
+     *  the vanilla attack. Carries the client motion-slot ordinal;
+     *  the server re-validates the motion before firing. */
+    public static class MotionSkillPacket {
+        private final int slotOrdinal;
+
+        public MotionSkillPacket(int slotOrdinal) {
+            this.slotOrdinal = slotOrdinal;
+        }
+
+        public static void encode(MotionSkillPacket packet, FriendlyByteBuf buf) {
+            buf.writeVarInt(packet.slotOrdinal);
+        }
+
+        public static MotionSkillPacket decode(FriendlyByteBuf buf) {
+            return new MotionSkillPacket(buf.readVarInt());
+        }
+
+        public static void handle(MotionSkillPacket packet,
+                                  Supplier<NetworkEvent.Context> ctxSupplier) {
+            NetworkEvent.Context ctx = ctxSupplier.get();
+            ctx.enqueueWork(() -> {
+                ServerPlayer player = ctx.getSender();
+                if (player != null) {
+                    AbilityManager.handleMotionSkillLeftClick(
+                            player, packet.slotOrdinal);
                 }
             });
             ctx.setPacketHandled(true);

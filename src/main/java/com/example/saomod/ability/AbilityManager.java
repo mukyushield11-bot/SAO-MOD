@@ -8,6 +8,7 @@ import com.example.saomod.entity.BossEntity;
 import com.example.saomod.item.GunItem;
 import com.example.saomod.item.HammerItem;
 import com.example.saomod.item.MateChopperItem;
+import com.example.saomod.item.ReturningThrowingWeaponItem;
 import com.example.saomod.item.SilvaryEternityItem;
 import com.example.saomod.ModSaopItems;
 import com.example.saomod.WeaponCategories;
@@ -78,10 +79,14 @@ import net.minecraftforge.network.PacketDistributor;
 /**
  * Server-side ability system.
  *
- * Controls (revised 2026-12-12, fix6):
- *  - ソードスキル / 武装完全支配術: hold right-click to charge (bow pose,
- *    movement slows), release after CHARGE_MIN_TICKS to activate; releasing
- *    earlier cancels with no cooldown.
+ * Controls (revised 2026-12-12, fix6; fix191 motion split):
+ *  - ソードスキル: 通常時は hold right-click to charge (bow pose,
+ *    movement slows), release after CHARGE_MIN_TICKS to activate;
+ *    走り / ジャンプ・空中 / スニーク / 落下中は左クリックで即発動
+ *    (MotionSkillPacket, client cancels the vanilla attack/mining).
+ *    武装完全支配術 stays on right-click charge in every motion;
+ *    ハンマー鍛冶撃 keeps its 2 s charge in every motion.
+ *    Releasing a charge early cancels with no cooldown.
  *  - 記憶解放術: X key, only while 武装完全支配術 is active (never standalone).
  *  - Exception 雙翼刃: right-click hold = throw (trident-like), so its
  *    武装完全支配術 stays on X and X again while active = 記憶解放術.
@@ -411,6 +416,15 @@ public class AbilityManager {
             return;
         }
         int now = player.server.getTickCount();
+        // fix191: sword skills only fire from a right-hold charge
+        // released in the NORMAL motion. Sprint / air / sneak / fall
+        // skills are left-click (handleMotionSkillLeftClick);
+        // releasing a charge in those motions does not fire (no
+        // cooldown), so the two inputs never double-trigger.
+        // 武装完全支配術 and the hammer's 2 s 鍛冶撃 charge are exempt.
+        SkillTree.MotionSlot chargeSlot = SkillTree.motionOf(player);
+        boolean motionSkillCharge = chargeSlot != SkillTree.MotionSlot.NORMAL
+                && !(player.getMainHandItem().getItem() instanceof HammerItem);
         // スターバーストストリーム ONLY for エリュシデータ +
         // ダークリパルサー (fix16). Every other dual-wield pair falls
         // through to the main-hand weapon's normal art / sword skill
@@ -422,15 +436,22 @@ public class AbilityManager {
                 message(player, "武装完全支配術 発動中（Xで記憶解放術）");
                 return;
             }
+            if (motionSkillCharge) {
+                message(player, chargeSlot.label
+                        + "のソードスキルは左クリックで発動");
+                return;
+            }
             starburstStream(player, now);
             return;
         }
         Weapon weapon = Weapon.fromHeld(player);
-        // fix123: 夜空の剣 サイクロン (旋回斬り) on sneak + right-charge
-        // only; plain right-charge stays 武装完全支配術, X stays 記憶解放術.
+        // fix123/fix191: 夜空の剣 サイクロン (旋回斬り) is the sneak
+        // sword skill, so it moved to sneak + left-click; sneak +
+        // right-charge no longer fires it (plain right-charge stays
+        // 武装完全支配術, X stays 記憶解放術).
         if (weapon == Weapon.NIGHT_SKY && player.isShiftKeyDown()
                 && !STATES.containsKey(player.getUUID())) {
-            SaopSkills.nightSkyCyclone(player, now);
+            message(player, "スニークのソードスキルは左クリックで発動");
             return;
         }
         if (weapon == Weapon.FROST_WHIP) {
@@ -438,6 +459,11 @@ public class AbilityManager {
             return;
         }
         if (weapon == Weapon.RADIANT_LIGHT) {
+            if (motionSkillCharge) {
+                message(player, chargeSlot.label
+                        + "のソードスキルは左クリックで発動");
+                return;
+            }
             mothersRosario(player, now);
             return;
         }
@@ -450,6 +476,11 @@ public class AbilityManager {
             return;
         }
         if (weapon == Weapon.SILVARY_ETERNITY) {
+            if (motionSkillCharge) {
+                message(player, chargeSlot.label
+                        + "のソードスキルは左クリックで発動");
+                return;
+            }
             silvarySkill(player, now);
             return;
         }
@@ -479,31 +510,113 @@ public class AbilityManager {
             tryStartFullControl(player, weapon, now);
             return;
         }
+        if (motionSkillCharge) {
+            message(player, chargeSlot.label
+                    + "のソードスキルは左クリックで発動");
+            return;
+        }
+        activateSwordSkill(player, now, SkillTree.MotionSlot.NORMAL);
+    }
+
+    /**
+     * fix191: left-click sword skill for non-NORMAL motions
+     * （走り / ジャンプ・空中 / スニーク / 落下中）. The client cancels
+     * the vanilla attack/mining and sends MotionSkillPacket; the
+     * server re-validates the motion (with a few ticks of landing /
+     * sprint-stop grace) and fires the same route a NORMAL right-hold
+     * charge would: motion-slot set skill first, then the dedicated /
+     * weapon-assigned skill. 神器 arts are not sword skills and stay
+     * on right-hold / X; the exceptions with an actual sword skill
+     * （ラディアント・ライト マザーズロザリオ, シルヴァリー形態スキル,
+     * 夜空の剣 スニーク サイクロン) fire here. ハンマー鍛冶撃 keeps
+     * its 2 s charge, throwing シングルシュート stays on X, guns keep
+     * left-click fire -- none of those reach this route (client
+     * prediction mirrors this; server checks again).
+     */
+    public static void handleMotionSkillLeftClick(ServerPlayer player,
+                                                  int slotOrdinal) {
+        if (!player.isAlive() || player.isSpectator()
+                || player.isUsingItem()) {
+            return;
+        }
+        int now = player.server.getTickCount();
+        SkillTree.MotionSlot slot =
+                SkillTree.validateLeftClickSlot(player, slotOrdinal, now);
+        if (slot == null) {
+            return;
+        }
+        if (player.getMainHandItem().getItem() instanceof HammerItem
+                || player.getMainHandItem().getItem()
+                        instanceof ReturningThrowingWeaponItem) {
+            return; // 鍛冶撃は2秒溜め、投擲武器は右長押し投げ / X のまま
+        }
+        net.minecraft.resources.ResourceLocation heldId =
+                net.minecraft.core.registries.BuiltInRegistries.ITEM
+                        .getKey(player.getMainHandItem().getItem());
+        if (heldId != null && "THROWING".equals(
+                ModSaopItems.CATEGORY.get(heldId.getPath()))) {
+            return; // シングルシュートは X のまま
+        }
+        if (DualWield.isStarburstPair(player)) {
+            if (!STATES.containsKey(player.getUUID())) {
+                starburstStream(player, now);
+            }
+            return;
+        }
+        Weapon weapon = Weapon.fromHeld(player);
+        if (weapon == Weapon.NIGHT_SKY) {
+            if (slot == SkillTree.MotionSlot.SNEAK
+                    && !STATES.containsKey(player.getUUID())) {
+                SaopSkills.nightSkyCyclone(player, now);
+            }
+            return;
+        }
+        if (weapon == Weapon.RADIANT_LIGHT) {
+            mothersRosario(player, now);
+            return;
+        }
+        if (weapon == Weapon.SILVARY_ETERNITY) {
+            silvarySkill(player, now);
+            return;
+        }
+        if (weapon != null) {
+            return; // 神器の武装完全支配術は右長押し / X のまま
+        }
+        activateSwordSkill(player, now, slot);
+    }
+
+    /** Shared sword-skill route: motion-slot set skill (fix182)
+     *  first, then dedicated weapons, then the category assignment.
+     *  Returns true when a skill route existed (even on cooldown). */
+    private static boolean activateSwordSkill(ServerPlayer player, int now,
+                                              SkillTree.MotionSlot slot) {
         // fix182: 動作スロットにセットされたソードスキル（スキルツリー）
         // があればそれを発動。未セット／武器カテゴリ不一致なら従来の
-        // 武器割当（専用武器含む）に落ちる。神器の武装完全支配術と
-        // スターバースト対は上記の通り従来経路が優先。
-        if (SkillTree.tryMotionSkill(player, now)) {
-            return;
+        // 武器割当（専用武器含む）に落ちる。
+        if (SkillTree.tryMotionSkill(player, now, slot)) {
+            return true;
         }
         if (player.getMainHandItem().is(ModSaopItems.LIBERATOR_SWORD.get())
                 && hasLiberatorPair(player)) {
             // fix90: リベレイター専用ソードスキル 神聖剣 (sword+shield;
-            // normally triggered by holding the guard, fix102 -- this
-            // charge-release path is the sneak + right-hold fallback).
+            // normally triggered by holding the guard, fix102).
             liberatorHolySword(player, now);
+            return true;
         } else if (player.getMainHandItem().is(ModSaopItems.MACUAHUITL.get())) {
             // fix89: マクアフィテル専用ソードスキル マザーズロザリオ.
             macuahuitlRosario(player, now);
+            return true;
         } else if (player.getMainHandItem().is(ModItems.LAMBENT_LIGHT.get())) {
             // fix120: ランベントライト専用 スター・スプラッシュ 8連撃
             // (was the generic rapier リニアー).
             lambentStarSplash(player, now);
+            return true;
         } else if (player.getMainHandItem().is(ModItems.SWEEP_SABER.get())) {
             swordSkill(player, now, 8 * 20, "水平斬り", AbilityManager::horizontalSlash);
+            return true;
         } else {
             // SAOP weapons / light blades register their category skill here.
-            SaopSkills.trySwordSkill(player, now);
+            return SaopSkills.trySwordSkill(player, now);
         }
     }
 
