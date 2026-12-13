@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
@@ -5072,6 +5073,9 @@ public class Aincrad {
         // Corner towers (hollow interior is not structure).
         for (int[] corner : new int[][]{{x0, z0}, {x1, z0},
                 {x0, z1}, {x1, z1}}) {
+            if (corner[0] == cornerX && corner[1] == cornerZ) {
+                continue; // fix295: no tower on the entrance corner
+            }
             if (Math.hypot(corner[0] - g.ax(), corner[1] - g.az()) < 21) {
                 continue;
             }
@@ -5201,8 +5205,16 @@ public class Aincrad {
         }
 
         // Corner towers where they clear the boss room.
+        // fix295: never on the entrance corner -- the tower box
+        // sealed both entrance openings in the outer walls.
+        int entryCornerX = g.signX() > 0 ? x0 : x1;
+        int entryCornerZ = g.signZ() > 0 ? z0 : z1;
         for (int[] corner : new int[][]{{x0, z0}, {x1, z0},
                 {x0, z1}, {x1, z1}}) {
+            if (corner[0] == entryCornerX
+                    && corner[1] == entryCornerZ) {
+                continue;
+            }
             if (Math.hypot(corner[0] - g.ax(), corner[1] - g.az()) < 21) {
                 continue;
             }
@@ -5985,6 +5997,67 @@ public class Aincrad {
 
     private static int tickCounter;
 
+    /** fix295: floors whose dungeon entrance was repaired. */
+    private static final java.util.Set<Integer> ENTRANCE_REPAIRED =
+            java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /**
+     * fix295: floors generated before the corner-tower fix have
+     * their maze entrance sealed by the entrance-corner tower
+     * (and are never regenerated, fix223). Carve the two outer
+     * -wall openings beside the entry cell, the entry cell
+     * interior and the diagonal approach once per session, so
+     * existing floors become enterable again.
+     */
+    private static void ensureDungeonEntrance(ServerLevel level,
+                                              int floor) {
+        BlockPos c = center(floor);
+        DungeonGeom g = dungeonGeom(floor, c.getX(), c.getZ());
+        MazeLayout layout = mazeLayout(floor, g);
+        int x0 = g.x0();
+        int z0 = g.z0();
+        int x1 = x0 + g.n() * 5;
+        int z1 = z0 + g.n() * 5;
+        int entryI = layout.entryI();
+        int entryJ = layout.entryJ();
+        // Entry cell interior (tower walls stood here).
+        for (int x = x0 + entryI * 5 + 1; x <= x0 + entryI * 5 + 4; x++) {
+            for (int z = z0 + entryJ * 5 + 1;
+                    z <= z0 + entryJ * 5 + 4; z++) {
+                for (int y = 1; y <= 4; y++) {
+                    set(level, x, SURFACE_Y + y, z,
+                            Blocks.AIR);
+                }
+            }
+        }
+        // Openings in both town-facing outer walls.
+        int wallX = g.signX() > 0 ? x0 : x1;
+        int wallZ = g.signZ() > 0 ? z0 : z1;
+        for (int t = 1; t <= 3; t++) {
+            for (int y = 1; y <= 4; y++) {
+                set(level, wallX, SURFACE_Y + y,
+                        z0 + entryJ * 5 + t,
+                        Blocks.AIR);
+                set(level, x0 + entryI * 5 + t, SURFACE_Y + y, wallZ,
+                        Blocks.AIR);
+            }
+        }
+        // Diagonal approach outside the corner (porch pillars at
+        // offset 3 stay).
+        int cornerX = wallX;
+        int cornerZ = wallZ;
+        for (int d = 1; d <= 6; d++) {
+            for (int side = -2; side <= 2; side++) {
+                int x = cornerX - g.signX() * d + side * g.signZ();
+                int z = cornerZ - g.signZ() * d - side * g.signX();
+                for (int y = 1; y <= 4; y++) {
+                    set(level, x, SURFACE_Y + y, z,
+                            Blocks.AIR);
+                }
+            }
+        }
+    }
+
     @SubscribeEvent
     public static void onServerTick(TickEvent.ServerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || ++tickCounter % 20 != 0) {
@@ -5993,6 +6066,13 @@ public class Aincrad {
         for (ServerPlayer player : event.getServer().getPlayerList().getPlayers()) {
             if (!isAincrad(player.level())) {
                 continue;
+            }
+            // fix295: repair a sealed dungeon entrance on
+            // already-generated floors, once per floor/session.
+            int tickFloor = floorAt(player.blockPosition());
+            if (ENTRANCE_REPAIRED.add(tickFloor)) {
+                ensureDungeonEntrance(
+                        (ServerLevel) player.level(), tickFloor);
             }
             // fix220: the transfer-gate safe zone is guarded every
             // second; dungeon-field spawning stays every 3 seconds.
@@ -6134,8 +6214,17 @@ public class Aincrad {
                     e -> e.isAlive() && !(e instanceof BossEntity)
                             && !e.getPersistentData().getBoolean(TAG_AMBIENT)
                             && (e.getPersistentData().getInt(TAG_FLOOR) == floor
-                                    || e instanceof
-                                            net.minecraft.world.entity.monster.Monster))) {
+                                    // fix295: only vanilla/other-mod
+                                    // monsters are swept; SAO mobs
+                                    // without a floor tag came from
+                                    // a spawn egg (player-placed)
+                                    // and must not vanish in town.
+                                    || (e instanceof
+                                            net.minecraft.world.entity.monster.Monster
+                                            && !SaoMod.MOD_ID.equals(
+                                                    BuiltInRegistries.ENTITY_TYPE
+                                                            .getKey(e.getType())
+                                                            .getNamespace()))))) {
                 // fix238: inSafeZone excludes the labyrinth
                 // rectangle, so maze mobs are not discarded just
                 // for being inside a gate safe radius.
