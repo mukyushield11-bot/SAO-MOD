@@ -121,6 +121,17 @@ public class GunItem extends Item implements ChargeAbilityItem {
         return true;
     }
 
+    /** fix87: non-mutating peek for the prediction line, so it uses
+     *  the same breath state as the shot while a window is active. */
+    private static boolean breathWindowActive(ServerPlayer player) {
+        long[] state = BREATH.get(player.getUUID());
+        if (state == null) {
+            return false;
+        }
+        long now = player.serverLevel().getGameTime();
+        return now >= state[1] && now - state[0] <= 100;
+    }
+
     /** fix12: a reload belongs to one specific stack in one slot.
      *  Switching/dropping that gun cancels it instead of completing the
      *  reload (with the wrong ammo) on whatever gun is held later. */
@@ -289,7 +300,8 @@ public class GunItem extends Item implements ChargeAbilityItem {
             ServerLevel serverLevel = player.serverLevel();
             Vec3 start = player.getEyePosition();
             Vec3 dir = applyCircleOffset(player, player.getLookAngle(),
-                    true, false);
+                    true, scopeType() != ScopeType.IRON
+                            && breathWindowActive(player));
             for (double d = 2.0; d <= Math.min(range, 24.0); d += 2.0) {
                 Vec3 p = start.add(dir.scale(d));
                 serverLevel.sendParticles(PREDICTION_LINE, p.x, p.y, p.z,
@@ -479,12 +491,18 @@ public class GunItem extends Item implements ChargeAbilityItem {
         return amp;
     }
 
-    /** fix22 bullet-circle centre drift in degrees {yaw, pitch} from the
-     *  crosshair while moving. The client draws the circle at this offset
-     *  and the server rotates the shot direction by the same offset, so
-     *  the circle honestly shows where shots can land (velocity/tick are
-     *  approximately synced, so this is a close prediction, not exact).
-     *  Still / sneaking / ADS / breath-hold converge it to ~0. */
+    /** fix22/fix87 bullet-circle centre drift in degrees {yaw, pitch}
+     *  from the crosshair while moving. fix87: instead of a small
+     *  predictable sway around the reticle, the centre wanders to
+     *  random points across the view while running (new random target
+     *  every few ticks, smoothly interpolated, plus a small jitter),
+     *  so it can end up anywhere on screen. The wander is a
+     *  deterministic hash of (player UUID, tick segment), so the
+     *  client drawing the circle and the server rotating the shot
+     *  direction compute the same offset without extra packets
+     *  (velocity/tick are approximately synced, so this is a close
+     *  prediction, not exact). Still / sneaking / ADS / breath-hold
+     *  converge it to ~0; gun stats are untouched. */
     public double[] circleOffsetDeg(Player player, boolean ads,
                                     boolean breathHeld) {
         float amp = movementAmp(player, ads, breathHeld);
@@ -493,20 +511,52 @@ public class GunItem extends Item implements ChargeAbilityItem {
         }
         Vec3 vel = player.getDeltaMovement();
         double yawRad = Math.toRadians(player.getYRot());
-        // Velocity in player-local space (right / forward).
+        // Velocity in player-local space (right / forward): small bias
+        // so strafing still drags the circle sideways a little.
         double right = -vel.x * Math.cos(yawRad) - vel.z * Math.sin(yawRad);
         double forward = -vel.x * Math.sin(yawRad) + vel.z * Math.cos(yawRad);
+        // Wander radius grows quadratically: sneak/breath ~1 deg,
+        // walk ~7.5 deg, sprint/airborne up to the 16 deg cap.
+        double radius = Math.min(16.0, 7.5 * amp * amp);
+        long seed = player.getUUID().getMostSignificantBits()
+                ^ player.getUUID().getLeastSignificantBits();
+        long period = 6L; // new random target every 0.3 s
+        long segment = Math.floorDiv(player.tickCount, period);
+        double frac = (player.tickCount - segment * period) / (double) period;
+        double smooth = frac * frac * (3.0 - 2.0 * frac);
+        double[] from = wanderPoint(seed, segment, radius);
+        double[] to = wanderPoint(seed, segment + 1, radius);
         double t = player.tickCount;
-        double yawOff = -right * 16.0
-                + Math.sin(t * 0.35) * 1.1 * amp;
-        double pitchOff = forward * 9.0
-                + Math.cos(t * 0.42) * 0.8 * amp;
+        double yawOff = -right * 6.0
+                + from[0] + (to[0] - from[0]) * smooth
+                + Math.sin(t * 1.7) * 0.35 * amp;
+        double pitchOff = forward * 4.0
+                + from[1] + (to[1] - from[1]) * smooth
+                + Math.cos(t * 2.1) * 0.3 * amp;
         if (!player.onGround()) {
             pitchOff += Math.max(-3.0, Math.min(3.0, -vel.y * 6.0));
         }
-        yawOff = Math.max(-8.0, Math.min(8.0, yawOff));
-        pitchOff = Math.max(-8.0, Math.min(8.0, pitchOff));
+        yawOff = Math.max(-18.0, Math.min(18.0, yawOff));
+        pitchOff = Math.max(-14.0, Math.min(14.0, pitchOff));
         return new double[]{yawOff, pitchOff};
+    }
+
+    /** Deterministic random point in a disk (splitmix64 hash), shared
+     *  by client and server for the same tick segment. */
+    private static double[] wanderPoint(long seed, long segment,
+                                        double radius) {
+        long h1 = splitmix64(seed + segment * 0x9E3779B97F4A7C15L);
+        long h2 = splitmix64(h1);
+        double r = Math.sqrt((h1 >>> 11) * 0x1.0p-53) * radius;
+        double theta = (h2 >>> 11) * 0x1.0p-53 * Math.PI * 2.0;
+        return new double[]{Math.cos(theta) * r, Math.sin(theta) * r * 0.75};
+    }
+
+    private static long splitmix64(long x) {
+        x += 0x9E3779B97F4A7C15L;
+        x = (x ^ (x >>> 30)) * 0xBF58476D1CE4E5B9L;
+        x = (x ^ (x >>> 27)) * 0x94D049BB133111EBL;
+        return x ^ (x >>> 31);
     }
 
     /** Rotate a look direction by the circle-centre drift (server shot
