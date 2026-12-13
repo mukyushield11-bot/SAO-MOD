@@ -224,5 +224,6 @@
   "screen.saomod.stacia": "ステイシアの窓",
   "category.saomod.unique_item": "ユニークアイテム",
   "tooltip.saomod.liberator_shield.block": "右長押し: ガード（剣装備時も盾優先、スニーク+右長押しでソードスキル）",
-  "tooltip.saomod.liberator_shield.holy": "リベレイターの剣と両方装備しガードを保持: ソードスキル「神聖剣」"
+  "tooltip.saomod.liberator_shield.holy": "リベレイターの剣と両方装備しガードを保持: ソードスキル「神聖剣」",
+  "key.saomod.race_ability": "種族スキル（妖精種族）"
 }

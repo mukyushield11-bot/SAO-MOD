@@ -33,7 +33,8 @@ public class ModNetwork {
     // every player needs the same jar.
     // fix137: SkillGlowPacket added (sword-skill blade glow).
     // fix151: IncarnationPacket added (心意 gauge HUD, top-left).
-    private static final String PROTOCOL_VERSION = "13-incarnation1";
+    // fix158: fairy race packets (select / ability / flight / sync / open UI).
+    private static final String PROTOCOL_VERSION = "14-race1";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(SaoMod.MOD_ID, "main"),
             () -> PROTOCOL_VERSION,
@@ -78,6 +79,26 @@ public class ModNetwork {
         CHANNEL.registerMessage(nextId++, IncarnationPacket.class,
                 IncarnationPacket::encode, IncarnationPacket::decode,
                 IncarnationPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(nextId++, SelectRacePacket.class,
+                SelectRacePacket::encode, SelectRacePacket::decode,
+                SelectRacePacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CHANNEL.registerMessage(nextId++, RaceAbilityPacket.class,
+                RaceAbilityPacket::encode, RaceAbilityPacket::decode,
+                RaceAbilityPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CHANNEL.registerMessage(nextId++, FlightPacket.class,
+                FlightPacket::encode, FlightPacket::decode,
+                FlightPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CHANNEL.registerMessage(nextId++, RaceSyncPacket.class,
+                RaceSyncPacket::encode, RaceSyncPacket::decode,
+                RaceSyncPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(nextId++, OpenRaceSelectPacket.class,
+                OpenRaceSelectPacket::encode, OpenRaceSelectPacket::decode,
+                OpenRaceSelectPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     }
 
@@ -372,6 +393,151 @@ public class ModNetwork {
                     () -> () -> com.example.saomod.client.ClientSetup
                             .setIncarnation(packet.gauge, packet.combatRatio,
                                     packet.idleRatio, packet.tier)));
+            ctx.setPacketHandled(true);
+        }
+    }
+
+    /** fix158: client -> server, race chosen in the selection UI
+     *  (ordinal into FairyRace; server validates selectable). */
+    public static class SelectRacePacket {
+        private final int ordinal;
+
+        public SelectRacePacket(int ordinal) {
+            this.ordinal = ordinal;
+        }
+
+        public static void encode(SelectRacePacket packet, FriendlyByteBuf buf) {
+            buf.writeVarInt(packet.ordinal);
+        }
+
+        public static SelectRacePacket decode(FriendlyByteBuf buf) {
+            return new SelectRacePacket(buf.readVarInt());
+        }
+
+        public static void handle(SelectRacePacket packet,
+                                  Supplier<NetworkEvent.Context> ctxSupplier) {
+            NetworkEvent.Context ctx = ctxSupplier.get();
+            ctx.enqueueWork(() -> {
+                ServerPlayer player = ctx.getSender();
+                if (player == null) {
+                    return;
+                }
+                com.example.saomod.race.FairyRace[] races =
+                        com.example.saomod.race.FairyRace.values();
+                if (packet.ordinal < 0 || packet.ordinal >= races.length) {
+                    return;
+                }
+                com.example.saomod.race.FairyRace race = races[packet.ordinal];
+                String error = com.example.saomod.race.RaceManager
+                        .select(player, race);
+                if (error != null) {
+                    player.sendSystemMessage(
+                            net.minecraft.network.chat.Component.literal(error));
+                } else {
+                    player.sendSystemMessage(net.minecraft.network.chat.Component
+                            .literal(race.title + " " + race.displayName
+                                    + " になった（G=種族スキル、空中でジャンプ長押し=飛行）"));
+                }
+            });
+            ctx.setPacketHandled(true);
+        }
+    }
+
+    /** fix158: G key, race active ability. No payload. */
+    public static class RaceAbilityPacket {
+        public RaceAbilityPacket() {}
+
+        public static void encode(RaceAbilityPacket packet, FriendlyByteBuf buf) {}
+
+        public static RaceAbilityPacket decode(FriendlyByteBuf buf) {
+            return new RaceAbilityPacket();
+        }
+
+        public static void handle(RaceAbilityPacket packet,
+                                  Supplier<NetworkEvent.Context> ctxSupplier) {
+            NetworkEvent.Context ctx = ctxSupplier.get();
+            ctx.enqueueWork(() -> {
+                ServerPlayer player = ctx.getSender();
+                if (player != null) {
+                    com.example.saomod.race.RaceManager.handleAbility(player);
+                }
+            });
+            ctx.setPacketHandled(true);
+        }
+    }
+
+    /** fix158: jump held while airborne, sent every client tick;
+     *  server enforces the flight gauge. No payload. */
+    public static class FlightPacket {
+        public FlightPacket() {}
+
+        public static void encode(FlightPacket packet, FriendlyByteBuf buf) {}
+
+        public static FlightPacket decode(FriendlyByteBuf buf) {
+            return new FlightPacket();
+        }
+
+        public static void handle(FlightPacket packet,
+                                  Supplier<NetworkEvent.Context> ctxSupplier) {
+            NetworkEvent.Context ctx = ctxSupplier.get();
+            ctx.enqueueWork(() -> {
+                ServerPlayer player = ctx.getSender();
+                if (player != null) {
+                    com.example.saomod.race.RaceManager.handleFlight(player);
+                }
+            });
+            ctx.setPacketHandled(true);
+        }
+    }
+
+    /** fix158: server -> clients, one player's race for the wings
+     *  (ordinal, -1 = none). */
+    public static class RaceSyncPacket {
+        private final java.util.UUID uuid;
+        private final int ordinal;
+
+        public RaceSyncPacket(java.util.UUID uuid, int ordinal) {
+            this.uuid = uuid;
+            this.ordinal = ordinal;
+        }
+
+        public static void encode(RaceSyncPacket packet, FriendlyByteBuf buf) {
+            buf.writeUUID(packet.uuid);
+            buf.writeVarInt(packet.ordinal);
+        }
+
+        public static RaceSyncPacket decode(FriendlyByteBuf buf) {
+            return new RaceSyncPacket(buf.readUUID(), buf.readVarInt());
+        }
+
+        public static void handle(RaceSyncPacket packet,
+                                  Supplier<NetworkEvent.Context> ctxSupplier) {
+            NetworkEvent.Context ctx = ctxSupplier.get();
+            ctx.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+                    () -> () -> com.example.saomod.client.FairyWingLayer
+                            .setRace(packet.uuid, packet.ordinal)));
+            ctx.setPacketHandled(true);
+        }
+    }
+
+    /** fix158: server -> client, open the race selection UI
+     *  (first login / /race). No payload. */
+    public static class OpenRaceSelectPacket {
+        public OpenRaceSelectPacket() {}
+
+        public static void encode(OpenRaceSelectPacket packet, FriendlyByteBuf buf) {}
+
+        public static OpenRaceSelectPacket decode(FriendlyByteBuf buf) {
+            return new OpenRaceSelectPacket();
+        }
+
+        public static void handle(OpenRaceSelectPacket packet,
+                                  Supplier<NetworkEvent.Context> ctxSupplier) {
+            NetworkEvent.Context ctx = ctxSupplier.get();
+            ctx.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+                    () -> () -> net.minecraft.client.Minecraft.getInstance()
+                            .setScreen(new com.example.saomod.client
+                                    .RaceSelectScreen())));
             ctx.setPacketHandled(true);
         }
     }

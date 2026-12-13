@@ -114,6 +114,13 @@ public class ClientSetup {
             GLFW.GLFW_KEY_C,
             "key.categories.saomod");
 
+    /** fix158: fairy race active ability. */
+    public static final KeyMapping RACE_KEY = new KeyMapping(
+            "key.saomod.race_ability",
+            InputConstants.Type.KEYSYM,
+            GLFW.GLFW_KEY_G,
+            "key.categories.saomod");
+
     /** Bullet circle / prediction line colour: teal between green and cyan. */
     public static final int BULLET_CIRCLE_COLOR = 0xCC2EE6C8;
 
@@ -404,6 +411,17 @@ public class ClientSetup {
                 ? 1.0F : 0.0F;
     }
 
+    /** fix158: coloured fairy wings on every player model. */
+    @SubscribeEvent
+    public static void onAddLayers(EntityRenderersEvent.AddLayers event) {
+        for (String skin : event.getSkins()) {
+            var renderer = event.getSkin(skin);
+            if (renderer instanceof PlayerRenderer playerRenderer) {
+                playerRenderer.addLayer(new FairyWingLayer(playerRenderer));
+            }
+        }
+    }
+
     @SubscribeEvent
     public static void onRegisterKeyMappings(RegisterKeyMappingsEvent event) {
         event.register(ABILITY_KEY);
@@ -411,6 +429,7 @@ public class ClientSetup {
         event.register(SCOPE_ZOOM_KEY);
         event.register(STACIA_KEY);
         event.register(FORM_KEY);
+        event.register(RACE_KEY);
         MinecraftForge.EVENT_BUS.addListener(ClientSetup::onClientTick);
         MinecraftForge.EVENT_BUS.addListener(ClientSetup::onComputeFov);
         MinecraftForge.EVENT_BUS.addListener(ClientSetup::onRenderHand);
@@ -426,6 +445,7 @@ public class ClientSetup {
         MinecraftForge.EVENT_BUS.addListener(
                 (ClientPlayerNetworkEvent.LoggingOut logoutEvent) -> {
                     FROZEN_VISUAL.clear();
+                    FairyWingLayer.clear();
                     incarnationVisible = false;
                     lastRecoilTick = -1000000L;
                     lastClientLevel = null;
@@ -984,7 +1004,15 @@ public class ClientSetup {
             while (ABILITY_KEY.consumeClick()) {
                 // discard
             }
-            while (RELOAD_KEY.consumeClick()) {
+            while (RACE_KEY.consumeClick()) {
+            ModNetwork.CHANNEL.sendToServer(new ModNetwork.RaceAbilityPacket());
+        }
+        // fix158: wing flight -- jump held while airborne.
+        if (mc.options.keyJump.isDown() && !mc.player.onGround()
+                && !mc.player.isInWater() && !mc.player.isFallFlying()) {
+            ModNetwork.CHANNEL.sendToServer(new ModNetwork.FlightPacket());
+        }
+        while (RELOAD_KEY.consumeClick()) {
                 // discard
             }
             while (SCOPE_ZOOM_KEY.consumeClick()) {
@@ -994,6 +1022,9 @@ public class ClientSetup {
                 // discard
             }
             while (FORM_KEY.consumeClick()) {
+                // discard
+            }
+            while (RACE_KEY.consumeClick()) {
                 // discard
             }
             adsActive = false;
@@ -1026,6 +1057,14 @@ public class ClientSetup {
                 ModNetwork.CHANNEL.sendToServer(
                         new ModNetwork.FormSwitchPacket());
             }
+        }
+        while (RACE_KEY.consumeClick()) {
+            ModNetwork.CHANNEL.sendToServer(new ModNetwork.RaceAbilityPacket());
+        }
+        // fix158: wing flight -- jump held while airborne.
+        if (mc.options.keyJump.isDown() && !mc.player.onGround()
+                && !mc.player.isInWater() && !mc.player.isFallFlying()) {
+            ModNetwork.CHANNEL.sendToServer(new ModNetwork.FlightPacket());
         }
         while (RELOAD_KEY.consumeClick()) {
             if (holdingGunItem(mc)) {
