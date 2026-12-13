@@ -25,8 +25,10 @@ ATTR = ROOT / "src/main/resources/data/saomod/weapon_attributes"
 
 # name -> (blade light, blade mid, blade dark, tsuba, handle, accent, recipe)
 KATANAS = {
+    # katana: red handle (user-specified); named swords are not SAO
+    # weapons, design left to us.
     "katana": ((235, 238, 245), (190, 198, 210), (110, 118, 135),
-               (60, 60, 70), (35, 40, 90), (200, 200, 210), None),
+               (60, 60, 70), (185, 35, 40), (120, 20, 25), None),
     "dojigiri_yasutsuna": ((250, 248, 235), (215, 205, 180), (140, 125, 95),
                            (212, 175, 55), (110, 35, 30), (255, 220, 120),
                            "minecraft:gold_ingot"),
