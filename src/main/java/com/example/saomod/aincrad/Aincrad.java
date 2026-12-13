@@ -170,6 +170,22 @@ import net.minecraftforge.registries.RegistryObject;
  * already-generated floors are never rebuilt -- the themes only
  * appear on floors visited for the first time.
  *
+ * fix257 (floors 1-10 first): every quadrant has its own
+ * transfer gate at a deterministic random spot in the quadrant
+ * (sketch: cross-divided disc, red dot = gate). Within 20
+ * blocks of a quadrant gate is safe zone (圏内, no damage /
+ * no hostile spawns, guarded like the centre gate); outside
+ * the centre town, settlements and gate circles the whole
+ * floor is dungeon field / labyrinth as before. Quadrant
+ * terrain themes are randomised per floor (deterministic
+ * seed): about 40% of floors are one theme across all four
+ * quadrants, the rest give each quadrant a different theme
+ * from the ten fix251 themes. The theme drives the quadrant
+ * surface palette, field terrain and field-mob pool; the
+ * centre town, boss labyrinth and canonical builds stay.
+ * Floors 11+ keep the fix251 band themes for now. Enemy mob
+ * textures are user-made; none are created here.
+ *
  * fix195: every floor gets the floor-1 transfer-gate plaza
  * (concentric paving, obelisks, monument plaque, clock tower,
  * colonnade ring) and the widened island is filled with outer
@@ -250,6 +266,128 @@ public class Aincrad {
         return q == roles[2] || q == roles[3];
     }
 
+    // ---- fix257 quadrant gates + random quadrant themes -------
+    // Floors 1-10 first (user: まず10層まで優先). Each quadrant
+    // gets a transfer gate; 20 blocks around it is 圏内.
+
+    /** fix257: safe radius around each quadrant transfer gate. */
+    static final int QUADRANT_GATE_SAFE_RADIUS = 20;
+
+    private static boolean quadrantGateFloor(int floor) {
+        return floor >= 1 && floor <= 10;
+    }
+
+    /**
+     * fix257: terrain theme per quadrant (index = quadrant
+     * 0=NE 1=NW 2=SE 3=SW, value = BAND_NAMES index).
+     * Deterministic per floor: ~40% of floors use one theme for
+     * the whole floor, the rest shuffle the ten themes and give
+     * each quadrant a different one, so 100 floors do not all
+     * read as the same map.
+     */
+    private static int[] quadrantThemes(int floor) {
+        Random random = new Random(0x51A0F257L + floor * 15485863L);
+        if (random.nextInt(100) < 40) {
+            int theme = random.nextInt(BAND_NAMES.length);
+            return new int[]{theme, theme, theme, theme};
+        }
+        int[] pool = new int[BAND_NAMES.length];
+        for (int i = 0; i < pool.length; i++) {
+            pool[i] = i;
+        }
+        for (int i = pool.length - 1; i > 0; i--) {
+            int j = random.nextInt(i + 1);
+            int tmp = pool[i];
+            pool[i] = pool[j];
+            pool[j] = tmp;
+        }
+        return new int[]{pool[0], pool[1], pool[2], pool[3]};
+    }
+
+    private static int themeForQuadrant(int floor, int quadrant) {
+        if (quadrant < 0 || quadrant > 3) {
+            return bandFor(floor);
+        }
+        return quadrantThemes(floor)[quadrant];
+    }
+
+    /** Arrival label: unified theme, or the four quadrant themes. */
+    private static String quadrantThemeLabel(int floor) {
+        int[] themes = quadrantThemes(floor);
+        if (themes[0] == themes[1] && themes[0] == themes[2]
+                && themes[0] == themes[3]) {
+            return "全区画" + BAND_NAMES[themes[0]];
+        }
+        return "北東" + BAND_NAMES[themes[0]]
+                + "／北西" + BAND_NAMES[themes[1]]
+                + "／南東" + BAND_NAMES[themes[2]]
+                + "／南西" + BAND_NAMES[themes[3]];
+    }
+
+    /**
+     * fix257: deterministic random gate spot inside a quadrant
+     * (the red dot in the sketch). Kept away from the centre
+     * town, boss arena / labyrinth rectangle, landmark feature
+     * and outer settlements, so the gate plaza never overwrites
+     * them and its 20-block safe circle stays reachable.
+     * Returns the offset from the island centre.
+     */
+    private static int[] quadrantGateOffset(int floor, int quadrant) {
+        int[] sign = QUADRANT_SIGNS[quadrant];
+        int[] arena = arenaCenter(floor, 0, 0);
+        int[] feature = featureCenter(floor, 0, 0);
+        List<int[]> settlements = settlementCenters(floor, 0, 0);
+        DungeonGeom maze = dungeonGeom(floor, 0, 0);
+        Random random = new Random(0x6A7EF257L + floor * 32452843L
+                + quadrant * 49979687L);
+        for (int attempt = 0; attempt < 200; attempt++) {
+            int dx = sign[0] * (38 + random.nextInt(88));
+            int dz = sign[1] * (38 + random.nextInt(88));
+            double r = Math.hypot(dx, dz);
+            if (r < 62 || r > 138) {
+                continue;
+            }
+            if (Math.hypot(dx - arena[0], dz - arena[1]) < 30
+                    || Math.hypot(dx - feature[0], dz - feature[1]) < 30) {
+                continue;
+            }
+            boolean nearSettlement = false;
+            for (int[] spot : settlements) {
+                if (Math.hypot(dx - spot[0], dz - spot[1]) < 30) {
+                    nearSettlement = true;
+                    break;
+                }
+            }
+            if (nearSettlement) {
+                continue;
+            }
+            // Outside the labyrinth rectangle (with margin), so
+            // the safe circle does not swallow the maze entrance.
+            if (dx >= maze.x0() - 10 && dx <= maze.x0() + maze.n() * 5 + 10
+                    && dz >= maze.z0() - 10
+                    && dz <= maze.z0() + maze.n() * 5 + 10) {
+                continue;
+            }
+            return new int[]{dx, dz};
+        }
+        // Deterministic fallback (not expected to be reached).
+        return new int[]{sign[0] * 118, sign[1] * 40};
+    }
+
+    /** Quadrant gate centres for a floor (empty above floor 10). */
+    private static List<int[]> quadrantGateCenters(int floor,
+                                                   int cx, int cz) {
+        List<int[]> out = new ArrayList<>();
+        if (!quadrantGateFloor(floor)) {
+            return out;
+        }
+        for (int q = 0; q < 4; q++) {
+            int[] off = quadrantGateOffset(floor, q);
+            out.add(new int[]{cx + off[0], cz + off[1]});
+        }
+        return out;
+    }
+
     /**
      * fix220: safe radius around the transfer gate (island
      * centre). Wider than the town radius so the plaza, arrival
@@ -288,6 +426,14 @@ public class Aincrad {
         for (int[] s : settlementCenters(floor, cx, cz)) {
             if (Math.hypot(x - s[0], z - s[1])
                     < SETTLEMENT_SAFE_RADIUS) {
+                return true;
+            }
+        }
+        // fix257: within 20 blocks of a quadrant transfer gate
+        // is 圏内; everything else outside town is dungeon.
+        for (int[] gate : quadrantGateCenters(floor, cx, cz)) {
+            if (Math.hypot(x - gate[0], z - gate[1])
+                    <= QUADRANT_GATE_SAFE_RADIUS) {
                 return true;
             }
         }
@@ -595,6 +741,10 @@ public class Aincrad {
             case 100 -> "紅玉宮";
             default -> BAND_NAMES[(floor - 1) / 10] + "・" + FEATURE_NAMES[featureFor(floor)];
         };
+        // fix257: floors 1-10 name their quadrant themes.
+        if (quadrantGateFloor(floor)) {
+            return base + "（" + quadrantThemeLabel(floor) + "）";
+        }
         // fix251: canonical floors above 10 also name their band
         // terrain theme (the default label already contains it).
         boolean canonical = !base.startsWith(BAND_NAMES[(floor - 1) / 10]);
@@ -1056,6 +1206,10 @@ public class Aincrad {
         buildDungeonFieldRuins(level, floor, cx, cz, s);
         buildQuadrantWalls(level, floor, cx, cz, s);
         buildBossArena(level, floor, cx, cz, s);
+        // fix257: one transfer gate per quadrant (floors 1-10),
+        // built last among the quadrant structures so its plaza
+        // clears scatter / ruins inside the safe circle.
+        buildQuadrantGates(level, floor, cx, cz, s);
 
         // Transfer gate last so landmarks never overwrite it.
         // Rebuild the monument wall here too, so the gate always
@@ -1207,11 +1361,23 @@ public class Aincrad {
                 int hash = (dx * 7349 + dz * 911 + floor * 131) & 0xFF;
                 Block surface = hash < 14 ? s.sub
                         : hash < 22 ? s.accent : s.surface;
-                if (r > radiusFor(floor) - 2.5) {
+                Block sub = s.sub;
+                // fix257: outside the centre town each quadrant
+                // wears its own terrain theme palette.
+                int quadrant = quadrantOf(dx, dz);
+                if (quadrantGateFloor(floor) && r > 28 && quadrant >= 0) {
+                    Block[] theme = THEMES[themeForQuadrant(floor, quadrant)];
+                    surface = hash < 14 ? theme[1]
+                            : hash < 22 ? theme[2] : theme[0];
+                    sub = theme[1];
+                    if (r > radiusFor(floor) - 2.5) {
+                        surface = theme[2];
+                    }
+                } else if (r > radiusFor(floor) - 2.5) {
                     surface = s.accent;
                 }
                 set(level, x, SURFACE_Y, z, surface);
-                set(level, x, SURFACE_Y - 1, z, s.sub);
+                set(level, x, SURFACE_Y - 1, z, sub);
                 int depth = 2 + (int) ((radiusFor(floor) - r) / 3.0);
                 set(level, x, SURFACE_Y - depth, z, Blocks.STONE);
                 set(level, x, SURFACE_Y - depth + 1, z, Blocks.STONE);
@@ -1610,8 +1776,16 @@ public class Aincrad {
                 // Only open ground: never rework building floors,
                 // roads or plaza paving (fix195 outer districts).
                 var ground = level.getBlockState(new BlockPos(x, SURFACE_Y, z));
+                // fix257: quadrant-theme ground counts as open too.
+                Block[] qTheme = quadrantGateFloor(floor)
+                        && quadrantOf(dx, dz) >= 0
+                        ? THEMES[themeForQuadrant(floor, quadrantOf(dx, dz))]
+                        : null;
                 if (!ground.is(s.surface) && !ground.is(s.sub)
-                        && !ground.is(s.accent)) {
+                        && !ground.is(s.accent)
+                        && (qTheme == null || (!ground.is(qTheme[0])
+                                && !ground.is(qTheme[1])
+                                && !ground.is(qTheme[2])))) {
                     continue;
                 }
                 switch (floor) {
@@ -1703,7 +1877,16 @@ public class Aincrad {
                         }
                     }
                     // fix251: floors 11+ get band-theme terrain.
-                    default -> bandFieldCell(level, floor, x, z, dx, dz, hash);
+                    default -> bandFieldCell(level, floor, x, z, dx, dz, hash,
+                            bandFor(floor));
+                }
+                // fix257: quadrant theme terrain on top of the
+                // floor's own relief (floors 1-10), where the
+                // cell above is still open.
+                if (qTheme != null && level.getBlockState(
+                        new BlockPos(x, SURFACE_Y + 1, z)).isAir()) {
+                    bandFieldCell(level, floor, x, z, dx, dz, hash,
+                            themeForQuadrant(floor, quadrantOf(dx, dz)));
                 }
             }
         }
@@ -1722,9 +1905,10 @@ public class Aincrad {
      * quadrant, roads and non-open ground.
      */
     private static void bandFieldCell(ServerLevel level, int floor,
-                                      int x, int z, int dx, int dz, int hash) {
+                                      int x, int z, int dx, int dz, int hash,
+                                      int theme) {
         int blob = cellHash(dx, dz, floor, 5);
-        switch (bandFor(floor)) {
+        switch (theme) {
             case 1 -> { // 岩山・牧草地: boulders + meadow grass
                 if (hash < 16) {
                     int h = 1 + (hash % 2);
@@ -1857,7 +2041,7 @@ public class Aincrad {
                     set(level, x, SURFACE_Y + 1, z, Blocks.SOUL_CAMPFIRE);
                 }
             }
-            default -> { // 草原・森林 (floors 11+ never reach here)
+            default -> { // 草原・森林
                 if (hash < 50) {
                     set(level, x, SURFACE_Y + 1, z, Blocks.TALL_GRASS);
                 }
@@ -3406,6 +3590,90 @@ public class Aincrad {
                     set(level, cx + dx, SURFACE_Y + 8, cz + dz, beam);
                 }
             }
+        }
+    }
+
+    /**
+     * fix257: one transfer gate per quadrant (floors 1-10).
+     * Small monument plaza at the quadrant's random gate spot:
+     * concentric paving, black wall with the gate block embedded
+     * flush, quartz pillars, cap band, end rods and a floating
+     * transfer crystal naming the quadrant theme. Right-click
+     * opens the same floor-select screen as the centre gate
+     * (activated floors only); sneak returns to the overworld.
+     * The 20-block circle around it is safe zone (isSafeZone).
+     */
+    private static void buildQuadrantGates(ServerLevel level, int floor,
+                                           int cx, int cz, Style s) {
+        if (!quadrantGateFloor(floor)) {
+            return;
+        }
+        String[] quadrantNames = {"北東", "北西", "南東", "南西"};
+        for (int q = 0; q < 4; q++) {
+            int[] off = quadrantGateOffset(floor, q);
+            int gx = cx + off[0];
+            int gz = cz + off[1];
+            // Clear the plaza plot (scatter / ruins / wall stubs).
+            for (int dx = -6; dx <= 6; dx++) {
+                for (int dz = -6; dz <= 6; dz++) {
+                    if (Math.hypot(dx, dz) > 6.5) {
+                        continue;
+                    }
+                    for (int y = 1; y <= 9; y++) {
+                        set(level, gx + dx, SURFACE_Y + y, gz + dz,
+                                Blocks.AIR);
+                    }
+                    int ring = (int) Math.round(Math.hypot(dx, dz));
+                    set(level, gx + dx, SURFACE_Y, gz + dz,
+                            ring % 3 == 0 ? Blocks.STONE_BRICKS
+                                    : ring % 3 == 1
+                                            ? Blocks.POLISHED_ANDESITE
+                                            : Blocks.SMOOTH_STONE);
+                }
+            }
+            // Black wall with the gate embedded flush (centre).
+            for (int dx = -2; dx <= 2; dx++) {
+                for (int y = 1; y <= 3; y++) {
+                    if (dx == 0 && y == 1) {
+                        continue; // the gate block goes here
+                    }
+                    set(level, gx + dx, SURFACE_Y + y, gz,
+                            Blocks.POLISHED_BLACKSTONE);
+                }
+            }
+            set(level, gx, SURFACE_Y + 1, gz, ModBlocks.AINCRAD_GATE.get());
+            // Cap band + quartz pillars + glow rods.
+            for (int dx = -3; dx <= 3; dx++) {
+                set(level, gx + dx, SURFACE_Y + 4, gz, Blocks.SMOOTH_QUARTZ);
+            }
+            for (int side = -3; side <= 3; side += 6) {
+                for (int y = 1; y <= 5; y++) {
+                    set(level, gx + side, SURFACE_Y + y, gz,
+                            Blocks.QUARTZ_PILLAR);
+                }
+                set(level, gx + side, SURFACE_Y + 6, gz,
+                        Blocks.SMOOTH_QUARTZ);
+                set(level, gx + side, SURFACE_Y + 7, gz, Blocks.END_ROD);
+            }
+            set(level, gx, SURFACE_Y + 5, gz, Blocks.END_ROD);
+            // Floating transfer crystal naming the quadrant.
+            ItemEntity crystal = new ItemEntity(level, gx + 0.5,
+                    SURFACE_Y + 2.6, gz + 1.2,
+                    new ItemStack(Items.END_CRYSTAL));
+            crystal.setCustomName(Component.literal(
+                    "§b転移門 §7（" + quadrantNames[q] + "区画・"
+                            + BAND_NAMES[themeForQuadrant(floor, q)]
+                            + "／右クリック）"));
+            crystal.setCustomNameVisible(true);
+            crystal.setNoGravity(true);
+            crystal.setInvulnerable(true);
+            crystal.setNeverPickUp();
+            crystal.setUnlimitedLifetime();
+            crystal.setGlowingTag(true);
+            crystal.getPersistentData().putBoolean(
+                    "saomod_gate_crystal", true);
+            crystal.getPersistentData().putInt(TAG_FLOOR, floor);
+            level.addFreshEntity(crystal);
         }
     }
 
@@ -5087,7 +5355,8 @@ public class Aincrad {
                 set(level, cx, SURFACE_Y + 1, cz, Blocks.SPAWNER);
                 if (level.getBlockEntity(pos)
                         instanceof SpawnerBlockEntity spawner) {
-                    EntityType<?>[] types = mobTypesFor(floor);
+                    EntityType<?>[] types = mobTypesForQuadrant(floor,
+                            g.signX(), g.signZ());
                     var base = spawner.getSpawner();
                     base.setEntityId(types[random.nextInt(types.length)],
                             level, level.getRandom(), pos);
@@ -5460,6 +5729,27 @@ public class Aincrad {
         };
     }
 
+    /**
+     * fix257: field-mob pool follows the quadrant theme on
+     * floors 2-10 (floor 1 keeps ダイアウルフ/アクアスライム,
+     * floors 11+ keep their band/canonical roster). Enemy mob
+     * textures are user-made; this only reuses existing mobs.
+     */
+    private static EntityType<?>[] mobTypesForQuadrant(int floor,
+                                                       int dx, int dz) {
+        if (floor <= 1 || floor > 10 || quadrantOf(dx, dz) < 0) {
+            return mobTypesFor(floor);
+        }
+        EntityType<?>[] pool = BAND_POOLS[
+                themeForQuadrant(floor, quadrantOf(dx, dz))];
+        int shift = floor + quadrantOf(dx, dz);
+        return new EntityType<?>[]{
+            pool[shift % pool.length],
+            pool[(shift + 2) % pool.length],
+            pool[(shift + 4) % pool.length],
+        };
+    }
+
     private static int tickCounter;
 
     @SubscribeEvent
@@ -5544,7 +5834,8 @@ public class Aincrad {
                     cx + 0.5, SURFACE_Y + 2.0, cz + 0.5,
                     60, 3.5, 1.0, 3.5, 0.02);
             int count = 8 + dungeonScale(floor) * 2 + floor / 20;
-            EntityType<?>[] types = mobTypesFor(floor);
+            EntityType<?>[] types = mobTypesForQuadrant(floor,
+                    g.signX(), g.signZ());
             Random random = new Random(now + player.getId());
             for (int k = 0; k < count; k++) {
                 int x = b[0] + 1 + random.nextInt(b[2] - b[0] - 1);
@@ -5595,24 +5886,32 @@ public class Aincrad {
         ServerLevel level = (ServerLevel) player.level();
         int floor = floorAt(player.blockPosition());
         BlockPos c = center(floor);
-        int safe = gateSafeRadius(floor);
-        for (Mob mob : level.getEntitiesOfClass(Mob.class,
-                new AABB(c.getX() - safe - 16, SURFACE_Y - 8,
-                        c.getZ() - safe - 16, c.getX() + safe + 16,
-                        SURFACE_Y + 32, c.getZ() + safe + 16),
-                e -> e.isAlive() && !(e instanceof BossEntity)
-                        && !e.getPersistentData().getBoolean(TAG_AMBIENT)
-                        && (e.getPersistentData().getInt(TAG_FLOOR) == floor
-                                || e instanceof
-                                        net.minecraft.world.entity.monster.Monster))) {
-            // fix238: inSafeZone excludes the labyrinth rectangle,
-            // so maze mobs on floors 11+ are not discarded just
-            // for being inside the gate safe radius.
-            if (inSafeZone(mob)) {
-                mob.discard();
-            } else if (mob.getTarget() instanceof ServerPlayer target
-                    && inSafeZone(target)) {
-                mob.setTarget(null);
+        // fix257: guard the centre gate and every quadrant gate
+        // (20-block safe circle) the same way.
+        List<int[]> gates = new ArrayList<>();
+        gates.add(new int[]{c.getX(), c.getZ()});
+        gates.addAll(quadrantGateCenters(floor, c.getX(), c.getZ()));
+        int safe = Math.max(gateSafeRadius(floor),
+                QUADRANT_GATE_SAFE_RADIUS);
+        for (int[] gate : gates) {
+            for (Mob mob : level.getEntitiesOfClass(Mob.class,
+                    new AABB(gate[0] - safe - 16, SURFACE_Y - 8,
+                            gate[1] - safe - 16, gate[0] + safe + 16,
+                            SURFACE_Y + 32, gate[1] + safe + 16),
+                    e -> e.isAlive() && !(e instanceof BossEntity)
+                            && !e.getPersistentData().getBoolean(TAG_AMBIENT)
+                            && (e.getPersistentData().getInt(TAG_FLOOR) == floor
+                                    || e instanceof
+                                            net.minecraft.world.entity.monster.Monster))) {
+                // fix238: inSafeZone excludes the labyrinth
+                // rectangle, so maze mobs are not discarded just
+                // for being inside a gate safe radius.
+                if (inSafeZone(mob)) {
+                    mob.discard();
+                } else if (mob.getTarget() instanceof ServerPlayer target
+                        && inSafeZone(target)) {
+                    mob.setTarget(null);
+                }
             }
         }
     }
@@ -5672,7 +5971,8 @@ public class Aincrad {
                     || !level.getBlockState(pos.above()).isAir()) {
                 continue;
             }
-            EntityType<?>[] types = mobTypesFor(floor);
+            EntityType<?>[] types = mobTypesForQuadrant(floor,
+                    x - c.getX(), z - c.getZ());
             EntityType<?> type = types[random.nextInt(types.length)];
             // fix228: アクアスライム favour wet ground in the field
             // (plains ponds / lake shore); away from water they
@@ -5763,7 +6063,8 @@ public class Aincrad {
                     || level.getBlockState(pos.below()).isAir()) {
                 continue;
             }
-            EntityType<?>[] types = mobTypesFor(floor);
+            EntityType<?>[] types = mobTypesForQuadrant(floor,
+                    g.signX(), g.signZ());
             Mob mob = (Mob) types[random.nextInt(types.length)].create(level);
             if (mob == null) {
                 return false;
