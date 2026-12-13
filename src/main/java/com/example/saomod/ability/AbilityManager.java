@@ -479,6 +479,13 @@ public class AbilityManager {
             tryStartFullControl(player, weapon, now);
             return;
         }
+        // fix182: 動作スロットにセットされたソードスキル（スキルツリー）
+        // があればそれを発動。未セット／武器カテゴリ不一致なら従来の
+        // 武器割当（専用武器含む）に落ちる。神器の武装完全支配術と
+        // スターバースト対は上記の通り従来経路が優先。
+        if (SkillTree.tryMotionSkill(player, now)) {
+            return;
+        }
         if (player.getMainHandItem().is(ModSaopItems.LIBERATOR_SWORD.get())
                 && hasLiberatorPair(player)) {
             // fix90: リベレイター専用ソードスキル 神聖剣 (sword+shield;
@@ -592,6 +599,8 @@ public class AbilityManager {
             return false;
         }
         message(player, "ソードスキル「" + name + "」");
+        // fix182: 抜刀術/無限槍の撃破判定用に発動を記録。
+        SkillTree.noteSkillUsedByName(player, name);
         sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 0.8F, 1.8F);
         if (!player.isCreative()) {
             SWORD_SKILL_COOLDOWN_END.put(player.getUUID(), now + cooldownTicks);

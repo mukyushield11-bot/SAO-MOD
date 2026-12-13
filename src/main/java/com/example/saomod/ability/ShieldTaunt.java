@@ -115,6 +115,12 @@ public class ShieldTaunt {
             if (mob.distanceToSqr(player) > RADIUS * RADIUS) {
                 continue;
             }
+            // fix182: 味方狙いだった敵のヘイトを奪ったら記録
+            // （《神聖剣》: 味方への攻撃を盾で防ぐ判定用）。
+            if (mob.getTarget() instanceof Player ally
+                    && ally != player) {
+                SkillTree.noteTauntSteal(player, mob, ally);
+            }
             mob.setTarget(player);
             TAUNTED.put(mob.getUUID(),
                     new TauntLock(player.getUUID(), now + LOCK_TICKS));

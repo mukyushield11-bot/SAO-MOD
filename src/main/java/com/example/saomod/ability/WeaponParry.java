@@ -266,6 +266,8 @@ public final class WeaponParry {
         level.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z,
                 8, 0.2, 0.2, 0.2, 0.12);
         player.displayClientMessage(Component.literal("パリィ！"), true);
+        // fix182: ユニークスキル《二刀流》解放条件（10回）。
+        SkillTree.onParry(player);
         if (!player.getAbilities().instabuild) {
             ItemStack weapon = player.getItemInHand(hand);
             weapon.hurtAndBreak(1, player,

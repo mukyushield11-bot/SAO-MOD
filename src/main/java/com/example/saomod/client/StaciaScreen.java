@@ -11,6 +11,8 @@ import com.example.saomod.item.BlueRoseSwordItem;
 import com.example.saomod.item.GunItem;
 import com.example.saomod.item.RedRoseSwordItem;
 import com.example.saomod.item.SilvaryEternityItem;
+import com.example.saomod.ability.SkillTree;
+import com.example.saomod.ability.SwordSkill;
 import com.example.saomod.menu.StaciaMenu;
 import java.util.ArrayList;
 import java.util.List;
@@ -54,6 +56,25 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
     private static final int CYAN = 0xFF35D6F2;
 
     private int scrollLines;
+    // fix182: SKILL page (skill tree / motion-slot sets / uniques).
+    private boolean skillPage;
+    private SkillTree.MotionSlot selectedSlot = SkillTree.MotionSlot.NORMAL;
+    private SwordSkill.Category selectedCategory =
+            SwordSkill.Category.ONE_HAND_SWORD;
+    private int skillScroll;
+    private static final int SKILL_BTN_X = 14, SKILL_BTN_Y = 8;
+    private static final int SKILL_BTN_W = 34, SKILL_BTN_H = 22;
+    private static final int SLOT_PANEL_X = 14, SLOT_PANEL_Y = 38;
+    private static final int SLOT_PANEL_W = 150;
+    private static final int SLOT_ROW_Y = 54, SLOT_ROW_H = 16;
+    private static final int CLEAR_BTN_Y = 136;
+    private static final int UNIQUE_PANEL_Y = 156;
+    private static final int UNIQUE_ROW_Y = 172, UNIQUE_ROW_H = 14;
+    private static final int LIST_X = 172, LIST_W = 194;
+    private static final int TAB_Y = 38, TAB_W = 38, TAB_H = 14;
+    private static final int LIST_PANEL_Y = 72;
+    private static final int SKILL_ROW_Y = 76, SKILL_ROW_H = 15;
+    private static final int SKILL_ROWS_VISIBLE = 10;
 
     public StaciaScreen(StaciaMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
@@ -102,6 +123,12 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
                 0xD86E5C7E);
         frame(g, x + imageWidth - 34, y + 8, 22, 22, FRAME_DIM, 1);
         drawX(g, x + imageWidth - 28, y + 14, 10, TEXT);
+        // fix182: SKILL page button (top left).
+        g.fill(x + SKILL_BTN_X, y + SKILL_BTN_Y,
+                x + SKILL_BTN_X + SKILL_BTN_W,
+                y + SKILL_BTN_Y + SKILL_BTN_H, 0xD83B2E8F);
+        frame(g, x + SKILL_BTN_X, y + SKILL_BTN_Y,
+                SKILL_BTN_W, SKILL_BTN_H, CYAN, 1);
 
         // Left UNIT card (magenta gradient) + inspection slot.
         gradient(g, x + CARD_X, y + CARD_Y, CARD_W, CARD_H,
@@ -192,6 +219,7 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
     protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
         ItemStack stack = menu.staciaStack();
         // Header.
+        drawCentered(g, "SKILL", SKILL_BTN_X + SKILL_BTN_W / 2, 15, TEXT);
         g.drawString(font, "STACIA SYSTEM WINDOW", 62, 11, TEXT, false);
         g.drawString(font, "UNIT TYPE: OBJECT / " + unitType(stack),
                 62, 22, TEXT_DIM, false);
@@ -496,6 +524,19 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         double rx = mouseX - leftPos;
         double ry = mouseY - topPos;
+        if (skillPage) {
+            if (button == 0) {
+                skillPageClicked(rx, ry);
+            }
+            return true;
+        }
+        if (button == 0 && rx >= SKILL_BTN_X
+                && rx < SKILL_BTN_X + SKILL_BTN_W
+                && ry >= SKILL_BTN_Y && ry < SKILL_BTN_Y + SKILL_BTN_H) {
+            skillPage = true;
+            skillScroll = 0;
+            return true;
+        }
         boolean closeX = rx >= imageWidth - 34 && rx < imageWidth - 12
                 && ry >= 8 && ry < 30;
         boolean closeBtn = rx >= 150 && rx < 230
@@ -517,6 +558,13 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
+        if (skillPage) {
+            skillScroll -= (int) Math.signum(delta);
+            int max = Math.max(0, SwordSkill.byCategory(selectedCategory)
+                    .size() - SKILL_ROWS_VISIBLE);
+            skillScroll = Math.max(0, Math.min(skillScroll, max));
+            return true;
+        }
         scrollLines -= (int) Math.signum(delta);
         return true;
     }
@@ -525,8 +573,329 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         renderBackground(g);
         super.render(g, mouseX, mouseY, partialTick);
-        renderTooltip(g, mouseX, mouseY);
+        if (skillPage) {
+            renderSkillPage(g, mouseX, mouseY);
+        } else {
+            renderTooltip(g, mouseX, mouseY);
+        }
     }
+
+    // ---- fix182: SKILL page ----
+
+    private boolean learnedClient(SwordSkill skill) {
+        return minecraft != null && minecraft.player != null
+                && (minecraft.player.isCreative()
+                        || SkillClientState.isLearned(skill));
+    }
+
+    private int effectiveProficiencyClient(SwordSkill.Category category) {
+        if (category == SwordSkill.Category.OSS) {
+            return Math.max(SkillClientState.proficiency(
+                            SwordSkill.Category.ONE_HAND_SWORD),
+                    SkillClientState.proficiency(
+                            SwordSkill.Category.RAPIER));
+        }
+        return SkillClientState.proficiency(category);
+    }
+
+    private String trunc(String text, int width) {
+        return font.width(text) <= width ? text
+                : font.plainSubstrByWidth(text, width - 6) + "…";
+    }
+
+    private void renderSkillPage(GuiGraphics g, int mouseX, int mouseY) {
+        int x = leftPos;
+        int y = topPos;
+        gradient(g, x, y, imageWidth, imageHeight, BG_TOP, BG_BOTTOM);
+        for (int gx = x + 16; gx < x + imageWidth; gx += 16) {
+            g.fill(gx, y + 4, gx + 1, y + imageHeight - 4, 0x14E14FD8);
+        }
+        frame(g, x, y, imageWidth, imageHeight, FRAME_DIM, 2);
+        frame(g, x + 4, y + 4, imageWidth - 8, imageHeight - 8, FRAME, 1);
+        // Header + back button.
+        g.fill(x + SKILL_BTN_X, y + SKILL_BTN_Y,
+                x + SKILL_BTN_X + SKILL_BTN_W,
+                y + SKILL_BTN_Y + SKILL_BTN_H, 0xD86E5C7E);
+        frame(g, x + SKILL_BTN_X, y + SKILL_BTN_Y,
+                SKILL_BTN_W, SKILL_BTN_H, FRAME, 1);
+        drawCentered(g, "ITEM", x + SKILL_BTN_X + SKILL_BTN_W / 2,
+                y + 15, TEXT);
+        g.fill(x + 52, y + 8, x + 268, y + 34, PANEL);
+        frame(g, x + 52, y + 8, 216, 26, FRAME, 1);
+        g.drawString(font, "SKILL TREE", x + 62, y + 11, TEXT, false);
+        g.drawString(font, "動作にソードスキルをセット（右長押しで発動）",
+                x + 62, y + 22, TEXT_DIM, false);
+
+        // Motion slots.
+        panel(g, x + SLOT_PANEL_X, y + SLOT_PANEL_Y, SLOT_PANEL_W, 112);
+        g.drawString(font, "MOTION SET", x + SLOT_PANEL_X + 8,
+                y + SLOT_PANEL_Y + 4, TEXT, false);
+        for (SkillTree.MotionSlot slot : SkillTree.MotionSlot.values()) {
+            int ry = y + SLOT_ROW_Y + slot.ordinal() * SLOT_ROW_H;
+            boolean selected = slot == selectedSlot;
+            g.fill(x + SLOT_PANEL_X + 4, ry,
+                    x + SLOT_PANEL_X + SLOT_PANEL_W - 4, ry + 15,
+                    selected ? 0xD83B2E8F : 0x664A1668);
+            if (selected) {
+                frame(g, x + SLOT_PANEL_X + 4, ry, SLOT_PANEL_W - 8, 15,
+                        CYAN, 1);
+            }
+            SwordSkill set = SkillClientState.setSkill(slot);
+            g.drawString(font, slot.label, x + SLOT_PANEL_X + 8, ry + 4,
+                    TEXT, false);
+            String setName = set == null ? "（武器割当）"
+                    : "《" + set.displayName + "》";
+            setName = trunc(setName, 82);
+            g.drawString(font, setName,
+                    x + SLOT_PANEL_X + SLOT_PANEL_W - 8
+                            - font.width(setName),
+                    ry + 4, set == null ? TEXT_DIM : 0xFFFFD75E, false);
+        }
+        g.fill(x + SLOT_PANEL_X + 10, y + CLEAR_BTN_Y,
+                x + SLOT_PANEL_X + SLOT_PANEL_W - 10, y + CLEAR_BTN_Y + 12,
+                0xD86E5C7E);
+        frame(g, x + SLOT_PANEL_X + 10, y + CLEAR_BTN_Y,
+                SLOT_PANEL_W - 20, 12, FRAME_DIM, 1);
+        drawCentered(g, "[ セット解除 ]", x + SLOT_PANEL_X + SLOT_PANEL_W / 2,
+                y + CLEAR_BTN_Y + 2, TEXT);
+
+        // Unique skills + progress.
+        panel(g, x + SLOT_PANEL_X, y + UNIQUE_PANEL_Y, SLOT_PANEL_W, 108);
+        g.drawString(font, "UNIQUE SKILL", x + SLOT_PANEL_X + 8,
+                y + UNIQUE_PANEL_Y + 4, TEXT, false);
+        int[] rainbow = {0xFFFF5555, 0xFFFFAA00, 0xFFFFFF55, 0xFF55FF55,
+                0xFF55FFFF, 0xFF5555FF, 0xFFFF55FF};
+        int rainbowOffset = (int) (System.currentTimeMillis() / 150);
+        for (SkillTree.UniqueSkill unique
+                : SkillTree.UniqueSkill.values()) {
+            int ry = y + UNIQUE_ROW_Y + unique.ordinal() * UNIQUE_ROW_H;
+            boolean unlocked = SkillClientState.hasUnique(unique);
+            String name = "《" + unique.displayName + "》";
+            if (unlocked) {
+                int cx = x + SLOT_PANEL_X + 8;
+                for (int i = 0; i < name.length(); i++) {
+                    String ch = name.substring(i, i + 1);
+                    g.drawString(font, ch, cx, ry,
+                            rainbow[(i + rainbowOffset) % rainbow.length],
+                            false);
+                    cx += font.width(ch);
+                }
+            } else {
+                g.drawString(font, name, x + SLOT_PANEL_X + 8, ry,
+                        TEXT_DIM, false);
+            }
+            String progress = unlocked ? "解放済"
+                    : SkillClientState.uniqueProgress(unique)
+                            + " / " + unique.target;
+            g.drawString(font, progress,
+                    x + SLOT_PANEL_X + SLOT_PANEL_W - 8
+                            - font.width(progress),
+                    ry, unlocked ? 0xFF55FF55 : TEXT, false);
+        }
+
+        // Category tabs (2 rows of 5).
+        SwordSkill.Category[] categories = SwordSkill.Category.values();
+        for (int i = 0; i < categories.length; i++) {
+            int tx = x + LIST_X + (i % 5) * (TAB_W + 1);
+            int ty = y + TAB_Y + (i / 5) * (TAB_H + 2);
+            boolean selected = categories[i] == selectedCategory;
+            g.fill(tx, ty, tx + TAB_W, ty + TAB_H,
+                    selected ? 0xD83B2E8F : 0x664A1668);
+            frame(g, tx, ty, TAB_W, TAB_H, selected ? CYAN : FRAME_DIM, 1);
+            drawCentered(g, categories[i].label, tx + TAB_W / 2, ty + 3,
+                    selected ? TEXT : TEXT_DIM);
+        }
+
+        // Skill list for the selected category (tree order).
+        panel(g, x + LIST_X, y + LIST_PANEL_Y, LIST_W, 164);
+        List<SwordSkill> skills = SwordSkill.byCategory(selectedCategory);
+        int maxScroll = Math.max(0, skills.size() - SKILL_ROWS_VISIBLE);
+        skillScroll = Math.max(0, Math.min(skillScroll, maxScroll));
+        for (int row = 0; row < SKILL_ROWS_VISIBLE; row++) {
+            int index = skillScroll + row;
+            if (index >= skills.size()) {
+                break;
+            }
+            SwordSkill skill = skills.get(index);
+            int ry = y + SKILL_ROW_Y + row * SKILL_ROW_H;
+            boolean learned = learnedClient(skill);
+            SwordSkill setHere = SkillClientState.setSkill(selectedSlot);
+            boolean isSet = setHere == skill;
+            if (isSet) {
+                g.fill(x + LIST_X + 4, ry, x + LIST_X + LIST_W - 4,
+                        ry + 14, 0x5535D6F2);
+            }
+            String label = (index + 1) + ". " + skill.displayName
+                    + (skill.hits > 1 ? " " + skill.hits + "連撃" : "");
+            g.drawString(font, trunc(label, 118), x + LIST_X + 8, ry + 3,
+                    learned ? TEXT : 0xFF8A739E, false);
+            String status;
+            int statusColor;
+            if (isSet) {
+                status = "セット中";
+                statusColor = CYAN;
+            } else if (learned) {
+                status = "習得済";
+                statusColor = 0xFF55FF55;
+            } else if (skill.category == SwordSkill.Category.DUAL_WIELD
+                    && !SkillClientState.hasUnique(
+                            SkillTree.UniqueSkill.DUAL_WIELD)) {
+                status = "《二刀流》必要";
+                statusColor = 0xFFFFAA00;
+            } else {
+                status = "熟練 " + effectiveProficiencyClient(
+                                skill.category)
+                        + "/" + SkillTree.requiredProficiency(skill);
+                statusColor = TEXT_DIM;
+            }
+            g.drawString(font, status,
+                    x + LIST_X + LIST_W - 8 - font.width(status),
+                    ry + 3, statusColor, false);
+        }
+        if (maxScroll > 0) {
+            String hint = "▼ ホイール " + (skillScroll + 1)
+                    + "/" + (maxScroll + 1);
+            g.drawString(font, hint,
+                    x + LIST_X + LIST_W - 8 - font.width(hint),
+                    y + LIST_PANEL_Y + 152, TEXT_DIM, false);
+        }
+        g.drawString(font, selectedCategory.label + " 熟練度: "
+                        + effectiveProficiencyClient(selectedCategory)
+                        + "（敵撃破で上昇）",
+                x + LIST_X + 2, y + 240, TEXT, false);
+        g.drawString(font, "左の動作を選んで、習得済みの技をクリックでセット",
+                x + LIST_X + 2, y + 252, TEXT_DIM, false);
+
+        // Hover tooltips (skill / unique rows).
+        List<Component> tooltip = skillPageTooltip(mouseX - x, mouseY - y);
+        if (tooltip != null) {
+            g.renderTooltip(font, tooltip, java.util.Optional.empty(),
+                    mouseX, mouseY);
+        }
+    }
+
+    private List<Component> skillPageTooltip(double rx, double ry) {
+        List<SwordSkill> skills = SwordSkill.byCategory(selectedCategory);
+        for (int row = 0; row < SKILL_ROWS_VISIBLE; row++) {
+            int index = skillScroll + row;
+            if (index >= skills.size()) {
+                break;
+            }
+            int rowY = SKILL_ROW_Y + row * SKILL_ROW_H;
+            if (rx >= LIST_X + 4 && rx < LIST_X + LIST_W - 4
+                    && ry >= rowY && ry < rowY + 14) {
+                SwordSkill skill = skills.get(index);
+                List<Component> lines = new ArrayList<>();
+                lines.add(Component.literal("《" + skill.displayName + "》"
+                        + " [" + skill.category.label + "]"));
+                lines.add(Component.literal(skill.description)
+                        .withStyle(ChatFormatting.GRAY));
+                SwordSkill prereq = SkillTree.prerequisite(skill);
+                if (prereq != null) {
+                    lines.add(Component.literal("前提: 《"
+                            + prereq.displayName + "》")
+                            .withStyle(ChatFormatting.DARK_GRAY));
+                }
+                lines.add(Component.literal("必要熟練度: "
+                        + SkillTree.requiredProficiency(skill)
+                        + " / 現在 " + effectiveProficiencyClient(
+                                skill.category))
+                        .withStyle(ChatFormatting.DARK_GRAY));
+                if (!skill.note.isEmpty()) {
+                    lines.add(Component.literal(skill.note)
+                            .withStyle(ChatFormatting.DARK_GRAY));
+                }
+                return lines;
+            }
+        }
+        for (SkillTree.UniqueSkill unique
+                : SkillTree.UniqueSkill.values()) {
+            int rowY = UNIQUE_ROW_Y + unique.ordinal() * UNIQUE_ROW_H;
+            if (rx >= SLOT_PANEL_X + 4
+                    && rx < SLOT_PANEL_X + SLOT_PANEL_W - 4
+                    && ry >= rowY - 2 && ry < rowY + 12) {
+                return List.of(
+                        Component.literal("ユニークスキル《"
+                                + unique.displayName + "》"),
+                        Component.literal("解放条件: " + unique.condition)
+                                .withStyle(ChatFormatting.GRAY),
+                        Component.literal(SkillClientState.hasUnique(unique)
+                                ? "解放済み"
+                                : "進捗: " + SkillClientState
+                                        .uniqueProgress(unique)
+                                        + " / " + unique.target)
+                                .withStyle(ChatFormatting.DARK_GRAY));
+            }
+        }
+        return null;
+    }
+
+    private void skillPageClicked(double rx, double ry) {
+        // Back to the item page.
+        if (rx >= SKILL_BTN_X && rx < SKILL_BTN_X + SKILL_BTN_W
+                && ry >= SKILL_BTN_Y && ry < SKILL_BTN_Y + SKILL_BTN_H) {
+            skillPage = false;
+            return;
+        }
+        // Motion slot selection.
+        for (SkillTree.MotionSlot slot : SkillTree.MotionSlot.values()) {
+            int rowY = SLOT_ROW_Y + slot.ordinal() * SLOT_ROW_H;
+            if (rx >= SLOT_PANEL_X + 4
+                    && rx < SLOT_PANEL_X + SLOT_PANEL_W - 4
+                    && ry >= rowY && ry < rowY + 15) {
+                selectedSlot = slot;
+                return;
+            }
+        }
+        // Clear the selected slot.
+        if (rx >= SLOT_PANEL_X + 10
+                && rx < SLOT_PANEL_X + SLOT_PANEL_W - 10
+                && ry >= CLEAR_BTN_Y && ry < CLEAR_BTN_Y + 12) {
+            com.example.saomod.network.ModNetwork.CHANNEL.sendToServer(
+                    new com.example.saomod.network.ModNetwork.SkillSetPacket(
+                            selectedSlot.ordinal(), ""));
+            return;
+        }
+        // Category tabs.
+        SwordSkill.Category[] categories = SwordSkill.Category.values();
+        for (int i = 0; i < categories.length; i++) {
+            int tx = LIST_X + (i % 5) * (TAB_W + 1);
+            int ty = TAB_Y + (i / 5) * (TAB_H + 2);
+            if (rx >= tx && rx < tx + TAB_W && ry >= ty && ry < ty + TAB_H) {
+                selectedCategory = categories[i];
+                skillScroll = 0;
+                return;
+            }
+        }
+        // Skill rows: set into the selected motion slot.
+        List<SwordSkill> skills = SwordSkill.byCategory(selectedCategory);
+        for (int row = 0; row < SKILL_ROWS_VISIBLE; row++) {
+            int index = skillScroll + row;
+            if (index >= skills.size()) {
+                break;
+            }
+            int rowY = SKILL_ROW_Y + row * SKILL_ROW_H;
+            if (rx >= LIST_X + 4 && rx < LIST_X + LIST_W - 4
+                    && ry >= rowY && ry < rowY + 14) {
+                SwordSkill skill = skills.get(index);
+                if (!learnedClient(skill)) {
+                    if (minecraft != null && minecraft.player != null) {
+                        minecraft.player.displayClientMessage(
+                                Component.literal(
+                                        "まだ習得していない（熟練度と前提技が必要）"),
+                                true);
+                    }
+                    return;
+                }
+                com.example.saomod.network.ModNetwork.CHANNEL.sendToServer(
+                        new com.example.saomod.network.ModNetwork
+                                .SkillSetPacket(selectedSlot.ordinal(),
+                                        skill.id));
+                return;
+            }
+        }
+    }
+
 
     /** Detail lines for the placed item (empty slot -> hint). */
     private List<Component> detailLines(ItemStack stack) {

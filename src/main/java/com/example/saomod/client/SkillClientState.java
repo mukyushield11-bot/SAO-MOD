@@ -1,0 +1,70 @@
+package com.example.saomod.client;
+
+import com.example.saomod.ability.SkillTree;
+import com.example.saomod.ability.SwordSkill;
+import java.util.HashSet;
+import java.util.Set;
+
+/**
+ * fix182: client copy of the owner's skill-tree state (learned skills,
+ * motion-slot sets, unique progress, category proficiency), synced by
+ * SkillTree.sync for the ステイシアの窓 SKILL page. Display only --
+ * the server validates every set/activation.
+ */
+public final class SkillClientState {
+
+    private static final Set<String> LEARNED = new HashSet<>();
+    private static final String[] SETS =
+            new String[SkillTree.MotionSlot.values().length];
+    private static int[] progress =
+            new int[SkillTree.UniqueSkill.values().length];
+    private static boolean[] uniques =
+            new boolean[SkillTree.UniqueSkill.values().length];
+    private static int[] proficiency =
+            new int[SwordSkill.Category.values().length];
+
+    static {
+        java.util.Arrays.fill(SETS, "");
+    }
+
+    private SkillClientState() {}
+
+    public static void apply(String learnedCsv, String[] sets,
+                             int[] progress, boolean[] uniques,
+                             int[] proficiency) {
+        LEARNED.clear();
+        if (learnedCsv != null && !learnedCsv.isEmpty()) {
+            for (String id : learnedCsv.split(",")) {
+                LEARNED.add(id);
+            }
+        }
+        for (int i = 0; i < SETS.length; i++) {
+            SETS[i] = sets != null && i < sets.length && sets[i] != null
+                    ? sets[i] : "";
+        }
+        SkillClientState.progress = progress;
+        SkillClientState.uniques = uniques;
+        SkillClientState.proficiency = proficiency;
+    }
+
+    public static boolean isLearned(SwordSkill skill) {
+        return LEARNED.contains(skill.id);
+    }
+
+    public static SwordSkill setSkill(SkillTree.MotionSlot slot) {
+        String id = SETS[slot.ordinal()];
+        return id.isEmpty() ? null : SwordSkill.byId(id);
+    }
+
+    public static int uniqueProgress(SkillTree.UniqueSkill unique) {
+        return progress[unique.ordinal()];
+    }
+
+    public static boolean hasUnique(SkillTree.UniqueSkill unique) {
+        return uniques[unique.ordinal()];
+    }
+
+    public static int proficiency(SwordSkill.Category category) {
+        return proficiency[category.ordinal()];
+    }
+}

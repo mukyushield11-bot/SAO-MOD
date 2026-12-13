@@ -17,4 +17,12 @@ public final class ClientPacketHandlers {
     public static void openRaceSelect() {
         Minecraft.getInstance().setScreen(new RaceSelectScreen());
     }
+
+    /** fix182: skill-tree state for the ステイシアの窓 SKILL page. */
+    public static void applySkillSync(String learnedCsv, String[] sets,
+                                      int[] progress, boolean[] uniques,
+                                      int[] proficiency) {
+        SkillClientState.apply(learnedCsv, sets, progress, uniques,
+                proficiency);
+    }
 }

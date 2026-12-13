@@ -37,7 +37,9 @@ public class ModNetwork {
     // fix165: ユイ NPC + wings -- FlightPacket removed (creative-style
     // flight), RaceSyncPacket carries wing ON/level, WingTogglePacket
     // added (ステイシアの窓 ON/OFF).
-    private static final String PROTOCOL_VERSION = "15-yui1";
+    // fix182: skill tree -- SkillSetPacket (ステイシアの窓 SKILL page)
+    // + SkillSyncPacket (learned / sets / unique progress).
+    private static final String PROTOCOL_VERSION = "16-skilltree1";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(SaoMod.MOD_ID, "main"),
             () -> PROTOCOL_VERSION,
@@ -102,6 +104,14 @@ public class ModNetwork {
         CHANNEL.registerMessage(nextId++, OpenRaceSelectPacket.class,
                 OpenRaceSelectPacket::encode, OpenRaceSelectPacket::decode,
                 OpenRaceSelectPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(nextId++, SkillSetPacket.class,
+                SkillSetPacket::encode, SkillSetPacket::decode,
+                SkillSetPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CHANNEL.registerMessage(nextId++, SkillSyncPacket.class,
+                SkillSyncPacket::encode, SkillSyncPacket::decode,
+                SkillSyncPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     }
 
@@ -241,6 +251,8 @@ public class ModNetwork {
                 if (player != null && player.isAlive()
                         && !(player.containerMenu
                                 instanceof com.example.saomod.menu.StaciaMenu)) {
+                    // fix182: fresh skill-tree state for the SKILL page.
+                    com.example.saomod.ability.SkillTree.sync(player);
                     // Close any other menu first so its removed() runs
                     // before the stacia menu loads stored state.
                     player.closeContainer();
@@ -560,6 +572,118 @@ public class ModNetwork {
             ctx.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
                     () -> com.example.saomod.client.ClientPacketHandlers
                             ::openRaceSelect));
+            ctx.setPacketHandled(true);
+        }
+    }
+
+    /** fix182: client -> server, set (or clear with empty id) the
+     *  sword skill of one motion slot from the ステイシアの窓 SKILL
+     *  page. Server validates learned / unique gating. */
+    public static class SkillSetPacket {
+        private final int slotOrdinal;
+        private final String skillId;
+
+        public SkillSetPacket(int slotOrdinal, String skillId) {
+            this.slotOrdinal = slotOrdinal;
+            this.skillId = skillId;
+        }
+
+        public static void encode(SkillSetPacket packet,
+                                  FriendlyByteBuf buf) {
+            buf.writeVarInt(packet.slotOrdinal);
+            buf.writeUtf(packet.skillId, 64);
+        }
+
+        public static SkillSetPacket decode(FriendlyByteBuf buf) {
+            return new SkillSetPacket(buf.readVarInt(), buf.readUtf(64));
+        }
+
+        public static void handle(SkillSetPacket packet,
+                                  Supplier<NetworkEvent.Context> ctxSupplier) {
+            NetworkEvent.Context ctx = ctxSupplier.get();
+            ctx.enqueueWork(() -> {
+                ServerPlayer player = ctx.getSender();
+                if (player != null) {
+                    com.example.saomod.ability.SkillTree.handleSetPacket(
+                            player, packet.slotOrdinal, packet.skillId);
+                }
+            });
+            ctx.setPacketHandled(true);
+        }
+    }
+
+    /** fix182: server -> owner, skill-tree state for the SKILL page:
+     *  learned skill ids (csv), motion-slot sets, unique progress /
+     *  unlocked flags, category proficiency. */
+    public static class SkillSyncPacket {
+        private final String learnedCsv;
+        private final String[] sets;
+        private final int[] progress;
+        private final boolean[] uniques;
+        private final int[] proficiency;
+
+        public SkillSyncPacket(String learnedCsv, String[] sets,
+                               int[] progress, boolean[] uniques,
+                               int[] proficiency) {
+            this.learnedCsv = learnedCsv;
+            this.sets = sets;
+            this.progress = progress;
+            this.uniques = uniques;
+            this.proficiency = proficiency;
+        }
+
+        public static void encode(SkillSyncPacket packet,
+                                  FriendlyByteBuf buf) {
+            buf.writeUtf(packet.learnedCsv, 4096);
+            buf.writeVarInt(packet.sets.length);
+            for (String set : packet.sets) {
+                buf.writeUtf(set == null ? "" : set, 64);
+            }
+            buf.writeVarInt(packet.progress.length);
+            for (int value : packet.progress) {
+                buf.writeVarInt(value);
+            }
+            buf.writeVarInt(packet.uniques.length);
+            for (boolean value : packet.uniques) {
+                buf.writeBoolean(value);
+            }
+            buf.writeVarInt(packet.proficiency.length);
+            for (int value : packet.proficiency) {
+                buf.writeVarInt(value);
+            }
+        }
+
+        public static SkillSyncPacket decode(FriendlyByteBuf buf) {
+            String learnedCsv = buf.readUtf(4096);
+            String[] sets = new String[buf.readVarInt()];
+            for (int i = 0; i < sets.length; i++) {
+                sets[i] = buf.readUtf(64);
+            }
+            int[] progress = new int[buf.readVarInt()];
+            for (int i = 0; i < progress.length; i++) {
+                progress[i] = buf.readVarInt();
+            }
+            boolean[] uniques = new boolean[buf.readVarInt()];
+            for (int i = 0; i < uniques.length; i++) {
+                uniques[i] = buf.readBoolean();
+            }
+            int[] proficiency = new int[buf.readVarInt()];
+            for (int i = 0; i < proficiency.length; i++) {
+                proficiency[i] = buf.readVarInt();
+            }
+            return new SkillSyncPacket(learnedCsv, sets, progress, uniques,
+                    proficiency);
+        }
+
+        public static void handle(SkillSyncPacket packet,
+                                  Supplier<NetworkEvent.Context> ctxSupplier) {
+            NetworkEvent.Context ctx = ctxSupplier.get();
+            ctx.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+                    () -> () -> com.example.saomod.client
+                            .ClientPacketHandlers.applySkillSync(
+                                    packet.learnedCsv, packet.sets,
+                                    packet.progress, packet.uniques,
+                                    packet.proficiency)));
             ctx.setPacketHandled(true);
         }
     }
