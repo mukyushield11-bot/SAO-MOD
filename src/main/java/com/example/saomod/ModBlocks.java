@@ -2,6 +2,7 @@ package com.example.saomod;
 
 import com.example.saomod.block.FlagOfValorBlock;
 import com.example.saomod.block.LisbethAnvilBlock;
+import com.example.saomod.block.LisbethFurnaceBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SoundType;
@@ -18,6 +19,14 @@ public class ModBlocks {
             () -> new LisbethAnvilBlock(BlockBehaviour.Properties.copy(Blocks.ANVIL)
                     .strength(5.0F, 1200.0F)
                     .sound(SoundType.ANVIL)
+                    .requiresCorrectToolForDrops()));
+
+    // fix133: リズベットの炉 -- melt items back into materials.
+    public static final RegistryObject<Block> LISBETH_FURNACE = BLOCKS.register("lisbeth_furnace",
+            () -> new LisbethFurnaceBlock(BlockBehaviour.Properties.copy(Blocks.BLAST_FURNACE)
+                    .strength(3.5F, 6.0F)
+                    .sound(SoundType.STONE)
+                    .lightLevel(state -> 7)
                     .requiresCorrectToolForDrops()));
 
     // fix132: フラグ・オブ・バラー -- placeable guild banner.

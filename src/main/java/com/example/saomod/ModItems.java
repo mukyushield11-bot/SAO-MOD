@@ -111,4 +111,6 @@ public class ModItems {
     // ---- Block items ----
     public static final RegistryObject<Item> LISBETH_ANVIL = ITEMS.register("lisbeth_anvil",
             () -> new BlockItem(ModBlocks.LISBETH_ANVIL.get(), new Item.Properties()));
+    public static final RegistryObject<Item> LISBETH_FURNACE = ITEMS.register("lisbeth_furnace",
+            () -> new BlockItem(ModBlocks.LISBETH_FURNACE.get(), new Item.Properties()));
 }

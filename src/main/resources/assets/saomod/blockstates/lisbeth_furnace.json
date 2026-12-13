@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": { "model": "saomod:block/lisbeth_furnace" },
+    "facing=east": { "model": "saomod:block/lisbeth_furnace", "y": 90 },
+    "facing=south": { "model": "saomod:block/lisbeth_furnace", "y": 180 },
+    "facing=west": { "model": "saomod:block/lisbeth_furnace", "y": 270 }
+  }
+}

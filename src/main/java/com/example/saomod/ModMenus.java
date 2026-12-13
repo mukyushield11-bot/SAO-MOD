@@ -1,6 +1,7 @@
 package com.example.saomod;
 
 import com.example.saomod.menu.LisbethAnvilMenu;
+import com.example.saomod.menu.LisbethFurnaceMenu;
 import com.example.saomod.menu.StaciaMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraftforge.common.extensions.IForgeMenuType;
@@ -17,6 +18,11 @@ public class ModMenus {
     public static final RegistryObject<MenuType<LisbethAnvilMenu>> LISBETH_ANVIL =
             MENUS.register("lisbeth_anvil",
                     () -> IForgeMenuType.create(LisbethAnvilMenu::new));
+
+    /** fix133: リズベットの炉専用UI (アイテム+燃料 -> 素材). */
+    public static final RegistryObject<MenuType<LisbethFurnaceMenu>> LISBETH_FURNACE =
+            MENUS.register("lisbeth_furnace",
+                    () -> IForgeMenuType.create(LisbethFurnaceMenu::new));
 
     public static final RegistryObject<MenuType<StaciaMenu>> STACIA =
             MENUS.register("stacia",

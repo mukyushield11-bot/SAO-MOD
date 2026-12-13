@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "top": "saomod:block/lisbeth_furnace_top",
+    "front": "saomod:block/lisbeth_furnace_front",
+    "side": "saomod:block/lisbeth_furnace_side"
+  }
+}

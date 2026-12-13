@@ -42,6 +42,7 @@ public class ModCreativeTabs {
                         output.accept(ModSaopItems.MACUAHUITL.get());
                         output.accept(ModItems.HECATE_II.get());
                         output.accept(ModItems.LISBETH_ANVIL.get());
+                        output.accept(ModItems.LISBETH_FURNACE.get());
                         output.accept(ModItems.GIGAS_CEDAR_LOG.get());
                         output.accept(ModItems.GIGAS_CEDAR_INGOT.get());
                         output.accept(ModItems.FRAGRANT_OLIVE_LOG.get());

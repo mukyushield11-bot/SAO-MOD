@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "IDI",
+    "IFI",
+    "III"
+  ],
+  "key": {
+    "I": { "item": "minecraft:iron_ingot" },
+    "D": { "item": "minecraft:diamond" },
+    "F": { "item": "minecraft:blast_furnace" }
+  },
+  "result": { "item": "saomod:lisbeth_furnace", "count": 1 }
+}
