@@ -64,11 +64,12 @@ COLORS = 9
 # fix96 scale x median old/new silhouette-length ratio (see docstring)
 SCALE = {  # (thirdperson, firstperson)
     "sword": (1.467, 1.173), "rapier": (1.280, 1.031),
-    "dagger": (1.327, 1.062), "curved": (1.756, 1.405),
-    "great": (1.656, 1.325), "light": (1.425, 1.012),
+    "dagger": (1.327, 1.062), "curved": (1.500, 1.200),
+    "great": (1.500, 1.200), "light": (1.425, 1.012),
 }
-# fix107: small_sword was as large as a full sword; ~72% of sword scale
-SCALE_OVERRIDE = {"small_sword": (1.056, 0.845)}
+# fix107/108: small_sword ~58% of sword scale (user: screenshot size OK);
+# nodachi slimmer than other great swords (looked oversized/black in TP)
+SCALE_OVERRIDE = {"small_sword": (0.85, 0.68), "nodachi": (1.32, 1.06)}
 # handle centre in 16x16 px (x, y from top), mapped from fix96 grip
 GRIP16 = {
     "small_sword": (3.95, 12.59), "short_sword": (3.64, 12.96),
@@ -217,9 +218,9 @@ def greedy_rects(mask):
 def held_model(name, tex, cat):
     mask = np.array(tex)[:, :, 3] > 0
     elements = [
-        {"from": [0, 0, 8.28], "to": [16, 16, 8.32],
+        {"from": [0, 0, 8.14], "to": [16, 16, 8.18],
          "faces": {"south": {"uv": [0, 0, 16, 16], "texture": "#all"}}},
-        {"from": [0, 0, 7.68], "to": [16, 16, 7.72],
+        {"from": [0, 0, 7.82], "to": [16, 16, 7.86],
          "faces": {"north": {"uv": [16, 0, 0, 16], "texture": "#all"}}},
     ]
     for c0, r0, c1, r1 in greedy_rects(mask):
@@ -232,7 +233,7 @@ def held_model(name, tex, cat):
             "up": {"uv": [u0, v0, u1, min(v0 + 0.3, 16)], "texture": "#all"},
             "down": {"uv": [u0, max(v1 - 0.3, 0), u1, v1], "texture": "#all"},
         }
-        elements.append({"from": [x0, y0, 7.75], "to": [x1, y1, 8.25],
+        elements.append({"from": [x0, y0, 7.9], "to": [x1, y1, 8.1],
                          "faces": faces})
     for e in elements:
         assert all(0 <= e["from"][i] < e["to"][i] <= 16 for i in range(3)), name
