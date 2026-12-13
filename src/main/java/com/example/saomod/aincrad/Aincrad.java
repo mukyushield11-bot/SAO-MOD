@@ -70,6 +70,14 @@ import net.minecraftforge.registries.RegistryObject;
  * monument wall under a pale quartz cap, facing the arrival
  * point south of the plaza.
  *
+ * fix202: floor 1's boss is Illfang the Kobold Lord and his
+ * boss room is rebuilt as the palace hall from the reference
+ * image: pale tiled floor, long green carpet with white swirl
+ * pattern running from the maze entrance to a raised throne
+ * dais at the far end (Illfang spawns on the dais, facing the
+ * entrance), quartz colonnade with arched stained-glass
+ * windows, red kobold banners, chandeliers and a roofed hall.
+ *
  * fix195: every floor gets the floor-1 transfer-gate plaza
  * (concentric paving, obelisks, monument plaque, clock tower,
  * colonnade ring) and the widened island is filled with outer
@@ -594,12 +602,11 @@ public class Aincrad {
         BlockPos c = center(floor);
         int cx = c.getX();
         int cz = c.getZ();
-        // fix200 generation marker: pearlescent froglight three
-        // blocks under the gate (stronghold maze dungeon + gate
-        // embedded flush in the black monument wall, so fix197
-        // floors rebuild once with the new arrangement).
+        // fix202 generation marker: verdant froglight three
+        // blocks under the gate (floor-1 Illfang palace-hall
+        // boss room, so fix200 floors rebuild once).
         if (level.getBlockState(new BlockPos(cx, SURFACE_Y - 3, cz))
-                .is(Blocks.PEARLESCENT_FROGLIGHT)) {
+                .is(Blocks.VERDANT_FROGLIGHT)) {
             return;
         }
         boolean regenerate = level.getBlockState(c.below())
@@ -613,7 +620,9 @@ public class Aincrad {
                 || level.getBlockState(new BlockPos(cx, SURFACE_Y - 3, cz))
                         .is(Blocks.SHROOMLIGHT)
                 || level.getBlockState(new BlockPos(cx, SURFACE_Y - 3, cz))
-                        .is(Blocks.OCHRE_FROGLIGHT);
+                        .is(Blocks.OCHRE_FROGLIGHT)
+                || level.getBlockState(new BlockPos(cx, SURFACE_Y - 3, cz))
+                        .is(Blocks.PEARLESCENT_FROGLIGHT);
         if (regenerate) {
             clearOldFloor(level, floor, cx, cz);
         }
@@ -645,7 +654,7 @@ public class Aincrad {
         // Rebuild the monument wall here too, so the gate always
         // ends up embedded flush in it (fix200).
         buildGateMonument(level, cx, cz);
-        set(level, cx, SURFACE_Y - 3, cz, Blocks.PEARLESCENT_FROGLIGHT);
+        set(level, cx, SURFACE_Y - 3, cz, Blocks.VERDANT_FROGLIGHT);
         set(level, cx, SURFACE_Y - 2, cz, Blocks.LODESTONE);
         set(level, cx, SURFACE_Y - 1, cz, Blocks.CHISELED_QUARTZ_BLOCK);
         set(level, cx, SURFACE_Y, cz, Blocks.QUARTZ_PILLAR);
@@ -653,7 +662,7 @@ public class Aincrad {
         placeGateCrystal(level, floor, cx, cz);
         spawnAmbient(level, floor, cx, cz, s);
         SaoMod.LOGGER.info(
-                "Aincrad floor {} generated (fix200, {} outer buildings) at {},{}",
+                "Aincrad floor {} generated (fix202, {} outer buildings) at {},{}",
                 floor, outer, cx, cz);
     }
 
@@ -2579,6 +2588,9 @@ public class Aincrad {
             }
             set(level, ax + pillar[0], SURFACE_Y + 6, az + pillar[1], s.lamp);
         }
+        if (floor == 1) {
+            buildIllfangHall(level, g, ax, az, arenaR);
+        }
         buildDungeonMaze(level, floor, g, s, arenaWall);
         // Boss gate just outside the boss-room opening, at the end
         // of the maze: right-clicking it summons the floor boss.
@@ -2588,6 +2600,151 @@ public class Aincrad {
             set(level, gx, SURFACE_Y + y, gz, Blocks.AIR);
         }
         set(level, gx, SURFACE_Y + 1, gz, ModBlocks.BOSS_GATE.get());
+    }
+
+    /**
+     * fix202: floor-1 boss room as Illfang's palace hall (the
+     * supplied reference): pale tiled floor, a long green carpet
+     * with a white swirl pattern running from the maze entrance
+     * (town-facing diagonal) to a raised throne dais at the far
+     * end, quartz colonnade, arched stained-glass windows in the
+     * ring wall, red kobold banners, hanging chandeliers and a
+     * roof. Local axes: "along" runs entrance(-) to throne(+),
+     * "side" is across the carpet.
+     */
+    private static void buildIllfangHall(ServerLevel level, DungeonGeom g,
+                                         int ax, int az, int arenaR) {
+        double inv = 1.0 / Math.sqrt(2.0);
+        for (int dx = -arenaR - 1; dx <= arenaR + 1; dx++) {
+            for (int dz = -arenaR - 1; dz <= arenaR + 1; dz++) {
+                double r = Math.hypot(dx, dz);
+                if (r > arenaR + 1) {
+                    continue;
+                }
+                double along = (dx * g.signX() + dz * g.signZ()) * inv;
+                double side = (dx * g.signZ() - dz * g.signX()) * inv;
+                int x = ax + dx;
+                int z = az + dz;
+                // Pale palace tiles with a quartz border ring.
+                Block floorBlock = r > arenaR - 1 ? Blocks.QUARTZ_BLOCK
+                        : ((dx + dz) & 1) == 0 ? Blocks.POLISHED_DIORITE
+                        : Blocks.SMOOTH_QUARTZ;
+                // Green carpet with white swirls + edge lines.
+                if (Math.abs(side) <= 2.3 && along > -arenaR + 0.5) {
+                    double swirl = Math.abs(side
+                            - 1.15 * Math.sin(along * 0.85));
+                    boolean white = Math.abs(side) > 1.85 || swirl < 0.42
+                            || Math.abs(Math.floorMod(
+                                    (int) Math.round(along * 2), 12)) == 0
+                                    && Math.abs(side) < 0.6;
+                    floorBlock = white ? Blocks.WHITE_CONCRETE
+                            : Blocks.GREEN_CONCRETE;
+                }
+                set(level, x, SURFACE_Y, z, floorBlock);
+                // Clear the hall volume, then roof it (palace hall,
+                // not an open ring): quartz ceiling with glowstone
+                // inlay rings and a green centre medallion.
+                for (int y = 1; y <= 11; y++) {
+                    set(level, x, SURFACE_Y + y, z, Blocks.AIR);
+                }
+                if (r <= arenaR + 0.5) {
+                    Block roof = r < 2.5 ? Blocks.GREEN_CONCRETE
+                            : Math.abs(r - 6.5) < 0.8
+                                    || Math.abs(r - 11.5) < 0.8
+                                    ? Blocks.GLOWSTONE
+                                    : Blocks.SMOOTH_QUARTZ;
+                    set(level, x, SURFACE_Y + 12, z, roof);
+                }
+                // Ring wall, taller than other floors, pale quartz
+                // with arched stained-glass windows; the entrance
+                // opening on the town-facing diagonal stays open.
+                if (r > arenaR - 0.5) {
+                    boolean entrance = along < -10.5
+                            && Math.abs(side) <= 2.0;
+                    if (!entrance) {
+                        double ang = Math.atan2(dz, dx);
+                        boolean window = Math.abs(Math.sin(ang * 6)) < 0.28;
+                        for (int y = 1; y <= 11; y++) {
+                            Block wall = y == 11 || y == 1
+                                    ? Blocks.QUARTZ_BLOCK
+                                    : window && y >= 4 && y <= 8
+                                            ? (y == 8
+                                                    ? Blocks.LIGHT_BLUE_STAINED_GLASS
+                                                    : Blocks.CYAN_STAINED_GLASS)
+                                            : Blocks.QUARTZ_BRICKS;
+                            set(level, x, SURFACE_Y + y, z, wall);
+                        }
+                    }
+                }
+                // Throne dais at the far end: two quartz steps up
+                // to the platform Illfang spawns on.
+                if (Math.abs(side) <= 5.5 && along > 6.2) {
+                    set(level, x, SURFACE_Y + 1, z,
+                            Math.abs(side) > 4.5 || along < 7.2
+                                    ? Blocks.QUARTZ_STAIRS
+                                    : Blocks.SMOOTH_QUARTZ);
+                    if (along > 8.0 && Math.abs(side) <= 4.5) {
+                        set(level, x, SURFACE_Y + 2, z,
+                                Math.abs(side) <= 2.3
+                                        ? Blocks.GREEN_CONCRETE
+                                        : Blocks.POLISHED_DIORITE);
+                    }
+                }
+            }
+        }
+        // Colonnade: quartz pillars with gold capitals flanking
+        // the carpet, red kobold banners between them.
+        for (double along = -8; along <= 8; along += 4) {
+            for (int sgn = -1; sgn <= 1; sgn += 2) {
+                double side = sgn * 8.5;
+                int x = ax + (int) Math.round(
+                        (along * g.signX() + side * g.signZ()) * inv);
+                int z = az + (int) Math.round(
+                        (along * g.signZ() - side * g.signX()) * inv);
+                for (int y = 1; y <= 9; y++) {
+                    set(level, x, SURFACE_Y + y, z, Blocks.QUARTZ_PILLAR);
+                }
+                set(level, x, SURFACE_Y + 10, z, Blocks.GOLD_BLOCK);
+                set(level, x, SURFACE_Y + 11, z, Blocks.QUARTZ_BLOCK);
+                if (along < 8) {
+                    double midAlong = along + 2;
+                    int bx = ax + (int) Math.round((midAlong * g.signX()
+                            + side * g.signZ()) * inv);
+                    int bz = az + (int) Math.round((midAlong * g.signZ()
+                            - side * g.signX()) * inv);
+                    set(level, bx, SURFACE_Y + 8, bz, Blocks.RED_BANNER);
+                    set(level, bx, SURFACE_Y + 7, bz, Blocks.RED_BANNER);
+                }
+            }
+        }
+        // Throne back behind the dais: purple panel (Illfang's
+        // colours) with gold trim and a red banner crest.
+        for (double side = -2; side <= 2; side += 1) {
+            int x = ax + (int) Math.round(
+                    (11.6 * g.signX() + side * g.signZ()) * inv);
+            int z = az + (int) Math.round(
+                    (11.6 * g.signZ() - side * g.signX()) * inv);
+            for (int y = 3; y <= 8; y++) {
+                set(level, x, SURFACE_Y + y, z,
+                        y == 8 || Math.abs(side) == 2
+                                ? Blocks.GOLD_BLOCK
+                                : Blocks.PURPLE_TERRACOTTA);
+            }
+            if (side == 0) {
+                set(level, x, SURFACE_Y + 9, z, Blocks.RED_BANNER);
+            }
+        }
+        // Chandeliers over the carpet.
+        for (double along = -6; along <= 6; along += 6) {
+            int x = ax + (int) Math.round(along * g.signX() * inv);
+            int z = az + (int) Math.round(along * g.signZ() * inv);
+            set(level, x, SURFACE_Y + 11, z, Blocks.CHAIN);
+            set(level, x, SURFACE_Y + 10, z, Blocks.LANTERN);
+            set(level, x + 1, SURFACE_Y + 10, z, Blocks.LANTERN);
+            set(level, x - 1, SURFACE_Y + 10, z, Blocks.LANTERN);
+            set(level, x, SURFACE_Y + 10, z + 1, Blocks.LANTERN);
+            set(level, x, SURFACE_Y + 10, z - 1, Blocks.LANTERN);
+        }
     }
 
     /**
@@ -2931,7 +3088,19 @@ public class Aincrad {
         if (boss == null) {
             return false;
         }
-        boss.moveTo(arena.getX() + 0.5, arena.getY(), arena.getZ() + 0.5, 0.0F, 0.0F);
+        if (floor == 1) {
+            // fix202: Illfang waits on the throne dais at the far
+            // end of the palace hall, facing the maze entrance.
+            int[] sign = QUADRANT_SIGNS[dungeonQuadrant(floor)];
+            float yaw = (float) Math.toDegrees(
+                    Math.atan2(sign[0], -sign[1]));
+            boss.moveTo(arena.getX() + sign[0] * 6 + 0.5,
+                    SURFACE_Y + 3.0, arena.getZ() + sign[1] * 6 + 0.5,
+                    yaw, 0.0F);
+        } else {
+            boss.moveTo(arena.getX() + 0.5, arena.getY(),
+                    arena.getZ() + 0.5, 0.0F, 0.0F);
+        }
         var health = boss.getAttribute(Attributes.MAX_HEALTH);
         if (health != null) {
             health.setBaseValue(Math.max(health.getBaseValue(), 180.0 + floor * 14.0));
@@ -2947,7 +3116,8 @@ public class Aincrad {
         for (ServerPlayer nearby : level.getEntitiesOfClass(ServerPlayer.class,
                 new AABB(arena).inflate(96))) {
             nearby.sendSystemMessage(Component.literal(
-                    "§4《" + floorName(floor) + " ボス》が出現した"));
+                    "§4《" + boss.getType().getDescription().getString()
+                            + "》が出現した"));
         }
         return true;
     }
