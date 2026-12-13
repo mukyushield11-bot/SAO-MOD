@@ -328,33 +328,35 @@ def incarnate():
               2.52, (250, 243, 240), thick=0.22)
     # fix69: fringe/petal spikes over the forehead removed.
     for s in (-1, 1):
-        # fix69: eye is a rounded diamond (reference image-6036ce6a),
-        # markings unchanged. Superellipse-ish outline, outer
-        # corner slightly raised.
-        cx, cy, w, h = s * 0.27, 8.46, 0.165, 0.100
-        pts = []
-        for i in range(16):
-            a = 2 * math.pi * i / 16
-            ca, sa = math.cos(a), math.sin(a)
-            # diamond: |x|/w + |y|/h = 1, corners rounded by power
-            rd = 1.0 / (abs(ca) / w + abs(sa) / h)
-            re_ = 1.0 / math.sqrt((ca / w) ** 2 + (sa / h) ** 2)
-            r = rd * 0.45 + re_ * 0.55   # rounded diamond
-            pts.append((cx + ca * r + s * sa * 0.012,
-                        cy + sa * r + abs(ca) * 0.018 * (1 if ca * s > 0 else 0)))
+        # fix73: eye is a sharp horizontal diamond (no rounding,
+        # user sketch image-72778c33), outer corner slightly
+        # raised, with diagonal lines inside it.
+        cx, cy, w, h = s * 0.27, 8.46, 0.205, 0.095
+        pts = [(cx - s * w, cy - 0.012), (cx, cy + h),
+               (cx + s * w, cy + 0.030), (cx, cy - h)]
         add_plate(head, pts, 2.62, RED, emissive=True, thick=0.06)
+        # diagonal lines inside the diamond (sketch: slanted
+        # strokes), pale so they read against the red
+        for t in (-0.55, -0.18, 0.20, 0.55):
+            lx = cx + s * w * t
+            lh = h * (1 - abs(t)) * 0.92
+            add_plate(head, [(lx - 0.030, cy + lh), (lx - 0.012, cy + lh),
+                             (lx + 0.030, cy - lh), (lx + 0.012, cy - lh)],
+                      2.66, (255, 205, 205), emissive=True, thick=0.03)
         # thin red brow line above the eye, same slant
         add_plate(head, [(s * 0.12, 8.56), (s * 0.44, 8.70),
                          (s * 0.44, 8.75), (s * 0.14, 8.61)],
                   2.60, RED_DK, thick=0.05)
-        # small red forehead side marks (reference: short slashes)
-        add_plate(head, [(s * 0.30, 8.98), (s * 0.36, 8.94),
-                         (s * 0.33, 8.76), (s * 0.28, 8.80)],
+        # fix73: bigger red forehead side slashes (sketch
+        # image-72778c33: bold slanted marks either side of arc)
+        add_plate(head, [(s * 0.34, 9.10), (s * 0.44, 9.02),
+                         (s * 0.38, 8.76), (s * 0.30, 8.82)],
                   2.60, RED, emissive=True, thick=0.05)
-    # central forehead marking: two curved red arcs meeting at top
+    # fix73: central forehead marking is one large arc
+    # (sketch image-72778c33), rising high between the slashes
     for s in (-1, 1):
-        pts = [(s * 0.035, 9.02), (s * 0.13, 8.94), (s * 0.17, 8.78),
-               (s * 0.15, 8.62)]
+        pts = [(s * 0.02, 9.14), (s * 0.14, 9.06), (s * 0.22, 8.86),
+               (s * 0.20, 8.62)]
         for i in range(len(pts) - 1):
             (x1, y1), (x2, y2) = pts[i], pts[i + 1]
             add_plate(head, [(x1 - 0.028, y1), (x1 + 0.028, y1),
