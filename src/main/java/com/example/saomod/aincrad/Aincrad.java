@@ -88,6 +88,15 @@ import net.minecraftforge.registries.RegistryObject;
  * dungeon-wall block under the gate, so fix202 floors rebuild
  * once with the new wall blocks.
  *
+ * fix223: a floor's map is generated on the first teleport
+ * only. Generated floors are recorded in AincradFloorData
+ * (dimension SavedData); teleporting back never rebuilds /
+ * reloads the map again, even across MOD updates that change
+ * the generation marker (older markers are recognised and
+ * adopted, not rebuilt). The gate chunks of the most recently
+ * visited floors stay force-loaded, so returning to them does
+ * not reload chunks from disk either.
+ *
  * fix221: every floor (boss room outside the town) has a sealed
  * ascension stair behind the boss room leading up to the next
  * floor's transfer-gate shrine. Defeating the floor boss opens
@@ -793,37 +802,29 @@ public class Aincrad {
         BlockPos c = center(floor);
         int cx = c.getX();
         int cz = c.getZ();
-        // fix221 generation marker: terracotta dungeon-wall block
-        // three blocks under the gate (ascension stair + next-floor
-        // gate shrine, so fix220 floors rebuild once).
-        if (level.getBlockState(new BlockPos(cx, SURFACE_Y - 3, cz))
-                .is(ModBlocks.DUNGEON_WALL_TERRACOTTA.get())) {
+        // fix223: first teleport generates the map; after that a
+        // floor is never rebuilt/reloaded again. The record is
+        // checked before touching any block, so a return trip
+        // does not even load the centre chunk for a marker test.
+        AincradFloorData data = AincradFloorData.get(level);
+        if (data.isGenerated(floor)) {
+            keepGateChunksLoaded(level, data, floor);
             return;
         }
-        boolean regenerate = level.getBlockState(c.below())
-                .is(Blocks.CHISELED_QUARTZ_BLOCK)
-                || level.getBlockState(new BlockPos(cx, SURFACE_Y - 2, cz))
-                        .is(Blocks.LODESTONE)
-                || level.getBlockState(new BlockPos(cx, SURFACE_Y - 3, cz))
-                        .is(Blocks.TARGET)
-                || level.getBlockState(new BlockPos(cx, SURFACE_Y - 3, cz))
-                        .is(Blocks.SEA_LANTERN)
-                || level.getBlockState(new BlockPos(cx, SURFACE_Y - 3, cz))
-                        .is(Blocks.SHROOMLIGHT)
-                || level.getBlockState(new BlockPos(cx, SURFACE_Y - 3, cz))
-                        .is(Blocks.OCHRE_FROGLIGHT)
-                || level.getBlockState(new BlockPos(cx, SURFACE_Y - 3, cz))
-                        .is(Blocks.PEARLESCENT_FROGLIGHT)
-                || level.getBlockState(new BlockPos(cx, SURFACE_Y - 3, cz))
-                        .is(Blocks.VERDANT_FROGLIGHT)
-                || level.getBlockState(new BlockPos(cx, SURFACE_Y - 3, cz))
-                        .is(ModBlocks.DUNGEON_WALL.get())
-                || level.getBlockState(new BlockPos(cx, SURFACE_Y - 3, cz))
-                        .is(ModBlocks.DUNGEON_WALL_MOSSY.get())
-                || level.getBlockState(new BlockPos(cx, SURFACE_Y - 3, cz))
-                        .is(ModBlocks.DUNGEON_WALL_CRACKED.get());
-        if (regenerate) {
-            clearOldFloor(level, floor, cx, cz);
+        // Floors generated before fix223 have no record yet, but
+        // they do have a generation marker under the gate (the
+        // block changed several times: lodestone / target / sea
+        // lantern / froglights / dungeon-wall variants). Adopt
+        // any of them as "already generated" instead of the old
+        // behaviour of rebuilding the whole floor once whenever
+        // the marker version changed.
+        if (hasGenerationMarker(level, cx, cz)) {
+            data.markGenerated(floor);
+            keepGateChunksLoaded(level, data, floor);
+            SaoMod.LOGGER.info(
+                    "Aincrad floor {} already generated; not reloading it",
+                    floor);
+            return;
         }
         Style s = styleFor(floor);
         Random random = new Random(0xA11C4ADL + floor * 7919L);
@@ -865,9 +866,65 @@ public class Aincrad {
         set(level, cx, SURFACE_Y + 1, cz, ModBlocks.AINCRAD_GATE.get());
         placeGateCrystal(level, floor, cx, cz);
         spawnAmbient(level, floor, cx, cz, s);
+        // fix223: record it so no later teleport rebuilds it.
+        data.markGenerated(floor);
+        keepGateChunksLoaded(level, data, floor);
         SaoMod.LOGGER.info(
-                "Aincrad floor {} generated (fix221, {} outer buildings) at {},{}",
+                "Aincrad floor {} generated (fix223, {} outer buildings) at {},{}",
                 floor, outer, cx, cz);
+    }
+
+    /** Any historical generation marker under the transfer gate. */
+    private static boolean hasGenerationMarker(ServerLevel level,
+                                               int cx, int cz) {
+        BlockPos below3 = new BlockPos(cx, SURFACE_Y - 3, cz);
+        return level.getBlockState(below3)
+                        .is(ModBlocks.DUNGEON_WALL_TERRACOTTA.get())
+                || level.getBlockState(below3)
+                        .is(ModBlocks.DUNGEON_WALL_CRACKED.get())
+                || level.getBlockState(below3)
+                        .is(ModBlocks.DUNGEON_WALL_MOSSY.get())
+                || level.getBlockState(below3)
+                        .is(ModBlocks.DUNGEON_WALL.get())
+                || level.getBlockState(below3).is(Blocks.VERDANT_FROGLIGHT)
+                || level.getBlockState(below3)
+                        .is(Blocks.PEARLESCENT_FROGLIGHT)
+                || level.getBlockState(below3).is(Blocks.OCHRE_FROGLIGHT)
+                || level.getBlockState(below3).is(Blocks.SHROOMLIGHT)
+                || level.getBlockState(below3).is(Blocks.SEA_LANTERN)
+                || level.getBlockState(below3).is(Blocks.TARGET)
+                || level.getBlockState(new BlockPos(cx, SURFACE_Y - 2, cz))
+                        .is(Blocks.LODESTONE)
+                || level.getBlockState(new BlockPos(cx, SURFACE_Y + 1, cz))
+                        .is(ModBlocks.AINCRAD_GATE.get());
+    }
+
+    /**
+     * fix223: keep the transfer-gate chunks (5x5 around the
+     * island centre) of the most recently visited floors
+     * force-loaded, so teleporting back does not reload the map
+     * from disk. Older floors beyond the kept set are released
+     * again, so at most a few floors tick while nobody is there.
+     */
+    private static void keepGateChunksLoaded(ServerLevel level,
+                                             AincradFloorData data,
+                                             int floor) {
+        for (int evicted : data.touchRecent(floor)) {
+            setGateChunksForced(level, evicted, false);
+        }
+        setGateChunksForced(level, floor, true);
+    }
+
+    private static void setGateChunksForced(ServerLevel level, int floor,
+                                            boolean forced) {
+        BlockPos c = center(floor);
+        int chunkX = c.getX() >> 4;
+        int chunkZ = c.getZ() >> 4;
+        for (int dx = -2; dx <= 2; dx++) {
+            for (int dz = -2; dz <= 2; dz++) {
+                level.setChunkForced(chunkX + dx, chunkZ + dz, forced);
+            }
+        }
     }
 
     /**
