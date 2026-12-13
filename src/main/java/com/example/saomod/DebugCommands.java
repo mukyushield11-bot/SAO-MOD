@@ -27,7 +27,7 @@ import net.minecraftforge.fml.common.Mod;
  * fix162: debug teleport commands.
  *   /saomod tp fairy_forest    nearest 妖精の森 (saomod:fairy_forest)
  *   /saomod tp fairy_village   nearest 妖精の村 (saomod:fairy_village)
- * Aliases: forest / village. Permission level 2, or singleplayer.
+ * Aliases: forest / village. Creative mode only (user instruction).
  * Search uses the same radii as vanilla /locate; the destination is
  * the surface above the located position in the overworld.
  */
@@ -46,8 +46,8 @@ public class DebugCommands {
 
     private static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("saomod")
-                .requires(source -> source.hasPermission(2)
-                        || source.getServer().isSingleplayer())
+                .requires(source -> source.getEntity() instanceof ServerPlayer p
+                        && p.isCreative())
                 .executes(DebugCommands::help)
                 .then(Commands.literal("tp")
                         .executes(DebugCommands::help)

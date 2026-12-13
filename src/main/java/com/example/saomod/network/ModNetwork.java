@@ -534,10 +534,13 @@ public class ModNetwork {
         public static void handle(OpenRaceSelectPacket packet,
                                   Supplier<NetworkEvent.Context> ctxSupplier) {
             NetworkEvent.Context ctx = ctxSupplier.get();
+            // fix164: do not reference RaceSelectScreen/Minecraft here.
+            // The lambda bootstrap loads that class even on a dedicated
+            // server and crashes startup (invalid dist). Delegate to a
+            // client-only handler class loaded only on the client.
             ctx.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
-                    () -> () -> net.minecraft.client.Minecraft.getInstance()
-                            .setScreen(new com.example.saomod.client
-                                    .RaceSelectScreen())));
+                    () -> com.example.saomod.client.ClientPacketHandlers
+                            ::openRaceSelect));
             ctx.setPacketHandled(true);
         }
     }
