@@ -2,11 +2,12 @@
 """fix181: detailed gun-attachment item textures (128x128).
 
 The fix171 attachments shipped with thin line icons that were hard to
-tell apart in the inventory / CUSTOMIZE GUI.  Redraw all eleven as
+tell apart in the inventory / CUSTOMIZE GUI.  Redraw all ten as
 shaded side-view hardware: optics with glass, muzzle devices with
 ports, grips / bipod, curved magazines and stocks, each with a
 slot-colour accent (optic cyan, muzzle orange, underbarrel green,
 magazine amber, stock violet) so the five slots read at a glance.
+(The laser sight was removed in fix183.)
 Drawn at 4x and downscaled; transparent RGB is zeroed.
 """
 from PIL import Image, ImageDraw, ImageFilter
@@ -167,23 +168,6 @@ def vertical_grip(d):
     box(d, (50, 40, 78, 47), GREEN, outline=INK, width=1)
 
 
-def laser_sight(d):
-    rail(d, 28, 84, 96)
-    box(d, (34, 44, 88, 98), BODY)                    # housing
-    shade(d, (34, 44, 88, 98))
-    box(d, (82, 52, 96, 90), BODY_D)                  # emitter head
-    circ(d, 96, 71, 10, INK)
-    circ(d, 96, 71, 5, RED, outline=(120, 0, 0, 255))
-    line(d, [(102, 71), (124, 71)], (255, 60, 60, 200), 3)   # beam stub
-    line(d, [(102, 71), (124, 71)], (255, 170, 170, 220), 1)
-    box(d, (44, 32, 66, 46), BODY_D)                  # switch / dial
-    for x in range(47, 66, 5):
-        line(d, [(x, 33), (x, 45)], STEEL_D, 2)
-    circ(d, 52, 71, 7, BODY_D)
-    circ(d, 52, 71, 3, GREEN, outline=INK, width=1)   # status LED
-    box(d, (34, 90, 88, 98), GREEN, outline=INK, width=1)
-    screw(d, 72, 82, 4)
-
 
 def bipod(d):
     rail(d, 36, 92, 18)
@@ -290,7 +274,6 @@ ITEMS = [
     ("suppressor", suppressor, "サプレッサー"),
     ("compensator", compensator, "コンペンセイター"),
     ("vertical_grip", vertical_grip, "バーティカルグリップ"),
-    ("laser_sight", laser_sight, "レーザーサイト"),
     ("bipod", bipod, "バイポッド"),
     ("extended_magazine", extended_magazine, "拡張マガジン"),
     ("quickdraw_magazine", quickdraw_magazine, "クイックドローマガジン"),

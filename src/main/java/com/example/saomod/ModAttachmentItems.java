@@ -9,8 +9,9 @@ import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 
 /**
- * fix171: GGO gun attachments (11 kinds, five slots). Sold by the
- * 総督府 item merchant for credits; effects are applied in GunItem.
+ * fix171: GGO gun attachments (10 kinds, five slots; the laser
+ * sight was removed in fix183). Sold by the 総督府 item merchant
+ * for credits; effects are applied in GunItem.
  * All numbers are placeholders.
  */
 public class ModAttachmentItems {
@@ -38,9 +39,6 @@ public class ModAttachmentItems {
     public static final RegistryObject<Item> VERTICAL_GRIP = attachment(
             "vertical_grip", GunAttachmentItem.Slot.UNDERBARREL, 16,
             "反動-18%。移動中の拡散とバレットサークルのずれが減る");
-    public static final RegistryObject<Item> LASER_SIGHT = attachment(
-            "laser_sight", GunAttachmentItem.Slot.UNDERBARREL, 22,
-            "腰だめ拡散-28%（ADS時は-5%）。バレットサークルのずれも減る");
     public static final RegistryObject<Item> BIPOD = attachment(
             "bipod", GunAttachmentItem.Slot.UNDERBARREL, 26,
             "しゃがみ・静止時の拡散-38%。移動中は拡散+8%");

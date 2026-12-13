@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """fix171: 総督府 equipment workbench + gun attachments.
 
-Generates attachment item textures/models (11), workbench block
+Generates attachment item textures/models (10; laser sight
+removed in fix183), workbench block
 texture/model/blockstate/loot/recipe, and a preview. Idempotent.
 Structure placement lives in gen_fix166.py (town hall + shops).
 """
@@ -14,7 +15,7 @@ DATA = os.path.join(ROOT, "src/main/resources/data/saomod")
 
 ATTACHMENTS = [
     "red_dot_sight", "variable_scope", "suppressor", "compensator",
-    "vertical_grip", "laser_sight", "bipod", "extended_magazine",
+    "vertical_grip", "bipod", "extended_magazine",
     "quickdraw_magazine", "tactical_stock", "lightweight_stock",
 ]
 
@@ -63,11 +64,6 @@ def draw_attachment(name, path):
                    fill=DARK, outline=STEEL)
         for y in (30, 38, 46):
             dr.line([27, y, 37, y], fill=TEAL, width=2)
-    elif name == "laser_sight":
-        dr.rectangle([16, 22, 42, 42], fill=DARK, outline=STEEL, width=2)
-        dr.ellipse([34, 28, 42, 36], fill=RED)
-        dr.line([42, 32, 60, 32], fill=RED, width=3)
-        dr.rectangle([22, 42, 36, 50], fill=DARK, outline=STEEL, width=2)
     elif name == "bipod":
         dr.rectangle([24, 12, 40, 24], fill=DARK, outline=STEEL, width=2)
         dr.line([28, 24, 14, 54], fill=STEEL, width=5)

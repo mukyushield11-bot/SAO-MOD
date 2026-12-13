@@ -620,9 +620,6 @@ public class GunItem extends Item implements ChargeAbilityItem {
         if (EquipmentData.hasAttachment(stack, "compensator")) {
             factor *= 1.05F;
         }
-        if (EquipmentData.hasAttachment(stack, "laser_sight")) {
-            factor *= ads ? 0.95F : 0.72F;
-        }
         if (EquipmentData.hasAttachment(stack, "vertical_grip")) {
             factor *= moveAmp > 0.3F ? 0.85F : 0.95F;
         }
@@ -679,15 +676,12 @@ public class GunItem extends Item implements ChargeAbilityItem {
                 ads, breathHeld);
     }
 
-    /** fix171: grip / laser / stock steady the wandering centre. */
+    /** fix171: grip / stock steady the wandering centre. */
     public double[] circleOffsetDeg(Player player, ItemStack stack,
                                     boolean ads, boolean breathHeld) {
         float amp = movementAmp(player, ads, breathHeld);
         if (EquipmentData.hasAttachment(stack, "vertical_grip")) {
             amp *= 0.75F;
-        }
-        if (EquipmentData.hasAttachment(stack, "laser_sight")) {
-            amp *= 0.80F;
         }
         if (EquipmentData.hasAttachment(stack, "tactical_stock")) {
             amp *= 0.85F;
