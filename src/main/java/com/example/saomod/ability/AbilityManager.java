@@ -2876,7 +2876,8 @@ public class AbilityManager {
                 && player.getOffhandItem().is(ModSaopItems.LIBERATOR_SHIELD.get());
     }
 
-    /** 神聖剣: sword+shield equipped, right-click charge release.
+    /** 神聖剣: sword+shield equipped, guard held past the charge
+     *  threshold (fix102; charge-release path kept as a fallback).
      *  20 s counter stance: hostile attacks are negated and the
      *  attacker takes counter damage (placeholder: max(6, 1.5x the
      *  negated hit), capped at 30) plus knockback. Cooldown 40 s.
@@ -2905,6 +2906,23 @@ public class AbilityManager {
 
     private static void tickLiberatorCounter(net.minecraft.server.MinecraftServer server,
             int now) {
+        // fix102: plain right-hold now raises the shield (vanilla block),
+        // so 神聖剣 activates after holding the guard for the charge
+        // threshold instead of on charge release. Stance then runs its
+        // 20 s even after the shield is lowered.
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            if (COUNTER_END.containsKey(player.getUUID())
+                    || !hasLiberatorPair(player)
+                    || !player.isUsingItem()
+                    || !player.getUseItem().is(ModSaopItems.LIBERATOR_SHIELD.get())
+                    || player.getUseItem().getUseDuration()
+                            - player.getUseItemRemainingTicks() < CHARGE_MIN_TICKS
+                    || (!player.isCreative() && now < SWORD_SKILL_COOLDOWN_END
+                            .getOrDefault(player.getUUID(), 0))) {
+                continue;
+            }
+            liberatorHolySword(player, now);
+        }
         if (COUNTER_END.isEmpty()) {
             return;
         }

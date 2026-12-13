@@ -10,6 +10,7 @@ import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ShieldItem;
 import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.Level;
 
@@ -32,6 +33,16 @@ public interface ChargeAbilityItem {
                                                          InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         if (hand != InteractionHand.MAIN_HAND) {
+            return InteractionResultHolder.pass(stack);
+        }
+        // fix102: sword + shield behaves like vanilla (right-hold raises
+        // the offhand shield to block) instead of the sword charge
+        // swallowing the click. Sneak + right-hold still charges the
+        // sword skill / art, so nothing is lost. Bows/guns keep their
+        // main-hand priority, also like vanilla.
+        if (stack.getItem() instanceof AbilitySwordItem
+                && !player.isShiftKeyDown()
+                && player.getOffhandItem().getItem() instanceof ShieldItem) {
             return InteractionResultHolder.pass(stack);
         }
         player.startUsingItem(hand);

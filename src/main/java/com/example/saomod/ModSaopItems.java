@@ -2,6 +2,7 @@ package com.example.saomod;
 
 import com.example.saomod.item.AbilitySwordItem;
 import com.example.saomod.item.ConsumableThrowingWeaponItem;
+import com.example.saomod.item.LiberatorShieldItem;
 import com.example.saomod.item.ReturningThrowingWeaponItem;
 import com.example.saomod.item.ThrowingWeaponItem;
 import java.util.ArrayList;
@@ -10,7 +11,6 @@ import java.util.List;
 import java.util.Map;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ShieldItem;
 import net.minecraft.world.item.Tier;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraftforge.common.ForgeTier;
@@ -42,7 +42,8 @@ public class ModSaopItems {
     public static final RegistryObject<Item> MACUAHUITL = weapon("macuahuitl", "SWORD", 5.0F, -2.4F);
     // fix90: リベレイター sword + shield. Both equipped (sword main,
     // shield offhand) unlocks ソードスキル 神聖剣: 20 s counter stance
-    // (AbilityManager). Shield blocks like a vanilla shield.
+    // (AbilityManager). fix102: shield blocks like a vanilla shield
+    // (plain right-hold raises it; sneak + right-hold charges skills).
     public static final RegistryObject<Item> LIBERATOR_SWORD = weapon("liberator_sword", "SWORD", 7.0F, -2.4F);
     public static final RegistryObject<Item> LIBERATOR_SHIELD = shield("liberator_shield");
     public static final RegistryObject<Item> STOUT_BRAND = weapon("stout_brand", "SWORD", 5.0F, -2.4F);
@@ -111,7 +112,7 @@ public class ModSaopItems {
 
     private static RegistryObject<Item> shield(String id) {
         CATEGORY.put(id, "SHIELD");
-        RegistryObject<Item> obj = ITEMS.register(id, () -> new ShieldItem(
+        RegistryObject<Item> obj = ITEMS.register(id, () -> new LiberatorShieldItem(
                 new Item.Properties().durability(1024)));
         ALL.add(obj);
         return obj;

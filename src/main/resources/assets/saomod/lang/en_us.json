@@ -204,5 +204,7 @@
   "key.saomod.stacia": "Stacia Window",
   "key.saomod.form_switch": "Form switch (Silvary Eternity)",
   "screen.saomod.stacia": "Stacia Window",
-  "category.saomod.unique_item": "Unique Item"
+  "category.saomod.unique_item": "Unique Item",
+  "tooltip.saomod.liberator_shield.block": "Hold right-click: block (shield wins over sword; sneak + hold for sword skill)",
+  "tooltip.saomod.liberator_shield.holy": "With Liberator sword equipped, keep blocking: Holy Sword counter stance"
 }

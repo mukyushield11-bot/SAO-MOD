@@ -14,12 +14,15 @@ import com.example.saomod.network.ModNetwork;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.item.ItemProperties;
@@ -28,6 +31,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -214,8 +218,16 @@ public class ClientSetup {
                         ClientSetup::heldPredicate);
             }
             // fix90: liberator shield held = 1024 full-view art.
+            // fix102: minecraft:blocking predicate like the vanilla
+            // shield (vanilla registers it only for minecraft:shield),
+            // so holding right-click swaps to the raised blocking model.
             ItemProperties.register(ModSaopItems.LIBERATOR_SHIELD.get(), held,
                     ClientSetup::heldPredicate);
+            ItemProperties.register(ModSaopItems.LIBERATOR_SHIELD.get(),
+                    new ResourceLocation("blocking"),
+                    (stack, level, entity, seed) -> entity != null
+                            && entity.isUsingItem()
+                            && entity.getUseItem() == stack ? 1.0F : 0.0F);
             // fix40/41: silvary eternity form (0=剣 1=刀 2=レイピア 3=杖, NBT).
             // Base-model overrides combine held+form; icon unchanged.
             ItemProperties.register(ModItems.SILVARY_ETERNITY.get(),
@@ -266,17 +278,25 @@ public class ClientSetup {
     }
 
     /** fix14: true while the HUD (hotbar etc.) is rendering. The held
-     *  predicate must be 0 there -- and in any open screen -- so the
-     *  selected hotbar slot / inventory always shows the clean flat icon
-     *  at normal size, while first/third-person hands (rendered with the
-     *  level, before the GUI) show the 3D held model. ItemProperties
-     *  predicates cannot see ItemDisplayContext, hence this flag. */
+     *  predicate must be 0 there so the selected hotbar slot shows the
+     *  clean flat icon at normal size, while first/third-person hands
+     *  (rendered with the level, before the GUI) show the 3D held
+     *  model. ItemProperties predicates cannot see ItemDisplayContext,
+     *  hence this flag.
+     *
+     *  <p>fix99: an open screen no longer forces 0. Inventory slots
+     *  render with a null entity, so they keep the flat icon through
+     *  the entity check below, while the inventory player doll
+     *  renders the actually-held stack with the player as entity --
+     *  forcing 0 there showed the flat handheld sprite floating
+     *  across the doll's chest, nowhere near its hand. The doll now
+     *  shows the same 3D held model as third person. */
     private static boolean renderingGui;
 
     private static float heldPredicate(ItemStack stack,
                                        net.minecraft.client.multiplayer.ClientLevel level,
                                        LivingEntity entity, int seed) {
-        if (renderingGui || Minecraft.getInstance().screen != null) {
+        if (renderingGui) {
             return 0.0F;
         }
         return entity != null
@@ -499,28 +519,34 @@ public class ClientSetup {
                 drawBreathBar(g, cx, cy + r / 2);
             }
             case DOT -> {
-                int r = (int) (Math.min(w, h) * 0.34F);
-                int dim = ((int) (110 * a) << 24);
-                for (int y = 0; y < h; y += 2) {
+                // fix99: rifle classes (AR / battle rifle) ADS through
+                // the scope like the high-power scopes -- black mask
+                // outside a circular field, rim, red dot reticle --
+                // instead of the old dimmed surround. The gun model
+                // and arms hide once ADS is mostly raised (see
+                // onRenderHand), so this reads as looking through it.
+                int r = (int) (Math.min(w, h) * 0.40F);
+                int mask = ((int) (255 * a) << 24);
+                for (int y = 0; y < h; y++) {
                     int dy = y - cy;
                     if (Math.abs(dy) >= r) {
-                        g.fill(0, y, w, y + 2, dim);
+                        g.fill(0, y, w, y + 1, mask);
                     } else {
                         int half = (int) Math.sqrt((double) r * r - dy * dy);
-                        g.fill(0, y, cx - half, y + 2, dim);
-                        g.fill(cx + half, y, w, y + 2, dim);
+                        g.fill(0, y, cx - half, y + 1, mask);
+                        g.fill(cx + half, y, w, y + 1, mask);
                     }
                 }
-                for (int i = 0; i < 72; i++) {
-                    double ang = Math.PI * 2 * i / 72;
+                for (int i = 0; i < 96; i++) {
+                    double ang = Math.PI * 2 * i / 96;
                     int x = cx + (int) Math.round(Math.cos(ang) * r);
                     int y = cy + (int) Math.round(Math.sin(ang) * r);
-                    g.fill(x, y, x + 2, y + 2, 0xCC101010);
+                    g.fill(x - 1, y - 1, x + 2, y + 2, 0xFF101010);
                 }
                 // Red dot + faint post below it.
                 g.fill(cx - 1, cy - 1, cx + 2, cy + 2, 0xFFFF2222);
                 g.fill(cx, cy + 4, cx + 1, cy + r / 3,
-                        ((int) (120 * a) << 24) | 0x101010);
+                        ((int) (160 * a) << 24) | 0x101010);
                 drawBreathBar(g, cx, cy + r / 2);
             }
             case IRON -> {
@@ -574,27 +600,109 @@ public class ClientSetup {
         }
     }
 
+    /** fix99: rifle classes ADS through a scope (sniper /
+     *  anti-materiel = HIGH, assault / battle rifle = DOT); the rest
+     *  keep the gun visible on the right side with both hands on it. */
+    private static boolean isRifle(GunItem gun) {
+        return switch (gun.gunClass()) {
+            case ASSAULT_RIFLE, BATTLE_RIFLE, SNIPER, ANTIMATERIEL -> true;
+            default -> false;
+        };
+    }
+
     private static void onRenderHand(RenderHandEvent event) {
         Minecraft mc = Minecraft.getInstance();
         GunItem gun = heldGun(mc);
-        // fix21: looking through a high-power scope hides the gun model;
-        // dot/iron sights keep it centred as before.
-        if (gun != null && gun.scopeType() == GunItem.ScopeType.HIGH
-                && event.getHand() == InteractionHand.MAIN_HAND
-                && adsBlend > 0.6F
-                && mc.options.getCameraType()
-                        == net.minecraft.client.CameraType.FIRST_PERSON) {
+        if (gun == null || event.getHand() != InteractionHand.MAIN_HAND
+                || mc.player == null
+                || mc.options.getCameraType()
+                        != net.minecraft.client.CameraType.FIRST_PERSON) {
+            return;
+        }
+        // fix21/99: looking through a rifle scope hides the gun model
+        // and arms once ADS is mostly raised; the scope overlay is
+        // the view. During the raise the two-handed pose is visible.
+        if (isRifle(gun) && adsBlend > 0.6F) {
             event.setCanceled(true);
             return;
         }
-        if (adsBlend > 0.01F && event.getHand() == InteractionHand.MAIN_HAND
-                && holdingGun(mc)) {
-            // Move the gun toward screen centre while aiming.
-            // Placeholder offsets, tune after test play.
+        // fix99: two-handed hold like the reference screenshot -- gun
+        // stays on the right side (no longer centred), right hand on
+        // the grip, left arm reaching across to support the
+        // handguard. Arms are drawn manually because vanilla renders
+        // no arm at all while holding an item in first person. They
+        // slide up with adsBlend so hip -> ADS reads as raising the
+        // gun into the shoulder.
+        drawGunArms(event, mc, gun);
+        if (adsBlend > 0.01F) {
+            float side = mc.player.getMainArm() == HumanoidArm.RIGHT
+                    ? 1.0F : -1.0F;
+            // Handguns come closer to centre (two-hand grip); long
+            // guns stay right, only lifting toward the eye line.
+            double inward = gun.gunClass() == GunItem.GunClass.HANDGUN
+                    ? 0.34 : 0.18;
             event.getPoseStack().translate(
-                    -0.56 * adsBlend, 0.10 * adsBlend,
-                    -0.08 * adsBlend + recoilKick * 0.06F);
+                    -side * inward * adsBlend, 0.08 * adsBlend,
+                    -0.06 * adsBlend + recoilKick * 0.06F);
         }
+    }
+
+    /** fix99: first-person arms for the gun hold. Grip arm low on the
+     *  gun side, support arm diagonal across the lower screen with
+     *  its hand up at the handguard (skipped while the offhand holds
+     *  something, so it never fights the offhand item render). */
+    private static void drawGunArms(RenderHandEvent event, Minecraft mc,
+                                    GunItem gun) {
+        AbstractClientPlayer player = mc.player;
+        if (player == null || player.isInvisible()
+                || !(mc.getEntityRenderDispatcher().getRenderer(player)
+                        instanceof PlayerRenderer renderer)) {
+            return;
+        }
+        float side = player.getMainArm() == HumanoidArm.RIGHT
+                ? 1.0F : -1.0F;
+        float raise = adsBlend;
+        PoseStack pose = event.getPoseStack();
+        // Support (left for right-handed) arm first, so the gun model
+        // drawn afterwards overlaps the supporting hand.
+        if (player.getOffhandItem().isEmpty()) {
+            pose.pushPose();
+            // Hip: hand low near the magazine; ADS: hand up at the
+            // handguard, forearm diagonal like the reference.
+            pose.translate(
+                    side * (-0.34 + 0.30 * raise),
+                    -0.98 + 0.30 * raise,
+                    -0.72 - 0.22 * raise);
+            pose.mulPose(Axis.YP.rotationDegrees(
+                    side * (-18.0F - 14.0F * raise)));
+            pose.mulPose(Axis.ZP.rotationDegrees(
+                    side * (-24.0F - 22.0F * raise)));
+            pose.mulPose(Axis.XP.rotationDegrees(-16.0F * raise));
+            if (side > 0) {
+                renderer.renderLeftHand(pose, event.getMultiBufferSource(),
+                        event.getPackedLight(), player);
+            } else {
+                renderer.renderRightHand(pose, event.getMultiBufferSource(),
+                        event.getPackedLight(), player);
+            }
+            pose.popPose();
+        }
+        // Grip arm at the lower corner on the gun side.
+        pose.pushPose();
+        pose.translate(
+                side * 0.60,
+                -0.92 + 0.18 * raise,
+                -0.58 - 0.10 * raise + recoilKick * 0.04F);
+        pose.mulPose(Axis.YP.rotationDegrees(side * 38.0F));
+        pose.mulPose(Axis.ZP.rotationDegrees(side * 10.0F));
+        if (side > 0) {
+            renderer.renderRightHand(pose, event.getMultiBufferSource(),
+                    event.getPackedLight(), player);
+        } else {
+            renderer.renderLeftHand(pose, event.getMultiBufferSource(),
+                    event.getPackedLight(), player);
+        }
+        pose.popPose();
     }
 
     /** Left-click is fire while holding a gun: suppress vanilla swing/mine.
