@@ -89,8 +89,17 @@ public final class TargetInfoHud {
 
     @SubscribeEvent
     public static void onRegisterOverlays(RegisterGuiOverlaysEvent event) {
-        event.registerAbove(new ResourceLocation(SaoMod.MOD_ID,
-                        "incarnation_gauge"), "target_info",
+        // fix160: do NOT registerAbove("saomod:incarnation_gauge") here.
+        // That overlay is registered by ClientSetup's handler for the
+        // same event, and the order in which Forge invokes the two
+        // @EventBusSubscriber handlers is not guaranteed (it differs
+        // between the dev workspace and the packaged jar). When this
+        // handler ran first, registerAbove threw because
+        // incarnation_gauge was not registered yet, crashing the game
+        // in the common_setup phase. registerAboveAll has no such
+        // ordering dependency; the panel is top-left and shifts below
+        // the gauge while it is shown, so draw order does not matter.
+        event.registerAboveAll("target_info",
                 (gui, guiGraphics, partialTick, screenWidth, screenHeight) ->
                         draw(guiGraphics));
     }
