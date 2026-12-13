@@ -6,6 +6,10 @@ scythe shape/grip stay current (no v3 oversized scythe, no new bone
 arms) -- the whole rig incl. scythe scales uniformly so the grip is
 unchanged relative to the body. Mouth (fix53): even skull dentition
 in an eerie grin, corners up (Minecraft skull painting reference).
+fix54: dentition is volumetric, not a flat plate -- upper/lower
+teeth are individual tapered boxes following a U-shaped dental arch
+that wraps back along the jaw, so the tooth row reads in 3D from
+front, diagonal and profile views (skull profile reference).
 Other bosses get the fix50 faces; Sword Golem purple
 diamond eyes. Kagachi and Abyssal Horror rigs untouched.
 Idempotent: reads originals from tools/rig_fix49/ (backed up on
@@ -318,43 +322,127 @@ def fatal_clean():
               2.50, BONE_DK, thick=0.10)
     plate(head, [(cx, 8.38), (cx - 0.13, 8.08), (cx - 0.07, 7.94),
                  (cx + 0.07, 7.94), (cx + 0.14, 8.10)], 2.54, SOCKET, thick=0.08)
-    # fix53 mouth: even skull dentition in an eerie grin (Minecraft
-    # skull painting reference). No irregular/chipped teeth, no fangs:
-    # two neat rows meeting on a smile arc, corners pulled up, dark
-    # gaps between teeth, wide cheek-to-cheek mouth.
-    def grin_y(dx):  # smile arc: centre low, corners rise
-        return 7.62 + 0.30 * (dx / 0.58) ** 2
-    # dark mouth cavity shaped as the grin band (behind the teeth)
-    # band in vertical slices so depth sorting stays local to each tooth
-    dxs = [-0.60 + 0.10 * i for i in range(13)]
-    for a, b in zip(dxs, dxs[1:]):
-        plate(head, [(cx + a, grin_y(a) + 0.30), (cx + b, grin_y(b) + 0.30),
-                     (cx + b, grin_y(b) - 0.30), (cx + a, grin_y(a) - 0.30)],
-              2.66, GUM, thick=0.10)
-        plate(head, [(cx + a, grin_y(a) + 0.27), (cx + b, grin_y(b) + 0.27),
-                     (cx + b, grin_y(b) - 0.27), (cx + a, grin_y(a) - 0.27)],
-              2.68, (5, 4, 9), thick=0.06)
+    # fix54 mouth: volumetric dentition. Even skull teeth in an
+    # eerie grin (fix53), but each tooth is a tapered 3D box placed
+    # on a U-shaped dental arch (ellipse in plan view) that wraps
+    # back along the jaw -- front teeth at the face plane, molars
+    # receding toward the jaw joint, so profile/diagonal views show
+    # a real tooth row with depth instead of a flat plate.
+    def quad3(quads, pts, rgb, em=False):
+        """One quad from 4 pre-transform 3D points."""
+        t = [fatal_transform(list(v)) for v in pts]
+        quads.append([ink_of(rgb, em),
+                      normal_of(t[0], t[1], t[2]) + [c for v in t for c in v]])
+
+    def tooth(quads, centre, tang, rad, y_top, y_bot, width, depth,
+              col_face, col_side, taper=0.80, lean=0.02):
+        """Tapered box tooth: centre=(x,z) on the arch, tang/rad are
+        unit (x,z) axes along/across the arch. Biting edge (the end
+        away from the gum) is narrower and leans slightly outward.
+        Faces wound outward in the (tang, up, rad) frame."""
+        upper = y_top > y_bot
+        y_lo, y_hi = min(y_top, y_bot), max(y_top, y_bot)
+        def corner(ts, rs, hi):
+            bite = (not hi) if upper else hi
+            w = width / 2 * (taper if bite else 1.0)
+            d = depth / 2 * (taper if bite else 1.0)
+            lean_r = lean if bite else 0.0
+            return [centre[0] + tang[0] * ts * w + rad[0] * (rs * d + lean_r),
+                    y_hi if hi else y_lo,
+                    centre[1] + tang[1] * ts * w + rad[1] * (rs * d + lean_r)]
+        lo = [corner(ts, rs, False) for ts, rs in ((-1,-1),(1,-1),(1,1),(-1,1))]
+        hi = [corner(ts, rs, True) for ts, rs in ((-1,-1),(1,-1),(1,1),(-1,1))]
+        quad3(quads, [lo[3], lo[2], hi[2], hi[3]], col_face)   # outer +rad
+        quad3(quads, [lo[1], lo[0], hi[0], hi[1]], col_side)   # inner -rad
+        quad3(quads, [lo[2], lo[1], hi[1], hi[2]], col_side)   # +tang side
+        quad3(quads, [lo[0], lo[3], hi[3], hi[0]], col_side)   # -tang side
+        quad3(quads, [hi[3], hi[2], hi[1], hi[0]], col_side)   # top
+        quad3(quads, [lo[0], lo[1], lo[2], lo[3]], col_side)   # bottom
+
+    def ribbon(quads, pts, rgb):
+        """Double-sided quad (cavity/gum/jaw bands seen from any angle)."""
+        quad3(quads, pts, rgb)
+        quad3(quads, pts[::-1], rgb)
+
+    # dental arch geometry (pre-transform coords; face plane z=2.72)
+    ARCH_A, ARCH_B, ARCH_Z = 0.62, 0.70, 2.02   # ellipse radii / centre z
+    PHI_MAX = math.radians(118)
+    def arch_pt(phi, inset=0.0):
+        a, b = ARCH_A - inset, ARCH_B - inset
+        return (cx + a * math.sin(phi), ARCH_Z + b * math.cos(phi))
+    def arch_axes(phi):
+        # tangent (direction of increasing phi) and outward radial
+        tx, tz = ARCH_A * math.cos(phi), -ARCH_B * math.sin(phi)
+        tl = math.hypot(tx, tz); tang = (tx / tl, tz / tl)
+        rx, rz = math.sin(phi) / ARCH_A, math.cos(phi) / ARCH_B
+        rl = math.hypot(rx, rz); rad = (rx / rl, rz / rl)
+        return tang, rad
+    def bite_y(phi):
+        # grin arc: front teeth low, corners/molars rise along the jaw
+        t = abs(phi) / PHI_MAX
+        return 7.58 + 0.38 * t ** 1.7
+
+    # dark mouth cavity: ribbon following the arch behind the teeth
+    SEG = 28
+    for i in range(SEG):
+        p0 = -PHI_MAX + 2 * PHI_MAX * i / SEG
+        p1 = -PHI_MAX + 2 * PHI_MAX * (i + 1) / SEG
+        c0, c1 = arch_pt(p0, 0.13), arch_pt(p1, 0.13)
+        y0, y1 = bite_y(p0), bite_y(p1)
+        ribbon(head, [[c0[0], y0 - 0.34, c0[1]], [c1[0], y1 - 0.34, c1[1]],
+                      [c1[0], y1 + 0.34, c1[1]], [c0[0], y0 + 0.34, c0[1]]],
+               (5, 4, 9))
+        # upper gum / maxilla band hugging the arch above the teeth
+        g0, g1 = arch_pt(p0, 0.03), arch_pt(p1, 0.03)
+        ribbon(head, [[g0[0], y0 + 0.24, g0[1]], [g1[0], y1 + 0.24, g1[1]],
+                      [g1[0], y1 + 0.44, g1[1]], [g0[0], y0 + 0.44, g0[1]]],
+               BONE_MID if i % 2 else BONE_SH)
+        # lower jaw band below the lower teeth, following the arch
+        ribbon(head, [[g0[0], y0 - 0.44, g0[1]], [g1[0], y1 - 0.44, g1[1]],
+                      [g1[0], y1 - 0.22, g1[1]], [g0[0], y0 - 0.22, g0[1]]],
+               BONE_SH if i % 2 else BONE_DK)
+
+    # jaw rami: bone struts from the molar ends up/back to the cheeks,
+    # so the arch visibly connects to the skull in profile
+    for s in (-1, 1):
+        ex, ez = arch_pt(s * PHI_MAX, 0.02)
+        ey = bite_y(s * PHI_MAX)
+        ribbon(head, [[ex, ey + 0.30, ez], [cx + s * 0.80, 8.18, 1.52],
+                     [cx + s * 0.84, 7.86, 1.50], [ex, ey - 0.34, ez]],
+              BONE_SH)
+        ribbon(head, [[ex, ey - 0.34, ez], [cx + s * 0.84, 7.86, 1.50],
+                     [cx + s * 0.72, 7.42, 1.58], [cx + s * 0.52, 7.30, ez + 0.18]],
+              BONE_DK)
+
     # corner creases running up from the mouth corners (the grin pull)
     for s in (-1, 1):
-        plate(head, [(cx + s * 0.56, grin_y(0.56) + 0.02),
-                     (cx + s * 0.70, grin_y(0.56) + 0.30),
-                     (cx + s * 0.74, grin_y(0.56) + 0.26),
-                     (cx + s * 0.60, grin_y(0.56) - 0.04)],
+        plate(head, [(cx + s * 0.56, 7.92), (cx + s * 0.70, 8.20),
+                     (cx + s * 0.74, 8.16), (cx + s * 0.60, 7.88)],
               2.70, (10, 9, 18), thick=0.06)
-    # even teeth: same width/length, slight taper, following the arc.
-    # Upper row hangs to the smile line, lower row rises to meet it.
-    N = 12; TW = 0.082; GAP = 0.014; STEP = TW + GAP
-    x0 = cx - (N * STEP - GAP) / 2
-    for i in range(N):
-        tx = x0 + i * STEP; dx = tx + TW / 2 - cx
-        top = grin_y(dx) + 0.27; bot = grin_y(dx) + 0.015
-        plate(head, [(tx, top), (tx + TW, top),
-                     (tx + TW - 0.008, bot), (tx + 0.008, bot)],
-              2.72, TEETH if i % 2 == 0 else (196, 208, 228), thick=0.10)
-        top2 = grin_y(dx) - 0.015; bot2 = grin_y(dx) - 0.27
-        plate(head, [(tx + 0.008, top2), (tx + TW - 0.008, top2),
-                     (tx + TW, bot2), (tx, bot2)],
-              2.71, TEETH_SH if i % 2 == 0 else (168, 182, 208), thick=0.10)
+
+    # even teeth on the arch: upper row hangs to the bite line,
+    # lower row (slightly inset, a touch smaller) rises to meet it
+    for upper, n, h_front, h_back, depth in ((True, 18, 0.30, 0.21, 0.15),
+                                             (False, 16, 0.25, 0.18, 0.13)):
+        for i in range(n):
+            phi = -PHI_MAX + 2 * PHI_MAX * (i + 0.5) / n
+            t = abs(phi) / PHI_MAX
+            centre = arch_pt(phi, 0.0 if upper else 0.045)
+            tang, rad = arch_axes(phi)
+            # arc step at this point -> tooth width with a dark gap
+            step = math.hypot(ARCH_A * math.cos(phi),
+                              ARCH_B * math.sin(phi)) * 2 * PHI_MAX / n
+            width = step * 0.80
+            h = h_front + (h_back - h_front) * t
+            yb = bite_y(phi) + (0.012 if upper else -0.012)
+            if upper:
+                tooth(head, centre, tang, rad, yb + h, yb, width, depth,
+                      TEETH if i % 2 == 0 else (196, 208, 228),
+                      (168, 182, 210))
+            else:
+                tooth(head, centre, tang, rad, yb - h, yb, width, depth,
+                      (198, 210, 232) if i % 2 == 0 else (182, 196, 222),
+                      (146, 162, 192))
     # chin/jaw bone under the grin, following its arc
     plate(head, [(cx - 0.52, 7.42), (cx - 0.26, 7.30), (cx, 7.27),
                  (cx + 0.28, 7.30), (cx + 0.54, 7.42), (cx + 0.40, 7.16),
