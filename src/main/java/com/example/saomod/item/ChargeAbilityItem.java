@@ -1,5 +1,6 @@
 package com.example.saomod.item;
 
+import com.example.saomod.WeaponCategories;
 import com.example.saomod.ability.AbilityManager;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerPlayer;
@@ -40,7 +41,11 @@ public interface ChargeAbilityItem {
         // swallowing the click. Sneak + right-hold still charges the
         // sword skill / art, so nothing is lost. Bows/guns keep their
         // main-hand priority, also like vanilla.
+        // fix273: exception -- a 大剣枠 greatsword in the main hand
+        // disables the offhand, so the shield never raises and the
+        // plain right-hold charges the greatsword skill instead.
         if (stack.getItem() instanceof AbilitySwordItem
+                && !WeaponCategories.isGreatsword(stack)
                 && !player.isShiftKeyDown()
                 && player.getOffhandItem().getItem() instanceof ShieldItem) {
             return InteractionResultHolder.pass(stack);

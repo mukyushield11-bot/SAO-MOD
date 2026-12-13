@@ -2,6 +2,7 @@ package com.example.saomod.ability;
 
 import com.example.saomod.ModItems;
 import com.example.saomod.ModSaopItems;
+import com.example.saomod.WeaponCategories;
 import com.example.saomod.item.GunItem;
 import com.example.saomod.item.ReturningThrowingWeaponItem;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -79,9 +80,15 @@ public final class DualWield {
         return true;
     }
 
-    /** Swords in both hands = dual wielding. */
+    /** Swords in both hands = dual wielding. fix273: a 大剣枠
+     *  greatsword in either hand never dual-wields -- it cannot be
+     *  held in the offhand at all, and in the main hand it disables
+     *  the offhand, so alternating attacks never use the other
+     *  hand's weapon. */
     public static boolean isDualWielding(Player player) {
-        return isSwordLike(player.getMainHandItem())
+        return !WeaponCategories.isGreatsword(player.getMainHandItem())
+                && !WeaponCategories.isGreatsword(player.getOffhandItem())
+                && isSwordLike(player.getMainHandItem())
                 && isSwordLike(player.getOffhandItem());
     }
 

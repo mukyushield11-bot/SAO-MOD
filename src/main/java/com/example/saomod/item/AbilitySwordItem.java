@@ -59,5 +59,9 @@ public class AbilitySwordItem extends SwordItem implements ChargeAbilityItem {
         if (WeaponCategories.isUniqueItem(stack)) {
             tooltip.add(WeaponCategories.uniqueItemLine());
         }
+        // fix273: 大剣枠は両手剣 (オフハンド不可・装備中オフハンド無効).
+        if (WeaponCategories.isGreatsword(stack)) {
+            tooltip.add(WeaponCategories.greatswordLine());
+        }
     }
 }

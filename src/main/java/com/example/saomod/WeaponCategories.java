@@ -63,7 +63,41 @@ public final class WeaponCategories {
             "radiant_light", "annihilate_ray", "verduras_anima",
             "silvary_eternity");
 
+    /** 大剣枠 (fix273): two-handed greatswords. スタウトブランド /
+     *  斬馬刀 / グレートソード / オブジェクト・イレイサー (+ creative
+     *  オブジェクト・イレイザー・ツール) are category GREATSWORD;
+     *  ノダチ is category KATANA but fights in the 大剣枠
+     *  (バックラッシュ, fix123), so it counts here too. These cannot
+     *  be held in the offhand, and while one is in the main hand the
+     *  offhand is disabled (see ability.GreatswordHands). */
+    public static final Set<String> GREATSWORD_IDS = Set.of(
+            "stout_brand",
+            "zanbatou",
+            "nodachi",
+            "greatsword",
+            "object_eraser",
+            "object_eraser_tool");
+
     private WeaponCategories() {
+    }
+
+    /** True for a 大剣枠 two-handed greatsword (fix273). */
+    public static boolean isGreatsword(ItemStack stack) {
+        return stack != null && !stack.isEmpty()
+                && isGreatsword(stack.getItem());
+    }
+
+    public static boolean isGreatsword(Item item) {
+        ResourceLocation id = ForgeRegistries.ITEMS.getKey(item);
+        return id != null && SaoMod.MOD_ID.equals(id.getNamespace())
+                && GREATSWORD_IDS.contains(id.getPath());
+    }
+
+    /** Tooltip line explaining the two-handed restriction (fix273). */
+    public static Component greatswordLine() {
+        return Component.literal(
+                        "両手剣：オフハンド不可／装備中はオフハンド無効")
+                .withStyle(ChatFormatting.GOLD);
     }
 
     /** True for any 神器シリーズ weapon (fix201). */
