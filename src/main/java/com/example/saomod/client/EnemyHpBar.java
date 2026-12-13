@@ -2,12 +2,18 @@ package com.example.saomod.client;
 
 import com.example.saomod.SaoMod;
 import com.example.saomod.entity.BossEntity;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Enemy;
@@ -17,40 +23,59 @@ import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
 
 /**
- * fix259/fix261: SAO-style enemy HP gauge (user reference images
- * image-11eb0e42.png / image-e7183d55.png) instead of the vanilla
- * boss bar. Every hostile mob in view gets the red SAO cursor
- * (tall diamond) over its head, its name under the cursor, and a
- * square-edged arc ribbon gauge on its right side (flat cut ends,
- * sharp corners, black outline -- not a round dotted arc), green,
- * turning yellow then
- * red as HP falls, with a pale trailing ghost where damage just
- * landed. Bosses stack many arc gauges (one per 100 max HP, so
- * 3-8 bars for the current 300-800 HP bosses): the lower bars stay
- * full green and only the top bar drains, then the next one, like
- * the multi-gauge boss HP in SAO. The vanilla ServerBossEvent bar
- * was removed from BossEntity. Pure client display: the matrices
- * are captured from the level render so the gauges track entities
- * through scope zoom / FOV changes; no packets, no protocol change.
+ * fix259/fix261/fix284: SAO-style enemy HP gauge instead of the
+ * vanilla boss bar. fix284 (user screenshot image-18599686.png:
+ * gauges were huge chevrons, names overlapped into clutter;
+ * references image-ede0f985.png / image-63aa7f2f.png: smooth
+ * tapered ribbon floating in the world): no name display at all,
+ * and the gauge is a small three-dimensional arc ribbon rendered
+ * in world space above the enemy's head -- an extruded annulus
+ * segment (top / side / bottom faces with simple shading, white
+ * outline underlay, tapered ends) on the far side of the enemy
+ * from the camera, so it has real perspective and is occluded by
+ * the body and terrain like a physical object, instead of a flat
+ * screen-space sticker. The look is only a visual reference; no
+ * code or images from the referenced mod are used. HP value
+ * eases toward the real HP instead of jumping, colour is a
+ * continuous green-yellow-red gradient, and a pale trailing
+ * ghost shows where damage just landed. Bosses stack many arc
+ * ribbons upward (one per 100 max HP, so 3-8 bars for the
+ * current 300-800 HP bosses): the lower bars stay full green and
+ * only the top bar drains, then the next one. A small red SAO
+ * cursor diamond floats over the gauge (screen overlay). The
+ * vanilla ServerBossEvent bar was removed from BossEntity. Pure
+ * client display; no packets, no protocol change.
  */
 @Mod.EventBusSubscriber(modid = SaoMod.MOD_ID, value = Dist.CLIENT)
 public final class EnemyHpBar {
 
     /** Boss arc gauges: one stacked bar per this much max HP. */
     static final float HP_PER_BAR = 100.0F;
-    private static final int MAX_SHOWN = 20;
+    private static final int MAX_SHOWN = 14;
     private static final double NORMAL_RANGE = 40.0;
     private static final double BOSS_RANGE = 80.0;
+    /** Total angle of the 3D arc ribbon (radians). */
+    private static final double ARC_SPAN = 2.6;
+    private static final double BOSS_ARC_SPAN = 2.4;
+    /** Ring-plane tilt toward the camera, so the top face stays
+     *  visible even at eye level (far side raised by radius*TILT). */
+    private static final double TILT = 0.38;
+    private static final ResourceLocation WHITE_TEXTURE =
+            new ResourceLocation("minecraft",
+                    "textures/block/white_concrete.png");
 
     private static Matrix4f projection;
     private static Matrix4f modelView;
     private static Vec3 cameraPos = Vec3.ZERO;
     /** Trailing ghost HP per entity id (damage just taken). */
     private static final Map<Integer, Float> GHOST = new HashMap<>();
+    /** Eased display HP per entity id, so the fill drains smoothly. */
+    private static final Map<Integer, Float> DISPLAY = new HashMap<>();
 
     private EnemyHpBar() {
     }
@@ -64,6 +89,7 @@ public final class EnemyHpBar {
         projection = new Matrix4f(event.getProjectionMatrix());
         modelView = new Matrix4f(event.getPoseStack().last().pose());
         cameraPos = event.getCamera().getPosition();
+        renderWorldGauges(event);
     }
 
     // fix275: unique inner class name -- see ImmortalObjectHud.
@@ -81,22 +107,15 @@ public final class EnemyHpBar {
                 RegisterGuiOverlaysEvent event) {
             event.registerAboveAll("enemy_hp_bar",
                     (gui, guiGraphics, partialTick, screenWidth,
-                            screenHeight) -> draw(guiGraphics, partialTick,
-                            screenWidth, screenHeight));
+                            screenHeight) -> drawCursors(guiGraphics,
+                            partialTick, screenWidth, screenHeight));
         }
     }
 
     private record Shown(LivingEntity entity, boolean boss, double dist) {
     }
 
-    private static void draw(GuiGraphics g, float partialTick,
-                             int screenWidth, int screenHeight) {
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.level == null || mc.options.hideGui
-                || mc.screen != null || !mc.player.isAlive()
-                || projection == null || modelView == null) {
-            return;
-        }
+    private static List<Shown> collectShown(Minecraft mc) {
         List<Shown> shown = new ArrayList<>();
         for (var entity : mc.level.entitiesForRendering()) {
             if (!(entity instanceof LivingEntity living)
@@ -128,172 +147,302 @@ public final class EnemyHpBar {
         if (shown.size() > MAX_SHOWN) {
             shown = shown.subList(0, MAX_SHOWN);
         }
-        // Draw far to near so nearer gauges sit on top.
-        for (int i = shown.size() - 1; i >= 0; i--) {
-            drawOne(g, mc, shown.get(i), partialTick,
-                    screenWidth, screenHeight);
+        return shown;
+    }
+
+    private static boolean hidden(Minecraft mc) {
+        return mc.player == null || mc.level == null
+                || mc.options.hideGui || mc.screen != null
+                || !mc.player.isAlive();
+    }
+
+    /**
+     * The 3D arc ribbons, drawn in world space after translucent
+     * blocks so terrain and bodies occlude them naturally.
+     */
+    private static void renderWorldGauges(RenderLevelStageEvent event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (hidden(mc)) {
+            return;
         }
+        List<Shown> shown = collectShown(mc);
+        if (shown.isEmpty()) {
+            return;
+        }
+        float partialTick = event.getPartialTick();
+        Vec3 camera = event.getCamera().getPosition();
+        PoseStack pose = event.getPoseStack();
+        Matrix4f matrix = pose.last().pose();
+        Matrix3f normal = pose.last().normal();
+        RenderType type = RenderType.entityTranslucent(WHITE_TEXTURE);
+        MultiBufferSource.BufferSource buffers =
+                mc.renderBuffers().bufferSource();
+        VertexConsumer consumer = buffers.getBuffer(type);
+        // Far to near so nearer translucent gauges sit on top.
+        for (int i = shown.size() - 1; i >= 0; i--) {
+            drawGauge3D(consumer, matrix, normal, mc, shown.get(i),
+                    partialTick, camera);
+        }
+        buffers.endBatch(type);
         if (GHOST.size() > 128) {
             GHOST.keySet().removeIf(id -> mc.level.getEntity(id) == null);
+            DISPLAY.keySet().removeIf(id -> mc.level.getEntity(id) == null);
         }
     }
 
-    private static void drawOne(GuiGraphics g, Minecraft mc, Shown s,
-                                float partialTick, int screenWidth,
-                                int screenHeight) {
+    private static void drawGauge3D(VertexConsumer consumer,
+                                    Matrix4f matrix, Matrix3f normal,
+                                    Minecraft mc, Shown s,
+                                    float partialTick, Vec3 camera) {
         LivingEntity e = s.entity;
-        Vec3 pos = e.getPosition(partialTick);
-        double height = e.getBbHeight();
-        double[] feet = project(pos, screenWidth, screenHeight);
-        double[] top = project(pos.add(0, height, 0),
-                screenWidth, screenHeight);
-        double[] side = project(pos.add(e.getBbWidth() / 2.0, height / 2.0, 0),
-                screenWidth, screenHeight);
-        if (feet == null || top == null) {
-            return;
-        }
-        double cx = feet[0];
-        if (cx < -80 || cx > screenWidth + 80
-                || top[1] < -80 || feet[1] > screenHeight + 80) {
-            return;
-        }
         float alpha = fade(s);
         if (alpha <= 0.02F) {
             return;
         }
-        double screenH = Math.max(18.0, Math.min(280.0, feet[1] - top[1]));
-        double midY = (feet[1] + top[1]) / 2.0;
-        double halfW = side == null ? screenH * 0.22
-                : Math.max(6.0, Math.abs(side[0] - cx));
-
         float maxHp = Math.max(1.0F, e.getMaxHealth());
         float hp = Math.max(0.0F, Math.min(maxHp, e.getHealth()));
+        // Eased display HP: the fill glides to the real HP instead
+        // of jumping a chunk per hit; healing shows at once.
+        float shownHp = DISPLAY.getOrDefault(e.getId(), hp);
+        if (hp >= shownHp) {
+            shownHp = hp;
+        } else {
+            shownHp += (hp - shownHp) * 0.22F;
+            if (shownHp - hp < 0.05F) {
+                shownHp = hp;
+            }
+        }
+        DISPLAY.put(e.getId(), shownHp);
         float ghost = GHOST.getOrDefault(e.getId(), hp);
-        ghost += (hp - ghost) * 0.06F;
+        ghost += (hp - ghost) * 0.05F;
         if (Math.abs(hp - ghost) < 0.05F || ghost < hp) {
             ghost = hp;
         }
         GHOST.put(e.getId(), ghost);
 
-        // --- square arc ribbon gauge(s) on the right side ---
-        if (s.boss) {
-            int bars = Math.max(1, (int) Math.ceil(maxHp / HP_PER_BAR));
-            double rx = clamp(screenH * 0.30, 20.0, 76.0);
-            double step = clamp(screenH * 0.62 / bars, 10.0, 30.0);
-            double ry = rx * 0.18;
-            double thick = clamp(step * 0.30, 3.5, 10.0);
-            double arcCx = cx + halfW + rx * 0.16;
-            for (int i = 0; i < bars; i++) {
-                float capacity = Math.min(HP_PER_BAR,
-                        maxHp - i * HP_PER_BAR);
-                float chunk = clampF((hp - i * HP_PER_BAR) / capacity);
-                float chunkGhost = clampF(
-                        (ghost - i * HP_PER_BAR) / capacity);
-                double cy = midY + ((bars - 1) / 2.0 - i) * step;
-                squareArc(g, arcCx, cy, rx, ry, thick, 1.2, chunk,
-                        chunkGhost, alpha, chunk >= 1.0F);
-            }
-        } else {
-            double rx = clamp(screenH * 0.34, 20.0, 84.0);
-            double ry = rx * 0.26;
-            double thick = clamp(screenH * 0.055, 4.0, 14.0);
-            squareArc(g, cx + halfW + rx * 0.16, midY, rx, ry, thick,
-                    1.2, hp / maxHp, ghost / maxHp, alpha, false);
-        }
-
-        // --- red cursor diamond + name over the head ---
+        Vec3 pos = e.getPosition(partialTick);
         double bob = Math.sin((mc.level.getGameTime() + partialTick)
-                * 0.18 + e.getId()) * 1.6;
-        int cursorY = (int) Math.round(top[1] - 24 + bob);
-        int cursorSize = s.boss ? 6 : 5;
-        diamond(g, (int) Math.round(cx), cursorY, cursorSize, alpha);
-        String name = e.getDisplayName().getString();
-        float nameScale = s.boss ? 1.25F : 1.0F;
-        int nameW = mc.font.width(name);
-        g.pose().pushPose();
-        g.pose().translate(cx, cursorY + cursorSize * 1.7 + 2, 0);
-        g.pose().scale(nameScale, nameScale, 1.0F);
-        g.drawString(mc.font, name, -nameW / 2, 0,
-                withAlpha(0xFFFFFFFF, alpha), true);
-        g.pose().popPose();
+                * 0.15 + e.getId()) * 0.02;
+        double radius = clamp(e.getBbWidth() * 0.78, 0.45,
+                s.boss ? 2.4 : 0.95);
+        double band = clamp(radius * 0.20, 0.085, 0.30);
+        double thick = clamp(radius * 0.11, 0.05, 0.13);
+        // Arc on the far side of the enemy from the camera, like
+        // the reference: it reads as a halo segment over the head
+        // and never covers the body.
+        Vec3 toCam = camera.subtract(pos);
+        double camAngle = Math.atan2(toCam.z, toCam.x);
+        double centerAngle = camAngle + Math.PI;
+        double span = s.boss ? BOSS_ARC_SPAN : ARC_SPAN;
+        double baseY = pos.y + e.getBbHeight()
+                + (s.boss ? 0.45 : 0.30) + bob;
+
+        int bars = s.boss
+                ? Math.max(1, (int) Math.ceil(maxHp / HP_PER_BAR)) : 1;
+        for (int i = 0; i < bars; i++) {
+            float capacity = s.boss
+                    ? Math.min(HP_PER_BAR, maxHp - i * HP_PER_BAR) : maxHp;
+            float frac = s.boss
+                    ? clampF((shownHp - i * HP_PER_BAR) / capacity)
+                    : clampF(shownHp / maxHp);
+            float ghostFrac = s.boss
+                    ? clampF((ghost - i * HP_PER_BAR) / capacity)
+                    : clampF(ghost / maxHp);
+            Vec3 center = new Vec3(pos.x, baseY + i * 0.17, pos.z)
+                    .subtract(camera);
+            gaugeLayers(consumer, matrix, normal, center, radius, band,
+                    thick, centerAngle, span, frac, ghostFrac, alpha);
+        }
     }
 
     /**
-     * One square-edged arc ribbon on the right side, after the
-     * reference images: a flat band bent around the body with sharp
-     * corners, straight radial cut ends and a black outline -- not
-     * a round dotted arc. Dark track for the whole ribbon, pale
-     * ghost for just-lost HP, coloured fill anchored at the bottom
-     * end and emptying from the top, red tip at the drain point.
+     * One gauge = white outline underlay, dark track, pale ghost,
+     * coloured fill, each a slightly raised extruded ribbon so the
+     * layers never z-fight.
      */
-    private static void squareArc(GuiGraphics g, double cx, double cy,
-                                  double rx, double ry, double thick,
-                                  double halfSpan, float frac,
-                                  float ghostFrac, float alpha,
-                                  boolean fullGreen) {
-        // Black outline: same ribbon slightly fatter all round.
-        ribbon(g, cx, cy - 1.6, rx + 1.6, ry + 1.6, thick + 3.2,
-                halfSpan + 0.05, 1.0F, withAlpha(0xFF0A0A0A, alpha));
-        ribbon(g, cx, cy, rx, ry, thick, halfSpan, 1.0F,
-                withAlpha(0xFF20262B, alpha * 0.92F));
+    private static void gaugeLayers(VertexConsumer consumer,
+                                    Matrix4f matrix, Matrix3f normal,
+                                    Vec3 center, double radius,
+                                    double band, double thick,
+                                    double centerAngle, double span,
+                                    float frac, float ghostFrac,
+                                    float alpha) {
+        arcRibbon3D(consumer, matrix, normal,
+                center.add(0, -0.012, 0), radius, band + 0.035,
+                thick + 0.02, centerAngle, span, 1.0F,
+                0xFFFFFF, alpha * 0.95F);
+        arcRibbon3D(consumer, matrix, normal, center, radius, band,
+                thick, centerAngle, span, 1.0F,
+                0x20262B, alpha * 0.88F);
         if (ghostFrac > frac) {
-            ribbon(g, cx, cy, rx, ry, thick, halfSpan, ghostFrac,
-                    withAlpha(0xFFD8E8EC, alpha * 0.95F));
+            arcRibbon3D(consumer, matrix, normal,
+                    center.add(0, 0.006, 0), radius, band * 0.92,
+                    thick, centerAngle, span, ghostFrac,
+                    0xD8E8EC, alpha * 0.9F);
         }
         if (frac > 0.0F) {
-            int fill = withAlpha(
-                    fullGreen ? 0xFF1FA83C : hpColor(frac), alpha);
-            ribbon(g, cx, cy, rx, ry, thick, halfSpan, frac, fill);
-            // Flat lighter top edge on the fill, like the reference.
-            ribbon(g, cx, cy, rx, ry, thick * 0.34,
-                    halfSpan, frac, withAlpha(0xFFFFFFFF, alpha * 0.22F));
-        }
-        // Square red drain tip where the remaining HP ends.
-        if (frac > 0.0F && frac < 1.0F) {
-            double a = halfSpan - 2.0 * halfSpan * frac;
-            double[] t0 = point(cx, cy, rx, ry, a - 0.035);
-            double[] t1 = point(cx, cy, rx, ry, a + 0.035);
-            double[][] tip = { t0, t1,
-                    { t1[0], t1[1] + thick }, { t0[0], t0[1] + thick } };
-            polygon(g, tip, withAlpha(0xFFFF2020, alpha));
+            arcRibbon3D(consumer, matrix, normal,
+                    center.add(0, 0.012, 0), radius, band * 0.92,
+                    thick, centerAngle, span, frac,
+                    hpColor(frac) & 0x00FFFFFF, alpha);
         }
     }
 
     /**
-     * Arc strip as one polygon, like the reference band: the top
-     * edge follows a shallow elliptical arc bulging right, the
-     * bottom edge is the same arc shifted straight down by the band
-     * thickness, and both ends are straight vertical cuts (square
-     * corners). {@code frac} 1 = whole ribbon; the fill is anchored
-     * at the bottom end.
+     * Extruded annulus segment in world space: top, bottom, outer
+     * and inner faces with simple per-face shading, band width and
+     * thickness tapering toward both ends of the full arc. Fill
+     * runs from the screen-left end of the far arc to the right.
+     * {@code frac} 1 = whole arc.
      */
-    private static void ribbon(GuiGraphics g, double cx, double cy,
-                               double rx, double ry, double thick,
-                               double halfSpan, float frac, int color) {
-        if (frac <= 0.0F) {
+    private static void arcRibbon3D(VertexConsumer consumer,
+                                    Matrix4f matrix, Matrix3f normal,
+                                    Vec3 center, double radius,
+                                    double band, double thick,
+                                    double centerAngle, double span,
+                                    float frac, int rgb, float alpha) {
+        if (frac <= 0.0F || alpha <= 0.01F) {
             return;
         }
-        double aBottom = halfSpan;
-        double aTop = halfSpan - 2.0 * halfSpan * Math.min(1.0F, frac);
-        int segments = Math.max(4, (int) Math.round(28 * frac));
-        double[][] pts = new double[(segments + 1) * 2][];
+        int a = (int) Math.round(255 * Math.min(1.0F, alpha));
+        int r = (rgb >> 16) & 0xFF;
+        int gr = (rgb >> 8) & 0xFF;
+        int b = rgb & 0xFF;
+        double start = centerAngle - span / 2.0;
+        double end = start + span * Math.min(1.0F, frac);
+        int segments = Math.max(6, (int) Math.round(40 * frac));
+        // Ring points per step: outer-top, inner-top, outer-bottom,
+        // inner-bottom.
+        Vec3[][] ring = new Vec3[segments + 1][4];
         for (int i = 0; i <= segments; i++) {
-            double a = aTop + (aBottom - aTop) * i / segments;
-            double[] top = point(cx, cy, rx, ry, a);
-            pts[i] = top;
-            pts[pts.length - 1 - i] = new double[] { top[0],
-                    top[1] + thick };
+            double t = (double) i / segments;
+            double angle = start + (end - start) * t;
+            double u = frac * t; // position along the full arc
+            double taper = 0.45 + 0.55
+                    * Math.pow(Math.sin(Math.PI * u), 0.7);
+            double halfBand = band * taper / 2.0;
+            double halfThick = thick * taper / 2.0;
+            double cos = Math.cos(angle);
+            double sin = Math.sin(angle);
+            double lift = Math.cos(angle - centerAngle) * radius * TILT;
+            ring[i][0] = center.add(cos * (radius + halfBand),
+                    lift + halfThick, sin * (radius + halfBand));
+            ring[i][1] = center.add(cos * (radius - halfBand),
+                    lift + halfThick, sin * (radius - halfBand));
+            ring[i][2] = center.add(cos * (radius + halfBand),
+                    lift - halfThick, sin * (radius + halfBand));
+            ring[i][3] = center.add(cos * (radius - halfBand),
+                    lift - halfThick, sin * (radius - halfBand));
         }
-        polygon(g, pts, color);
+        for (int i = 0; i < segments; i++) {
+            Vec3[] p = ring[i];
+            Vec3[] q = ring[i + 1];
+            quad(consumer, matrix, normal, p[0], q[0], q[1], p[1],
+                    r, gr, b, a, 1.0F);   // top, brightest
+            quad(consumer, matrix, normal, p[2], q[2], q[0], p[0],
+                    r, gr, b, a, 0.72F);  // outer side
+            quad(consumer, matrix, normal, p[1], q[1], q[3], p[3],
+                    r, gr, b, a, 0.55F);  // inner side
+            quad(consumer, matrix, normal, p[3], q[3], q[2], p[2],
+                    r, gr, b, a, 0.40F);  // bottom
+        }
+        // End caps.
+        Vec3[] first = ring[0];
+        Vec3[] last = ring[segments];
+        quad(consumer, matrix, normal, first[0], first[1], first[3],
+                first[2], r, gr, b, a, 0.8F);
+        quad(consumer, matrix, normal, last[1], last[0], last[2],
+                last[3], r, gr, b, a, 0.8F);
     }
 
-    private static double[] point(double cx, double cy, double rx,
-                                  double ry, double angle) {
-        return new double[] { cx + Math.cos(angle) * rx,
-                cy + Math.sin(angle) * ry };
+    /** One shaded quad, both windings (no culling surprises). */
+    private static void quad(VertexConsumer consumer, Matrix4f matrix,
+                             Matrix3f normal, Vec3 v0, Vec3 v1, Vec3 v2,
+                             Vec3 v3, int r, int gr, int b, int alpha,
+                             float shade) {
+        int sr = Math.min(255, (int) (r * shade));
+        int sg = Math.min(255, (int) (gr * shade));
+        int sb = Math.min(255, (int) (b * shade));
+        Vec3[] quad = { v0, v1, v2, v3 };
+        for (int flip = 0; flip < 2; flip++) {
+            for (int v = 0; v < 4; v++) {
+                Vec3 c = quad[flip == 0 ? v : 3 - v];
+                consumer.vertex(matrix, (float) c.x, (float) c.y,
+                                (float) c.z)
+                        .color(sr, sg, sb, alpha)
+                        .uv(0.0F, 0.0F)
+                        .overlayCoords(OverlayTexture.NO_OVERLAY)
+                        .uv2(0xF000F0)
+                        .normal(normal, 0.0F, 1.0F, 0.0F)
+                        .endVertex();
+            }
+        }
     }
 
-    /** Scanline polygon fill with axis-aligned rects (sharp edges). */
+    /** Small red cursor diamonds over the gauges (no name). */
+    private static void drawCursors(GuiGraphics g, float partialTick,
+                                    int screenWidth, int screenHeight) {
+        Minecraft mc = Minecraft.getInstance();
+        if (hidden(mc) || projection == null || modelView == null) {
+            return;
+        }
+        for (Shown s : collectShown(mc)) {
+            LivingEntity e = s.entity;
+            float alpha = fade(s);
+            if (alpha <= 0.02F) {
+                continue;
+            }
+            Vec3 pos = e.getPosition(partialTick);
+            int bars = s.boss ? Math.max(1, (int) Math.ceil(
+                    Math.max(1.0F, e.getMaxHealth()) / HP_PER_BAR)) : 1;
+            double radius = clamp(e.getBbWidth() * 0.78, 0.45,
+                    s.boss ? 2.4 : 0.95);
+            double above = e.getBbHeight() + (s.boss ? 0.45 : 0.30)
+                    + (bars - 1) * 0.17 + radius * TILT + 0.30;
+            double[] top = project(pos.add(0, above, 0),
+                    screenWidth, screenHeight);
+            if (top == null || top[0] < -40 || top[0] > screenWidth + 40
+                    || top[1] < -40 || top[1] > screenHeight + 40) {
+                continue;
+            }
+            double bob = Math.sin((mc.level.getGameTime() + partialTick)
+                    * 0.15 + e.getId()) * 1.0;
+            int cursorY = (int) Math.round(top[1] + bob);
+            int cursorSize = s.boss ? 4 : 3;
+            diamond(g, (int) Math.round(top[0]), cursorY, cursorSize,
+                    alpha);
+        }
+    }
+
+    /**
+     * SAO cursor, after the reference: a tall red diamond (taller
+     * than wide) with a faceted top and dark core, drawn as
+     * anti-aliased polygons.
+     */
+    private static void diamond(GuiGraphics g, int cx, int cy, int size,
+                                float alpha) {
+        double halfW = size;
+        double halfH = size * 1.7;
+        polygon(g, new double[][] {
+                { cx, cy - halfH }, { cx + halfW, cy },
+                { cx, cy + halfH }, { cx - halfW, cy } },
+                withAlpha(0xFFE02020, alpha));
+        polygon(g, new double[][] {
+                { cx, cy - halfH }, { cx + halfW, cy },
+                { cx, cy }, { cx - halfW, cy } },
+                withAlpha(0xFFFF7A4A, alpha * 0.85F));
+        double coreW = Math.max(0.8, size / 3.0);
+        double coreH = Math.max(1.6, halfH / 3.0);
+        polygon(g, new double[][] {
+                { cx, cy - coreH }, { cx + coreW, cy },
+                { cx, cy + coreH }, { cx - coreW, cy } },
+                withAlpha(0xFF8F0E0E, alpha));
+    }
+
+    /**
+     * Scanline polygon fill with anti-aliased left/right edges:
+     * edge pixels get alpha proportional to their coverage.
+     */
     private static void polygon(GuiGraphics g, double[][] pts, int color) {
         double minY = Double.MAX_VALUE;
         double maxY = -Double.MAX_VALUE;
@@ -301,6 +450,8 @@ public final class EnemyHpBar {
             minY = Math.min(minY, p[1]);
             maxY = Math.max(maxY, p[1]);
         }
+        int baseAlpha = (color >>> 24) & 0xFF;
+        int rgb = color & 0x00FFFFFF;
         int y0 = (int) Math.floor(minY);
         int y1 = (int) Math.ceil(maxY);
         double[] xs = new double[pts.length];
@@ -321,59 +472,71 @@ public final class EnemyHpBar {
             }
             java.util.Arrays.sort(xs, 0, n);
             for (int i = 0; i + 1 < n; i += 2) {
-                int x0 = (int) Math.round(xs[i]);
-                int x1 = (int) Math.round(xs[i + 1]);
-                if (x1 > x0) {
-                    g.fill(x0, y, x1, y + 1, color);
-                }
+                fillSpan(g, y, xs[i], xs[i + 1], rgb, baseAlpha);
             }
         }
     }
 
-    /**
-     * SAO cursor over the head, after the reference: a tall red
-     * diamond (taller than wide) with a faceted top and dark core.
-     */
-    private static void diamond(GuiGraphics g, int cx, int cy, int size,
-                                float alpha) {
-        int halfW = size;
-        int halfH = (int) Math.round(size * 1.7);
-        int outer = withAlpha(0xFFE02020, alpha);
-        int inner = withAlpha(0xFF8F0E0E, alpha);
-        int shine = withAlpha(0xFFFF7A4A, alpha);
-        int edge = withAlpha(0xFF5A0808, alpha);
-        for (int row = -halfH; row <= halfH; row++) {
-            int half = (int) Math.round(
-                    halfW * (1.0 - Math.abs(row) / (double) halfH));
-            int color = row < -halfH / 3 ? shine : outer;
-            g.fill(cx - half, cy + row, cx + half + 1, cy + row + 1, color);
-            g.fill(cx - half, cy + row, cx - half + 1, cy + row + 1, edge);
-            g.fill(cx + half, cy + row, cx + half + 1, cy + row + 1, edge);
+    /** One anti-aliased horizontal span from x0 to x1 on row y. */
+    private static void fillSpan(GuiGraphics g, int y, double x0,
+                                 double x1, int rgb, int baseAlpha) {
+        if (x1 <= x0 || baseAlpha <= 0) {
+            return;
         }
-        int coreW = Math.max(1, size / 3);
-        int coreH = Math.max(2, halfH / 3);
-        for (int row = -coreH; row <= coreH; row++) {
-            int half = (int) Math.round(
-                    coreW * (1.0 - Math.abs(row) / (double) coreH));
-            g.fill(cx - half, cy + row, cx + half + 1, cy + row + 1, inner);
+        int leftPx = (int) Math.floor(x0);
+        int rightPx = (int) Math.floor(x1);
+        if (leftPx == rightPx) {
+            int a = (int) Math.round(baseAlpha * (x1 - x0));
+            if (a > 0) {
+                g.fill(leftPx, y, leftPx + 1, y + 1, (a << 24) | rgb);
+            }
+            return;
+        }
+        double leftCover = (leftPx + 1) - x0;
+        int la = (int) Math.round(baseAlpha * leftCover);
+        if (la > 0) {
+            g.fill(leftPx, y, leftPx + 1, y + 1, (la << 24) | rgb);
+        }
+        if (rightPx > leftPx + 1) {
+            g.fill(leftPx + 1, y, rightPx, y + 1,
+                    (baseAlpha << 24) | rgb);
+        }
+        double rightCover = x1 - rightPx;
+        int ra = (int) Math.round(baseAlpha * rightCover);
+        if (ra > 0) {
+            g.fill(rightPx, y, rightPx + 1, y + 1, (ra << 24) | rgb);
         }
     }
 
+    /**
+     * Continuous HP colour: red at 0, through yellow at half, to
+     * green at full -- no abrupt step when crossing a threshold.
+     * Very low HP still pulses gently.
+     */
     private static int hpColor(float frac) {
-        if (frac > 0.5F) {
-            return 0xFF35D13B;
+        float f = clampF(frac);
+        int r;
+        int gr;
+        if (f < 0.5F) {
+            float t = f / 0.5F;
+            r = 0xF0;
+            gr = (int) (0x30 + (0xC5 - 0x30) * t);
+        } else {
+            float t = (f - 0.5F) / 0.5F;
+            r = (int) (0xF5 + (0x35 - 0xF5) * t);
+            gr = (int) (0xC5 + (0xD1 - 0xC5) * t);
         }
-        if (frac > 0.25F) {
-            return 0xFFF5C518;
+        if (f <= 0.2F) {
+            float pulse = 0.8F + 0.2F * (float) Math.sin(
+                    System.currentTimeMillis() / 200.0);
+            r = (int) (r * pulse);
+            gr = (int) (gr * pulse);
         }
-        float pulse = 0.75F + 0.25F * (float) Math.sin(
-                System.currentTimeMillis() / 160.0);
-        int r = (int) (255 * pulse);
-        return 0xFF000000 | (r << 16) | (0x30 << 8) | 0x30;
+        return 0xFF000000 | (r << 16) | (gr << 8) | 0x30;
     }
 
     private static float fade(Shown s) {
-        double full = s.boss ? 48.0 : 20.0;
+        double full = s.boss ? 48.0 : 16.0;
         double end = s.boss ? BOSS_RANGE : NORMAL_RANGE;
         if (s.dist <= full) {
             return 1.0F;
