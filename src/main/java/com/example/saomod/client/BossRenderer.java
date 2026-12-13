@@ -27,11 +27,7 @@ import org.joml.Matrix4f;
  * No dependency MOD needed. Illfang switches to the katana form below
  * half health (both forms were in the supplied image).
  *
- * fix44: KAGACHI and SKULL_REAPER instead use the Bloom9 joint-rig 3D
- * models (assets/saomod/rig/*.rig, runtime in client/rig/Rig). The other
- * eight bosses keep the sprite billboard above. If a .rig resource is
- * missing (jar built before the rig ZIP upload) the sprite is used as a
- * fallback instead of crashing.
+ * Bloom10 uses the embedded rig loader for all bosses, with a sprite fallback.
  */
 public class BossRenderer extends EntityRenderer<BossEntity> {
 
@@ -40,18 +36,13 @@ public class BossRenderer extends EntityRenderer<BossEntity> {
             WAVE = 5, LEG_L = 6, LEG_R = 7, TAIL = 8, SLAM_L = 9, SLAM_R = 10,
             HEAD = 11, SWAY = 12, PULSE = 13;
 
-    /** fix44: bosses drawn with the Bloom9 rig models instead of sprites. */
-    private static boolean usesRig(BossEntity.Kind kind) {
-        return kind == BossEntity.Kind.KAGACHI || kind == BossEntity.Kind.SKULL_REAPER;
-    }
-
     /** Vertex colours carry the model colours; texture is plain white. */
     private static final ResourceLocation RIG_TEXTURE =
             new ResourceLocation("minecraft", "textures/block/white_concrete.png");
 
     private final BossEntity.Kind kind;
     /** Lazily loaded rig model; null until loaded or if loading failed. */
-    private Rig rig;
+    private Rig rig, secondForm;
     private boolean rigLoadFailed;
 
     public BossRenderer(EntityRendererProvider.Context context, BossEntity.Kind kind) {
@@ -75,7 +66,7 @@ public class BossRenderer extends EntityRenderer<BossEntity> {
     @Override
     public void render(BossEntity entity, float entityYaw, float partialTick,
                        PoseStack pose, MultiBufferSource buffers, int packedLight) {
-        if (usesRig(kind) && drawRig(entity, entityYaw, partialTick, pose, buffers, packedLight)) {
+        if (drawRig(entity, entityYaw, partialTick, pose, buffers, packedLight)) {
             super.render(entity, entityYaw, partialTick, pose, buffers, packedLight);
             return;
         }
@@ -87,16 +78,18 @@ public class BossRenderer extends EntityRenderer<BossEntity> {
     }
 
     /**
-     * fix44: Bloom9 rig rendering for KAGACHI / SKULL_REAPER. Returns false
+     * Use a separate rig for the second Illfang phase. Returns false
      * (so the sprite fallback runs) when the .rig resource is unavailable.
      */
     private boolean drawRig(BossEntity entity, float entityYaw, float partialTick,
                             PoseStack pose, MultiBufferSource buffers, int packedLight) {
+        boolean second = kind == BossEntity.Kind.ILLFANG && entity.getHealth() < entity.getMaxHealth() * 0.5F;
+        Rig rig = second ? secondForm : this.rig;
         if (rig == null) {
             if (rigLoadFailed) {
                 return false;
             }
-            String file = kind == BossEntity.Kind.KAGACHI ? "kagachi" : "skull_reaper";
+            String file = second ? "illfang2" : kind.name().toLowerCase(java.util.Locale.ROOT);
             try (java.io.InputStream in = BossRenderer.class.getResourceAsStream(
                     "/assets/saomod/rig/" + file + ".rig")) {
                 if (in == null) {
@@ -104,6 +97,8 @@ public class BossRenderer extends EntityRenderer<BossEntity> {
                     return false;
                 }
                 rig = new Rig(in);
+                if (second) secondForm = rig;
+                else this.rig = rig;
             } catch (Exception e) {
                 rigLoadFailed = true;
                 return false;

@@ -25,7 +25,7 @@ public class ModNetwork {
     // Bump so mismatched client/server versions are refused instead of
     // failing to decode.
     // fix41: 神器能力大変更 (same jar required on client and server).
-    private static final String PROTOCOL_VERSION = "5";
+    private static final String PROTOCOL_VERSION = "7-bloom1";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(SaoMod.MOD_ID, "main"),
             () -> PROTOCOL_VERSION,
@@ -62,6 +62,7 @@ public class ModNetwork {
                 FrozenVisualPacket::encode, FrozenVisualPacket::decode,
                 FrozenVisualPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        com.example.saomod.fx.Arts.register(nextId++);
     }
 
     /** Sent when the player presses the ability key (default X = 記憶解放術

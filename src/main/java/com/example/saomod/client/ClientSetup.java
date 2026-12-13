@@ -295,7 +295,7 @@ public class ClientSetup {
         MinecraftForge.EVENT_BUS.addListener(
                 (RenderGuiEvent.Pre guiEvent) -> renderingGui = true);
         MinecraftForge.EVENT_BUS.addListener(
-                (RenderGuiEvent.Post guiEvent) -> renderingGui = false);
+                (RenderGuiEvent.Post guiEvent) -> { renderingGui = false; com.example.saomod.fx.Bloom.hud(guiEvent); });
         MinecraftForge.EVENT_BUS.addListener(ClientSetup::onInteractionKey);
         MinecraftForge.EVENT_BUS.addListener(ClientSetup::onMouseScroll);
         MinecraftForge.EVENT_BUS.addListener(ClientSetup::onRenderLevelStage);
@@ -361,9 +361,6 @@ public class ClientSetup {
                     if (!(heldStack.getItem() instanceof GunItem gun)
                             || gun.gunClass() == GunItem.GunClass.LIGHTBLADE) {
                         return;
-                    }
-                    if (!adsActive && !mc.options.keyAttack.isDown()) {
-                        return; // circle shows while ADS or hip-firing
                     }
                     int usedTicks = adsActive ? mc.player.getTicksUsingItem() : 0;
                     float spread = gun.currentSpreadDeg(mc.player, usedTicks,
@@ -827,6 +824,7 @@ public class ClientSetup {
      *  down). World-space boxes: main block + smaller rotated block on top
      *  + corner spikes, so it reads clearly as "feet frozen in ice". */
     private static void onRenderLevelStage(RenderLevelStageEvent event) {
+        com.example.saomod.fx.Bloom.render(event);
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS
                 || FROZEN_VISUAL.isEmpty()) {
             return;

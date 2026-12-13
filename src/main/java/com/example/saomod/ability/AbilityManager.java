@@ -1,5 +1,7 @@
 package com.example.saomod.ability;
 
+import com.example.saomod.fx.Arts;
+import com.example.saomod.fx.Cast;
 import com.example.saomod.ModEntities;
 import com.example.saomod.ModItems;
 import com.example.saomod.entity.BossEntity;
@@ -332,7 +334,7 @@ public class AbilityManager {
             // X単独 = 記憶解放術（本来の蛇の呼び覚まし）。右長押しは
             // 長リーチ攻撃（武装完全支配術の発動形）。
             if (state == null) {
-                tryStartFrostMemory(player, now);
+                Cast.frost(player, now);
             } else {
                 message(player, "記憶解放術 発動中");
             }
@@ -355,13 +357,13 @@ public class AbilityManager {
             if (state == null) {
                 tryStartFullControl(player, weapon, now);
             } else if (state.phase == Phase.FULL_CONTROL) {
-                startMemoryRelease(player, state, now);
+                Cast.memory(player, state, now);
             }
             return;
         }
         if (state != null && state.phase == Phase.FULL_CONTROL
                 && weapon == state.weapon) {
-            startMemoryRelease(player, state, now);
+            Cast.memory(player, state, now);
             return;
         }
         if (state == null) {
@@ -456,7 +458,7 @@ public class AbilityManager {
             message(player, "クールダウン中（あと" + remainSec(cooldownEnd, now) + "秒）");
             return;
         }
-        startFullControl(player, weapon, now);
+        Cast.full(player, weapon, now);
     }
 
     interface SkillAction { void run(ServerPlayer player); }
@@ -1076,6 +1078,7 @@ public class AbilityManager {
         tickDualWieldHint(event.getServer());
         tickDelayedCuts(event.getServer(), now);
         Incarnation.tick(event.getServer(), now);
+        Cast.tick(now);
         tickCombos(event.getServer(), now);
         tickHomingArrows(event.getServer(), now);
         tickSolus(event.getServer(), now);
@@ -1146,7 +1149,7 @@ public class AbilityManager {
             living.setDeltaMovement(Vec3.ZERO);
             living.fallDistance = 0.0F;
             if (state.weapon == Weapon.NIGHT_SKY && now % 5 == 0) {
-                branchParticles(state.level, living, NIGHT_DEEP);
+                Arts.vines(state.level, living, NIGHT_DEEP);
             }
             if (isRose(state.weapon) && now % 5 == 0) {
                 // 青薔薇の枝が時間経過でどんどん赤くなる。
@@ -1156,7 +1159,7 @@ public class AbilityManager {
                 DustParticleOptions branch = new DustParticleOptions(
                         new Vector3f(0.25F + 0.75F * frac, 0.45F - 0.35F * frac,
                                 1.0F - 0.85F * frac), 1.3F);
-                branchParticles(state.level, living, branch);
+                Arts.vines(state.level, living, branch);
             }
             if (state.weapon == Weapon.BLUE_ROSE || state.weapon == Weapon.RED_ROSE
                     || state.weapon == Weapon.FROST_WHIP) {
@@ -1180,6 +1183,7 @@ public class AbilityManager {
     }
 
     private static void tickFullControlAura(ServerPlayer player, State state, int now) {
+        Arts.pulse(player,state.weapon,now,0);
         switch (state.weapon) {
             case NIGHT_SKY -> {
                 dragonAura(player, now, false);
@@ -1206,7 +1210,7 @@ public class AbilityManager {
             case FRAGRANT_OLIVE -> {
                 petalSwirl(player, now, 6.0, 14);
                 // 幾千の花びらがホーミングして広範囲を一斉攻撃。
-                if (now % 10 == 0) {
+                if (!player.isUsingItem() && now % 10 == 0) {
                     int launched = 0;
                     for (LivingEntity target : enemies(player, 24.0, true)) {
                         if (launched++ >= 6) break;
@@ -1247,6 +1251,7 @@ public class AbilityManager {
     }
 
     private static void tickMemoryAura(ServerPlayer player, State state, int now) {
+        Arts.pulse(player,state.weapon,now,1);
         switch (state.weapon) {
             case BLUE_ROSE -> {
                 player.setDeltaMovement(Vec3.ZERO);
@@ -1756,6 +1761,7 @@ public class AbilityManager {
      *  keep their persistent tag and are restored on next load. */
     @SubscribeEvent
     public static void onServerStopped(ServerStoppedEvent event) {
+        Cast.clear();
         STATES.clear();
         COOLDOWN_END.clear();
         SWORD_SKILL_COOLDOWN_END.clear();
@@ -1897,6 +1903,7 @@ public class AbilityManager {
             double d = e.distanceToSqr(center.x, center.y, center.z);
             if (d < best) { best = d; nearest = e; }
         }
+        Arts.ninth(nearest,level,player,center);
         if (nearest != null) {
             HOMING_ARROWS.add(new HomingArrow(player.getUUID(), level,
                     nearest.getUUID(), center.add(0, 14.0, 0), 8.0F, true, false));
@@ -1954,6 +1961,7 @@ public class AbilityManager {
             return false;
         }
         int now = player.server.getTickCount();
+        Arts.mark(target,"future");
         DELAYED_CUTS.add(new DelayedCut(player.getUUID(), player.serverLevel(),
                 target.getUUID(), event.getAmount(), now + TIME_DELAY_TICKS));
         event.setCanceled(true);
@@ -2033,6 +2041,7 @@ public class AbilityManager {
      * before 5 s of history exists, the oldest sample is used instead.
      */
     private static void timePastSlash(ServerPlayer player, State state, int now) {
+        Arts.mark(player,"past");
         int pastTick = now - TIME_DELAY_TICKS;
         // fix12: only fall back to the oldest sample when the art itself
         // has not been running for 5 s yet; an enemy that merely arrived
@@ -2385,7 +2394,7 @@ public class AbilityManager {
                 freezeMob(t, false);
                 bound++;
             }
-            branchParticles(state.level, t, NIGHT_DEEP);
+            Arts.vines(state.level, t, NIGHT_DEEP);
         }
         if (bound > 0) {
             message(player, bound + "体を黒い枝で拘束");
@@ -2753,6 +2762,7 @@ public class AbilityManager {
     // ---- 金木犀 shield ----
 
     public static void onOliveShieldTick(ServerPlayer player) {
+        Arts.mark(player,"shield");
         setPetalsOut(player, true);
     }
 
@@ -2807,6 +2817,7 @@ public class AbilityManager {
             }
             combo.nextTick = now + combo.interval;
             combo.hitsLeft--;
+            Arts.mark(target,"combo");
             faceTarget(player, target);
             if (target.distanceToSqr(player) > 36.0) {
                 dash(player, 1.2, 0.2);
@@ -2874,6 +2885,7 @@ public class AbilityManager {
         golem.getPersistentData().putLong(BossEntity.ALLY_EXPIRY_TAG,
                 level.getGameTime() + 120 * 20L);
         golem.setCustomName(Component.literal("ソードゴーレム（味方）"));
+        Arts.mark(player,"golem");
         level.addFreshEntity(golem);
         ring(player, pos, 4.0, ParticleTypes.ELECTRIC_SPARK);
         sound(player, SoundEvents.ANVIL_LAND, 0.8F, 0.8F);
@@ -2891,6 +2903,7 @@ public class AbilityManager {
         }
         SUPER_COOLDOWN_END.put(player.getUUID(), now + 60 * 20);
         message(player, "スーパーアカウント003:テラリア 発動");
+        Arts.mark(player,"teraria");
         effect(player, MobEffects.REGENERATION, 30 * 20, 2);
         effect(player, MobEffects.DAMAGE_BOOST, 30 * 20, 1);
         if (player.getOffhandItem().isEmpty()) {
@@ -3093,6 +3106,7 @@ public class AbilityManager {
             int charge = held.hasTag()
                     ? held.getTag().getInt(ANNIHILATE_CHARGE_TAG) : 0;
             if (charge < ANNIHILATE_CHARGE_TICKS) {
+                Arts.mark(player,"charge");
                 charge++;
                 held.getOrCreateTag().putInt(ANNIHILATE_CHARGE_TAG, charge);
                 if (charge == ANNIHILATE_CHARGE_TICKS) {
@@ -3155,6 +3169,7 @@ public class AbilityManager {
                 0.0F, 3.0F, 0.0F);
         arrow.setBaseDamage(1.0);
         arrow.pickup = Arrow.Pickup.CREATIVE_ONLY;
+        Arts.mark(player,"solus");
         level.addFreshEntity(arrow);
         SOLUS_SHOTS.put(arrow.getId(), player.getUUID());
         message(player, "スーパーアカウント002:ソルス 発動");
@@ -3191,7 +3206,7 @@ public class AbilityManager {
     private static void tickHomingArrows(net.minecraft.server.MinecraftServer server,
                                          int now) {
         for (HomingArrow arrow : new ArrayList<>(HOMING_ARROWS)) {
-            Entity e = arrow.level.getEntity(arrow.targetId);
+            Entity e = Arts.check(arrow.level.getEntity(arrow.targetId),arrow.solus,arrow.ownerId,arrow.targetId,SOLUS_TARGETS);
             if (!(e instanceof LivingEntity target) || !target.isAlive()
                     || --arrow.life <= 0) {
                 HOMING_ARROWS.remove(arrow);
