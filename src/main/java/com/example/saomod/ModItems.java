@@ -107,6 +107,8 @@ public class ModItems {
     public static final RegistryObject<Item> BLACK_IRON_INGOT = simple("black_iron_ingot");
     public static final RegistryObject<Item> SA_CORE = simple("sa_core");
     public static final RegistryObject<Item> CRYSTALLITE_INGOT = simple("crystallite_ingot");
+    // fix166: GGO currency spent at the 総督府 shops (GgoMerchantEntity).
+    public static final RegistryObject<Item> CREDIT = simple("credit");
 
     // ---- Block items ----
     public static final RegistryObject<Item> LISBETH_ANVIL = ITEMS.register("lisbeth_anvil",

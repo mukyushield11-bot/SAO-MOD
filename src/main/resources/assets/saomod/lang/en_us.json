@@ -232,5 +232,11 @@
   "entity.saomod.yuuki": "Yuuki",
   "item.saomod.yuuki_spawn_egg": "Yuuki Spawn Egg",
   "entity.saomod.yui": "Yui",
-  "item.saomod.yui_spawn_egg": "Yui Spawn Egg"
+  "item.saomod.yui_spawn_egg": "Yui Spawn Egg",
+  "item.saomod.credit": "Credit",
+  "entity.saomod.ggo_merchant": "Glocken Merchant",
+  "item.saomod.ggo_merchant_spawn_egg": "Glocken Merchant Spawn Egg",
+  "merchant.saomod.weapon": "Glocken Weapon Merchant",
+  "merchant.saomod.ammo": "Glocken Ammo Merchant",
+  "merchant.saomod.item": "Glocken Item Merchant"
 }

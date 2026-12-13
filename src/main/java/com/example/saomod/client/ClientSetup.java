@@ -496,6 +496,9 @@ public class ClientSetup {
                         com.example.saomod.entity.SaoCharacterEntity.Kind.YUUKI));
         // fix165: 特殊NPC ユイ.
         event.registerEntityRenderer(ModEntities.YUI.get(), YuiRenderer::new);
+        // fix166: 総督府 GGO merchant.
+        event.registerEntityRenderer(ModEntities.GGO_MERCHANT.get(),
+                GgoMerchantRenderer::new);
     }
 
     @SubscribeEvent

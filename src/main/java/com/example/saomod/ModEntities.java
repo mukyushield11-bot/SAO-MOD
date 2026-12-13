@@ -2,6 +2,7 @@ package com.example.saomod;
 
 import com.example.saomod.entity.BossEntity;
 import com.example.saomod.entity.SaoCharacterEntity;
+import com.example.saomod.entity.GgoMerchantEntity;
 import com.example.saomod.entity.YuiEntity;
 import com.example.saomod.entity.ThrownWeaponEntity;
 import java.util.ArrayList;
@@ -65,6 +66,14 @@ public class ModEntities {
                             .sized(0.5F, 1.5F).clientTrackingRange(10)
                             .build("yui"));
 
+    /** fix166: 総督府 GGO shop NPC (weapon / ammo / item kinds). */
+    public static final RegistryObject<EntityType<GgoMerchantEntity>> GGO_MERCHANT =
+            ENTITIES.register("ggo_merchant", () ->
+                    EntityType.Builder.<GgoMerchantEntity>of(GgoMerchantEntity::new,
+                                    MobCategory.CREATURE)
+                            .sized(0.6F, 1.8F).clientTrackingRange(10)
+                            .build("ggo_merchant"));
+
     private static RegistryObject<EntityType<SaoCharacterEntity>> registerCharacter(
             String id, SaoCharacterEntity.Kind kind) {
         return ENTITIES.register(id, () ->
@@ -111,6 +120,7 @@ public class ModEntities {
         event.put(YUUKI.get(),
                 SaoCharacterEntity.attributes(150.0, 10.0, 0.36, 4.0).build());
         event.put(YUI.get(), YuiEntity.attributes().build());
+        event.put(GGO_MERCHANT.get(), GgoMerchantEntity.attributes().build());
     }
 
     /**

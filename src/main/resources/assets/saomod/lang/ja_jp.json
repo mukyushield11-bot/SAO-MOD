@@ -232,5 +232,11 @@
   "entity.saomod.yuuki": "ユウキ",
   "item.saomod.yuuki_spawn_egg": "ユウキ スポーンエッグ",
   "entity.saomod.yui": "ユイ",
-  "item.saomod.yui_spawn_egg": "ユイ スポーンエッグ"
+  "item.saomod.yui_spawn_egg": "ユイ スポーンエッグ",
+  "item.saomod.credit": "クレジット",
+  "entity.saomod.ggo_merchant": "総督府の商人",
+  "item.saomod.ggo_merchant_spawn_egg": "総督府の商人 スポーンエッグ",
+  "merchant.saomod.weapon": "総督府・武器商人",
+  "merchant.saomod.ammo": "総督府・弾薬商人",
+  "merchant.saomod.item": "総督府・アイテム商人"
 }

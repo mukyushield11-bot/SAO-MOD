@@ -1,0 +1,14 @@
+{
+  "fallback": "saomod:village/glocken/terminators",
+  "elements": [
+    {
+      "element": {
+        "element_type": "minecraft:legacy_single_pool_element",
+        "location": "saomod:village/glocken/town_center",
+        "processors": "minecraft:empty",
+        "projection": "rigid"
+      },
+      "weight": 1
+    }
+  ]
+}
