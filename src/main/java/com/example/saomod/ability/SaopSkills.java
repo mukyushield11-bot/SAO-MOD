@@ -963,7 +963,9 @@ public class SaopSkills {
                         AbilityManager.ring(p, p.position(), 5.0, ParticleTypes.SWEEP_ATTACK);
                         AbilityManager.sound(p, SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 0.7F);
                     });
-            case "LANCE", "FLAG" -> AbilityManager.swordSkill(player, now, 7 * 20, "フェイタル・スラスト", p -> {
+            // fix132: フラグ・オブ・バラーは設置型でソードスキルなし。
+            case "FLAG" -> false;
+            case "LANCE" -> AbilityManager.swordSkill(player, now, 7 * 20, "フェイタル・スラスト", p -> {
                 AbilityManager.dash(p, 1.2, 0.15);
                 AbilityManager.coneDamage(p, 10.0, 0.95, 14.0F, ParticleTypes.CRIT);
             });

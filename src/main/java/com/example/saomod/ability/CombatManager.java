@@ -190,7 +190,8 @@ public final class CombatManager {
             case "HAMMER" -> Category.HAMMER;
             case "LANCE" -> Category.LANCE;
             case "SCYTHE" -> Category.SCYTHE;
-            case "FLAG" -> Category.FLAG;
+            // fix132: 旗は設置型オブジェクトなのでコンボ対象外。
+            case "FLAG" -> null;
             default -> null;
         };
     }

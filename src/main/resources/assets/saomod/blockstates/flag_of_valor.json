@@ -1,0 +1,1 @@
+{"variants":{"facing=east":{"model":"saomod:block/flag_of_valor","y":90},"facing=north":{"model":"saomod:block/flag_of_valor"},"facing=south":{"model":"saomod:block/flag_of_valor","y":180},"facing=west":{"model":"saomod:block/flag_of_valor","y":270}}}

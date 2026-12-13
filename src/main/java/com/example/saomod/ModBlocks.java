@@ -1,5 +1,6 @@
 package com.example.saomod;
 
+import com.example.saomod.block.FlagOfValorBlock;
 import com.example.saomod.block.LisbethAnvilBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -18,4 +19,11 @@ public class ModBlocks {
                     .strength(5.0F, 1200.0F)
                     .sound(SoundType.ANVIL)
                     .requiresCorrectToolForDrops()));
+
+    // fix132: フラグ・オブ・バラー -- placeable guild banner.
+    public static final RegistryObject<Block> FLAG_OF_VALOR = BLOCKS.register("flag_of_valor",
+            () -> new FlagOfValorBlock(BlockBehaviour.Properties.copy(Blocks.OAK_PLANKS)
+                    .strength(1.0F, 3.0F)
+                    .sound(SoundType.WOOD)
+                    .noOcclusion()));
 }

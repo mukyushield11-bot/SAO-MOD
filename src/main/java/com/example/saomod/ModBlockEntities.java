@@ -1,0 +1,17 @@
+package com.example.saomod;
+
+import com.example.saomod.block.FlagOfValorBlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
+
+public class ModBlockEntities {
+    public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
+            DeferredRegister.create(ForgeRegistries.BLOCK_ENTITY_TYPES, SaoMod.MOD_ID);
+
+    public static final RegistryObject<BlockEntityType<FlagOfValorBlockEntity>> FLAG_OF_VALOR =
+            BLOCK_ENTITIES.register("flag_of_valor", () -> BlockEntityType.Builder
+                    .of(FlagOfValorBlockEntity::new, ModBlocks.FLAG_OF_VALOR.get())
+                    .build(null));
+}

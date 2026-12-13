@@ -1,6 +1,7 @@
 package com.example.saomod;
 
 import com.example.saomod.item.AbilitySwordItem;
+import com.example.saomod.item.FlagOfValorItem;
 import com.example.saomod.item.HammerItem;
 import com.example.saomod.item.ConsumableThrowingWeaponItem;
 import com.example.saomod.item.LiberatorShieldItem;
@@ -135,11 +136,22 @@ public class ModSaopItems {
     public static final RegistryObject<Item> INCISIVE_KITCHEN_KNIFE = weapon("incisive_kitchen_knife", "KNIFE", 5.0F, -1.4F);
     public static final RegistryObject<Item> GREATSWORD = weapon("greatsword", "GREATSWORD", 10.0F, -2.8F);
     public static final RegistryObject<Item> OBJECT_ERASER = weapon("object_eraser", "GREATSWORD", 10.0F, -2.8F);
-    public static final RegistryObject<Item> FLAG_OF_VALOR = weapon("flag_of_valor", "FLAG", 6.0F, -2.6F);
+    // fix132: フラグ・オブ・バラーは武器ではなく設置型オブジェクト。
+    // ソードスキルなし。設置で300mバフ、ギルド設定でメンバー専用。
+    public static final RegistryObject<Item> FLAG_OF_VALOR = flagOfValor();
     public static final RegistryObject<Item> CROSS_SPEAR = weapon("cross_spear", "LANCE", 7.0F, -2.6F);
     public static final RegistryObject<Item> JUMONJI_YARI = weapon("jumonji_yari", "LANCE", 7.0F, -2.6F);
     public static final RegistryObject<Item> GUILTY_THORN = weapon("guilty_thorn", "LANCE", 7.0F, -2.6F);
     public static final RegistryObject<Item> IRON_SCYTHE = weapon("iron_scythe", "SCYTHE", 9.0F, -2.6F);
+
+    private static RegistryObject<Item> flagOfValor() {
+        CATEGORY.put("flag_of_valor", "FLAG");
+        RegistryObject<Item> obj = ITEMS.register("flag_of_valor",
+                () -> new FlagOfValorItem(ModBlocks.FLAG_OF_VALOR.get(),
+                        new Item.Properties()));
+        ALL.add(obj);
+        return obj;
+    }
 
     private static RegistryObject<Item> mateChopper() {
         CATEGORY.put("mate_chopper", "DAGGER");

@@ -15,6 +15,7 @@ public class SaoMod {
     public SaoMod() {
         IEventBus modEventBus = FMLJavaModLoadingContext.get().getModEventBus();
         ModBlocks.BLOCKS.register(modEventBus);
+        ModBlockEntities.BLOCK_ENTITIES.register(modEventBus);
         ModItems.ITEMS.register(modEventBus);
         ModGunItems.ITEMS.register(modEventBus);
         ModSaopItems.ITEMS.register(modEventBus);
