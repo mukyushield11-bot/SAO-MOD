@@ -33,7 +33,38 @@ public final class WeaponCategories {
             "macuahuitl",
             "variable_sickle");
 
+    /** 神器シリーズ 14 (fix140): blade glow is for sword skills
+     *  only, and of the 神器 only ラディアント・ライト has one
+     *  （マザーズロザリオ). Every other 神器 -- 武装完全支配術 /
+     *  記憶解放術 / スーパーアカウント / 形態スキル / 夜空サイクロン
+     *  included -- never glows. */
+    public static final Set<String> SHINKI_NO_GLOW_IDS = Set.of(
+            "night_sky_sword",
+            "blue_rose_sword",
+            "red_rose_sword",
+            "fragrant_olive_sword",
+            "time_piercing_sword",
+            "heaven_piercing_sword",
+            "scorching_flame_bow",
+            "black_lily_sword",
+            "twin_wing_blade",
+            "frost_scale_whip",
+            "annihilate_ray",
+            "verduras_anima",
+            "silvary_eternity");
+
     private WeaponCategories() {
+    }
+
+    /** True for 神器 other than ラディアント・ライト (fix140). */
+    public static boolean isShinkiNoGlow(ItemStack stack) {
+        return !stack.isEmpty() && isShinkiNoGlow(stack.getItem());
+    }
+
+    public static boolean isShinkiNoGlow(Item item) {
+        ResourceLocation id = ForgeRegistries.ITEMS.getKey(item);
+        return id != null && SaoMod.MOD_ID.equals(id.getNamespace())
+                && SHINKI_NO_GLOW_IDS.contains(id.getPath());
     }
 
     public static boolean isUniqueItem(ItemStack stack) {

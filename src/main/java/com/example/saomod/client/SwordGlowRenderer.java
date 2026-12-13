@@ -2,6 +2,7 @@ package com.example.saomod.client;
 
 import com.example.saomod.ModSaopItems;
 import com.example.saomod.SaoMod;
+import com.example.saomod.WeaponCategories;
 import com.example.saomod.item.AbilitySwordItem;
 import com.example.saomod.item.GunItem;
 import com.mojang.blaze3d.platform.NativeImage;
@@ -59,11 +60,17 @@ import net.minecraftforge.fml.common.Mod;
  * スターバーストストリーム / 雙翼刃. Swapping the weapon away ends
  * the glow (the item id is remembered and checked).
  *
- * <p>Colour: 神器 / ユニーク weapons have hand-picked colours; every
- * other weapon's colour is sampled from its held texture (dominant
- * saturated hue), so a new weapon glows in its own colour with no
- * table to update. Silver blades sample blue-grey and glow pale
- * blue, like the anime's default skill light.
+ * <p>Colour: ラディアント・ライト / ユニーク weapons have hand-picked
+ * colours; every other weapon's colour is sampled from its held
+ * texture (dominant saturated hue), so a new weapon glows in its own
+ * colour with no table to update. Silver blades sample blue-grey and
+ * glow pale blue, like the anime's default skill light.
+ *
+ * <p>fix140: glow is for sword skills only. Of the 神器 series only
+ * ラディアント・ライト （マザーズロザリオ) glows; the other 13 never
+ * do -- 武装完全支配術 / 記憶解放術 casts included. Enforced on the
+ * charge pose here, on the execution packet in {@link #intensity},
+ * and at the server broadcast point (AbilityManager.skillGlow).
  */
 @Mod.EventBusSubscriber(modid = SaoMod.MOD_ID, value = Dist.CLIENT)
 public final class SwordGlowRenderer {
@@ -126,19 +133,18 @@ public final class SwordGlowRenderer {
 
     // ------------------------------------------------------------ state
 
-    /** Weapons whose right-click charge is a sword skill / art
-     *  pre-motion (so the blade lights while charging). Bows, guns,
-     *  throwing weapons, the flag and the shield never glow here;
-     *  雙翼刃 / 金木犀 arts are on X and arrive via packet instead. */
+    /** Weapons whose right-click charge is a sword-skill pre-motion
+     *  (so the blade lights while charging). Bows, guns, throwing
+     *  weapons, the flag and the shield never glow here; nor do 神器
+     *  other than ラディアント・ライト (fix140: their charge is
+     *  武装完全支配術 / スーパーアカウント, not a sword skill). */
     private static boolean chargeGlows(ItemStack stack) {
-        if (stack.isEmpty()) {
+        if (stack.isEmpty() || WeaponCategories.isShinkiNoGlow(stack)) {
             return false;
         }
         String id = itemId(stack);
         String path = id.substring(id.indexOf(':') + 1);
-        if (path.equals("frost_scale_whip")
-                || path.equals("fragrant_olive_sword")
-                || path.equals("variable_sickle")
+        if (path.equals("variable_sickle")
                 || path.equals("flag_of_valor")) {
             return false;
         }
@@ -177,6 +183,8 @@ public final class SwordGlowRenderer {
             String wantId = hand == InteractionHand.MAIN_HAND
                     ? glow.mainItemId : glow.offItemId;
             if (remain > 0 && (glow.handMask & bit) != 0
+                    && !WeaponCategories.isShinkiNoGlow(
+                            entity.getItemInHand(hand))
                     && (wantId == null || wantId.equals(heldId))) {
                 // Full strength, easing out over the last 3 ticks.
                 best = (float) Mth.clamp(remain / 3.0, 0.25, 1.0);
@@ -198,22 +206,13 @@ public final class SwordGlowRenderer {
 
     // ------------------------------------------------------------ colour
 
-    /** Hand-picked colours for 神器 / ユニーク weapons whose sampled
-     *  colour would misread (black blades sample blue-grey fringe). */
+    /** Hand-picked colours for ラディアント・ライト (the only glowing
+     *  神器, fix140) / ユニーク weapons whose sampled colour would
+     *  misread (black blades sample blue-grey fringe). */
     private static final Map<String, Integer> COLOR_OVERRIDES = Map.ofEntries(
-            Map.entry("night_sky_sword", 0x8A3FFC),
-            Map.entry("blue_rose_sword", 0x35B6FF),
-            Map.entry("red_rose_sword", 0xFF3355),
-            Map.entry("fragrant_olive_sword", 0xFFC233),
-            Map.entry("time_piercing_sword", 0x7FB2FF),
-            Map.entry("heaven_piercing_sword", 0xFFD94D),
-            Map.entry("black_lily_sword", 0xA64DFF),
-            Map.entry("twin_wing_blade", 0x66D9FF),
-            Map.entry("frost_scale_whip", 0x7FD4FF),
             Map.entry("radiant_light", 0xFFC94D),
-            Map.entry("verduras_anima", 0x7DFF8A),
-            Map.entry("silvary_eternity", 0x9A7BFF),
-            Map.entry("elucidator", 0x7A4DFF),
+            // エリュシデータ glows black (fix140), not purple.
+            Map.entry("elucidator", 0x000000),
             Map.entry("dark_repulser", 0x2EE6C8),
             Map.entry("lambent_light", 0x7DFFB0),
             Map.entry("sweep_saber", 0x66FF99),
@@ -496,8 +495,10 @@ public final class SwordGlowRenderer {
         int base = colorFor(stack);
         float brightness = 0.45F + 0.55F * intensity;
         int halo = scaleColor(base, brightness * 0.85F);
-        int core = scaleColor(mixWhite(base, 0.35F * intensity),
-                brightness);
+        // A pure-black glow （エリュシデータ, fix140) stays black: no
+        // white core mix, or it would read grey.
+        int core = scaleColor(mixWhite(base,
+                base == 0 ? 0.0F : 0.35F * intensity), brightness);
         pose.pushPose();
         pose.scale(haloScale, haloScale, haloScale);
         mc.getItemRenderer().renderStatic(entity, copy, context, leftHand,

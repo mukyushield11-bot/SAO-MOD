@@ -10,6 +10,7 @@ import com.example.saomod.item.HammerItem;
 import com.example.saomod.item.MateChopperItem;
 import com.example.saomod.item.SilvaryEternityItem;
 import com.example.saomod.ModSaopItems;
+import com.example.saomod.WeaponCategories;
 import com.example.saomod.entity.ThrownWeaponEntity;
 import com.example.saomod.network.ModNetwork;
 import com.example.saomod.SaoMod;
@@ -557,9 +558,22 @@ public class AbilityManager {
 
     /** fix137: broadcast the sword-skill blade glow (the blade renders
      *  as one flat colour -- the sword's own -- on every client).
-     *  handMask: 1 = main, 2 = off, 3 = both. */
+     *  handMask: 1 = main, 2 = off, 3 = both.
+     *  fix140: glow is for sword skills only; 神器 other than
+     *  ラディアント・ライト never glow （武装完全支配術 / 記憶解放術 /
+     *  スーパーアカウント / 形態スキル included), so any hand holding
+     *  one is masked out here at the single broadcast point. */
     public static void skillGlow(ServerPlayer player, int durationTicks,
                                  int handMask) {
+        if (WeaponCategories.isShinkiNoGlow(player.getMainHandItem())) {
+            handMask &= ~1;
+        }
+        if (WeaponCategories.isShinkiNoGlow(player.getOffhandItem())) {
+            handMask &= ~2;
+        }
+        if (handMask == 0) {
+            return;
+        }
         ModNetwork.CHANNEL.send(
                 PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> player),
                 new ModNetwork.SkillGlowPacket(player.getId(),
@@ -3448,7 +3462,7 @@ public class AbilityManager {
             return;
         }
         SUPER_COOLDOWN_END.put(player.getUUID(), now + 60 * 20);
-        skillGlow(player, 30, 1); // fix137
+        // fix140: no blade glow (not a sword skill; 神器).
         message(player, "スーパーアカウント003:テラリア 発動");
         Arts.mark(player,"teraria");
         effect(player, MobEffects.REGENERATION, 30 * 20, 2);

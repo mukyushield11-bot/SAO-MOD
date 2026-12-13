@@ -35,10 +35,9 @@ public final class Cast {
   };
   queue.put(id,new Job(p,p.level(),p.getMainHandItem(),p.getOffhandItem(),k,state,t+40,skills.get(name),frost?new Object[]{p,t}:new Object[]{p,state==null?w:state,t}));
   Arts.send(p,state!=null||frost?"release":"enhance",c,40);
-  // fix137: blade glows in the sword's colour through the cast and
-  // the activation flash (bow / whip excluded, 雙翼刃 = both blades).
-  if(!frost&&!k.equals("SCORCHING_FLAME"))
-   AbilityManager.skillGlow(p,state!=null?55:70,k.equals("TWIN_WING")?3:1);
+  // fix140: no blade glow for 武装完全支配術 / 記憶解放術 casts --
+  // glow is for sword skills only (神器 except ラディアント・ライト
+  // have none).
  }
  public static void clear(){queue.clear();}
  public static void tick(int t){
