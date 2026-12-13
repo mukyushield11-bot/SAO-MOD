@@ -751,8 +751,13 @@ public class ClientSetup {
                     int cy = screenHeight / 2 + Math.round(scopeKickY)
                             + (int) Math.round(focalPx
                                     * Math.tan(Math.toRadians(offset[1])));
-                    for (int i = 0; i < 48; i++) {
-                        double angle = Math.PI * 2 * i / 48;
+                    // fix250: the circle is the same (larger) size
+                    // for every gun now, so scale the dot count with
+                    // the radius -- a fixed 48 dots left wide gaps
+                    // on the bigger circle.
+                    int dots = Math.max(48, Math.min(192, radius * 2));
+                    for (int i = 0; i < dots; i++) {
+                        double angle = Math.PI * 2 * i / dots;
                         int x = cx + (int) Math.round(Math.cos(angle) * radius);
                         int y = cy + (int) Math.round(Math.sin(angle) * radius);
                         guiGraphics.fill(x, y, x + 2, y + 2, BULLET_CIRCLE_COLOR);

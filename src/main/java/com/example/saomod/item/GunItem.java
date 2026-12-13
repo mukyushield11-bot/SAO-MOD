@@ -548,10 +548,10 @@ public class GunItem extends Item implements ChargeAbilityItem {
         return currentSpreadDeg(player, usedTicks, player.isUsingItem());
     }
 
-    /** As above; ADS shrinks the circle faster and cuts spread by the
-     *  fitted scope's factor (fix21: HIGH x0.18 / DOT x0.28 / IRON x0.35).
-     *  The client bullet circle uses this same method, so the circle the
-     *  player sees inside the scope matches the server spread. */
+    /** As above; ADS shrinks the circle faster and cuts spread by a
+     *  flat x0.35 for every gun/scope (fix250). The client bullet
+     *  circle uses this same method, so the circle the player sees
+     *  inside the scope matches the server spread. */
     public float currentSpreadDeg(Player player, int usedTicks, boolean ads) {
         return currentSpreadDeg(player, usedTicks, ads, false);
     }
