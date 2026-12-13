@@ -339,31 +339,38 @@ def incarnate():
             add_plate(head, [(x1 - 0.028, y1), (x1 + 0.028, y1),
                              (x2 + 0.028, y2), (x2 - 0.028, y2)],
                       2.62, RED, emissive=True, thick=0.05)
-    # red slash marking on one cheek (reference, viewer's left)
-    add_plate(head, [(-0.50, 8.28), (-0.44, 8.30), (-0.36, 7.94),
-                     (-0.42, 7.92)], 2.60, RED, emissive=True, thick=0.05)
-    add_plate(head, [(-0.44, 8.16), (-0.39, 8.18), (-0.34, 7.98),
-                     (-0.39, 7.96)], 2.60, RED, emissive=True, thick=0.05)
-    # fix64: cool small mouth -- sharp asymmetric smirk with a dark
-    # slit, one tiny fang, red corner line and a lower-lip shadow.
-    # Upper face / markings / hair unchanged.
-    # soft shadow under the lower lip
-    add_plate(head, [(-0.13, 7.80), (0.15, 7.83), (0.10, 7.74),
-                     (-0.07, 7.73)], 2.58, (214, 190, 192), thick=0.04)
-    # dark mouth slit, right corner raised (smirk)
-    add_plate(head, [(-0.14, 7.86), (-0.02, 7.83), (0.16, 7.90),
-                     (0.15, 7.85), (-0.02, 7.79), (-0.13, 7.82)],
-              2.62, (52, 14, 24), thick=0.05)
-    # upper lip highlight line following the smirk
-    add_plate(head, [(-0.13, 7.885), (-0.02, 7.855), (0.15, 7.925),
-                     (0.15, 7.905), (-0.02, 7.84), (-0.12, 7.865)],
-              2.62, (196, 110, 118), thick=0.04)
-    # one tiny fang hanging at the raised corner
-    tri(head, (0.085, 7.875), (0.135, 7.895), (0.115, 7.79),
-        2.64, (252, 248, 240), thick=0.04)
-    # red corner slash extending the smirk (matches cheek marking)
-    add_plate(head, [(0.15, 7.90), (0.21, 7.94), (0.215, 7.915),
-                     (0.155, 7.875)], 2.61, RED, emissive=True, thick=0.04)
+    # fix65: no red slash on the left cheek (removed per user).
+    # fix65: mouth as a marking, not a smirk -- a small symmetric
+    # red pattern echoing the forehead arcs: two curved arcs forming
+    # a lens, a center diamond, and short ticks at both corners.
+    # Upper face / forehead markings / hair unchanged.
+    for s in (-1, 1):
+        # upper arc from corner up to center
+        pts = [(s * 0.16, 7.86), (s * 0.10, 7.905), (s * 0.04, 7.92),
+               (0, 7.925)]
+        for i in range(len(pts) - 1):
+            (x1, y1), (x2, y2) = pts[i], pts[i + 1]
+            add_plate(head, [(x1, y1 - 0.022), (x1, y1 + 0.022),
+                             (x2, y2 + 0.022), (x2, y2 - 0.022)],
+                      2.62, RED, emissive=True, thick=0.05)
+        # lower arc from corner down to center (lens shape)
+        pts = [(s * 0.16, 7.86), (s * 0.10, 7.815), (s * 0.04, 7.80),
+               (0, 7.795)]
+        for i in range(len(pts) - 1):
+            (x1, y1), (x2, y2) = pts[i], pts[i + 1]
+            add_plate(head, [(x1, y1 - 0.022), (x1, y1 + 0.022),
+                             (x2, y2 + 0.022), (x2, y2 - 0.022)],
+                      2.62, RED, emissive=True, thick=0.05)
+        # short corner tick slanting down-out, like the forehead marks
+        add_plate(head, [(s * 0.185, 7.885), (s * 0.215, 7.87),
+                         (s * 0.20, 7.80), (s * 0.175, 7.815)],
+                  2.61, RED, emissive=True, thick=0.04)
+    # center diamond of the mouth marking
+    add_plate(head, [(0, 7.915), (0.045, 7.86), (0, 7.805),
+                     (-0.045, 7.86)], 2.64, RED, emissive=True, thick=0.05)
+    # tiny vertical tick below the lens, tying into the chin
+    add_plate(head, [(-0.018, 7.78), (0.018, 7.78), (0.012, 7.70),
+                     (-0.012, 7.70)], 2.61, RED, emissive=True, thick=0.04)
     # --- round red eyes in the hair (reference), no black surround
     for (ex, ey, d, z) in [(0, 10.72, 0.42, 2.05), (-0.92, 10.42, 0.50, 2.20),
                            (0.92, 10.42, 0.50, 2.20), (-1.62, 9.72, 0.54, 2.35),
