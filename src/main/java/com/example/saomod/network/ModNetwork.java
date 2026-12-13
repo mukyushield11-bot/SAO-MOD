@@ -53,7 +53,9 @@ public class ModNetwork {
     // Stacia window) instead of automatically at proficiency --
     // SkillUnlockPacket added, no sword-skill acquisition log
     // (achievement log is unique skills only).
-    private static final String PROTOCOL_VERSION = "24-shortskills1";
+    // fix222: normal skills back to 10 per category (40 total) --
+    // SkillSyncPacket rank array length changed.
+    private static final String PROTOCOL_VERSION = "25-allskills10-1";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(SaoMod.MOD_ID, "main"),
             () -> PROTOCOL_VERSION,

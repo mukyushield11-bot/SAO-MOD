@@ -1983,7 +1983,7 @@ public class SaoMenuScreen extends Screen {
         };
     }
 
-    /** Meaning pictogram per normal skill (all 20, by id). */
+    /** Meaning pictogram per normal skill (all 40, by id). */
     private static int normalSkillGlyph(
             SkillTree.NormalSkill skill) {
         return switch (skill.id) {
@@ -2007,6 +2007,27 @@ public class SaoMenuScreen extends Screen {
             case "hunting" -> 61;          // paw
             case "enchanting" -> 64;       // book and star
             case "smelting" -> 65;         // flame
+            // fix222: 追加20種（グリフはfix212のものを再利用）。
+            case "light_armor" -> 48;     // shirt
+            case "heavy_armor" -> 49;     // chestplate
+            case "shield_defense" -> 29;  // shield
+            case "martial_arts" -> 21;    // fist
+            case "battle_healing" -> 38;  // heart
+            case "seasoning" -> 52;       // spice
+            case "portable_food" -> 41;   // bento
+            case "poison_tasting" -> 53;  // skull
+            case "meat_cooking" -> 54;    // meat
+            case "fish_cooking" -> 55;    // fish
+            case "quarrying" -> 68;       // stone
+            case "gem_mining" -> 57;      // gem
+            case "farming" -> 59;         // wheat
+            case "herbalism" -> 44;       // leaf
+            case "cave_exploration" -> 51; // torch
+            case "carpentry" -> 69;       // plank
+            case "sewing" -> 62;          // needle
+            case "jewelry" -> 58;         // ring
+            case "alchemy" -> 63;         // flask
+            case "armor_maintenance" -> 49; // chestplate
             default -> 15;               // book
         };
     }
