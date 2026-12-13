@@ -46,6 +46,30 @@ public class ModBossItems {
             fieldMobEgg("aqua_slime_spawn_egg",
                     ModEntities.AQUA_SLIME, 0x119CBA, 0x84FCFC);
 
+    // fix276: slime family spawn eggs (debug / placement).
+    public static final java.util.Map<
+            com.example.saomod.entity.SlimeMobEntity.Kind,
+            RegistryObject<Item>> SLIME_EGGS = registerSlimeEggs();
+
+    private static java.util.Map<
+            com.example.saomod.entity.SlimeMobEntity.Kind,
+            RegistryObject<Item>> registerSlimeEggs() {
+        java.util.Map<com.example.saomod.entity.SlimeMobEntity.Kind,
+                RegistryObject<Item>> map = new java.util.EnumMap<>(
+                com.example.saomod.entity.SlimeMobEntity.Kind.class);
+        for (com.example.saomod.entity.SlimeMobEntity.Kind kind
+                : com.example.saomod.entity.SlimeMobEntity.Kind.values()) {
+            RegistryObject<Item> obj = ITEMS.register(
+                    kind.id() + "_spawn_egg",
+                    () -> new ForgeSpawnEggItem(ModEntities.slime(kind),
+                            kind.eggBg(), kind.eggSpot(),
+                            new Item.Properties()));
+            ALL.add(obj);
+            map.put(kind, obj);
+        }
+        return map;
+    }
+
     private static RegistryObject<Item> fieldMobEgg(String id,
             RegistryObject<EntityType<FieldMobEntity>> type,
             int bg, int spot) {

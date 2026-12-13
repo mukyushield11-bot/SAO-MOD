@@ -740,6 +740,13 @@ public class ClientSetup {
         event.registerEntityRenderer(ModEntities.AQUA_SLIME.get(),
                 ctx -> new FieldMobRenderer(ctx,
                         com.example.saomod.entity.FieldMobEntity.Kind.AQUA_SLIME));
+        // fix276: slime family (tile-atlas cube renderer).
+        for (com.example.saomod.entity.SlimeMobEntity.Kind kind
+                : com.example.saomod.entity.SlimeMobEntity.Kind.values()) {
+            event.registerEntityRenderer(
+                    com.example.saomod.ModEntities.slime(kind).get(),
+                    ctx -> new SlimeMobRenderer(ctx, kind));
+        }
         event.registerEntityRenderer(ModEntities.THROWN_WEAPON.get(), ThrownWeaponRenderer::new);
         // fix163: neutral characters (player model + supplied skins).
         event.registerEntityRenderer(ModEntities.HEATHCLIFF.get(),

@@ -2,13 +2,16 @@ package com.example.saomod;
 
 import com.example.saomod.entity.BossEntity;
 import com.example.saomod.entity.FieldMobEntity;
+import com.example.saomod.entity.SlimeMobEntity;
 import com.example.saomod.entity.SaoCharacterEntity;
 import com.example.saomod.entity.GgoMerchantEntity;
 import com.example.saomod.entity.SinonEntity;
 import com.example.saomod.entity.YuiEntity;
 import com.example.saomod.entity.ThrownWeaponEntity;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.SpawnPlacements;
@@ -73,6 +76,41 @@ public class ModEntities {
     public static final RegistryObject<EntityType<FieldMobEntity>>
             AQUA_SLIME = registerFieldMob("aqua_slime",
                     FieldMobEntity.Kind.AQUA_SLIME, 1.0F, 0.92F);
+
+    /** fix276: slime family (27 kinds; アクアスライム stays a
+     *  FieldMobEntity). No natural spawn placement: Aincrad pools
+     *  + spawn eggs only. Magma family is fire-immune. */
+    public static final Map<SlimeMobEntity.Kind,
+            RegistryObject<EntityType<SlimeMobEntity>>> SLIMES =
+            registerSlimes();
+
+    private static Map<SlimeMobEntity.Kind,
+            RegistryObject<EntityType<SlimeMobEntity>>> registerSlimes() {
+        Map<SlimeMobEntity.Kind,
+                RegistryObject<EntityType<SlimeMobEntity>>> map =
+                new EnumMap<>(SlimeMobEntity.Kind.class);
+        for (SlimeMobEntity.Kind kind : SlimeMobEntity.Kind.values()) {
+            map.put(kind, ENTITIES.register(kind.id(), () -> {
+                EntityType.Builder<SlimeMobEntity> builder =
+                        EntityType.Builder.<SlimeMobEntity>of(
+                                        (type, level) -> new SlimeMobEntity(
+                                                type, level, kind),
+                                        MobCategory.MONSTER)
+                                .sized(kind.scale(), 0.92F * kind.scale())
+                                .clientTrackingRange(10);
+                if (kind.family() == SlimeMobEntity.Family.MAGMA) {
+                    builder.fireImmune();
+                }
+                return builder.build(kind.id());
+            }));
+        }
+        return map;
+    }
+
+    public static RegistryObject<EntityType<SlimeMobEntity>> slime(
+            SlimeMobEntity.Kind kind) {
+        return SLIMES.get(kind);
+    }
 
     private static RegistryObject<EntityType<FieldMobEntity>>
             registerFieldMob(String id, FieldMobEntity.Kind kind,
@@ -165,6 +203,11 @@ public class ModEntities {
                 FieldMobEntity.attributes(30.0, 6.0, 0.38, 2.0, 0.1).build());
         event.put(AQUA_SLIME.get(),
                 FieldMobEntity.attributes(24.0, 4.0, 0.26, 0.0, 0.4).build());
+        // fix276: slime family stats from the Kind table.
+        for (SlimeMobEntity.Kind kind : SlimeMobEntity.Kind.values()) {
+            event.put(SLIMES.get(kind).get(),
+                    SlimeMobEntity.attributes(kind).build());
+        }
         event.put(YUI.get(), YuiEntity.attributes().build());
         event.put(GGO_MERCHANT.get(), GgoMerchantEntity.attributes().build());
         event.put(SINON.get(), SinonEntity.attributes().build());

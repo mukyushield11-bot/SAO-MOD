@@ -5,6 +5,7 @@ import com.example.saomod.ModItems;
 import com.example.saomod.ModEntities;
 import com.example.saomod.SaoMod;
 import com.example.saomod.entity.BossEntity;
+import com.example.saomod.entity.SlimeMobEntity;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
@@ -5649,37 +5650,78 @@ public class Aincrad {
      * Larger per-band pools; each floor picks a rotated trio.
      * fix251: pools follow the band terrain theme.
      */
+    private static EntityType<?> slime(SlimeMobEntity.Kind kind) {
+        return ModEntities.slime(kind).get();
+    }
+
+    /**
+     * fix276: slime lords (《主》) are not in the regular pools;
+     * spawnFloorMobs swaps a field spawn for the theme's lord at
+     * 2% on floors 3+. Index = band / quadrant theme.
+     */
+    private static final SlimeMobEntity.Kind[] LORD_BY_THEME = {
+        SlimeMobEntity.Kind.SKY_LORD_SLIME,      // 草原・森林
+        SlimeMobEntity.Kind.GLACIER_LORD_SLIME,  // 岩山・牧草地
+        SlimeMobEntity.Kind.BOG_LORD_SLIME,      // 巨大樹林
+        SlimeMobEntity.Kind.SALT_LORD_SLIME,     // 水路・湖
+        SlimeMobEntity.Kind.CAVERN_LORD_SLIME,   // 古代遺跡
+        SlimeMobEntity.Kind.CAVERN_LORD_SLIME,   // 迷宮
+        SlimeMobEntity.Kind.BOG_LORD_SLIME,      // 竹林・和風集落
+        SlimeMobEntity.Kind.BOG_LORD_SLIME,      // 湿地・毒沼
+        SlimeMobEntity.Kind.SALT_LORD_SLIME,     // 荒野・峡谷
+        SlimeMobEntity.Kind.CALDERA_LORD_SLIME,  // 火山・竜の巣
+    };
+
     private static final EntityType<?>[][] BAND_POOLS = {
-        // 草原・森林
+        // 草原・森林 (fix276: ポイズン / クラウド)
         {EntityType.ZOMBIE, EntityType.SKELETON, EntityType.SPIDER,
-         EntityType.CREEPER, EntityType.ZOMBIE_VILLAGER, EntityType.WITCH},
-        // 岩山・牧草地
-        {EntityType.PILLAGER, EntityType.ZOMBIE, EntityType.SKELETON,
-         EntityType.SPIDER, EntityType.VINDICATOR, EntityType.CREEPER},
-        // 巨大樹林
-        {EntityType.SPIDER, EntityType.CAVE_SPIDER, EntityType.WITCH,
-         EntityType.ZOMBIE, EntityType.SKELETON, EntityType.SILVERFISH},
-        // 水路・湖
-        {EntityType.DROWNED, EntityType.SKELETON, EntityType.ZOMBIE,
-         EntityType.WITCH, EntityType.SPIDER, EntityType.CREEPER},
-        // 古代遺跡
-        {EntityType.HUSK, EntityType.SKELETON, EntityType.ZOMBIE,
-         EntityType.SILVERFISH, EntityType.WITCH, EntityType.CAVE_SPIDER},
-        // 迷宮
-        {EntityType.SKELETON, EntityType.ZOMBIE, EntityType.CAVE_SPIDER,
-         EntityType.VINDICATOR, EntityType.WITCH, EntityType.SILVERFISH},
-        // 竹林・和風集落
-        {EntityType.SPIDER, EntityType.ZOMBIE, EntityType.SKELETON,
-         EntityType.PILLAGER, EntityType.WITCH, EntityType.CAVE_SPIDER},
-        // 湿地・毒沼
-        {EntityType.WITCH, EntityType.SLIME, EntityType.ZOMBIE,
-         EntityType.DROWNED, EntityType.SPIDER, EntityType.SKELETON},
-        // 荒野・峡谷
-        {EntityType.HUSK, EntityType.PILLAGER, EntityType.VINDICATOR,
-         EntityType.SKELETON, EntityType.CREEPER, EntityType.SPIDER},
-        // 火山・竜の巣
-        {EntityType.BLAZE, EntityType.WITHER_SKELETON, EntityType.MAGMA_CUBE,
-         EntityType.ENDERMAN, EntityType.SKELETON, EntityType.VEX},
+         slime(SlimeMobEntity.Kind.POISON_SLIME),
+         slime(SlimeMobEntity.Kind.CLOUD_SLIME), EntityType.WITCH},
+        // 岩山・牧草地 (fix276: ソルト / ジオード / アイス)
+        {EntityType.PILLAGER, slime(SlimeMobEntity.Kind.SALT_SLIME),
+         slime(SlimeMobEntity.Kind.GEODE_SLIME),
+         slime(SlimeMobEntity.Kind.ICE_SLIME),
+         EntityType.SPIDER, EntityType.VINDICATOR},
+        // 巨大樹林 (fix276: ポイズン / スラッジ / キュムラス)
+        {EntityType.SPIDER, EntityType.CAVE_SPIDER,
+         slime(SlimeMobEntity.Kind.POISON_SLIME),
+         slime(SlimeMobEntity.Kind.SLUDGE_SLIME),
+         slime(SlimeMobEntity.Kind.CUMULUS_SLIME), EntityType.WITCH},
+        // 水路・湖 (fix276: ブライン / アクア / ソルト)
+        {EntityType.DROWNED, slime(SlimeMobEntity.Kind.BRINE_SLIME),
+         ModEntities.AQUA_SLIME.get(), EntityType.WITCH,
+         EntityType.SPIDER, slime(SlimeMobEntity.Kind.SALT_SLIME)},
+        // 古代遺跡 (fix276: クリスタル / ジオード / メタル)
+        {EntityType.HUSK, slime(SlimeMobEntity.Kind.CRYSTAL_SLIME),
+         slime(SlimeMobEntity.Kind.GEODE_SLIME),
+         slime(SlimeMobEntity.Kind.METAL_SLIME),
+         EntityType.SKELETON, EntityType.SILVERFISH},
+        // 迷宮 (fix276: メタル / クリスタル / アメジスト)
+        {EntityType.SKELETON, slime(SlimeMobEntity.Kind.METAL_SLIME),
+         slime(SlimeMobEntity.Kind.CRYSTAL_SLIME),
+         EntityType.CAVE_SPIDER,
+         slime(SlimeMobEntity.Kind.AMETHYST_SLIME),
+         EntityType.VINDICATOR},
+        // 竹林・和風集落 (fix276: ポイズン / マイア)
+        {EntityType.SPIDER, slime(SlimeMobEntity.Kind.POISON_SLIME),
+         EntityType.ZOMBIE, EntityType.PILLAGER, EntityType.WITCH,
+         slime(SlimeMobEntity.Kind.MIRE_SLIME)},
+        // 湿地・毒沼 (fix276: スラッジ系)
+        {EntityType.WITCH, slime(SlimeMobEntity.Kind.SLUDGE_SLIME),
+         slime(SlimeMobEntity.Kind.MIRE_SLIME),
+         slime(SlimeMobEntity.Kind.POISON_SLIME), EntityType.DROWNED,
+         slime(SlimeMobEntity.Kind.STATIC_SLUDGE_SLIME)},
+        // 荒野・峡谷 (fix276: ソルト系 / メタル)
+        {EntityType.HUSK, slime(SlimeMobEntity.Kind.SALT_SLIME),
+         EntityType.PILLAGER, EntityType.VINDICATOR,
+         slime(SlimeMobEntity.Kind.STATIC_SALT_SLIME),
+         slime(SlimeMobEntity.Kind.METAL_SLIME)},
+        // 火山・竜の巣 (fix276: マグマ系)
+        {EntityType.BLAZE, slime(SlimeMobEntity.Kind.MAGMA_SLIME),
+         slime(SlimeMobEntity.Kind.LAVA_SLIME),
+         EntityType.WITHER_SKELETON,
+         slime(SlimeMobEntity.Kind.ARMORED_MAGMA_SLIME),
+         EntityType.ENDERMAN},
     };
 
     private static EntityType<?>[] mobTypesFor(int floor) {
@@ -5982,6 +6024,14 @@ public class Aincrad {
                     && !hasWaterNearby(level, x, z)) {
                 type = ModEntities.DIRE_WOLF.get();
             }
+            // fix276: slime lord (《主》) rare spawn, theme-matched.
+            if (floor >= 3 && random.nextFloat() < 0.02F) {
+                int theme = floor <= 10
+                        ? themeForQuadrant(floor,
+                                quadrantOf(x - c.getX(), z - c.getZ()))
+                        : (floor - 1) / 10;
+                type = slime(LORD_BY_THEME[theme]);
+            }
             Mob mob = (Mob) type.create(level);
             if (mob == null) {
                 return;
@@ -6000,7 +6050,8 @@ public class Aincrad {
             }
             mob.setHealth(mob.getMaxHealth());
             if (!(mob instanceof
-                    com.example.saomod.entity.FieldMobEntity)) {
+                    com.example.saomod.entity.FieldMobEntity)
+                    && !(mob instanceof SlimeMobEntity)) {
                 mob.setCustomName(Component.literal(
                         "第" + floor + "層のダンジョンの魔物"));
             }
@@ -6083,7 +6134,8 @@ public class Aincrad {
             }
             mob.setHealth(mob.getMaxHealth());
             if (!(mob instanceof
-                    com.example.saomod.entity.FieldMobEntity)) {
+                    com.example.saomod.entity.FieldMobEntity)
+                    && !(mob instanceof SlimeMobEntity)) {
                 mob.setCustomName(Component.literal(
                         "第" + floor + "層の迷宮の魔物"));
             }
