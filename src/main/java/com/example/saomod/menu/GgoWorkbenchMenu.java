@@ -26,12 +26,18 @@ import net.minecraft.world.item.ItemStack;
  */
 public class GgoWorkbenchMenu extends AbstractContainerMenu {
 
-    /** Slot layout, shared with GgoWorkbenchScreen. */
-    public static final int EQUIP_X = 52;
-    public static final int EQUIP_Y = 58;
-    public static final int ATTACH_X = 114;
-    public static final int ATTACH_Y = 58;
-    public static final int ATTACH_DX = 36;
+    /** Slot layout, shared with GgoWorkbenchScreen. fix175:
+     *  CUSTOMIZE GUI layout -- equipment (gun) in the centre,
+     *  attachment slots around it (optic above, stock left,
+     *  underbarrel / magazine below, barrel right -- the gun icon
+     *  is diagonal, rotated horizontal muzzle-right), after the
+     *  user's reference image image-ac033df1.png. */
+    public static final int EQUIP_X = 182;
+    public static final int EQUIP_Y = 88;
+    /** Per GunAttachmentItem.Slot ordinal: optic, muzzle,
+     *  underbarrel, magazine, stock. */
+    public static final int[][] ATTACH_POS = {
+            {170, 54}, {330, 84}, {250, 124}, {150, 124}, {30, 84}};
     public static final int INV_X = 109;
     public static final int INV_Y = 178;
 
@@ -62,8 +68,8 @@ public class GgoWorkbenchMenu extends AbstractContainerMenu {
         this.access = access;
         addSlot(attachments.equipmentSlot(EQUIP_X, EQUIP_Y));
         for (GunAttachmentItem.Slot slot : GunAttachmentItem.Slot.values()) {
-            addSlot(attachments.attachmentSlot(slot,
-                    ATTACH_X + slot.ordinal() * ATTACH_DX, ATTACH_Y));
+            int[] pos = ATTACH_POS[slot.ordinal()];
+            addSlot(attachments.attachmentSlot(slot, pos[0], pos[1]));
         }
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {

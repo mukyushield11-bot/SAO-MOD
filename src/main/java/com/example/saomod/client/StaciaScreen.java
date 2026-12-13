@@ -155,13 +155,23 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
                 WING_BTN_W, WING_BTN_H, FRAME, 1);
 
         // fix171: attachment slot backdrops (gun in the slot only).
+        // fix175: CUSTOMIZE GUI mix -- grey boxes with a red X
+        // while empty, like the workbench / reference image.
         for (int i = 0; i < GunAttachmentItem.Slot.values().length; i++) {
             int ax = x + StaciaMenu.ATTACH_X + i * StaciaMenu.ATTACH_DX;
             int ay = y + StaciaMenu.ATTACH_Y;
-            g.fill(ax - 5, ay - 5, ax + 21, ay + 21, SLOT_BG);
+            g.fill(ax - 5, ay - 5, ax + 21, ay + 21, 0xFF8F8F8F);
             frame(g, ax - 5, ay - 5, 26, 26,
                     EquipmentData.isAttachableGun(stack)
                             ? FRAME : FRAME_DIM, 1);
+            if (!menu.slots.get(1 + i).hasItem()) {
+                for (int d = 0; d < 20; d++) {
+                    g.fill(ax - 2 + d, ay - 2 + d, ax + d, ay + d,
+                            0xFFB02020);
+                    g.fill(ax + 18 - d, ay - 2 + d, ax + 20 - d, ay + d,
+                            0xFFB02020);
+                }
+            }
         }
         // Inventory slot backdrops along the bottom.
         for (int i = 6; i < menu.slots.size(); i++) {
@@ -250,12 +260,15 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
                     RIGHT_X + RIGHT_W - 8 - font.width(hint),
                     DETAIL_Y + DETAIL_H - 11, TEXT_DIM, false);
         }
-        // fix171: attachment slot labels.
+        // fix171: attachment slot labels. fix175: English
+        // CUSTOMIZE GUI captions (SIGHTS / BARREL / UNDER / BULLET
+        // / STOCK); Japanese names stay in the item tooltips.
+        String[] slotEn = {"SIGHTS", "BARREL", "UNDER", "BULLET", "STOCK"};
         for (GunAttachmentItem.Slot slot
                 : GunAttachmentItem.Slot.values()) {
             int cx = StaciaMenu.ATTACH_X
                     + slot.ordinal() * StaciaMenu.ATTACH_DX + 8;
-            drawCentered(g, slot.label, cx,
+            drawCentered(g, slotEn[slot.ordinal()], cx,
                     StaciaMenu.ATTACH_Y - 12,
                     EquipmentData.isAttachableGun(stack)
                             ? TEXT_DIM : 0xFF7A5C94);

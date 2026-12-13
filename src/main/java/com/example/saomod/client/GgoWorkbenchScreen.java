@@ -8,14 +8,21 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * fix171: 総督府 equipment workbench screen -- dark GGO panel with
- * teal accents. Equipment slot (left), five attachment slots
- * (optic / muzzle / underbarrel / magazine / stock), enhancement
- * level + enhance/repair buttons with credit costs, player
- * inventory along the bottom. Drawn entirely in code.
+ * fix171: 総督府 equipment workbench screen. fix175: mixed with the
+ * user's CUSTOMIZE GUI reference (image-ac033df1.png) -- light grey
+ * customize panel, the gun large in the centre over a yellow-green
+ * wireframe silhouette, attachment slots placed around the gun part
+ * they belong to (SIGHTS above, STOCK left, UNDER BARREL and
+ * BULLET below, BARREL right; the diagonal gun icon is rotated
+ * horizontal, muzzle right) with cyan leader lines, grey slots
+ * with a red X while empty. The dark GGO outer frame, header,
+ * enhance/repair buttons and inventory are kept. The whole gun
+ * silhouette and the enlarged slot frames are clickable (forwarded
+ * to the real 16px slots). Drawn entirely in code.
  */
 public class GgoWorkbenchScreen
         extends AbstractContainerScreen<GgoWorkbenchMenu> {
@@ -29,11 +36,33 @@ public class GgoWorkbenchScreen
     private static final int TEXT = 0xFFE8F4F2;
     private static final int TEXT_DIM = 0xFF9FB8B2;
     private static final int GOLD = 0xFFF0C850;
+    // CUSTOMIZE GUI reference palette.
+    private static final int GREY_PANEL = 0xFFBDBDBD;
+    private static final int GREY_SLOT = 0xFF8F8F8F;
+    private static final int INK = 0xFF141414;
+    private static final int INK_DIM = 0xFF3A3A3A;
+    private static final int WIRE = 0xFFC6E86B;
+    private static final int LEADER = 0xFF2E9BD8;
+    private static final int RED_X = 0xFFB02020;
 
-    private static final int BTN_X = 114;
-    private static final int BTN_Y = 118;
+    private static final int PANEL_X = 14;
+    private static final int PANEL_Y = 42;
+    private static final int PANEL_W = 352;
+    private static final int PANEL_H = 130;
+    private static final int GUN_CX = 190;
+    private static final int GUN_CY = 96;
+    private static final int BTN_Y = 150;
     private static final int BTN_W = 118;
-    private static final int BTN_H = 20;
+    private static final int BTN_H = 18;
+    private static final int BTN_L_X = 14;
+    private static final int BTN_R_X = 248;
+
+    /** English slot captions from the reference, per slot ordinal. */
+    private static final String[] SLOT_EN = {
+            "SIGHTS", "BARREL", "UNDER BARREL", "BULLET", "STOCK"};
+    /** Leader-line target points on the gun, per slot ordinal. */
+    private static final int[][] LEADER_TO = {
+            {182, 80}, {276, 92}, {240, 106}, {176, 110}, {112, 92}};
 
     public GgoWorkbenchScreen(GgoWorkbenchMenu menu, Inventory inventory,
                               Component title) {
@@ -59,31 +88,56 @@ public class GgoWorkbenchScreen
         g.fill(x + 52, y + 8, x + 328, y + 34, PANEL);
         frame(g, x + 52, y + 8, 276, 26, FRAME, 1);
 
-        // Equipment panel + slot.
-        panel(g, x + 14, y + 42, 92, 96);
+        // Light grey CUSTOMIZE panel.
+        g.fill(x + PANEL_X, y + PANEL_Y,
+                x + PANEL_X + PANEL_W, y + PANEL_Y + PANEL_H, GREY_PANEL);
+        frame(g, x + PANEL_X, y + PANEL_Y, PANEL_W, PANEL_H, INK, 1);
+        for (int gx = PANEL_X + 24; gx < PANEL_X + PANEL_W; gx += 24) {
+            g.fill(x + gx, y + PANEL_Y + 2, x + gx + 1,
+                    y + PANEL_Y + PANEL_H - 2, 0x18FFFFFF);
+        }
+        gunWireframe(g, x, y);
+
+        ItemStack stack = menu.equipmentStack();
+        boolean gun = EquipmentData.isAttachableGun(stack);
+
+        // Leader lines from each slot to its gun part.
+        for (int i = 0; i < GunAttachmentItem.Slot.values().length; i++) {
+            int[] pos = GgoWorkbenchMenu.ATTACH_POS[i];
+            line(g, x + pos[0] + 8, y + pos[1] + 8,
+                    x + LEADER_TO[i][0], y + LEADER_TO[i][1],
+                    gun ? LEADER : 0xFF7A8A94);
+        }
+
+        // Equipment slot frame at the gun centre.
         int sx = x + GgoWorkbenchMenu.EQUIP_X;
         int sy = y + GgoWorkbenchMenu.EQUIP_Y;
-        g.fill(sx - 9, sy - 9, sx + 25, sy + 25, 0xD83A4452);
-        frame(g, sx - 9, sy - 9, 34, 34, FRAME, 1);
-        g.fill(sx - 5, sy - 5, sx + 21, sy + 21, SLOT_BG);
+        frame(g, sx - 10, sy - 10, 36, 36, INK, 1);
+        frame(g, sx - 9, sy - 9, 34, 34, 0xFFFFFFFF, 1);
+        if (stack.isEmpty()) {
+            g.fill(sx - 5, sy - 5, sx + 21, sy + 21, GREY_SLOT);
+            redX(g, sx - 5, sy - 5, 26);
+        }
 
-        // Attachment panel + five slots.
-        panel(g, x + 114, y + 42, 252, 62);
+        // Attachment slots: grey boxes, red X while empty.
         for (int i = 0; i < GunAttachmentItem.Slot.values().length; i++) {
-            int ax = x + GgoWorkbenchMenu.ATTACH_X
-                    + i * GgoWorkbenchMenu.ATTACH_DX;
-            int ay = y + GgoWorkbenchMenu.ATTACH_Y;
-            g.fill(ax - 5, ay - 5, ax + 21, ay + 21, SLOT_BG);
-            frame(g, ax - 5, ay - 5, 26, 26, FRAME_DIM, 1);
+            int[] pos = GgoWorkbenchMenu.ATTACH_POS[i];
+            int ax = x + pos[0];
+            int ay = y + pos[1];
+            g.fill(ax - 5, ay - 5, ax + 21, ay + 21, GREY_SLOT);
+            frame(g, ax - 5, ay - 5, 26, 26, 0xFFFFFFFF, 1);
+            frame(g, ax - 6, ay - 6, 28, 28, INK, 1);
+            if (!menu.slots.get(1 + i).hasItem()) {
+                redX(g, ax - 5, ay - 5, 26);
+            }
         }
 
         // Enhance / repair buttons.
-        ItemStack stack = menu.equipmentStack();
         boolean canEnhance = EquipmentData.canEnhance(stack)
                 && EquipmentData.enhanceCost(stack) >= 0;
         boolean canRepair = EquipmentData.repairCost(stack) >= 0;
-        button(g, x + BTN_X, y + BTN_Y, canEnhance);
-        button(g, x + BTN_X + BTN_W + 16, y + BTN_Y, canRepair);
+        button(g, x + BTN_L_X, y + BTN_Y, canEnhance);
+        button(g, x + BTN_R_X, y + BTN_Y, canRepair);
 
         // Inventory slot backdrops.
         for (int i = 6; i < menu.slots.size(); i++) {
@@ -92,6 +146,54 @@ public class GgoWorkbenchScreen
                     x + slot.x + 17, y + slot.y + 17, SLOT_BG);
             frame(g, x + slot.x - 1, y + slot.y - 1, 18, 18,
                     FRAME_DIM, 1);
+        }
+    }
+
+    /** Yellow-green wireframe gun silhouette behind the real gun
+     *  (muzzle right, matching the rotated icon). */
+    private static void gunWireframe(GuiGraphics g, int x, int y) {
+        int cy = y + GUN_CY;
+        // Stock + receiver + handguard + barrel outline.
+        rect(g, x + 126, cy - 8, 150, 14);
+        line(g, x + 126, cy - 8, x + 88, cy - 2, WIRE);
+        line(g, x + 88, cy - 2, x + 88, cy + 12, WIRE);
+        line(g, x + 88, cy + 12, x + 126, cy + 6, WIRE);
+        // Front sight + rear sight.
+        line(g, x + 268, cy - 8, x + 268, cy - 18, WIRE);
+        line(g, x + 174, cy - 8, x + 174, cy - 16, WIRE);
+        line(g, x + 160, cy - 16, x + 184, cy - 16, WIRE);
+        // Magazine + grip.
+        line(g, x + 172, cy + 6, x + 180, cy + 34, WIRE);
+        line(g, x + 180, cy + 34, x + 164, cy + 36, WIRE);
+        line(g, x + 164, cy + 36, x + 156, cy + 6, WIRE);
+        line(g, x + 142, cy + 6, x + 148, cy + 26, WIRE);
+        line(g, x + 148, cy + 26, x + 136, cy + 28, WIRE);
+        line(g, x + 136, cy + 28, x + 132, cy + 6, WIRE);
+        // Trigger guard.
+        line(g, x + 142, cy + 12, x + 156, cy + 12, WIRE);
+    }
+
+    private static void rect(GuiGraphics g, int x, int y, int w, int h) {
+        frame(g, x, y, w, h, WIRE, 2);
+    }
+
+    private static void redX(GuiGraphics g, int x, int y, int size) {
+        line(g, x + 3, y + 3, x + size - 4, y + size - 4, RED_X);
+        line(g, x + size - 4, y + 3, x + 3, y + size - 4, RED_X);
+    }
+
+    /** Stepped 2px line (leader lines / wireframe / red X). */
+    private static void line(GuiGraphics g, int x0, int y0,
+                             int x1, int y1, int color) {
+        int steps = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
+        if (steps == 0) {
+            g.fill(x0, y0, x0 + 2, y0 + 2, color);
+            return;
+        }
+        for (int i = 0; i <= steps; i++) {
+            int px = x0 + (x1 - x0) * i / steps;
+            int py = y0 + (y1 - y0) * i / steps;
+            g.fill(px, py, px + 2, py + 2, color);
         }
     }
 
@@ -104,46 +206,86 @@ public class GgoWorkbenchScreen
     @Override
     protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
         ItemStack stack = menu.equipmentStack();
-        drawCentered(g, "総督府 装備強化施設", imageWidth / 2, 11, TEXT);
-        drawCentered(g, "GGO EQUIPMENT WORKBENCH", imageWidth / 2, 22,
-                TEXT_DIM);
+        // Header: big CUSTOMIZE GUI over the facility name.
+        g.pose().pushPose();
+        g.pose().translate(imageWidth / 2.0F, 10, 0);
+        g.pose().scale(1.5F, 1.5F, 1.0F);
+        String title = "CUSTOMIZE GUI";
+        g.drawString(font, title, -font.width(title) / 2, 0, TEXT, false);
+        g.pose().popPose();
+        drawCentered(g, "総督府 装備強化施設 / GGO EQUIPMENT WORKBENCH",
+                imageWidth / 2, 26, TEXT_DIM);
 
-        drawCentered(g, "装備", 60, 47, TEXT_DIM);
+        // The gun, large in the centre (over its 16px slot icon).
         if (!stack.isEmpty()) {
-            String name = stack.getHoverName().getString();
-            if (font.width(name) > 84) {
-                name = font.plainSubstrByWidth(name, 78) + "…";
+            g.pose().pushPose();
+            g.pose().translate(GUN_CX, GUN_CY, 100);
+            // Gun icons are drawn diagonal (stock lower-left,
+            // muzzle upper-right); +45 degrees lays the gun
+            // horizontal, muzzle right, magazine down.
+            if (EquipmentData.isAttachableGun(stack)) {
+                g.pose().mulPose(
+                        com.mojang.math.Axis.ZP.rotationDegrees(45.0F));
             }
-            drawCentered(g, name, 60, 92, TEXT);
-            int level = EquipmentData.enhanceLevel(stack);
-            drawCentered(g, "強化 +" + level + " / +"
-                    + EquipmentData.MAX_ENHANCE, 60, 104,
-                    level > 0 ? GOLD : TEXT_DIM);
-            // Enhancement pips.
-            for (int i = 0; i < EquipmentData.MAX_ENHANCE; i++) {
-                int px = 60 - 35 + i * 7;
-                g.fill(px, 118, px + 5, 121,
-                        i < level ? GOLD : 0x664A3A14);
-            }
-            if (stack.isDamageableItem()) {
-                drawCentered(g, "耐久 "
-                        + (stack.getMaxDamage() - stack.getDamageValue())
-                        + " / " + stack.getMaxDamage(), 60, 126, TEXT_DIM);
-            }
+            g.pose().scale(8.0F, 8.0F, 1.0F);
+            g.renderItem(stack, -8, -8);
+            g.pose().popPose();
         } else {
-            drawCentered(g, "装備を置く", 60, 92, TEXT_DIM);
+            drawCentered(g, "装備を置く", GUN_CX, GUN_CY + 24, INK_DIM);
         }
 
-        drawCentered(g, EquipmentData.isAttachableGun(stack)
-                        ? "アタッチメント（付け替え自由）"
-                        : "アタッチメント（銃を置くと付け替え可能）",
-                240, 47, TEXT_DIM);
+        // Equipment info, top-left of the grey panel.
+        if (!stack.isEmpty()) {
+            String name = stack.getHoverName().getString();
+            if (font.width(name) > 96) {
+                name = font.plainSubstrByWidth(name, 90) + "…";
+            }
+            g.drawString(font, name, PANEL_X + 8, PANEL_Y + 6, INK, false);
+            int level = EquipmentData.enhanceLevel(stack);
+            g.drawString(font, "強化 +" + level + " / +"
+                    + EquipmentData.MAX_ENHANCE,
+                    PANEL_X + 8, PANEL_Y + 18,
+                    level > 0 ? 0xFF9A6A00 : INK_DIM, false);
+            for (int i = 0; i < EquipmentData.MAX_ENHANCE; i++) {
+                int px = PANEL_X + 8 + i * 7;
+                g.fill(px, PANEL_Y + 29, px + 5, PANEL_Y + 32,
+                        i < level ? GOLD : 0xFF9A9A9A);
+            }
+            if (stack.isDamageableItem()) {
+                g.drawString(font, "耐久 "
+                        + (stack.getMaxDamage() - stack.getDamageValue())
+                        + " / " + stack.getMaxDamage(),
+                        PANEL_X + 8, PANEL_Y + 36, INK_DIM, false);
+            }
+        }
+        g.drawString(font, EquipmentData.isAttachableGun(stack)
+                        ? "アタッチメント付け替え自由"
+                        : "銃を置くと付け替え可能",
+                PANEL_X + PANEL_W - 8
+                        - font.width("アタッチメント付け替え自由"),
+                PANEL_Y + 6, INK_DIM, false);
+
+        // Slot captions: English from the reference + Japanese.
         for (GunAttachmentItem.Slot slot
                 : GunAttachmentItem.Slot.values()) {
-            int cx = GgoWorkbenchMenu.ATTACH_X
-                    + slot.ordinal() * GgoWorkbenchMenu.ATTACH_DX + 8;
-            drawCentered(g, slot.label, cx,
-                    GgoWorkbenchMenu.ATTACH_Y + 24, TEXT_DIM);
+            int[] pos = GgoWorkbenchMenu.ATTACH_POS[slot.ordinal()];
+            int cx = pos[0] + 8;
+            String en = SLOT_EN[slot.ordinal()];
+            if (slot == GunAttachmentItem.Slot.OPTIC) {
+                // No room above (panel edge): caption left of the box.
+                g.drawString(font, en, pos[0] - 8 - font.width(en),
+                        pos[1] + 1, INK, false);
+                g.drawString(font, slot.label,
+                        pos[0] - 8 - font.width(slot.label),
+                        pos[1] + 10, INK_DIM, false);
+                continue;
+            }
+            // Stock caption under its box (info text is top-left),
+            // the rest above theirs (buttons at the bottom corners).
+            int ly = slot == GunAttachmentItem.Slot.STOCK
+                    ? pos[1] + 24 : pos[1] - 18;
+            drawCentered(g, en, cx, ly, INK);
+            drawCentered(g, slot.label, cx, ly + 9, INK_DIM);
         }
 
         int enhanceCost = EquipmentData.enhanceCost(stack);
@@ -152,21 +294,22 @@ public class GgoWorkbenchScreen
                 : enhanceCost < 0 ? "[ 最大強化 ]"
                 : "[ 強化 +" + (EquipmentData.enhanceLevel(stack) + 1)
                         + " : " + enhanceCost + "クレジット ]";
-        drawCentered(g, enhanceLabel, BTN_X + BTN_W / 2, BTN_Y + 6, TEXT);
+        drawCentered(g, enhanceLabel, BTN_L_X + BTN_W / 2, BTN_Y + 5, TEXT);
         int repairCost = EquipmentData.repairCost(stack);
         drawCentered(g, repairCost < 0 ? "[ 修理 ]"
                         : "[ 修理 : " + repairCost + "クレジット ]",
-                BTN_X + BTN_W + 16 + BTN_W / 2, BTN_Y + 6, TEXT);
+                BTN_R_X + BTN_W / 2, BTN_Y + 5, TEXT);
 
-        // Effect summary under the buttons.
+        // Short effect summary between the buttons.
         String effect = effectLine(stack);
         if (!effect.isEmpty()) {
-            g.drawString(font, effect, BTN_X, BTN_Y + BTN_H + 8,
-                    TEXT_DIM, false);
+            if (font.width(effect) > 112) {
+                effect = font.plainSubstrByWidth(effect, 106) + "…";
+            }
+            drawCentered(g, effect, imageWidth / 2, BTN_Y + 1, INK);
         }
-        g.drawString(font, "アタッチメントは総督府アイテム商人で購入。"
-                + "ステイシアの窓でも付け替え可能",
-                BTN_X, BTN_Y + BTN_H + 20, TEXT_DIM, false);
+        drawCentered(g, "商人で購入 / ステイシアでも可",
+                imageWidth / 2, BTN_Y + 11, INK_DIM);
     }
 
     private static String effectLine(ItemStack stack) {
@@ -177,28 +320,19 @@ public class GgoWorkbenchScreen
         if (stack.getItem() instanceof GunItem gun
                 && gun.gunClass() != GunItem.GunClass.LIGHTBLADE) {
             return "威力 " + String.format("%.1f", gun.gunDamage(stack))
-                    + " / 弾倉 " + GunItem.magazineOf(stack)
-                    + "/" + gun.magazineSize(stack)
-                    + " / リロード " + gun.reloadTicks(stack) + "tick"
-                    + (level > 0 ? "（強化+" + level + "反映済み）" : "");
+                    + " 弾倉 " + GunItem.magazineOf(stack)
+                    + "/" + gun.magazineSize(stack);
         }
         if (level > 0) {
-            return "強化+" + level + "：武器は威力+"
-                    + (level * 4) + "%、防具は被ダメージ-"
-                    + level + "%（1部位ごと）";
+            return "強化+" + level + " 武器威力+" + (level * 4)
+                    + "% 防具被ダメ-" + level + "%";
         }
-        return "強化すると武器は威力、防具は被ダメージ軽減が上がる";
+        return "強化で威力/軽減アップ";
     }
 
     private void drawCentered(GuiGraphics g, String text, int cx, int y,
                               int color) {
         g.drawString(font, text, cx - font.width(text) / 2, y, color, false);
-    }
-
-    private void panel(GuiGraphics g, int x, int y, int w, int h) {
-        g.fill(x, y, x + w, y + h, PANEL);
-        frame(g, x, y, w, h, FRAME, 1);
-        g.fill(x, y, x + 14, y + 3, FRAME);
     }
 
     private static void frame(GuiGraphics g, int x, int y, int w, int h,
@@ -222,24 +356,47 @@ public class GgoWorkbenchScreen
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        double rx = mouseX - leftPos;
+        double ry = mouseY - topPos;
         if (button == 0 && minecraft != null
-                && minecraft.gameMode != null) {
-            double rx = mouseX - leftPos;
-            double ry = mouseY - topPos;
-            if (ry >= BTN_Y && ry < BTN_Y + BTN_H) {
-                if (rx >= BTN_X && rx < BTN_X + BTN_W) {
-                    minecraft.gameMode.handleInventoryButtonClick(
-                            menu.containerId,
-                            GgoWorkbenchMenu.BUTTON_ENHANCE);
+                && minecraft.gameMode != null
+                && ry >= BTN_Y && ry < BTN_Y + BTN_H) {
+            if (rx >= BTN_L_X && rx < BTN_L_X + BTN_W) {
+                minecraft.gameMode.handleInventoryButtonClick(
+                        menu.containerId,
+                        GgoWorkbenchMenu.BUTTON_ENHANCE);
+                return true;
+            }
+            if (rx >= BTN_R_X && rx < BTN_R_X + BTN_W) {
+                minecraft.gameMode.handleInventoryButtonClick(
+                        menu.containerId,
+                        GgoWorkbenchMenu.BUTTON_REPAIR);
+                return true;
+            }
+        }
+        // Enlarged click areas: the whole gun silhouette acts as the
+        // equipment slot, each 26px slot frame as its attachment slot.
+        if (button == 0 || button == 1) {
+            for (int i = 0; i < GunAttachmentItem.Slot.values().length; i++) {
+                int[] pos = GgoWorkbenchMenu.ATTACH_POS[i];
+                if (rx >= pos[0] - 6 && rx < pos[0] + 22
+                        && ry >= pos[1] - 6 && ry < pos[1] + 22
+                        && !(rx >= pos[0] && rx < pos[0] + 16
+                                && ry >= pos[1] && ry < pos[1] + 16)) {
+                    slotClicked(menu.slots.get(1 + i), 1 + i, button,
+                            ClickType.PICKUP);
                     return true;
                 }
-                int repairX = BTN_X + BTN_W + 16;
-                if (rx >= repairX && rx < repairX + BTN_W) {
-                    minecraft.gameMode.handleInventoryButtonClick(
-                            menu.containerId,
-                            GgoWorkbenchMenu.BUTTON_REPAIR);
-                    return true;
-                }
+            }
+            if (rx >= GUN_CX - 70 && rx < GUN_CX + 70
+                    && ry >= GUN_CY - 26 && ry < GUN_CY + 30
+                    && !(rx >= GgoWorkbenchMenu.EQUIP_X
+                            && rx < GgoWorkbenchMenu.EQUIP_X + 16
+                            && ry >= GgoWorkbenchMenu.EQUIP_Y
+                            && ry < GgoWorkbenchMenu.EQUIP_Y + 16)) {
+                slotClicked(menu.slots.get(0), 0, button,
+                        ClickType.PICKUP);
+                return true;
             }
         }
         return super.mouseClicked(mouseX, mouseY, button);
