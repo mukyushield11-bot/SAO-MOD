@@ -37,6 +37,8 @@ import net.minecraft.world.level.block.LanternBlock;
 import net.minecraft.world.level.block.LayeredCauldronBlock;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.StandingSignBlock;
+import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.SweetBerryBushBlock;
 import net.minecraft.world.level.block.TrapDoorBlock;
@@ -262,21 +264,6 @@ import net.minecraftforge.registries.RegistryObject;
  * regenerate once on next visit (layout432 bit, progression
  * kept), like fix427.
  *
- * fix436: named floors keep a fixed field instead of the
- * band/random layout: 1 はじまりの街, 47 フローリア +
- * 思い出の丘 (fix435), 55 グランザム + 西の山 (the western
- * snow mountain of 心の温度, with ゼーファン's nest on its
- * slope), 74 カームデット's rocky field with グリームアイズ
- * as boss, 75 コリニア (Roman main town, colosseum in front
- * of the fixed south transfer gate), and 100 紅玉宮 where
- * the whole floor is the boss room (no field / maze /
- * settlements / trash mobs; a safe gate antechamber at the
- * south rim, entering the palace hall starts the fight and
- * seals the corridor). Already-generated 55 / 75 / 100
- * regenerate once on next visit (layout436 bit, progression
- * kept, player builds on those floors overwritten); 1 / 47 /
- * 74 already had their fixed builds and are not rebuilt.
- *
  * fix434: twelve wide-field floors (24 / 41 / 60 / 79 / 98
  * jungle, 32 / 52 / 71 / 88 snow mountain, 46 savanna, 64
  * desert oasis, 82 volcanic field) are the counterpart of
@@ -308,6 +295,22 @@ import net.minecraftforge.registries.RegistryObject;
  * (familiar revival item). The garden is 圏内. Built once,
  * including a one-time retrofit onto an already-generated
  * floor 47 (recorded in AincradFloorData).
+ *
+ * fix441: floor 22 is fixed as コラルの村 (the main town,
+ * around the fixed south transfer gate: log houses, market
+ * stalls, a well, farms and residents, all 圏内) plus the
+ * log house on the south shore of the south-west lake
+ * (near the outer rim, forest and water all around, its
+ * own 圏内), joined by a lakeside path. The floor is
+ * forest and water -- a big SW lake, the SE pond, dense
+ * spruce/oak/birch woods outside the NW labyrinth -- and
+ * no field monsters spawn (configFor fieldMonsters=false,
+ * as before; only the labyrinth / boss room stay hostile).
+ * Generic settlements / outer districts / band landmarks /
+ * decor / grand architecture are skipped on 22 so nothing
+ * overwrites the fixed field. An already-generated floor
+ * 22 regenerates once on next visit (layout441 bit,
+ * progression kept, player builds on 22 overwritten).
  *
  * fix332: floor 55's field has the ice dragon's nest
  * (氷のドラゴンの巣) on the west side: a snow / packed-ice bowl
@@ -386,20 +389,6 @@ public class Aincrad {
 
     private static int dungeonQuadrant(int floor) {
         return quadrantRoles(floor)[0];
-    }
-
-    /** fix436: named floors with a fixed field (see header). */
-    static boolean namedFloor(int floor) {
-        return switch (floor) {
-            case 1, 47, 55, 74, 75, 100 -> true;
-            default -> false;
-        };
-    }
-
-    /** fix436: named floors whose fixed field is new in this
-     *  layout and which regenerate once if already generated. */
-    static boolean namedLayout436Floor(int floor) {
-        return floor == 55 || floor == 75 || floor == 100;
     }
 
     private static int landmarkQuadrant(int floor) {
@@ -502,15 +491,7 @@ public class Aincrad {
     private static int[] quadrantThemes(int floor) {
         // fix432: one theme per floor (its band theme) across
         // the whole island; quadrants no longer differ.
-        // fix436: named floors wear their fixed world, not
-        // the band theme (74 is rocky, not the 71-80 swamp).
-        int theme = switch (floor) {
-            case 1, 47, 75 -> 0; // grass / flower / Roman
-            case 55 -> 5;          // iron capital stone
-            case 74 -> 1;          // rocky mountains
-            case 100 -> 9;         // Ruby Palace black/red
-            default -> bandFor(floor);
-        };
+        int theme = bandFor(floor);
         return new int[]{theme, theme, theme, theme};
     }
 
@@ -587,11 +568,6 @@ public class Aincrad {
             if (nearSettlement) {
                 continue;
             }
-            // fix436: floor 55's gate stays off the west snow
-            // mountain / dragon nest (hostile field ground).
-            if (floor == 55 && Math.hypot(dx + 112, dz + 4) < 64) {
-                continue;
-            }
             // Outside the labyrinth rectangle (with margin), so
             // the safe circle does not swallow the maze entrance.
             // fix432: whole-dungeon floors have no outside -- the
@@ -622,14 +598,9 @@ public class Aincrad {
 
     /** fix307: centre of the one peripheral gate (floors 2+). */
     private static int[] peripheralGateCenter(int floor, int cx, int cz) {
-        // fix436: fixed south gates -- 75 コリニア's gate faces
-        // the colosseum / Roman town to its north, 100 紅玉宮's
-        // gate sits in the safe antechamber at the south rim.
-        if (floor == 75) {
-            return new int[]{cx, cz + 128};
-        }
-        if (floor == 100) {
-            return new int[]{cx, cz + 138};
+        if (floor == 22) {
+            // fix441: the gate stands in コラルの村 (main town).
+            return new int[]{cx, cz + 76};
         }
         int[] off = quadrantGateOffset(floor,
                 peripheralGateQuadrant(floor));
@@ -730,10 +701,11 @@ public class Aincrad {
                 return true;
             }
         }
-        // fix436: 75 コリニア main town (forum / colosseum /
-        // streets south of the labyrinth) is 圏内.
-        if (floor == 75 && Math.abs(x - cx) <= 78
-                && z - cz >= -72 && z - cz <= 140) {
+        // fix441: コラルの村 (main town around the gate) and
+        // the SW log house are 圏内.
+        if (floor == 22
+                && (Math.hypot(x - cx, z - (cz + 76)) <= 40
+                        || Math.hypot(x - (cx - 92), z - (cz + 92)) <= 24)) {
             return true;
         }
         // fix257: within 20 blocks of a quadrant transfer gate
@@ -768,10 +740,7 @@ public class Aincrad {
         // fix432: on whole-dungeon floors the gate safe pocket
         // sits inside the maze rectangle and still counts.
         // fix434: wide-field floors have no maze rectangle.
-        if (wholeDungeonFloor(floor) || wideFieldFloor(floor)
-                || floor == 100) {
-            // fix436: floor 100 has no maze rectangle; only
-            // the gate antechamber pocket is safe.
+        if (wholeDungeonFloor(floor) || wideFieldFloor(floor)) {
             return true;
         }
         DungeonGeom g = dungeonGeom(floor, c.getX(), c.getZ());
@@ -830,11 +799,6 @@ public class Aincrad {
 
     /** Boss arena centre for a floor (dungeon quadrant, fix197). */
     private static int[] arenaCenter(int floor, int cx, int cz) {
-        // fix436: 紅玉宮's boss room is the whole floor, so
-        // the arena centre is the island centre.
-        if (floor == 100) {
-            return new int[]{cx, cz};
-        }
         int[] sign = QUADRANT_SIGNS[dungeonQuadrant(floor)];
         int offset = ARENA_OFFSET * scaleFor(floor);
         return new int[]{cx + sign[0] * offset, cz + sign[1] * offset};
@@ -1089,7 +1053,8 @@ public class Aincrad {
             case 11 -> "レンガと石の街タフト";
             case 19 -> "ゴーストタウン、ラーベルグ";
             case 20 -> "昆虫のひだまりの森";
-            case 22 -> "湖と森のコラルの村";
+            case 22 -> "主街区コラルの村と南西の湖畔ログハウス"
+                    + "（森林と水・フィールドモンスターなし）";
             case 27 -> "迷宮区ロンバール";
             case 28 -> "岩と狼の狼ヶ原";
             case 35 -> "白壁赤屋根のミーシェと迷いの森";
@@ -1098,30 +1063,29 @@ public class Aincrad {
             case 48 -> "水車の街リンダース";
             case 49 -> "石造りのにぎやかなミュージェン";
             case 50 -> "迷路のような下町アルゲード";
-            case 55 -> "鉄の都グランザムと西の山・ゼーファンの巣";
+            case 55 -> "鉄の都グランザムと西の雪山・氷のドラゴンの巣";
             case 56 -> "丘の要塞とパニの村";
             case 57 -> "観光客で賑わうマーテン";
             case 59 -> "高地の田舎町ダナク";
             case 61 -> "白亜の城塞都市セルムブルグ";
             case 65 -> "ホラーな古城迷宮";
-            case 74 -> "岩山に囲まれたカームデット・グリームアイズの迷宮";
-            case 75 -> "主街区コリニア（古代ローマ風の街並み・転移門前のコロシアム）";
-            case 100 -> "紅玉宮（階層全体がボス部屋）";
+            case 74 -> "岩山に囲まれたカームデット";
+            case 75 -> "古代ローマ風コリニアとコロシアム";
+            case 100 -> "紅玉宮";
             default -> BAND_NAMES[(floor - 1) / 10] + "・" + FEATURE_NAMES[featureFor(floor)];
         };
         // fix432: one theme per floor; whole-dungeon floors say
         // so, canonical floors name their band theme (the
         // default label already contains it).
         if (wholeDungeonFloor(floor)) {
-            // fix436: named floors are their fixed field alone.
-        if (namedFloor(floor)) {
-            return base;
-        }
-        return base + "（" + quadrantThemeLabel(floor) + "）";
+            return base + "（" + quadrantThemeLabel(floor) + "）";
         }
         if (wideFieldFloor(floor)) {
             return base + "（" + wideFieldLabel(floor)
                     + "・迷宮区なし）";
+        }
+        if (floor == 22) {
+            return base; // fix441: fixed field alone
         }
         boolean canonical = !base.startsWith(BAND_NAMES[(floor - 1) / 10]);
         return floor > 10 && canonical
@@ -1209,11 +1173,7 @@ public class Aincrad {
             case 9 -> new FloorConfig(L_GENERIC, 19, 5, true);
             case 10 -> new FloorConfig(L_GENERIC, 23, 1, true);
             case 22 -> new FloorConfig(L_GENERIC, 24, 0, false); // no field mobs
-            // fix436: named floors.
-            case 55 -> new FloorConfig(L_GENERIC, 22, 1, true);
-            case 74 -> new FloorConfig(L_GENERIC, 20, 1, true);
-            case 75 -> new FloorConfig(L_GENERIC, 40, 0, true);
-            case 100 -> new FloorConfig(L_GENERIC, 24, 0, false);
+            case 100 -> new FloorConfig(L_GENERIC, 24, 0, true);
             default -> new FloorConfig(L_GENERIC,
                     15 + (floor % 4), floor % 7, true);
         };
@@ -1409,11 +1369,15 @@ public class Aincrad {
                 s.leaves = Blocks.OAK_LEAVES; s.feature = F_FLOWERS;
                 s.trees = 40; s.houses = 2;
             }
-            case 22 -> { // lake + forest log houses
-                s.surface = Blocks.GRASS_BLOCK; s.wall = Blocks.SPRUCE_LOG;
+            case 22 -> { // fix441 コラルの村 + SW log house
+                s.surface = Blocks.GRASS_BLOCK; s.sub = Blocks.DIRT;
+                s.accent = Blocks.MOSSY_COBBLESTONE;
+                s.wall = Blocks.SPRUCE_LOG;
                 s.roof = Blocks.SPRUCE_PLANKS; s.log = Blocks.SPRUCE_LOG;
                 s.leaves = Blocks.SPRUCE_LEAVES; s.feature = F_POND;
-                s.trees = 32; s.houses = 4;
+                s.road = Blocks.DIRT_PATH; s.plaza = Blocks.OAK_PLANKS;
+                s.trees = 64; s.houses = 0; s.plazaR = 9;
+                s.plazaShape = 0; s.roadPattern = 0; s.houseHeight = 4;
             }
             case 27 -> {
                 s.wall = Blocks.STONE_BRICKS; s.feature = F_MAZE; s.houses = 3;
@@ -1484,22 +1448,16 @@ public class Aincrad {
                 s.leaves = Blocks.DEAD_BUSH; s.lamp = Blocks.SOUL_LANTERN;
                 s.feature = F_CASTLE; s.trees = 20; s.houses = 2;
             }
-            case 74 -> { // rocky mountains (fix436 fixed field)
+            case 74 -> { // rocky mountains
                 s.surface = Blocks.STONE; s.sub = Blocks.COBBLESTONE;
-                s.accent = Blocks.ANDESITE;
                 s.wall = Blocks.STONE_BRICKS; s.roof = Blocks.DEEPSLATE_TILES;
-                s.log = Blocks.SPRUCE_LOG; s.leaves = Blocks.SPRUCE_LEAVES;
-                s.road = Blocks.COBBLESTONE; s.plaza = Blocks.STONE_BRICKS;
-                s.feature = F_HILL; s.houses = 4; s.trees = 14;
+                s.feature = F_HILL; s.houses = 4; s.trees = 8;
             }
-            case 75 -> { // Roman Corinea (fix436 fixed field)
-                s.surface = Blocks.GRASS_BLOCK; s.sub = Blocks.DIRT;
-                s.wall = Blocks.SANDSTONE; s.roof = Blocks.RED_TERRACOTTA;
-                s.road = Blocks.SMOOTH_STONE; s.plaza = Blocks.SMOOTH_QUARTZ;
-                s.accent = Blocks.QUARTZ_PILLAR;
-                s.log = Blocks.DARK_OAK_LOG; s.leaves = Blocks.OAK_LEAVES;
-                s.feature = F_MARKET; s.houses = 0; s.plazaR = 11;
-                s.trees = 0; s.roadPattern = 0;
+            case 75 -> { // Roman / colosseum
+                s.surface = Blocks.GRASS_BLOCK; s.wall = Blocks.SMOOTH_QUARTZ;
+                s.roof = Blocks.RED_TERRACOTTA; s.road = Blocks.SMOOTH_STONE;
+                s.plaza = Blocks.SMOOTH_QUARTZ; s.accent = Blocks.QUARTZ_PILLAR;
+                s.feature = F_MARKET; s.houses = 5; s.plazaR = 11;
             }
             case 100 -> { // Ruby Palace
                 s.surface = Blocks.POLISHED_BLACKSTONE; s.sub = Blocks.BLACKSTONE;
@@ -1626,8 +1584,7 @@ public class Aincrad {
         // (unlocked/cleared/visited) lives on the player, not
         // here, so it is kept.
         boolean regenerate427 = data.isGenerated(floor)
-                && ((namedLayout436Floor(floor)
-                                && !data.hasLayout436(floor))
+                && ((floor == 22 && !data.hasLayout441(floor))
                         || !data.hasLayout432(floor)
                         || (wideFieldFloor(floor)
                                 && !data.hasLayout434(floor))
@@ -1639,13 +1596,14 @@ public class Aincrad {
             SaoMod.LOGGER.info(
                     "Aincrad floor {} regenerating for unified "
                             + "theme / whole-dungeon / wide-field "
-                            + "layout (fix432/fix434/fix436)", floor);
+                            + "layout (fix432/fix434)", floor);
         }
         if (data.isGenerated(floor) && !regenerate427) {
             // fix307: one-time peripheral-gate retrofit.
             retrofitPeripheralLayout(level, floor, data);
             // fix332: floor-55 ice dragon nest (one-time build).
             ensureWhiteWyrmNest(level, floor, data);
+            ensureCanonical442(level, floor, data);
             // fix334: small buildings + labyrinth dressing (once).
             ensureFloorDecor(level, floor, data);
             // fix335: small item props (once).
@@ -1660,17 +1618,18 @@ public class Aincrad {
         // any of them as "already generated" instead of the old
         // behaviour of rebuilding the whole floor once whenever
         // the marker version changed.
-        if (!regenerate427 && !wideFieldFloor(floor)
-                && !namedLayout436Floor(floor)
+        if (!regenerate427 && floor != 22 && !wideFieldFloor(floor)
                 && hasGenerationMarker(level, cx, cz)) {
             data.markGenerated(floor);
             data.markLayout427(floor);
             data.markLayout432(floor);
             data.markLayout434(floor);
-            data.markLayout436(floor);
+        data.markLayout441(floor);
+            data.markLayout441(floor);
             retrofitPeripheralLayout(level, floor, data);
             ensureWhiteWyrmNest(level, floor, data);
             ensureMemoryHill(level, floor, data);
+            ensureCanonical442(level, floor, data);
             ensureFloorDecor(level, floor, data);
             // fix335: small item props (once).
             ensureSmallProps(level, floor, data);
@@ -1696,12 +1655,8 @@ public class Aincrad {
         // fix434: wide-field floors are open terrain rim to
         // rim -- no roads, districts, landmarks or maze.
         boolean wide = wideFieldFloor(floor);
-        // fix436: 100 is one boss room; 75's Roman builder
-        // lays its own streets. Neither gets generic dressing.
-        boolean ruby = floor == 100;
-        boolean roman = floor == 75;
         buildIsland(level, floor, cx, cz, s, random);
-        if (!whole && !wide && !ruby && !roman) {
+        if (!whole && !wide) {
             buildRoadsAndPlaza(level, floor, cx, cz, s);
             buildQuadrantRoads(level, floor, cx, cz, s);
         }
@@ -1716,23 +1671,17 @@ public class Aincrad {
             buildTransferGatePlaza(level, cx, cz, s);
         }
         int outer = 0;
-        if (!whole && !wide && !ruby) {
-            if (!roman) {
-                scatter(level, floor, cx, cz, s, random);
-                // fix436: 55's landmark is the west mountain
-                // (built last); no generic spires in the west.
-                if (floor != 55) {
-                    buildFeature(level, floor, cx, cz, s, random);
-                }
-            }
+        if (!whole && !wide) {
+            scatter(level, floor, cx, cz, s, random);
+            buildFeature(level, floor, cx, cz, s, random);
             buildLandmark(level, floor, cx, cz, s, random);
         }
-        if (!whole && floor >= 2 && !ruby && !roman) {
+        if (floor != 22 && !whole && floor >= 2) {
             // fix434: settlements sit in the flat clearings the
             // wide-field builder left for them.
             buildFloorSettlements(level, floor, cx, cz, s);
         }
-        if (!whole && !wide && !ruby && !roman) {
+        if (floor != 22 && !whole && !wide) {
             // fix195: fill the widened island with outer
             // districts, then field terrain (which only touches
             // open ground) and the boss arena / dungeon last.
@@ -1745,7 +1694,7 @@ public class Aincrad {
         // before the dungeon-field ruins, whose plotClear check
         // then keeps ruins off these structures, and before the
         // quadrant walls / boss arena, which stay untouched.
-        if (!whole && !wide && !ruby && !roman) {
+        if (floor != 22 && !whole && !wide) {
             buildBandThemeLandmarks(level, floor, cx, cz, s);
             // fix220: dungeon ruins outside towns/villages.
             buildDungeonFieldRuins(level, floor, cx, cz, s);
@@ -1764,7 +1713,7 @@ public class Aincrad {
         // fix334: small field buildings + labyrinth dressing.
         // Last, so plotClear sees every earlier structure and
         // only open ground is used.
-        if (!wide && !ruby && !roman) {
+        if (floor != 22 && !wide) {
             buildFloorDecor(level, floor, cx, cz, s);
             // fix335: small item props (planters / lanterns /
             // hanging decor), after the small buildings.
@@ -1773,21 +1722,17 @@ public class Aincrad {
         // fix427: grand quadrant architecture (arches /
         // pavilions / fountains / lamp avenues), last so its
         // plot checks see every earlier structure.
-        int grand = (ruby || roman) ? 0
+        int grand = floor == 22 ? 0
                 : buildGrandQuadrants(level, floor, cx, cz, s);
-        // fix436: named fixed fields last, so generic dressing
-        // never overwrites them (55 mountain keeps the nest
-        // bowl and gate plaza; 75 Roman town; 100 palace hall
-        // was built as the boss arena above).
-        if (floor == 55) {
-            buildWestSnowMountain(level, cx, cz, s);
-        } else if (roman) {
-            buildRomanCorinea(level, cx, cz, s);
-            // Gate plaza again on top of the town paving.
+        // fix441: コラルの村 + SW log house last, so generic
+        // dressing never overwrites them; gate again on top.
+        if (floor == 22) {
+            buildCoralVillage(level, cx, cz, s);
             buildQuadrantGates(level, floor, cx, cz, s);
         }
         // fix435: 思い出の丘 last, so nothing overwrites it.
         ensureMemoryHill(level, floor, data);
+            ensureCanonical442(level, floor, data);
 
         if (mainTownFloor(floor)) {
             // Transfer gate last so landmarks never overwrite it.
@@ -1810,7 +1755,7 @@ public class Aincrad {
         set(level, cx, SURFACE_Y - 1, cz, Blocks.CHISELED_DEEPSLATE);
         // fix434: obsidian under the combo marks wide-field.
         set(level, cx, SURFACE_Y - 4, cz, Blocks.OBSIDIAN);
-        if (!whole && !ruby) {
+        if (!whole) {
             spawnAmbient(level, floor, cx, cz, s);
         }
         // fix223: record it so no later teleport rebuilds it.
@@ -1818,7 +1763,6 @@ public class Aincrad {
         data.markLayout427(floor);
         data.markLayout432(floor);
         data.markLayout434(floor);
-        data.markLayout436(floor);
         data.markLayout439(floor);
         data.markPeripheralLayout(floor);
         data.markDecor334(floor);
@@ -2326,6 +2270,343 @@ public class Aincrad {
                     s.houseHeight);
         }
     }
+
+
+    // ---- fix442: canonical floor themes / towns (source list) --
+    // Floors 1,2,3,4,5,6,8,11,19,20,22,27,28,35,39,47,48,49,
+    // 50,55,56,57,59,61,65,74,75,100 wear their source theme:
+    // main town + named sub-locations from the list (comments in
+    // the source are ignored). Dedicated builders already cover
+    // 22/28/35/47/48/50/55/74/75/100; this one-time overlay adds
+    // the missing named spots on every listed floor (fresh build
+    // or retrofit onto an already-generated floor, recorded in
+    // AincradFloorData.layout442 so it never repeats / never
+    // overwrites later player builds).
+
+    static boolean canonical442Floor(int floor) {
+        return switch (floor) {
+            case 1, 2, 3, 4, 5, 6, 8, 11, 19, 20, 22, 27, 28,
+                    35, 39, 47, 48, 49, 50, 55, 56, 57, 59, 61,
+                    65, 74, 75, 100 -> true;
+            default -> false;
+        };
+    }
+
+    private static void ensureCanonical442(ServerLevel level,
+                                           int floor,
+                                           AincradFloorData data) {
+        if (!canonical442Floor(floor) || data.hasLayout442(floor)) {
+            return;
+        }
+        BlockPos c = center(floor);
+        buildCanonical442(level, floor, c.getX(), c.getZ(),
+                styleFor(floor));
+        data.markLayout442(floor);
+        SaoMod.LOGGER.info(
+                "Aincrad floor {} canonical theme/town overlay "
+                        + "(fix442) built", floor);
+    }
+
+    /** Deterministic named-spot anchor: 0=near gate, 1/2=outer
+     *  settlements, 3=landmark feature, 4/5=field offsets. */
+    private static int[] canonSpot(int floor, int cx, int cz,
+                                   int kind) {
+        int scale = scaleFor(floor);
+        List<int[]> settlements = settlementCenters(floor, cx, cz);
+        return switch (kind) {
+            case 1 -> settlements.size() > 0 ? settlements.get(0)
+                    : new int[]{cx - 24 * scale, cz + 18 * scale};
+            case 2 -> settlements.size() > 1 ? settlements.get(1)
+                    : new int[]{cx + 24 * scale, cz + 18 * scale};
+            case 3 -> featureCenter(floor, cx, cz);
+            case 4 -> new int[]{cx - 30 * scale, cz - 24 * scale};
+            case 5 -> new int[]{cx + 30 * scale, cz - 24 * scale};
+            default -> {
+                BlockPos gate = arrivalGatePos(floor);
+                yield new int[]{gate.getX() + 12, gate.getZ() + 10};
+            }
+        };
+    }
+
+    private static void canonSign(ServerLevel level, int x, int z,
+                                  String line1, String line2) {
+        BlockPos pos = new BlockPos(x, SURFACE_Y + 1, z);
+        level.setBlock(pos, Blocks.OAK_SIGN.defaultBlockState()
+                .setValue(StandingSignBlock.ROTATION, 0), 2);
+        if (level.getBlockEntity(pos) instanceof SignBlockEntity sign) {
+            sign.setText(sign.getFrontText()
+                    .setMessage(0, Component.literal(line1))
+                    .setMessage(1, Component.literal(line2)), true);
+            sign.setChanged();
+        }
+    }
+
+    /** Clear a small disc and pave it (named-spot plot). */
+    private static void canonPlot(ServerLevel level, int x, int z,
+                                  int r, Block ground) {
+        for (int dx = -r; dx <= r; dx++) {
+            for (int dz = -r; dz <= r; dz++) {
+                if (Math.hypot(dx, dz) > r) {
+                    continue;
+                }
+                for (int y = 1; y <= 14; y++) {
+                    set(level, x + dx, SURFACE_Y + y, z + dz,
+                            Blocks.AIR);
+                }
+                set(level, x + dx, SURFACE_Y, z + dz, ground);
+            }
+        }
+    }
+
+    /** Named gateway arch + sign + lamps on a paved plot. */
+    private static void canonArch(ServerLevel level, int x, int z,
+                                  Block mat, Block accent,
+                                  String line1, String line2) {
+        canonPlot(level, x, z, 6, Blocks.STONE_BRICKS);
+        for (int side : new int[]{-3, 3}) {
+            box(level, x + side, SURFACE_Y + 1, z,
+                    x + side, SURFACE_Y + 5, z, mat);
+            set(level, x + side, SURFACE_Y + 6, z, Blocks.LANTERN);
+        }
+        box(level, x - 3, SURFACE_Y + 5, z, x + 3, SURFACE_Y + 5, z,
+                accent);
+        set(level, x, SURFACE_Y + 6, z, accent);
+        canonSign(level, x, z + 2, line1, line2);
+    }
+
+    /** Small named village/town cluster (3 houses + stall). */
+    private static void canonVillage(ServerLevel level, int x, int z,
+                                     Style s, String line1,
+                                     String line2) {
+        canonPlot(level, x, z, 12, s.surface);
+        for (int d = -12; d <= 12; d++) {
+            set(level, x + d, SURFACE_Y, z, s.road);
+            set(level, x, SURFACE_Y, z + d, s.road);
+        }
+        buildHouse(level, x - 6, z - 5, s, 0, 3, 2, 3);
+        buildHouse(level, x + 6, z - 5, s, 1, 3, 2, 3);
+        buildHouse(level, x + 6, z + 6, s, 2, 2, 2, 3);
+        buildStall(level, x - 5, z + 6, x + z);
+        canonSign(level, x, z + 2, line1, line2);
+    }
+
+    /** Themed prop ring (flowers / rocks / crystals / bones). */
+    private static void canonProps(ServerLevel level, int x, int z,
+                                   Block prop, int count, int seed) {
+        Random random = new Random(0xCA442L + seed * 7919L);
+        for (int i = 0; i < count; i++) {
+            int dx = random.nextInt(25) - 12;
+            int dz = random.nextInt(25) - 12;
+            if (Math.hypot(dx, dz) < 3) {
+                continue;
+            }
+            set(level, x + dx, SURFACE_Y + 1, z + dz, prop);
+        }
+    }
+
+    private static void buildCanonical442(ServerLevel level, int floor,
+                                          int cx, int cz, Style s) {
+        int[] gate = canonSpot(floor, cx, cz, 0);
+        int[] a = canonSpot(floor, cx, cz, 1);
+        int[] b = canonSpot(floor, cx, cz, 2);
+        int[] f = canonSpot(floor, cx, cz, 3);
+        int[] d = canonSpot(floor, cx, cz, 4);
+        int[] e = canonSpot(floor, cx, cz, 5);
+        switch (floor) {
+            case 1 -> { // はじまりの街 + 黒鉄宮/西フィールド/ホルンカ/トールバーナ
+                canonArch(level, gate[0], gate[1], Blocks.SANDSTONE,
+                        Blocks.TERRACOTTA, "はじまりの街", "主街区");
+                canonVillage(level, a[0], a[1], s, "ホルンカ",
+                        "アニールブレードのクエスト");
+                canonVillage(level, b[0], b[1], s, "トールバーナ",
+                        "南ヨーロッパ風の街");
+                canonArch(level, f[0], f[1], Blocks.DEEPSLATE_BRICKS,
+                        Blocks.IRON_BLOCK, "黒鉄宮",
+                        "監獄・蘇生者の間・生命の碑");
+                canonProps(level, d[0], d[1], Blocks.OAK_SAPLING, 24, 1);
+                canonSign(level, d[0], d[1], "西フィールド",
+                        "フレンジーボアの草原");
+                canonSign(level, e[0], e[1], "森のフィールド",
+                        "迷宮区への道");
+            }
+            case 2 -> { // 牛 / ウルバス + マロメ + タラン + 体術の高台
+                canonArch(level, gate[0], gate[1], Blocks.TERRACOTTA,
+                        Blocks.HAY_BLOCK, "ウルバス", "第2層 主街区");
+                canonVillage(level, a[0], a[1], s, "マロメ", "南東の村");
+                canonVillage(level, b[0], b[1], s, "タラン",
+                        "タラン饅頭の村");
+                canonProps(level, f[0], f[1], Blocks.HAY_BLOCK, 18, 2);
+                canonSign(level, f[0], f[1], "牧草地",
+                        "トレンブリング・オックス");
+                canonArch(level, d[0], d[1], Blocks.COBBLESTONE,
+                        Blocks.OAK_LOG, "高台", "体術クエスト");
+            }
+            case 3 -> { // 森 / ズムフト + 迷い霧の森 + 黒エルフ野営地 + 女王蜘蛛の洞窟
+                canonArch(level, gate[0], gate[1], Blocks.DARK_OAK_LOG,
+                        Blocks.MOSS_BLOCK, "ズムフト", "第3層 主街区");
+                canonProps(level, a[0], a[1], Blocks.DARK_OAK_SAPLING,
+                        36, 3);
+                canonSign(level, a[0], a[1], "迷い霧の森",
+                        "エルフ戦争クエスト起点");
+                canonVillage(level, b[0], b[1], s, "黒エルフの野営地",
+                        "天幕・食事・入浴");
+                canonArch(level, f[0], f[1], Blocks.COBBLESTONE,
+                        Blocks.COBWEB, "女王蜘蛛の洞窟",
+                        "ネフィラ・レジーナ");
+                canonProps(level, f[0], f[1], Blocks.COBWEB, 20, 33);
+            }
+            case 4 -> { // 水路の都ロービア + ヨフェル城
+                canonArch(level, gate[0], gate[1], Blocks.WHITE_TERRACOTTA,
+                        Blocks.BLUE_TERRACOTTA, "ロービア",
+                        "第4層 主街区・水の都");
+                canonProps(level, a[0], a[1], Blocks.LIGHT_BLUE_STAINED_GLASS, 16, 4);
+                canonSign(level, a[0], a[1], "水路", "舟で移動");
+                canonArch(level, f[0], f[1], Blocks.DEEPSLATE_BRICKS,
+                        Blocks.PURPLE_TERRACOTTA, "ヨフェル城",
+                        "黒エルフの城塞");
+            }
+            case 5 -> { // 遺跡カルルイン + シヤーヤ + マナナレナ + 地下墓地
+                canonArch(level, gate[0], gate[1], Blocks.PRISMARINE_BRICKS,
+                        Blocks.DARK_PRISMARINE, "カルルイン",
+                        "第5層 主街区・遺跡の街");
+                canonVillage(level, a[0], a[1], s, "シヤーヤの村",
+                        "黒エルフの小村");
+                canonVillage(level, b[0], b[1], s, "マナナレナの村",
+                        "螺旋状の村");
+                canonArch(level, f[0], f[1], Blocks.MOSSY_STONE_BRICKS,
+                        Blocks.SOUL_LANTERN, "地下墓地",
+                        "アストラル・ゴーレム");
+            }
+            case 6 -> { // パズル スタキオン + スリバス + ガレ城 + タルファ湖 + ムルツキ
+                canonArch(level, gate[0], gate[1], Blocks.SMOOTH_QUARTZ,
+                        Blocks.WHITE_CONCRETE, "スタキオン",
+                        "第6層 主街区・パズルの街");
+                canonVillage(level, a[0], a[1], s, "スリバスの街",
+                        "橋の街");
+                canonVillage(level, b[0], b[1], s, "ムルツキの村",
+                        "ケバブ屋とカレー屋");
+                canonArch(level, d[0], d[1], Blocks.DEEPSLATE_BRICKS,
+                        Blocks.PURPLE_TERRACOTTA, "ガレ城",
+                        "黒エルフの城");
+                canonProps(level, f[0], f[1], Blocks.LIGHT_BLUE_STAINED_GLASS, 28, 6);
+                canonSign(level, f[0], f[1], "タルファ湖", "星形の湖");
+            }
+            case 8 -> {
+                canonArch(level, gate[0], gate[1], Blocks.OAK_PLANKS,
+                        Blocks.BIRCH_PLANKS, "フリーベン",
+                        "第8層 主街区");
+                canonProps(level, f[0], f[1], Blocks.POPPY, 30, 8);
+            }
+            case 11 -> {
+                canonArch(level, gate[0], gate[1], Blocks.BRICKS,
+                        Blocks.STONE_BRICKS, "タフト", "第11層 主街区");
+                canonSign(level, a[0], a[1], "月夜の黒猫団",
+                        "ホームの街");
+            }
+            case 19 -> { // ゴーストタウン + グリセルダの墓
+                canonArch(level, gate[0], gate[1], Blocks.COBBLESTONE,
+                        Blocks.DARK_OAK_PLANKS, "ラーベルグ",
+                        "第19層 主街区");
+                canonProps(level, f[0], f[1], Blocks.DEAD_BUSH, 24, 19);
+                canonPlot(level, d[0], d[1], 4, Blocks.GRASS_BLOCK);
+                box(level, d[0], SURFACE_Y + 1, d[1],
+                        d[0], SURFACE_Y + 2, d[1], Blocks.STONE_BRICKS);
+                canonSign(level, d[0], d[1] + 2, "グリセルダの墓",
+                        "黄金林檎");
+                canonProps(level, d[0], d[1], Blocks.WHITE_TULIP, 10, 191);
+            }
+            case 20 -> {
+                canonArch(level, gate[0], gate[1], Blocks.OAK_LOG,
+                        Blocks.OAK_LEAVES, "ひだまりの森", "第20層");
+                canonProps(level, f[0], f[1], Blocks.OAK_SAPLING, 36, 20);
+                canonSign(level, a[0], a[1], "昆虫の森",
+                        "レベル上げの森");
+            }
+            case 22 -> canonSign(level, gate[0], gate[1],
+                    "コラルの村", "第22層 主街区");
+            case 27 -> canonArch(level, gate[0], gate[1],
+                    Blocks.STONE_BRICKS, Blocks.DEEPSLATE_BRICKS,
+                    "ロンバール", "第27層 迷宮区");
+            case 28 -> canonSign(level, gate[0], gate[1],
+                    "狼ヶ原", "第28層");
+            case 35 -> canonSign(level, gate[0], gate[1],
+                    "ミーシェ", "第35層 主街区");
+            case 39 -> {
+                canonArch(level, gate[0], gate[1], Blocks.OAK_PLANKS,
+                        Blocks.HAY_BLOCK, "ノルフィレット",
+                        "第39層・田舎町");
+                canonProps(level, f[0], f[1], Blocks.WHEAT, 30, 39);
+                canonSign(level, a[0], a[1], "血盟騎士団",
+                        "旧本部の町");
+            }
+            case 47 -> {
+                canonArch(level, gate[0], gate[1],
+                        Blocks.WHITE_TERRACOTTA, Blocks.PINK_TERRACOTTA,
+                        "フローリア", "第47層 主街区");
+                canonProps(level, a[0], a[1], Blocks.PINK_TULIP, 36, 47);
+            }
+            case 48 -> canonSign(level, gate[0], gate[1],
+                    "リンダース", "第48層 主街区");
+            case 49 -> {
+                canonArch(level, gate[0], gate[1], Blocks.STONE_BRICKS,
+                        Blocks.DEEPSLATE_TILES, "ミュージェン",
+                        "第49層 主街区");
+                canonSign(level, a[0], a[1], "情報屋アルゴ",
+                        "フラグボス情報");
+            }
+            case 50 -> canonSign(level, gate[0], gate[1],
+                    "アルゲード", "第50層 主街区");
+            case 55 -> {
+                canonArch(level, gate[0], gate[1], Blocks.STONE_BRICKS,
+                        Blocks.IRON_BLOCK, "グランザム",
+                        "第55層 主街区・鉄の都");
+                canonSign(level, a[0], a[1], "迷宮区前",
+                        "赤茶の大地");
+                canonProps(level, a[0], a[1], Blocks.RED_SAND, 20, 55);
+            }
+            case 56 -> {
+                canonArch(level, gate[0], gate[1], Blocks.STONE_BRICKS,
+                        Blocks.COBBLESTONE, "パニの村", "第56層");
+                canonArch(level, f[0], f[1], Blocks.STONE_BRICKS,
+                        Blocks.IRON_BLOCK, "聖竜連合本部",
+                        "丘の上の要塞");
+            }
+            case 57 -> {
+                canonArch(level, gate[0], gate[1], Blocks.SANDSTONE,
+                        Blocks.ORANGE_TERRACOTTA, "マーテン",
+                        "第57層 主街区");
+                canonSign(level, a[0], a[1], "観光の街",
+                        "プレイヤーで賑わう");
+            }
+            case 59 -> {
+                canonArch(level, gate[0], gate[1], Blocks.OAK_PLANKS,
+                        Blocks.HAY_BLOCK, "ダナク", "第59層 主街区");
+                canonProps(level, f[0], f[1], Blocks.GRASS, 30, 59);
+            }
+            case 61 -> {
+                canonArch(level, gate[0], gate[1], Blocks.SMOOTH_QUARTZ,
+                        Blocks.POLISHED_DIORITE, "セルムブルグ",
+                        "第61層 主街区・城塞都市");
+                canonSign(level, a[0], a[1], "アスナの私邸",
+                        "白亜の花崗岩の家々");
+            }
+            case 65 -> {
+                canonArch(level, gate[0], gate[1],
+                        Blocks.DEEPSLATE_BRICKS, Blocks.BLACKSTONE,
+                        "古城迷宮", "第65層・ホラー");
+                canonProps(level, gate[0], gate[1], Blocks.COBWEB,
+                        16, 65);
+            }
+            case 74 -> canonSign(level, gate[0], gate[1],
+                    "カームデット", "第74層 主街区");
+            case 75 -> canonSign(level, gate[0], gate[1],
+                    "コリニア", "第75層 主街区");
+            case 100 -> canonSign(level, gate[0], gate[1],
+                    "紅玉宮", "第100層");
+            default -> { }
+        }
+    }
+
 
     private static void buildHouse(ServerLevel level, int hx, int hz, Style s,
                                    int roofStyle, int halfW, int halfD) {
@@ -3975,6 +4256,390 @@ public class Aincrad {
         }
     }
 
+
+    // ---- fix441: 22層 コラルの村 + 南西ログハウス ----------------
+
+    /** fix441: コラルの村 centre (the fixed transfer gate). */
+    private static int[] coralVillageCenter(int cx, int cz) {
+        return new int[]{cx, cz + 76};
+    }
+
+    /** fix441: SW log-house centre (south shore of the lake). */
+    private static int[] coralLogHouseCenter(int cx, int cz) {
+        return new int[]{cx - 92, cz + 92};
+    }
+
+    /**
+     * fix441: floor 22 fixed field. コラルの村 is the main
+     * town around the south transfer gate (log houses, market
+     * stalls for food / daily goods, a well, small farms,
+     * residents); the log house stands alone on the south
+     * shore of the big south-west lake near the outer rim,
+     * forest and water all around it. A dirt path joins the
+     * village to the house along the lake's north shore.
+     * Both are 圏内 (isSafeZone); no field monsters spawn on
+     * this floor at all (configFor), only the NW labyrinth
+     * and its boss room stay hostile.
+     */
+    private static void buildCoralVillage(ServerLevel level,
+                                          int cx, int cz, Style s) {
+        int[] v = coralVillageCenter(cx, cz);
+        int[] h = coralLogHouseCenter(cx, cz);
+        buildCoralLake(level, cx, cz);
+        buildCoralForest(level, cx, cz);
+        // Village plot: clear, grass, dirt-path cross + plaza.
+        for (int dx = -42; dx <= 42; dx++) {
+            for (int dz = -42; dz <= 42; dz++) {
+                if (Math.hypot(dx, dz) > 42) {
+                    continue;
+                }
+                int x = v[0] + dx;
+                int z = v[1] + dz;
+                for (int y = 1; y <= 22; y++) {
+                    set(level, x, SURFACE_Y + y, z, Blocks.AIR);
+                }
+                Block ground = Blocks.GRASS_BLOCK;
+                if (Math.hypot(dx, dz) <= 10) {
+                    ground = (dx + dz) % 2 == 0
+                            ? Blocks.OAK_PLANKS : Blocks.SPRUCE_PLANKS;
+                } else if (Math.abs(dx) <= 2 || Math.abs(dz) <= 2) {
+                    ground = Blocks.DIRT_PATH;
+                }
+                set(level, x, SURFACE_Y, z, ground);
+            }
+        }
+        // Log houses around the plaza (spruce-log walls).
+        int[][] houses = {{-24, -18}, {24, -18}, {-28, 6}, {28, 6},
+                {-18, 24}, {18, 24}, {0, -30}};
+        for (int i = 0; i < houses.length; i++) {
+            buildHouse(level, v[0] + houses[i][0], v[1] + houses[i][1],
+                    s, 0, 4, 3, 4);
+        }
+        // Market stalls (food / daily goods) + well + lamps.
+        buildStall(level, v[0] - 13, v[1] - 8, 22);
+        buildStall(level, v[0] + 13, v[1] - 8, 24);
+        buildStall(level, v[0] - 13, v[1] + 12, 26);
+        buildStall(level, v[0] + 13, v[1] + 12, 28);
+        for (int dx = -2; dx <= 2; dx++) {
+            for (int dz = -2; dz <= 2; dz++) {
+                if (Math.max(Math.abs(dx), Math.abs(dz)) == 2) {
+                    set(level, v[0] + dx, SURFACE_Y + 1, v[1] - 16 + dz,
+                            Blocks.COBBLESTONE);
+                } else {
+                    set(level, v[0] + dx, SURFACE_Y, v[1] - 16 + dz,
+                            Blocks.WATER);
+                }
+            }
+        }
+        for (int[] post : new int[][]{{-2, -18}, {2, -18},
+                {-2, -14}, {2, -14}}) {
+            for (int y = 1; y <= 4; y++) {
+                set(level, v[0] + post[0], SURFACE_Y + y,
+                        v[1] + post[1], Blocks.SPRUCE_LOG);
+            }
+        }
+        box(level, v[0] - 3, SURFACE_Y + 5, v[1] - 19,
+                v[0] + 3, SURFACE_Y + 5, v[1] - 13,
+                Blocks.SPRUCE_PLANKS);
+        for (int[] lamp : new int[][]{{-8, -8}, {8, -8}, {-8, 8},
+                {8, 8}, {-20, 0}, {20, 0}, {0, 18}}) {
+            lampPost(level, v[0] + lamp[0], v[1] + lamp[1]);
+        }
+        // Small farms east / west of the village.
+        for (int side : new int[]{-1, 1}) {
+            int fx = v[0] + side * 36;
+            for (int dx = -4; dx <= 4; dx++) {
+                for (int dz = -6; dz <= 6; dz++) {
+                    set(level, fx + dx, SURFACE_Y, v[1] + dz,
+                            dx == 0 ? Blocks.WATER : Blocks.FARMLAND);
+                    if (dx != 0 && dz % 2 == 0) {
+                        set(level, fx + dx, SURFACE_Y + 1, v[1] + dz,
+                                (dx + dz) % 3 == 0 ? Blocks.CARROTS
+                                        : Blocks.WHEAT);
+                    }
+                }
+            }
+        }
+        buildCoralLogHouse(level, h[0], h[1], s);
+        buildCoralPath(level, cx, cz);
+        // Residents + village cats (ambient, persistent).
+        int[][] folks = {{-10, 4}, {10, 4}, {-16, -12}, {16, -12},
+                {-6, 16}, {6, 16}};
+        for (int[] f : folks) {
+            spawnAmbientMob(level, 22, EntityType.VILLAGER,
+                    v[0] + f[0], v[1] + f[1], "コラルの村の住民");
+        }
+        spawnAmbientMob(level, 22, EntityType.CAT,
+                v[0] + 4, v[1] + 6, null);
+        spawnAmbientMob(level, 22, EntityType.CAT,
+                h[0] + 6, h[1] + 8, null);
+    }
+
+    /** fix441: the big south-west lake (ellipse, rim-clipped). */
+    private static void buildCoralLake(ServerLevel level,
+                                       int cx, int cz) {
+        int lx = cx - 88;
+        int lz = cz + 122;
+        for (int dx = -56; dx <= 56; dx++) {
+            for (int dz = -34; dz <= 34; dz++) {
+                int x = lx + dx;
+                int z = lz + dz;
+                if (Math.hypot(x - cx, z - cz) > radiusFor(22) - 3) {
+                    continue;
+                }
+                double e = (dx / 52.0) * (dx / 52.0)
+                        + (dz / 30.0) * (dz / 30.0);
+                if (e > 1.18) {
+                    continue;
+                }
+                for (int y = 1; y <= 22; y++) {
+                    set(level, x, SURFACE_Y + y, z, Blocks.AIR);
+                }
+                if (e <= 1.0) {
+                    set(level, x, SURFACE_Y, z, Blocks.WATER);
+                    set(level, x, SURFACE_Y - 1, z, Blocks.SAND);
+                } else {
+                    set(level, x, SURFACE_Y, z, Blocks.SAND);
+                }
+            }
+        }
+        for (int[] pad : new int[][]{{-20, -8}, {8, 4}, {-4, 12},
+                {24, -4}, {-34, 6}, {14, 14}}) {
+            set(level, lx + pad[0], SURFACE_Y + 1, lz + pad[1],
+                    Blocks.LILY_PAD);
+        }
+        // Reeds on the north shore.
+        for (int dx = -40; dx <= 40; dx += 4) {
+            int dz = (int) Math.round(
+                    -30 * Math.sqrt(Math.max(0,
+                            1 - (dx / 52.0) * (dx / 52.0))));
+            set(level, lx + dx, SURFACE_Y + 1, lz + dz - 1,
+                    Blocks.SUGAR_CANE);
+            set(level, lx + dx, SURFACE_Y + 2, lz + dz - 1,
+                    Blocks.SUGAR_CANE);
+        }
+    }
+
+    /** fix441: dense forest outside the NW labyrinth / plots. */
+    private static void buildCoralForest(ServerLevel level,
+                                         int cx, int cz) {
+        int[] v = coralVillageCenter(cx, cz);
+        int[] h = coralLogHouseCenter(cx, cz);
+        Random random = new Random(0xC04A122L);
+        for (int i = 0; i < 900; i++) {
+            double angle = random.nextDouble() * Math.PI * 2;
+            double dist = 24 + random.nextDouble()
+                    * (radiusFor(22) - 30);
+            int x = cx + (int) Math.round(Math.cos(angle) * dist);
+            int z = cz + (int) Math.round(Math.sin(angle) * dist);
+            int dx = x - cx;
+            int dz = z - cz;
+            double lake = ((x - (cx - 88)) / 56.0)
+                    * ((x - (cx - 88)) / 56.0)
+                    + ((z - (cz + 122)) / 34.0)
+                    * ((z - (cz + 122)) / 34.0);
+            if ((dx < 0 && dz < 0) // NW labyrinth quadrant
+                    || Math.hypot(x - v[0], z - v[1]) < 46
+                    || Math.hypot(x - h[0], z - h[1]) < 24
+                    || lake <= 1.25
+                    || Math.abs(dx) <= 3 || Math.abs(dz) <= 3
+                    || !level.getBlockState(
+                            new BlockPos(x, SURFACE_Y, z))
+                            .is(Blocks.GRASS_BLOCK)
+                    || !level.getBlockState(
+                            new BlockPos(x, SURFACE_Y + 1, z)).isAir()) {
+                continue;
+            }
+            Block log = i % 5 == 0 ? Blocks.BIRCH_LOG
+                    : i % 3 == 0 ? Blocks.OAK_LOG : Blocks.SPRUCE_LOG;
+            Block leaves = log == Blocks.BIRCH_LOG
+                    ? Blocks.BIRCH_LEAVES
+                    : log == Blocks.OAK_LOG ? Blocks.OAK_LEAVES
+                    : Blocks.SPRUCE_LEAVES;
+            int height = 5 + random.nextInt(4);
+            for (int y = 1; y <= height; y++) {
+                set(level, x, SURFACE_Y + y, z, log);
+            }
+            for (int layer = 0; layer < 3; layer++) {
+                int r = 2 - layer;
+                int y = SURFACE_Y + height - 1 + layer;
+                for (int ox = -r; ox <= r; ox++) {
+                    for (int oz = -r; oz <= r; oz++) {
+                        if (ox == 0 && oz == 0 && layer < 2) {
+                            continue;
+                        }
+                        if (Math.abs(ox) == r && Math.abs(oz) == r
+                                && random.nextBoolean()) {
+                            continue;
+                        }
+                        if (level.getBlockState(
+                                new BlockPos(x + ox, y, z + oz))
+                                .isAir()) {
+                            set(level, x + ox, y, z + oz, leaves);
+                        }
+                    }
+                }
+            }
+            set(level, x, SURFACE_Y + height + 2, z, leaves);
+        }
+    }
+
+    /** fix441: the lakeside log house (porch faces the lake). */
+    private static void buildCoralLogHouse(ServerLevel level,
+                                           int hx, int hz, Style s) {
+        int hw = 7;
+        int hd = 5;
+        int height = 4;
+        for (int dx = -hw - 4; dx <= hw + 4; dx++) {
+            for (int dz = -hd - 4; dz <= hd + 7; dz++) {
+                for (int y = 1; y <= 24; y++) {
+                    set(level, hx + dx, SURFACE_Y + y, hz + dz,
+                            Blocks.AIR);
+                }
+                if (Math.abs(dx) > hw || Math.abs(dz) > hd) {
+                    if (!level.getBlockState(new BlockPos(
+                            hx + dx, SURFACE_Y, hz + dz))
+                            .is(Blocks.WATER)) {
+                        set(level, hx + dx, SURFACE_Y, hz + dz,
+                                Blocks.GRASS_BLOCK);
+                    }
+                }
+            }
+        }
+        // Floor, log walls, corner posts, windows, south door.
+        for (int dx = -hw; dx <= hw; dx++) {
+            for (int dz = -hd; dz <= hd; dz++) {
+                set(level, hx + dx, SURFACE_Y, hz + dz,
+                        Blocks.SPRUCE_PLANKS);
+                boolean wall = Math.abs(dx) == hw
+                        || Math.abs(dz) == hd;
+                if (!wall) {
+                    continue;
+                }
+                boolean corner = Math.abs(dx) == hw
+                        && Math.abs(dz) == hd;
+                for (int y = 1; y <= height; y++) {
+                    Block block = corner || y == 1 || y == height
+                            ? Blocks.SPRUCE_LOG : Blocks.SPRUCE_PLANKS;
+                    if (y == 2 || y == 3) {
+                        if ((Math.abs(dz) == hd
+                                && (dx == -4 || dx == 4))
+                                || (Math.abs(dx) == hw && dz == 0)) {
+                            block = Blocks.GLASS_PANE;
+                        }
+                    }
+                    set(level, hx + dx, SURFACE_Y + y, hz + dz, block);
+                }
+            }
+        }
+        for (int y = 1; y <= 2; y++) {
+            set(level, hx, SURFACE_Y + y, hz + hd, Blocks.AIR);
+        }
+        set(level, hx, SURFACE_Y + 3, hz + hd, Blocks.LANTERN);
+        // Gabled roof (ridge along x) + stone chimney.
+        for (int layer = 0; layer <= hd + 1; layer++) {
+            int d = hd + 1 - layer;
+            box(level, hx - hw - 1, SURFACE_Y + height + 1 + layer,
+                    hz - d, hx + hw + 1,
+                    SURFACE_Y + height + 1 + layer, hz + d,
+                    Blocks.DARK_OAK_PLANKS);
+        }
+        for (int y = 1; y <= height + hd + 3; y++) {
+            set(level, hx + hw - 1, SURFACE_Y + y, hz - hd + 1,
+                    Blocks.COBBLESTONE);
+        }
+        set(level, hx + hw - 1, SURFACE_Y + height + hd + 4,
+                hz - hd + 1, Blocks.CAMPFIRE);
+        // South porch deck over the shore, posts + rail.
+        for (int dx = -hw; dx <= hw; dx++) {
+            for (int dz = hd + 1; dz <= hd + 4; dz++) {
+                set(level, hx + dx, SURFACE_Y, hz + dz,
+                        Blocks.SPRUCE_PLANKS);
+            }
+        }
+        for (int px : new int[]{-hw, -3, 3, hw}) {
+            for (int y = 1; y <= 3; y++) {
+                set(level, hx + px, SURFACE_Y + y, hz + hd + 4,
+                        Blocks.SPRUCE_LOG);
+            }
+        }
+        box(level, hx - hw, SURFACE_Y + 4, hz + hd + 4,
+                hx + hw, SURFACE_Y + 4, hz + hd + 4,
+                Blocks.DARK_OAK_PLANKS);
+        for (int dx = -hw; dx <= hw; dx++) {
+            if (Math.abs(dx) > 1) {
+                set(level, hx + dx, SURFACE_Y + 1, hz + hd + 4,
+                        Blocks.SPRUCE_FENCE);
+            }
+        }
+        // Interior: beds, table, shelves, fireplace, storage.
+        set(level, hx - hw + 1, SURFACE_Y + 1, hz - hd + 1,
+                Blocks.RED_BED);
+        set(level, hx - hw + 2, SURFACE_Y + 1, hz - hd + 1,
+                Blocks.WHITE_BED);
+        set(level, hx, SURFACE_Y + 1, hz, Blocks.CRAFTING_TABLE);
+        set(level, hx + 2, SURFACE_Y + 1, hz, Blocks.BOOKSHELF);
+        set(level, hx + 3, SURFACE_Y + 1, hz, Blocks.BOOKSHELF);
+        set(level, hx - 3, SURFACE_Y + 1, hz + 2, Blocks.BARREL);
+        set(level, hx + hw - 1, SURFACE_Y + 1, hz - hd + 2,
+                Blocks.CAMPFIRE);
+        set(level, hx, SURFACE_Y + 1, hz + 2, Blocks.GREEN_CARPET);
+        set(level, hx - 4, SURFACE_Y + height, hz, Blocks.LANTERN);
+        set(level, hx + 4, SURFACE_Y + height, hz, Blocks.LANTERN);
+        // Garden + fence west of the house.
+        for (int dx = -hw - 4; dx <= -hw - 2; dx++) {
+            for (int dz = -3; dz <= 3; dz++) {
+                set(level, hx + dx, SURFACE_Y, hz + dz,
+                        dz == 0 ? Blocks.WATER : Blocks.FARMLAND);
+                if (dz != 0 && dz % 2 == 0) {
+                    set(level, hx + dx, SURFACE_Y + 1, hz + dz,
+                            Blocks.WHEAT);
+                }
+            }
+        }
+    }
+
+    /** fix441: dirt path village -> log house (north shore). */
+    private static void buildCoralPath(ServerLevel level,
+                                       int cx, int cz) {
+        int[] v = coralVillageCenter(cx, cz);
+        int[] h = coralLogHouseCenter(cx, cz);
+        int steps = 90;
+        for (int i = 0; i <= steps; i++) {
+            double t = i / (double) steps;
+            // Quadratic curve bowing north of the lake.
+            double mx = (v[0] + h[0]) / 2.0;
+            double mz = Math.min(v[1], h[1]) - 26;
+            double x = (1 - t) * (1 - t) * v[0]
+                    + 2 * (1 - t) * t * mx + t * t * h[0];
+            double z = (1 - t) * (1 - t) * v[1]
+                    + 2 * (1 - t) * t * mz + t * t * (h[1] + 9);
+            int px = (int) Math.round(x);
+            int pz = (int) Math.round(z);
+            for (int dx = -1; dx <= 1; dx++) {
+                for (int dz = -1; dz <= 1; dz++) {
+                    if (!level.getBlockState(new BlockPos(
+                            px + dx, SURFACE_Y, pz + dz))
+                            .is(Blocks.WATER)) {
+                        set(level, px + dx, SURFACE_Y, pz + dz,
+                                Blocks.DIRT_PATH);
+                    }
+                    if (level.getBlockState(new BlockPos(
+                            px + dx, SURFACE_Y + 1, pz + dz))
+                            .is(Blocks.SUGAR_CANE)) {
+                        set(level, px + dx, SURFACE_Y + 1, pz + dz,
+                                Blocks.AIR);
+                        set(level, px + dx, SURFACE_Y + 2, pz + dz,
+                                Blocks.AIR);
+                    }
+                }
+            }
+            if (i % 15 == 7) {
+                lampPost(level, px + 2, pz);
+            }
+        }
+    }
+
     // ---- fix435: 47層 思い出の丘 -----------------------------------
 
     /** Stele centre of the floor-47 memory hill. */
@@ -4735,16 +5400,15 @@ public class Aincrad {
                 set(level, x, SURFACE_Y + 21, z, Blocks.END_ROD);
             }
             case 47 -> { } // 思い出の丘: ensureMemoryHill (fix435)
-            case 55 -> { } // 西の山: buildWestSnowMountain last (fix436)
+            case 55 -> buildHill(level, cx - 30, cz + 18, s, true); // 西の雪山
             case 57 -> { // fountain
                 buildPond(level, cx + 18, cz + 18, 4, s);
                 set(level, cx + 18, SURFACE_Y + 1, cz + 18, Blocks.QUARTZ_PILLAR);
                 set(level, cx + 18, SURFACE_Y + 2, cz + 18, Blocks.SEA_LANTERN);
             }
             // fix307: no centre colonnade off the main town.
-            // fix436: 75 Roman town / 100 whole-floor palace
-            // are dedicated builders (see ensureFloor).
-            case 75, 100 -> { }
+            case 75 -> { }
+            case 100 -> buildRubyPalace(level, cx, cz, s);
             default -> { }
         }
     }
@@ -5110,8 +5774,8 @@ public class Aincrad {
                 int[] off = quadrantGateOffset(floor, q);
                 buildGateAt(level, floor, q, cx + off[0], cz + off[1]);
             } else {
-                // fix436: build at the arrival gate centre, so
-                // fixed gates (75 コリニア / 100 紅玉宮) are the
+                // fix441: build at the arrival gate centre, so
+                // fixed gates (22 コラルの村 / 75 / 100) are the
                 // gate that actually gets built.
                 int[] gate = peripheralGateCenter(floor, cx, cz);
                 buildGateAt(level, floor, q, gate[0], gate[1]);
@@ -5663,8 +6327,7 @@ public class Aincrad {
                                          int cx, int cz, Style s) {
         // fix434: wide-field floors stay open (no buildings
         // buried in the relief, no labyrinth dressing).
-        if (wideFieldFloor(floor) || floor == 75 || floor == 100) {
-            // fix436: Roman town / Ruby Palace stay fixed.
+        if (wideFieldFloor(floor)) {
             return new int[]{0, 0};
         }
         // fix432: whole-dungeon floors get labyrinth dressing only.
@@ -6358,8 +7021,8 @@ public class Aincrad {
     /** fix335: field + labyrinth small item props. */
     private static int[] buildSmallProps(ServerLevel level, int floor,
                                          int cx, int cz, Style s) {
-        if (wideFieldFloor(floor) || floor == 75 || floor == 100) {
-            return new int[]{0, 0}; // stay fixed (fix434/fix436)
+        if (wideFieldFloor(floor)) {
+            return new int[]{0, 0}; // fix434: stay open
         }
         int field = wholeDungeonFloor(floor) ? 0
                 : buildFieldProps(level, floor, cx, cz, s);
@@ -7175,536 +7838,36 @@ public class Aincrad {
         }
     }
 
-    /**
-     * fix436: 55F 西の山 -- the western snow mountain of
-     * 心の温度. A broad massif fills the west field (peak
-     * north-west, ゼーファン's nest bowl on its south slope,
-     * kept untouched), snow / packed ice over stone, spruce
-     * on the lower slopes, ice spikes near the nest, and a
-     * switchback path climbing from the town side to the
-     * nest entrance. The gate plaza and the outer settlements
-     * at the mountain foot are preserved.
-     */
-    private static void buildWestSnowMountain(ServerLevel level,
-                                              int cx, int cz, Style s) {
-        int[] nest = whiteWyrmNestCenter(cx, cz);
-        int[] gate = peripheralGateCenter(55, cx, cz);
-        // Two overlapping peaks: main peak NW, shoulder SW of it.
-        int[][] peaks = {{-118, -34, 30, 58}, {-128, 34, 20, 44},
-                {-92, -62, 17, 40}};
-        for (int dx = -158; dx <= -58; dx++) {
-            for (int dz = -118; dz <= 118; dz++) {
-                double islandR = Math.hypot(dx, dz);
-                if (islandR > radiusFor(55) - 2) {
+    /** Floor 100: red/black palace with a ruby crystal. */
+    private static void buildRubyPalace(ServerLevel level, int cx, int cz, Style s) {
+        int pz = cz - 18;
+        for (int dx = -16; dx <= 16; dx++) {
+            for (int y = 1; y <= 11; y++) {
+                if (Math.abs(dx) <= 2 && y <= 7) {
                     continue;
                 }
-                // Keep the nest bowl and gate plaza as built.
-                if (Math.hypot(cx + dx - nest[0], cz + dz - nest[1]) <= 17
-                        || Math.hypot(cx + dx - gate[0],
-                                cz + dz - gate[1]) <= 10) {
-                    continue;
-                }
-                double h = 0;
-                for (int[] peak : peaks) {
-                    double d = Math.hypot(dx - peak[0], dz - peak[1]);
-                    if (d < peak[3]) {
-                        double t = 1.0 - d / peak[3];
-                        h = Math.max(h, peak[2] * t * t * (3 - 2 * t));
-                    }
-                }
-                // Deterministic crag noise, stronger up high.
-                int hash = Math.floorMod(dx * 7349 + dz * 911, 7);
-                int height = (int) Math.round(h) + (h > 6 ? hash - 3 : 0);
-                if (height <= 0) {
-                    // Snowy apron at the mountain foot.
-                    if (dx <= -72) {
-                        set(level, cx + dx, SURFACE_Y, cz + dz,
-                                hash == 0 ? Blocks.PACKED_ICE
-                                        : Blocks.SNOW_BLOCK);
-                        for (int y = 1; y <= 12; y++) {
-                            set(level, cx + dx, SURFACE_Y + y,
-                                    cz + dz, Blocks.AIR);
-                        }
-                    }
-                    continue;
-                }
-                for (int y = 1; y <= height; y++) {
-                    Block block;
-                    if (y == height) {
-                        block = height >= 8 ? Blocks.SNOW_BLOCK
-                                : hash == 0 ? Blocks.PACKED_ICE
-                                : Blocks.SNOW_BLOCK;
-                    } else if (y >= height - 2 && height >= 10) {
-                        block = Blocks.PACKED_ICE;
-                    } else {
-                        block = hash == 0 ? Blocks.ANDESITE
-                                : hash == 1 ? Blocks.COBBLESTONE
-                                : Blocks.STONE;
-                    }
-                    set(level, cx + dx, SURFACE_Y + y, cz + dz, block);
-                }
-                set(level, cx + dx, SURFACE_Y, cz + dz,
-                        Blocks.PACKED_ICE);
-                for (int y = height + 1; y <= height + 10; y++) {
-                    set(level, cx + dx, SURFACE_Y + y, cz + dz,
-                            Blocks.AIR);
-                }
-                // Spruce on the lower slopes.
-                if (height >= 2 && height <= 7
-                        && Math.floorMod(dx * 31 + dz * 17, 23) == 0) {
-                    int x = cx + dx;
-                    int z = cz + dz;
-                    for (int y = 1; y <= 4; y++) {
-                        set(level, x, SURFACE_Y + height + y, z,
-                                Blocks.SPRUCE_LOG);
-                    }
-                    for (int layer = 0; layer < 3; layer++) {
-                        int r = 2 - layer;
-                        for (int tx = -r; tx <= r; tx++) {
-                            for (int tz = -r; tz <= r; tz++) {
-                                if (Math.abs(tx) == r && Math.abs(tz) == r) {
-                                    continue;
-                                }
-                                set(level, x + tx,
-                                        SURFACE_Y + height + 3 + layer,
-                                        z + tz, Blocks.SPRUCE_LEAVES);
-                            }
-                        }
-                    }
-                    set(level, x, SURFACE_Y + height + 6, z,
-                            Blocks.SNOW_BLOCK);
-                }
-            }
-        }
-        // Switchback path: town side (east) up to the nest's
-        // east entrance, gravel steps cut into the slope.
-        for (int i = 0; i <= 44; i++) {
-            int dx = -66 - i;
-            int dz = 44 - i * 28 / 44
-                    + (int) Math.round(Math.sin(i / 5.0) * 5);
-            if (Math.hypot(cx + dx - nest[0], cz + dz - nest[1]) <= 15) {
-                continue;
-            }
-            // Carve a 3-wide bench at the local slope height.
-            double h = 0;
-            for (int[] peak : peaks) {
-                double d = Math.hypot(dx - peak[0], dz - peak[1]);
-                if (d < peak[3]) {
-                    double t = 1.0 - d / peak[3];
-                    h = Math.max(h, peak[2] * t * t * (3 - 2 * t));
-                }
-            }
-            int bench = Math.max(1, (int) Math.round(h));
-            for (int w = -1; w <= 1; w++) {
-                set(level, cx + dx, SURFACE_Y + bench, cz + dz + w,
-                        w == 0 ? Blocks.GRAVEL : Blocks.COBBLESTONE);
-                for (int y = bench + 1; y <= bench + 4; y++) {
-                    set(level, cx + dx, SURFACE_Y + y, cz + dz + w,
-                            Blocks.AIR);
-                }
-            }
-            if (i % 11 == 0) {
-                set(level, cx + dx, SURFACE_Y + bench + 1, cz + dz + 2,
-                        Blocks.SPRUCE_FENCE);
-                set(level, cx + dx, SURFACE_Y + bench + 2, cz + dz + 2,
-                        Blocks.LANTERN);
-            }
-        }
-        // Summit marker: ice crystal + end rod on the main peak.
-        set(level, cx - 118, SURFACE_Y + 31, cz - 34, Blocks.BLUE_ICE);
-        set(level, cx - 118, SURFACE_Y + 32, cz - 34, Blocks.END_ROD);
-    }
-
-    /**
-     * fix436: 75F コリニア -- Roman main town. The fixed south
-     * transfer gate (cz+128) faces the colosseum (centre
-     * cz+72, in front of the gate), a paved forum with temple
-     * and basilica at the island centre, Roman houses with
-     * red tile roofs along grid streets west / east / north,
-     * an aqueduct running in from the west rim, cypress rows
-     * and market stalls. The labyrinth rectangle (NE) is left
-     * untouched; the town ground is 圏内 (isSafeZone).
-     */
-    private static void buildRomanCorinea(ServerLevel level,
-                                          int cx, int cz, Style s) {
-        DungeonGeom maze = dungeonGeom(75, cx, cz);
-        // Town ground: paving streets, grass elsewhere. Never
-        // touch the labyrinth rectangle.
-        for (int dx = -82; dx <= 82; dx++) {
-            for (int dz = -76; dz <= 140; dz++) {
-                if (Math.hypot(dx, dz) > radiusFor(75) - 2) {
-                    continue;
-                }
-                int x = cx + dx;
-                int z = cz + dz;
-                if (x >= maze.x0() - 2
-                        && x <= maze.x0() + maze.n() * DUNGEON_CELL + 2
-                        && z >= maze.z0() - 2
-                        && z <= maze.z0() + maze.n() * DUNGEON_CELL + 2) {
-                    continue;
-                }
-                boolean street = Math.abs(dx) <= 3
-                        || Math.abs(dz) <= 3
-                        || Math.abs(Math.abs(dx) - 36) <= 2
-                        || Math.abs(Math.abs(dz) - 36) <= 2
-                        || (dz >= 36 && Math.abs(dx) <= 5);
-                boolean forum = Math.abs(dx) <= 20 && Math.abs(dz) <= 16;
-                set(level, x, SURFACE_Y, z,
-                        forum ? ((dx + dz) & 1) == 0
-                                        ? Blocks.SMOOTH_QUARTZ
-                                        : Blocks.POLISHED_ANDESITE
-                                : street ? Blocks.SMOOTH_STONE
-                                : Blocks.GRASS_BLOCK);
-                for (int y = 1; y <= 16; y++) {
-                    set(level, x, SURFACE_Y + y, z, Blocks.AIR);
-                }
-            }
-        }
-        // Colosseum in front of the gate: elliptical arena,
-        // tiered stands, arched outer wall, sand floor.
-        int colX = cx;
-        int colZ = cz + 72;
-        for (int dx = -38; dx <= 38; dx++) {
-            for (int dz = -30; dz <= 30; dz++) {
-                double e = Math.hypot(dx / 1.25, dz);
-                if (e > 29) {
-                    continue;
-                }
-                int x = colX + dx;
-                int z = colZ + dz;
-                if (e <= 15) {
-                    set(level, x, SURFACE_Y, z,
-                            (dx + dz) % 9 == 0 ? Blocks.RED_SAND
-                                    : Blocks.SAND);
-                } else if (e <= 25) {
-                    int tier = (int) ((e - 15) / 2.0);
-                    set(level, x, SURFACE_Y, z, Blocks.SANDSTONE);
-                    for (int y = 1; y <= tier; y++) {
-                        set(level, x, SURFACE_Y + y, z,
-                                y == tier ? Blocks.SMOOTH_SANDSTONE
-                                        : Blocks.SANDSTONE);
-                    }
-                } else {
-                    // Outer wall with arch openings (dark insets)
-                    // and a red banner band.
-                    int sector = Math.floorMod(
-                            (int) Math.round(Math.atan2(dz, dx)
-                                    * 12 / Math.PI), 24);
-                    boolean arch = sector % 2 == 0;
-                    for (int y = 1; y <= 13; y++) {
-                        Block block = y == 13
-                                ? Blocks.RED_TERRACOTTA
-                                : y == 10 && arch
-                                        ? Blocks.RED_BANNER
-                                        : arch && y >= 2 && y <= 7
-                                                ? Blocks.POLISHED_BLACKSTONE
-                                                : (dx + dz) % 5 == 0
-                                                        ? Blocks.QUARTZ_PILLAR
-                                                        : Blocks.SANDSTONE;
-                        set(level, x, SURFACE_Y + y, z, block);
-                    }
-                }
-                for (int y = 14; y <= 18; y++) {
-                    set(level, x, SURFACE_Y + y, z, Blocks.AIR);
-                }
-            }
-        }
-        // Colosseum entrances north (forum side) and south
-        // (gate side): carve the wall + stands.
-        for (int dir = -1; dir <= 1; dir += 2) {
-            for (int dz = 14; dz <= 29; dz++) {
-                for (int dx = -3; dx <= 3; dx++) {
-                    for (int y = 1; y <= 9; y++) {
-                        set(level, colX + dx, SURFACE_Y + y,
-                                colZ + dir * dz, Blocks.AIR);
-                    }
-                    set(level, colX + dx, SURFACE_Y,
-                            colZ + dir * dz, Blocks.SMOOTH_STONE);
-                }
-            }
-            for (int dx = -4; dx <= 4; dx += 8) {
-                for (int y = 1; y <= 10; y++) {
-                    set(level, colX + dx, SURFACE_Y + y,
-                            colZ + dir * 29, Blocks.QUARTZ_PILLAR);
-                }
-            }
-        }
-        // Temple on the forum's north side: podium, columns,
-        // pediment roof.
-        int tx = cx - 34;
-        int tz = cz - 34;
-        box(level, tx - 10, SURFACE_Y + 1, tz - 7,
-                tx + 10, SURFACE_Y + 2, tz + 7, Blocks.SMOOTH_QUARTZ);
-        for (int dx = -9; dx <= 9; dx += 3) {
-            for (int dz = -6; dz <= 6; dz += 12) {
-                for (int y = 3; y <= 10; y++) {
-                    set(level, tx + dx, SURFACE_Y + y, tz + dz,
-                            Blocks.QUARTZ_PILLAR);
-                }
-            }
-        }
-        box(level, tx - 5, SURFACE_Y + 3, tz - 4,
-                tx + 5, SURFACE_Y + 9, tz + 4, Blocks.SANDSTONE);
-        for (int layer = 0; layer <= 4; layer++) {
-            box(level, tx - 11 + layer, SURFACE_Y + 11 + layer,
-                    tz - 8 + layer, tx + 11 - layer,
-                    SURFACE_Y + 11 + layer, tz + 8 - layer,
-                    Blocks.RED_TERRACOTTA);
-        }
-        set(level, tx, SURFACE_Y + 16, tz, Blocks.END_ROD);
-        // Basilica east of the forum: long hall, arched sides.
-        int bx = cx + 44;
-        int bz = cz + 18;
-        for (int dx = -8; dx <= 8; dx++) {
-            for (int dz = -16; dz <= 16; dz++) {
-                boolean wall = Math.abs(dx) == 8 || Math.abs(dz) == 16;
-                set(level, bx + dx, SURFACE_Y, bz + dz,
-                        Blocks.POLISHED_ANDESITE);
-                if (wall) {
-                    for (int y = 1; y <= 9; y++) {
-                        boolean arch = y >= 3 && y <= 7
-                                && (Math.abs(dx) == 8
-                                        ? dz % 4 == 0 : dx % 4 == 0);
-                        set(level, bx + dx, SURFACE_Y + y, bz + dz,
-                                arch ? Blocks.GLASS_PANE
-                                        : Blocks.SANDSTONE);
-                    }
-                }
-            }
-        }
-        for (int layer = 0; layer <= 4; layer++) {
-            box(level, bx - 9 + layer, SURFACE_Y + 10 + layer,
-                    bz - 17, bx + 9 - layer, SURFACE_Y + 10 + layer,
-                    bz + 17, Blocks.RED_TERRACOTTA);
-        }
-        // Roman houses along the streets (west / east / north /
-        // south-west), red tile roofs, sandstone walls.
-        int[][] houses = {
-                {-52, -52}, {-52, -20}, {-52, 14}, {-52, 48},
-                {-20, -52}, {14, -52}, {52, 48}, {52, 82},
-                {-52, 82}, {-20, 104}, {20, 104}, {64, -20},
-                {-68, -20}, {-68, 30}, {68, 30}};
-        for (int i = 0; i < houses.length; i++) {
-            int hx = cx + houses[i][0];
-            int hz = cz + houses[i][1];
-            if (hx >= maze.x0() - 8
-                    && hx <= maze.x0() + maze.n() * DUNGEON_CELL + 8
-                    && hz >= maze.z0() - 8
-                    && hz <= maze.z0() + maze.n() * DUNGEON_CELL + 8) {
-                continue;
-            }
-            buildHouse(level, hx, hz, s, i % 2, 4, 3, 4);
-        }
-        // Market stalls around the forum.
-        buildStall(level, cx - 16, cz + 22, 75);
-        buildStall(level, cx + 16, cz + 22, 77);
-        buildStall(level, cx - 16, cz - 22, 79);
-        buildStall(level, cx + 24, cz - 14, 81);
-        // Aqueduct from the west rim to the forum fountain.
-        for (int dx = -150; dx <= -24; dx++) {
-            int x = cx + dx;
-            int z = cz - 58;
-            if (Math.hypot(dx, -58) > radiusFor(75) - 3) {
-                continue;
-            }
-            if (dx % 8 == 0) {
-                for (int y = 1; y <= 10; y++) {
-                    set(level, x, SURFACE_Y + y, z,
-                            Blocks.STONE_BRICKS);
-                }
-            }
-            set(level, x, SURFACE_Y + 11, z, Blocks.STONE_BRICKS);
-            set(level, x, SURFACE_Y + 12, z,
-                    dx == -24 ? Blocks.STONE_BRICKS : Blocks.WATER);
-            set(level, x, SURFACE_Y + 12, z - 1, Blocks.STONE_BRICKS);
-            set(level, x, SURFACE_Y + 12, z + 1, Blocks.STONE_BRICKS);
-        }
-        // Forum fountain + cypress rows + lamps.
-        buildPond(level, cx, cz, 5, s);
-        set(level, cx, SURFACE_Y + 1, cz, Blocks.QUARTZ_PILLAR);
-        set(level, cx, SURFACE_Y + 2, cz, Blocks.SEA_LANTERN);
-        for (int d = -64; d <= 64; d += 16) {
-            if (Math.abs(d) < 24) {
-                continue;
-            }
-            for (int[] tree : new int[][]{{d, 8}, {d, -8},
-                    {8, d}, {-8, d}}) {
-                int x = cx + tree[0];
-                int z = cz + tree[1];
-                if (Math.hypot(tree[0] / 1.25, tree[1] - 72) <= 32) {
-                    continue; // not inside the colosseum
-                }
-                if (x >= maze.x0() - 2
-                        && x <= maze.x0() + maze.n() * DUNGEON_CELL + 2
-                        && z >= maze.z0() - 2
-                        && z <= maze.z0() + maze.n() * DUNGEON_CELL + 2) {
-                    continue;
-                }
-                for (int y = 1; y <= 3; y++) {
-                    set(level, x, SURFACE_Y + y, z,
-                            Blocks.DARK_OAK_LOG);
-                }
-                for (int y = 4; y <= 10; y++) {
-                    set(level, x, SURFACE_Y + y, z,
-                            Blocks.DARK_OAK_LEAVES);
-                    if (y <= 7) {
-                        set(level, x + 1, SURFACE_Y + y, z,
-                                Blocks.DARK_OAK_LEAVES);
-                        set(level, x - 1, SURFACE_Y + y, z,
-                                Blocks.DARK_OAK_LEAVES);
-                        set(level, x, SURFACE_Y + y, z + 1,
-                                Blocks.DARK_OAK_LEAVES);
-                        set(level, x, SURFACE_Y + y, z - 1,
-                                Blocks.DARK_OAK_LEAVES);
-                    }
-                }
-            }
-        }
-        for (int d = -96; d <= 120; d += 24) {
-            if (Math.abs(d - 72) < 36 || d > 108) {
-                continue; // colosseum / gate plaza stay clear
-            }
-            lampPost(level, cx + 6, cz + d);
-            lampPost(level, cx - 6, cz + d);
-        }
-    }
-
-    /**
-     * fix436: 100F 紅玉宮 -- the whole floor is the boss
-     * room. One vast palace hall rim to rim: polished
-     * blackstone floor with a red carpet cross, perimeter
-     * wall with ruby-capped pillars, colonnade rows, arch
-     * beams overhead, throne dais at the north end, and a
-     * transverse wall at cz+116 separating the safe gate
-     * antechamber (south rim) from the hall; its central
-     * opening is sealed while the boss fight runs
-     * (sealBossRoom). No maze, field, settlements or trash
-     * mobs (ensureFloor / spawn guards).
-     */
-    private static void buildRubyPalaceFloor(ServerLevel level,
-                                             int cx, int cz, Style s) {
-        int radius = radiusFor(100);
-        for (int dx = -radius; dx <= radius; dx++) {
-            for (int dz = -radius; dz <= radius; dz++) {
-                double r = Math.hypot(dx, dz);
-                if (r > radius) {
-                    continue;
-                }
-                int x = cx + dx;
-                int z = cz + dz;
-                boolean carpet = Math.abs(dx) <= 4
-                        || Math.abs(dz) <= 4;
-                boolean ring = Math.abs(r - 48) < 1.5
-                        || Math.abs(r - 96) < 1.5
-                        || Math.abs(r - 132) < 1.5;
-                set(level, x, SURFACE_Y, z,
-                        carpet ? Blocks.RED_CONCRETE
-                                : ring ? Blocks.RED_NETHER_BRICKS
-                                : ((dx + dz) & 1) == 0
-                                        ? Blocks.POLISHED_BLACKSTONE
-                                        : Blocks.POLISHED_BLACKSTONE_BRICKS);
-                set(level, x, SURFACE_Y - 1, z, Blocks.BLACKSTONE);
-                // Perimeter wall (immortal dungeon wall).
-                if (r > radius - 4) {
-                    for (int y = 1; y <= 18; y++) {
-                        set(level, x, SURFACE_Y + y, z,
-                                y == 18 ? Blocks.REDSTONE_BLOCK
-                                        : y == 9
-                                                ? Blocks.RED_NETHER_BRICKS
-                                                : ModBlocks.dungeonWallFor(
-                                                        Blocks.POLISHED_BLACKSTONE_BRICKS));
-                    }
-                }
-            }
-        }
-        // Transverse wall + central opening (sealed in fight).
-        for (int dx = -radius; dx <= radius; dx++) {
-            if (Math.hypot(dx, 116) > radius - 3) {
-                continue;
-            }
-            for (int y = 1; y <= 14; y++) {
-                if (Math.abs(dx) <= 4 && y <= 10) {
-                    continue; // the opening
-                }
-                set(level, cx + dx, SURFACE_Y + y, cz + 116,
-                        y == 14 ? Blocks.REDSTONE_BLOCK
-                                : Math.abs(dx) % 16 == 0
-                                        ? Blocks.QUARTZ_PILLAR
-                                        : ModBlocks.dungeonWallFor(
-                                                Blocks.POLISHED_BLACKSTONE_BRICKS));
-            }
-        }
-        for (int side = -5; side <= 5; side += 10) {
-            for (int y = 1; y <= 16; y++) {
-                set(level, cx + side, SURFACE_Y + y, cz + 116,
-                        Blocks.QUARTZ_PILLAR);
-            }
-            set(level, cx + side, SURFACE_Y + 17, cz + 116,
-                    Blocks.END_ROD);
-        }
-        // Boss-gate marker beside the opening.
-        set(level, cx + 7, SURFACE_Y + 1, cz + 114,
-                ModBlocks.BOSS_GATE.get());
-        // Colonnade rows + arch beams overhead.
-        for (int px : new int[]{-96, -48, 48, 96}) {
-            for (int pz = -112; pz <= 96; pz += 32) {
-                if (Math.hypot(px, pz) > radius - 12) {
-                    continue;
-                }
-                for (int y = 1; y <= 20; y++) {
-                    set(level, cx + px, SURFACE_Y + y, cz + pz,
-                            y % 6 == 0 ? Blocks.RED_NETHER_BRICKS
-                                    : Blocks.POLISHED_BLACKSTONE_BRICKS);
-                }
-                set(level, cx + px, SURFACE_Y + 21, cz + pz,
-                        Blocks.SOUL_LANTERN);
-                set(level, cx + px, SURFACE_Y + 12, cz + pz + 1,
-                        Blocks.RED_BANNER);
-            }
-        }
-        for (int pz = -112; pz <= 96; pz += 32) {
-            int half = (int) Math.sqrt(Math.max(0,
-                    (radius - 8) * (radius - 8) - pz * pz));
-            for (int dx = -half; dx <= half; dx++) {
-                int lift = (int) Math.round(
-                        6.0 * (1.0 - (double) dx * dx
-                                / Math.max(1, half * half)));
-                set(level, cx + dx, SURFACE_Y + 22 + lift, cz + pz,
-                        Math.abs(dx) <= 4 ? Blocks.RED_STAINED_GLASS
+                set(level, cx + dx, SURFACE_Y + y, pz,
+                        y == 11 ? Blocks.REDSTONE_BLOCK
+                                : dx % 4 == 0 ? Blocks.RED_NETHER_BRICKS
                                 : Blocks.POLISHED_BLACKSTONE_BRICKS);
             }
         }
-        // Throne dais at the north end + ruby crystal.
-        for (int step = 0; step < 5; step++) {
-            box(level, cx - 18 + step * 2, SURFACE_Y + 1 + step,
-                    cz - 96 - step * 4, cx + 18 - step * 2,
-                    SURFACE_Y + 1 + step, cz - 112,
-                    step == 4 ? Blocks.RED_NETHER_BRICKS
-                            : Blocks.POLISHED_BLACKSTONE);
+        // Grand stairs + throne + ruby crystal over the gate road.
+        for (int step = 0; step < 4; step++) {
+            box(level, cx - 5 + step, SURFACE_Y + 1, cz + 14 + step,
+                    cx + 5 - step, SURFACE_Y + 1, cz + 14 + step,
+                    Blocks.POLISHED_BLACKSTONE);
         }
-        box(level, cx - 3, SURFACE_Y + 6, cz - 110,
-                cx + 3, SURFACE_Y + 14, cz - 112,
+        box(level, cx - 2, SURFACE_Y + 1, cz + 20, cx + 2, SURFACE_Y + 5, cz + 21,
                 Blocks.RED_NETHER_BRICKS);
-        set(level, cx, SURFACE_Y + 7, cz - 109,
-                Blocks.REDSTONE_BLOCK);
-        for (int y = 15; y <= 20; y++) {
-            set(level, cx, SURFACE_Y + y, cz - 111,
-                    Blocks.REDSTONE_BLOCK);
+        set(level, cx, SURFACE_Y + 2, cz + 19, Blocks.REDSTONE_BLOCK);
+        for (int y = 12; y <= 16; y++) {
+            set(level, cx, SURFACE_Y + y, pz, Blocks.REDSTONE_BLOCK);
         }
-        set(level, cx, SURFACE_Y + 21, cz - 111,
-                Blocks.AMETHYST_CLUSTER);
-        for (int side = -24; side <= 24; side += 48) {
-            buildSpireTower(level, cx + side, cz - 104, s);
-            buildSpireTower(level, cx + side, cz + 104, s);
-        }
-        // Soul-lantern braziers along the carpet.
-        for (int pz = -80; pz <= 96; pz += 32) {
-            for (int side = -8; side <= 8; side += 16) {
-                set(level, cx + side, SURFACE_Y + 1, cz + pz,
-                        Blocks.POLISHED_BLACKSTONE_BRICKS);
-                set(level, cx + side, SURFACE_Y + 2, cz + pz,
-                        Blocks.SOUL_LANTERN);
-            }
+        set(level, cx, SURFACE_Y + 17, pz, Blocks.AMETHYST_CLUSTER);
+        for (int side = -20; side <= 20; side += 40) {
+            buildSpireTower(level, cx + side, cz - 14, s);
+            buildSpireTower(level, cx + side, cz + 16, s);
         }
     }
 
@@ -7759,12 +7922,6 @@ public class Aincrad {
 
     private static void buildBossArena(ServerLevel level, int floor,
                                        int cx, int cz, Style s) {
-        // fix436: 紅玉宮 -- the whole floor is the boss room,
-        // no maze / ascension stair / separate arena.
-        if (floor == 100) {
-            buildRubyPalaceFloor(level, cx, cz, s);
-            return;
-        }
         DungeonGeom g = dungeonGeom(floor, cx, cz);
         int ax = g.ax();
         int az = g.az();
@@ -8382,10 +8539,6 @@ public class Aincrad {
             return false;
         }
         int dy = pos.getY() - SURFACE_Y;
-        if (floor == 100) {
-            // fix436: the whole 紅玉宮 hall is dungeon structure.
-            return dy >= 0 && dy <= 28;
-        }
         if (dy < 0 || dy > 18) {
             return false;
         }
@@ -9005,14 +9158,6 @@ public class Aincrad {
         int[] arena = arenaCenter(floor, c.getX(), c.getZ());
         double dx = player.getX() - (arena[0] + 0.5);
         double dz = player.getZ() - (arena[1] + 0.5);
-        if (floor == 100) {
-            // fix436: inside 紅玉宮's hall = north of the
-            // transverse wall (the gate antechamber south of
-            // it never starts the fight).
-            return dz <= 112 && Math.hypot(dx, dz) <= 156
-                    && player.getY() >= SURFACE_Y - 4
-                    && player.getY() <= SURFACE_Y + 30;
-        }
         double radius = wide ? ARENA_R + 0.5 : BOSS_ROOM_RADIUS;
         double yMax = wide ? SURFACE_Y + 20 : SURFACE_Y + 13;
         return Math.hypot(dx, dz) <= radius
@@ -9025,7 +9170,7 @@ public class Aincrad {
         int[] arena = arenaCenter(floor, c.getX(), c.getZ());
         BlockPos arenaPos = new BlockPos(arena[0], SURFACE_Y + 1, arena[1]);
         java.util.List<Mob> found = level.getEntitiesOfClass(Mob.class,
-                new AABB(arenaPos).inflate(floor == 100 ? 180 : 40),
+                new AABB(arenaPos).inflate(40),
                 e -> isFloorBossMob(e, floor));
         return found.isEmpty() ? null : found.get(0);
     }
@@ -9060,27 +9205,6 @@ public class Aincrad {
     private static void sealBossRoom(ServerLevel level, int floor,
                                      boolean seal) {
         BlockPos c = center(floor);
-        if (floor == 100) {
-            // fix436: seal 紅玉宮's corridor opening in the
-            // transverse wall (cz+116, |dx| <= 4).
-            Block sealBlock = ModBlocks.dungeonWallFor(
-                    Blocks.POLISHED_BLACKSTONE_BRICKS);
-            for (int dx = -4; dx <= 4; dx++) {
-                for (int y = 1; y <= 10; y++) {
-                    BlockPos pos = new BlockPos(c.getX() + dx,
-                            SURFACE_Y + y, c.getZ() + 116);
-                    if (seal) {
-                        set(level, pos.getX(), pos.getY(),
-                                pos.getZ(), sealBlock);
-                    } else if (level.getBlockState(pos)
-                            .is(sealBlock)) {
-                        set(level, pos.getX(), pos.getY(),
-                                pos.getZ(), Blocks.AIR);
-                    }
-                }
-            }
-            return;
-        }
         DungeonGeom g = dungeonGeom(floor, c.getX(), c.getZ());
         int dungeon = configFor(floor).dungeonStyle();
         Block arenaWall = switch (dungeon) {
@@ -9177,9 +9301,6 @@ public class Aincrad {
         }
         ServerLevel level = (ServerLevel) player.level();
         int floor = floorAt(player.blockPosition());
-        if (floor == 100) {
-            return; // fix436: 紅玉宮 is boss-only, no trash mobs
-        }
         Mob boss = aliveFloorBoss(level, floor);
         if (boss != null) {
             // Fight abandoned: locked room empty = party lost /
@@ -9221,7 +9342,7 @@ public class Aincrad {
         int[] arenaPos = arenaCenter(floor, c.getX(), c.getZ());
         BlockPos arena = new BlockPos(arenaPos[0], SURFACE_Y + 1, arenaPos[1]);
         boolean alive = !level.getEntitiesOfClass(Mob.class,
-                new AABB(arena).inflate(floor == 100 ? 180 : 40),
+                new AABB(arena).inflate(40),
                 e -> isFloorBossMob(e, floor)).isEmpty();
         if (alive) {
             player.sendSystemMessage(Component.literal("§cボスは既に出現している"));
@@ -9309,10 +9430,13 @@ public class Aincrad {
         {5, 2, 1}, {0, -6, 1}, {-6, 1, 1}, {2, 6, 1}};
 
     /**
-     * Nest centre offset from the island centre: on the south
-     * slope of the 西の山 snow mountain (fix436), clear of the
-     * peripheral gate and settlements, so the nest is hostile
-     * field ground and its rim (radius 13) stays on the island.
+     * Nest centre offset from the island centre: the west field,
+     * by the 西の雪山 hill (cx-30, cz+18). Chosen clear of the
+     * peripheral gate (cx-50, cz-31, 20-block 圏内), the outer
+     * settlements (cx-38/cz+20 and cx-20/cz+38, 18-block 圏内),
+     * the landmark feature (cx-46, cz+46) and the labyrinth
+     * (south-east quadrant), so the nest is hostile field ground
+     * and its rim (radius 13) stays on the island.
      */
     private static int[] whiteWyrmNestCenter(int cx, int cz) {
         return new int[]{cx - 116, cz + 16};
@@ -9567,17 +9691,14 @@ public class Aincrad {
 
     private static void spawnAmbient(ServerLevel level, int floor,
                                      int cx, int cz, Style s) {
-        // fix307: centre-town villagers are floor 1 only;
-        // fix436: 75 コリニア is a main town too.
-        int villagers = floor == 1 ? 6 : floor == 75 ? 8 : 0;
+        // fix307: centre-town villagers are floor 1 only.
+        int villagers = floor == 1 ? 6 : 0;
         for (int i = 0; i < villagers; i++) {
             double angle = i * Math.PI * 2 / Math.max(1, villagers) + floor;
             int x = cx + (int) Math.round(Math.cos(angle) * (s.plazaR + 3));
             int z = cz + (int) Math.round(Math.sin(angle) * (s.plazaR + 3));
             spawnAmbientMob(level, floor, EntityType.VILLAGER, x, z,
-                    floor == 1 ? "はじまりの街の住民"
-                            : floor == 75 ? "コリニアの住民"
-                            : "第" + floor + "層の住民");
+                    floor == 1 ? "はじまりの街の住民" : "第" + floor + "層の住民");
         }
         if (floor == 2) {
             spawnAmbientMob(level, floor, EntityType.VILLAGER,
@@ -9598,9 +9719,7 @@ public class Aincrad {
             case 10 -> EntityType.HORSE;
             case 20, 47 -> EntityType.BEE;
             case 22 -> EntityType.CAT;
-            case 28, 74 -> EntityType.WOLF;
-            case 55 -> EntityType.FOX;
-            case 75 -> EntityType.HORSE;
+            case 28 -> EntityType.WOLF;
             // fix251: generic floors get a band-theme animal.
             default -> switch (bandFor(floor)) {
                 case 1 -> EntityType.COW;    // 岩山・牧草地
@@ -9637,9 +9756,6 @@ public class Aincrad {
             } else if (floor == 28) {
                 ax += 11;
                 az += 11; // foot of the hill
-            } else if (floor == 75) {
-                ax = cx + 44; // east of the colosseum
-                az = cz + 72;
             }
             for (int i = 0; i < 4; i++) {
                 spawnAmbientMob(level, floor, animal,
@@ -9902,9 +10018,8 @@ public class Aincrad {
      */
     private static void ensureDungeonEntrance(ServerLevel level,
                                               int floor) {
-        if (wholeDungeonFloor(floor) || wideFieldFloor(floor)
-                || floor == 100) {
-            return; // no maze entrance to repair (fix436: 紅玉宮)
+        if (wholeDungeonFloor(floor) || wideFieldFloor(floor)) {
+            return; // fix432/fix434: no maze entrance to repair
         }
         BlockPos c = center(floor);
         DungeonGeom g = dungeonGeom(floor, c.getX(), c.getZ());
@@ -10031,8 +10146,8 @@ public class Aincrad {
         BlockPos c = center(floor);
         int dx = player.getBlockX() - c.getX();
         int dz = player.getBlockZ() - c.getZ();
-        if (wideFieldFloor(floor) || floor == 100) {
-            return; // no trap rooms (fix434 field / fix436 紅玉宮)
+        if (wideFieldFloor(floor)) {
+            return; // fix434: no trap rooms in the open field
         }
         if (!wholeDungeonFloor(floor)
                 && quadrantOf(dx, dz) != dungeonQuadrant(floor)) {
