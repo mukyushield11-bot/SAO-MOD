@@ -75,8 +75,11 @@ public class ModNetwork {
     // fix283: OpenGateSelectPacket carries a creative flag (all
     // 100 floors listed, unvisited masked ？？？ + grey lock);
     // decode changed, so the protocol is bumped again.
+    // fix298: StarburstSpinPacket carries a vertical flag (the
+    // somersault into hit 4 vs the horizontal turn after hit 10);
+    // decode changed, so the protocol is bumped again.
     private static final String PROTOCOL_VERSION =
-            "33-gatelock1";
+            "34-spin1";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(SaoMod.MOD_ID, "main"),
             () -> PROTOCOL_VERSION,
@@ -482,28 +485,35 @@ public class ModNetwork {
         }
     }
 
-    /** fix215: server -> tracking clients + self, the user just
-     *  finished the 10th スターバーストストリーム hit and leaps
-     *  into one full airborne rotation before hit 11. The client
-     *  renders the body turn (SwordGlowRenderer). */
+    /** fix215: server -> tracking clients + self, the user leaps
+     *  into one full airborne rotation during
+     *  スターバーストストリーム. fix298: vertical=false is the
+     *  horizontal turn after hit 10 (before hit 11), vertical=true
+     *  is the forward somersault into hit 4; both run 10 ticks
+     *  (0.5 s). The client renders the body turn
+     *  (SwordGlowRenderer). */
     public static class StarburstSpinPacket {
         private final int entityId;
         private final int durationTicks;
+        private final boolean vertical;
 
-        public StarburstSpinPacket(int entityId, int durationTicks) {
+        public StarburstSpinPacket(int entityId, int durationTicks,
+                                   boolean vertical) {
             this.entityId = entityId;
             this.durationTicks = durationTicks;
+            this.vertical = vertical;
         }
 
         public static void encode(StarburstSpinPacket packet,
                                   FriendlyByteBuf buf) {
             buf.writeVarInt(packet.entityId);
             buf.writeVarInt(packet.durationTicks);
+            buf.writeBoolean(packet.vertical);
         }
 
         public static StarburstSpinPacket decode(FriendlyByteBuf buf) {
             return new StarburstSpinPacket(buf.readVarInt(),
-                    buf.readVarInt());
+                    buf.readVarInt(), buf.readBoolean());
         }
 
         public static void handle(StarburstSpinPacket packet,
@@ -512,7 +522,8 @@ public class ModNetwork {
             ctx.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
                     () -> () -> com.example.saomod.client.SwordGlowRenderer
                             .onStarburstSpin(packet.entityId,
-                                    packet.durationTicks)));
+                                    packet.durationTicks,
+                                    packet.vertical)));
             ctx.setPacketHandled(true);
         }
     }

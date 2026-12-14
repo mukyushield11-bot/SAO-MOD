@@ -213,7 +213,7 @@ public enum SwordSkill {
             "ユージーンのOSS。8連撃（詳細不明）"),
     MOTHERS_ROSARIO("mothers_rosario", "マザーズ・ロザリオ",
             Category.OSS, Kind.MULTI, 11, true,
-            "ユウキのOSS。11連撃：右上→左下5突き→左上→右下5突き→中央突き"),
+            "ユウキのOSS。11連撃：高速3突き（相手の攻撃をはじく）→溜めて大突き→横ステップして6突き→飛び上がって大突き"),
 
     // ===== その他 (9) =====
     EXPLODE_ARROW("explode_arrow", "エクスプロード・アロー",

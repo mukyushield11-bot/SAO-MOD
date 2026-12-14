@@ -286,8 +286,10 @@ public class AbilityManager {
      *  dedicated 8-hit sequence (fix120); シルヴァリー rapier form keeps
      *  the plain GENERIC presentation so the two are distinguishable
      *  even though both skills share the name スター・スプラッシュ.
-     *  MOTHERS_ROSARIO is the fix122 11-hit sequence shared by
-     *  マクアフィテル and ラディアント・ライト. */
+     *  MOTHERS_ROSARIO is the 11-hit sequence shared by
+     *  マクアフィテル and ラディアント・ライト (fix122, reworked
+     *  in fix298: fast 3 + parry / charged big thrust / sidestep
+     *  6 / leaping final thrust). */
     private enum ComboStyle { GENERIC, LAMBENT_STAR_SPLASH, MOTHERS_ROSARIO }
 
     private static class Combo {
@@ -1185,11 +1187,16 @@ public class AbilityManager {
     /** fix215: after the 10th hit the user leaps up, makes one full
      *  airborne rotation, then dives back in for hits 11-16.
      *  fix236: rotation slowed from 12 ticks (0.6 s) to 20 ticks
-     *  (1 s) at the user's request. The duration is sent to clients
-     *  in StarburstSpinPacket, so the body turn, the orbiting
-     *  trails and the hit-11 timing all stretch together. */
+     *  (1 s) at the user's request.
+     *  fix298: rotation sped back up to 10 ticks (0.5 s), and a
+     *  second rotation was added at the 4th hit -- a vertical
+     *  forward somersault after hit 3, so hit 4 lands diving out
+     *  of the flip. The duration + vertical flag are sent to
+     *  clients in StarburstSpinPacket, so the body turn, the
+     *  orbiting trails and the next-hit timing all match. */
     private static final int STARBURST_SPIN_AFTER_HIT = 10;
-    private static final int STARBURST_SPIN_TICKS = 20;
+    private static final int STARBURST_FLIP_BEFORE_HIT = 4;
+    private static final int STARBURST_SPIN_TICKS = 10;
     private static final float STARBURST_HIT_DAMAGE_RATIO = 0.25F;
     private static final float STARBURST_FINAL_DAMAGE_RATIO = 0.7F;
     private static final DustParticleOptions STARBURST_TEAL =
@@ -1206,10 +1213,12 @@ public class AbilityManager {
         final Item offItem;
         int hitsDone;
         int nextHitTick;
-        /** fix215: airborne one-rotation window after hit 10
-         *  (-1 = not spinning). */
+        /** fix215: airborne one-rotation window (-1 = not
+         *  spinning). fix298: also used for the vertical
+         *  somersault into hit 4; spinVertical says which. */
         int spinStartTick = -1;
         int spinEndTick = -1;
+        boolean spinVertical;
 
         StarburstCombo(ServerLevel level, UUID targetId, int nextHitTick,
                        Item mainItem, Item offItem) {
@@ -1333,8 +1342,10 @@ public class AbilityManager {
                 // Target locked-ish: held in place, player stays in range.
                 target.setDeltaMovement(Vec3.ZERO);
                 target.hurtMarked = true;
-                if (combo.hitsDone == STARBURST_SPIN_AFTER_HIT + 1) {
-                    // fix215: dive back in from the airborne rotation.
+                if (combo.hitsDone == STARBURST_SPIN_AFTER_HIT + 1
+                        || combo.hitsDone == STARBURST_FLIP_BEFORE_HIT) {
+                    // fix215: dive back in from the airborne rotation
+                    // (fix298: hit 4 dives out of the somersault).
                     Vec3 to = target.position().add(0,
                             target.getBbHeight() * 0.5, 0)
                             .subtract(player.position());
@@ -1366,9 +1377,13 @@ public class AbilityManager {
                     sound(player, SoundEvents.PLAYER_ATTACK_CRIT, 1.0F, 1.2F);
                 }
             }
-            if (combo.hitsDone == STARBURST_SPIN_AFTER_HIT
+            if ((target == null || target.isAlive())
+                    && combo.hitsDone == STARBURST_FLIP_BEFORE_HIT - 1) {
+                // fix298: vertical somersault into the 4th hit.
+                startStarburstSpin(player, target, combo, now, true);
+            } else if (combo.hitsDone == STARBURST_SPIN_AFTER_HIT
                     && (target == null || target.isAlive())) {
-                startStarburstSpin(player, target, combo, now);
+                startStarburstSpin(player, target, combo, now, false);
             }
             if (finalHit) {
                 STARBURST_COMBOS.remove(playerId);
@@ -1379,15 +1394,20 @@ public class AbilityManager {
     }
 
     /** fix215: leap into the airborne one-rotation between hits
-     *  10 and 11. The body rotation itself is client-rendered
-     *  (SwordGlowRenderer) from StarburstSpinPacket so every client
-     *  sees the full turn; the server drives the jump arc, the
-     *  orbiting blade trails and the re-engage timing. */
+     *  10 and 11. fix298: vertical=true is the forward somersault
+     *  between hits 3 and 4 (hit 4 lands out of the flip); both
+     *  rotations run 10 ticks (0.5 s). The body rotation itself is
+     *  client-rendered (SwordGlowRenderer) from StarburstSpinPacket
+     *  so every client sees the full turn; the server drives the
+     *  jump arc, the orbiting blade trails and the re-engage
+     *  timing. */
     private static void startStarburstSpin(ServerPlayer player,
                                            LivingEntity target,
-                                           StarburstCombo combo, int now) {
+                                           StarburstCombo combo, int now,
+                                           boolean vertical) {
         combo.spinStartTick = now + 1;
         combo.spinEndTick = combo.spinStartTick + STARBURST_SPIN_TICKS;
+        combo.spinVertical = vertical;
         combo.nextHitTick = combo.spinEndTick;
         Vec3 back = target != null
                 ? player.position().subtract(target.position())
@@ -1399,14 +1419,15 @@ public class AbilityManager {
         player.setDeltaMovement(horizontal.x, 0.62, horizontal.z);
         player.hurtMarked = true;
         player.fallDistance = 0.0F;
-        // fix236: +8 ticks with the longer spin so the glow still
-        // covers hits 11-16 after the 1 s rotation.
-        skillGlow(player, 53, 3);
+        // Refresh the blade glow so it covers the rest of the combo
+        // after either rotation (fix298: 0.5 s spins).
+        skillGlow(player, vertical ? 45 : 40, 3);
         ModNetwork.CHANNEL.send(
                 PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> player),
                 new ModNetwork.StarburstSpinPacket(player.getId(),
-                        STARBURST_SPIN_TICKS));
-        sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 0.8F);
+                        STARBURST_SPIN_TICKS, vertical));
+        sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F,
+                vertical ? 1.1F : 0.8F);
     }
 
     /** fix215: one tick of the airborne rotation -- rise, turn
@@ -1436,23 +1457,42 @@ public class AbilityManager {
             Vec3 toDesired = desired.subtract(player.position());
             horizontal = new Vec3(toDesired.x, 0, toDesired.z).scale(0.22);
         }
-        // fix236: amplitude scaled by 12/20 with the longer spin so
-        // the leap arc keeps the same height, just stretched in time
-        // (unscaled, the 1 s turn would float ~1 block higher).
-        double vertical = 0.24 * Math.cos(Math.PI * progress);
+        // fix298: 0.5 s rotation -- amplitude raised so the shorter
+        // leap still clears ~1.2 blocks (the somersault needs the
+        // head/feet clearance; the horizontal turn a little less).
+        double vertical = (combo.spinVertical ? 0.42 : 0.38)
+                * Math.cos(Math.PI * progress);
         player.setDeltaMovement(horizontal.x, vertical, horizontal.z);
         player.hurtMarked = true;
         // Orbiting trails in both blade colours, so the turn also
-        // reads in first person.
+        // reads in first person. fix298: the somersault's trails
+        // orbit in the vertical facing plane, matching the flip.
         double angle = progress * Math.PI * 2.0;
+        Vec3 facing = target != null
+                ? target.position().subtract(player.position())
+                : player.getLookAngle();
+        Vec3 flatFacing = new Vec3(facing.x, 0, facing.z);
+        if (flatFacing.lengthSqr() > 0.001) {
+            flatFacing = flatFacing.normalize();
+        }
         for (int i = 0; i < 2; i++) {
             double a = angle + i * Math.PI;
+            double px;
+            double py;
+            double pz;
+            if (combo.spinVertical) {
+                px = player.getX() + flatFacing.x * Math.cos(a) * 0.85;
+                py = player.getY() + 0.95 + Math.sin(a) * 0.85;
+                pz = player.getZ() + flatFacing.z * Math.cos(a) * 0.85;
+            } else {
+                px = player.getX() + Math.cos(a) * 0.85;
+                py = player.getY() + 1.05
+                        + Math.sin(progress * Math.PI) * 0.35;
+                pz = player.getZ() + Math.sin(a) * 0.85;
+            }
             combo.level.sendParticles(
                     i == 0 ? STARBURST_DARK : STARBURST_TEAL,
-                    player.getX() + Math.cos(a) * 0.85,
-                    player.getY() + 1.05 + Math.sin(progress * Math.PI) * 0.35,
-                    player.getZ() + Math.sin(a) * 0.85,
-                    2, 0.03, 0.03, 0.03, 0.0);
+                    px, py, pz, 2, 0.03, 0.03, 0.03, 0.0);
         }
     }
 
@@ -2439,6 +2479,11 @@ public class AbilityManager {
         // counterattacks the attacker. Checked first so the counter
         // also covers hits the shield would only reduce.
         if (tryLiberatorCounter(event)) {
+            return;
+        }
+        // fix298: マザーズロザリオ opening thrusts parry the
+        // opponent's attack.
+        if (tryRosarioParry(event)) {
             return;
         }
         // 金木犀の花盾: damage reduction while shielding.
@@ -3458,16 +3503,28 @@ public class AbilityManager {
                 continue;
             }
             if (now < combo.nextTick) {
+                // fix298: マザーズロザリオ waiting beats -- light
+                // gathers during the charge before hit 4, and the
+                // leap before hit 11 steers down onto the target.
+                if (combo.style == ComboStyle.MOTHERS_ROSARIO) {
+                    rosarioWaitTick(player, target, combo, now);
+                }
                 continue;
-            }
-            combo.nextTick = now + combo.interval;
-            // fix150: brief pause before the final hit of longer
-            // combos, so the finisher lands as its own beat.
-            if (combo.totalHits >= 4 && combo.hitsLeft == 2) {
-                combo.nextTick += combo.interval / 2;
             }
             int hitIndex = combo.totalHits - combo.hitsLeft;
             combo.hitsLeft--;
+            if (combo.style == ComboStyle.MOTHERS_ROSARIO) {
+                // fix298: per-phase tempo (fast 3 / charge / big /
+                // sidestep 6 / leap / final), not a flat interval.
+                combo.nextTick = now + rosarioDelayAfter(hitIndex);
+            } else {
+                combo.nextTick = now + combo.interval;
+                // fix150: brief pause before the final hit of longer
+                // combos, so the finisher lands as its own beat.
+                if (combo.totalHits >= 4 && combo.hitsLeft == 1) {
+                    combo.nextTick += combo.interval / 2;
+                }
+            }
             // fix150: swing every hit (was particles only) so each
             // strike's motion is visible at the slower tempo.
             player.swing(InteractionHand.MAIN_HAND, true);
@@ -3484,12 +3541,25 @@ public class AbilityManager {
                     combo.level.sendParticles(ParticleTypes.SWEEP_ATTACK,
                             c.x, c.y, c.z, 2, 0.3, 0.3, 0.3, 0.0);
                 }
-                if (hitIndex == 0) {
+                if (combo.style == ComboStyle.MOTHERS_ROSARIO) {
+                    // fix298: whiff still plays the full motion
+                    // (sidestep / leap); the charged hit 4 and the
+                    // leaping hit 11 carry cone damage.
+                    rosarioMotion(player, null, hitIndex);
+                    if (hitIndex == 3 || hitIndex == 10) {
+                        skillConeDamage(player, 6.0, 0.8,
+                                combo.damage
+                                        * rosarioDamageMultiplier(hitIndex),
+                                ParticleTypes.CRIT);
+                    }
+                } else if (hitIndex == 0) {
                     skillConeDamage(player, 6.0, 0.8, combo.damage * 2,
                             ParticleTypes.CRIT);
                 }
                 sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 0.7F,
-                        1.2F + hitIndex * 0.05F);
+                        combo.style == ComboStyle.MOTHERS_ROSARIO
+                                ? rosarioPitch(hitIndex)
+                                : 1.2F + hitIndex * 0.05F);
                 if (combo.hitsLeft <= 0) {
                     COMBOS.remove(id);
                     // fix235: combo finished -- 心意 finisher follows.
@@ -3499,14 +3569,31 @@ public class AbilityManager {
             }
             Arts.mark(target,"combo");
             faceTarget(player, target);
-            if (target.distanceToSqr(player) > 36.0) {
+            if (combo.style == ComboStyle.MOTHERS_ROSARIO
+                    && hitIndex == 3) {
+                // fix298: the charged thrust lunges in big.
+                Vec3 to = target.position().subtract(player.position());
+                Vec3 flatTo = new Vec3(to.x, 0, to.z);
+                double dist = flatTo.length();
+                if (dist > 0.001) {
+                    double speed = Math.min(0.85, dist * 0.45);
+                    Vec3 v = flatTo.normalize().scale(speed);
+                    player.setDeltaMovement(v.x, 0.08, v.z);
+                    player.hurtMarked = true;
+                }
+            } else if (target.distanceToSqr(player) > 36.0) {
                 dash(player, 1.2, 0.2);
             } else if (target.distanceToSqr(player) > 9.0) {
                 // Step in between hits instead of hitting from afar.
                 dash(player, 0.4, 0.05);
             }
             target.invulnerableTime = 0;
-            damage(player, target, combo.damage);
+            damage(player, target, combo.damage
+                    * (combo.style == ComboStyle.MOTHERS_ROSARIO
+                            ? rosarioDamageMultiplier(hitIndex) : 1.0F));
+            if (combo.style == ComboStyle.MOTHERS_ROSARIO) {
+                rosarioMotion(player, target, hitIndex);
+            }
             if (combo.style == ComboStyle.LAMBENT_STAR_SPLASH) {
                 lambentStarSplashFx(player, target, hitIndex);
             } else if (combo.style == ComboStyle.MOTHERS_ROSARIO) {
@@ -3520,8 +3607,7 @@ public class AbilityManager {
                     combo.style == ComboStyle.LAMBENT_STAR_SPLASH
                             ? 1.5F + hitIndex * 0.07F
                             : combo.style == ComboStyle.MOTHERS_ROSARIO
-                                    ? (hitIndex == 10 ? 2.0F
-                                            : 1.3F + hitIndex * 0.05F)
+                                    ? rosarioPitch(hitIndex)
                                     : 1.2F + (combo.hitsLeft % 5) * 0.1F);
             if (combo.hitsLeft <= 0) {
                 COMBOS.remove(id);
@@ -3542,7 +3628,7 @@ public class AbilityManager {
     }
 
     private static void mothersRosario(ServerPlayer player, int now) {
-        if (startCombo(player, now, 30 * 20, "マザーズロザリオ", 11, 4.0F, 7,
+        if (startCombo(player, now, 30 * 20, "マザーズロザリオ", 11, 4.0F, 5,
                 ComboStyle.MOTHERS_ROSARIO)) {
             effect(player, MobEffects.MOVEMENT_SPEED, 30 * 20, 1);
             effect(player, MobEffects.DAMAGE_BOOST, 30 * 20, 1);
@@ -3553,7 +3639,7 @@ public class AbilityManager {
     /** fix89: マクアフィテル専用 マザーズロザリオ (11連撃, no buffs;
      *  the buffed version stays ラディアント・ライト only). */
     private static void macuahuitlRosario(ServerPlayer player, int now) {
-        startCombo(player, now, 20 * 20, "マザーズロザリオ", 11, 4.0F, 7,
+        startCombo(player, now, 20 * 20, "マザーズロザリオ", 11, 4.0F, 5,
                 ComboStyle.MOTHERS_ROSARIO);
     }
 
@@ -3562,16 +3648,207 @@ public class AbilityManager {
     private static final DustParticleOptions ROSARIO_CORE =
             new DustParticleOptions(new Vector3f(0.92F, 0.78F, 1.0F), 0.9F);
 
-    /** fix122: per-hit presentation for マザーズ・ロザリオ, shared by
-     *  マクアフィテル and ラディアント・ライト, so the original
-     *  sequence reads hit by hit on the target: hits 1-5 thrust from
-     *  upper-right to lower-left, hits 6-10 from upper-left to
-     *  lower-right (together tracing an X), hit 11 thrusts into the
-     *  centre with a cross burst. Each hit is a straight thrust line
-     *  from the player to its impact point plus a short diagonal
-     *  streak along that leg's direction. target may be null
-     *  (no-target whiff), in which case the sequence plays out in
-     *  front of the player. */
+    /** fix298: マザーズ・ロザリオ reworked to the user's sequence
+     *  (still 11 hits, shared by マクアフィテル and
+     *  ラディアント・ライト):
+     *  hits 1-3  high-speed thrusts; while they run, an incoming
+     *            attack from the opponent is parried instead
+     *            (tryRosarioParry in onLivingHurt)
+     *  hit 4     charged-up big thrust (14-tick charge with light
+     *            gathering, then a lunging heavy thrust)
+     *  hits 5-10 sidestep, then six thrusts sweeping across
+     *  hit 11    leap up and one big diving thrust
+     *  Per-hit damage multipliers keep the old total (11 x 4.0):
+     *  3x2.5 + 7.0 + 6x3.0 + 11.5 = 44. */
+    private static float rosarioDamageMultiplier(int hitIndex) {
+        if (hitIndex < 3) {
+            return 0.625F;
+        }
+        if (hitIndex == 3) {
+            return 1.75F;
+        }
+        if (hitIndex < 10) {
+            return 0.75F;
+        }
+        return 2.875F;
+    }
+
+    /** fix298: ticks from this hit to the next, per phase. */
+    private static int rosarioDelayAfter(int hitIndex) {
+        if (hitIndex < 2) {
+            return 3;   // high-speed opening thrusts
+        }
+        if (hitIndex == 2) {
+            return 14;  // charge before the big thrust
+        }
+        if (hitIndex == 3) {
+            return 6;   // sidestep beat
+        }
+        if (hitIndex < 9) {
+            return 4;   // six thrusts after the sidestep
+        }
+        if (hitIndex == 9) {
+            return 10;  // leap before the final thrust
+        }
+        return 5;
+    }
+
+    private static float rosarioPitch(int hitIndex) {
+        if (hitIndex < 3) {
+            return 1.7F + hitIndex * 0.1F;
+        }
+        if (hitIndex == 3) {
+            return 0.9F;
+        }
+        if (hitIndex < 10) {
+            return 1.4F + (hitIndex - 4) * 0.06F;
+        }
+        return 2.0F;
+    }
+
+    /** fix298: body motion per phase -- charge stance after hit 3,
+     *  sidestep after hit 4, leap after hit 10, dive on hit 11.
+     *  target may be null (whiff: motion follows the look angle). */
+    private static void rosarioMotion(ServerPlayer player,
+                                      LivingEntity target, int hitIndex) {
+        Vec3 dir = target != null
+                ? target.position().subtract(player.position())
+                : player.getLookAngle();
+        Vec3 flat = new Vec3(dir.x, 0, dir.z);
+        if (flat.lengthSqr() < 0.001) {
+            flat = new Vec3(0, 0, 1);
+        }
+        flat = flat.normalize();
+        // side points to the player's right.
+        Vec3 side = new Vec3(-flat.z, 0, flat.x);
+        switch (hitIndex) {
+            case 2 -> {
+                // Plant the feet and charge the big thrust.
+                player.setDeltaMovement(
+                        player.getDeltaMovement().scale(0.2));
+                player.hurtMarked = true;
+                sound(player, SoundEvents.BEACON_AMBIENT, 0.7F, 1.6F);
+            }
+            case 3 -> {
+                if (target != null && target.isAlive()) {
+                    knockback(target, player.position(), 0.5);
+                }
+                // Sidestep to the right, circling the target.
+                Vec3 v = side.scale(0.9).add(flat.scale(0.15));
+                player.setDeltaMovement(v.x, 0.14, v.z);
+                player.hurtMarked = true;
+                player.fallDistance = 0.0F;
+            }
+            case 9 -> {
+                // Leap up for the final thrust.
+                Vec3 v = flat.scale(0.28);
+                player.setDeltaMovement(v.x, 0.68, v.z);
+                player.hurtMarked = true;
+                player.fallDistance = 0.0F;
+            }
+            case 10 -> {
+                if (target != null && target.isAlive()) {
+                    knockback(target, player.position(), 0.9);
+                    sound(player, SoundEvents.PLAYER_ATTACK_CRIT,
+                            1.0F, 1.4F);
+                }
+                // Dive through the target.
+                Vec3 v = flat.scale(0.55);
+                player.setDeltaMovement(v.x, -0.25, v.z);
+                player.hurtMarked = true;
+                player.fallDistance = 0.0F;
+            }
+            default -> {
+            }
+        }
+    }
+
+    /** fix298: waiting beats between マザーズロザリオ hits.
+     *  hitsLeft == 8: charging hit 4 (light gathers to the blade,
+     *  feet planted). hitsLeft == 1: airborne before hit 11,
+     *  steering down onto the target so the dive connects. */
+    private static void rosarioWaitTick(ServerPlayer player,
+                                        LivingEntity target, Combo combo,
+                                        int now) {
+        player.fallDistance = 0.0F;
+        if (combo.hitsLeft == 8) {
+            player.setDeltaMovement(
+                    player.getDeltaMovement().scale(0.6));
+            player.hurtMarked = true;
+            Vec3 center = player.position().add(0, 1.35, 0)
+                    .add(player.getLookAngle().scale(0.6));
+            double angle = now * 0.9;
+            for (int i = 0; i < 2; i++) {
+                double a = angle + i * Math.PI;
+                combo.level.sendParticles(ROSARIO_CORE,
+                        center.x + Math.cos(a) * 0.55,
+                        center.y + Math.sin(a * 1.7) * 0.3,
+                        center.z + Math.sin(a) * 0.55,
+                        1, 0.01, 0.01, 0.01, 0.0);
+            }
+            if (now % 4 == 0) {
+                sound(player, SoundEvents.NOTE_BLOCK_CHIME.value(), 0.35F,
+                        1.2F + (14 - (combo.nextTick - now)) * 0.05F);
+            }
+        } else if (combo.hitsLeft == 1 && target != null) {
+            Vec3 to = target.position()
+                    .add(0, target.getBbHeight() * 0.55, 0)
+                    .subtract(player.position().add(0, 1.0, 0));
+            if (to.lengthSqr() > 0.001) {
+                Vec3 v = to.normalize().scale(0.55);
+                player.setDeltaMovement(v.x,
+                        Math.min(-0.18, v.y), v.z);
+                player.hurtMarked = true;
+            }
+        }
+    }
+
+    /** fix298: during the opening three thrusts of
+     *  マザーズロザリオ, an incoming attack is parried (はじく)
+     *  instead of landing: damage negated, sparks, the attacker
+     *  is knocked back a step. Melee and projectile hits from a
+     *  hostile attacker count; void / /kill still apply. The
+     *  charge phase (hit 4) is not covered -- charging is the
+     *  vulnerable beat. */
+    private static boolean tryRosarioParry(LivingHurtEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)
+                || event.getAmount() <= 0
+                || event.getSource()
+                        .is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            return false;
+        }
+        Combo combo = COMBOS.get(player.getUUID());
+        if (combo == null
+                || combo.style != ComboStyle.MOTHERS_ROSARIO
+                || combo.hitsLeft <= 8) {
+            return false; // opening 3 thrusts only (hitsLeft 11..9)
+        }
+        Entity attacker = event.getSource().getEntity();
+        if (!(attacker instanceof LivingEntity living)
+                || living == player || !isHostile(living)) {
+            return false;
+        }
+        event.setCanceled(true);
+        player.swing(InteractionHand.MAIN_HAND, true);
+        Vec3 at = player.position().add(0, 1.3, 0)
+                .add(player.getLookAngle().scale(0.7));
+        player.serverLevel().sendParticles(ParticleTypes.CRIT,
+                at.x, at.y, at.z, 12, 0.25, 0.25, 0.25, 0.12);
+        player.serverLevel().sendParticles(ROSARIO_CORE,
+                at.x, at.y, at.z, 8, 0.2, 0.2, 0.2, 0.05);
+        knockback(living, player.position(), 0.45);
+        sound(player, SoundEvents.SHIELD_BLOCK, 0.9F, 1.5F);
+        return true;
+    }
+
+    /** fix298: per-hit presentation for マザーズ・ロザリオ,
+     *  shared by マクアフィテル and ラディアント・ライト, matching
+     *  the reworked sequence: hits 1-3 thin fast thrust lines,
+     *  hit 4 a thick charged thrust with a burst, hits 5-10
+     *  thrusts sweeping across the target after the sidestep,
+     *  hit 11 a diving thrust from above with a cross burst.
+     *  target may be null (no-target whiff), in which case the
+     *  sequence plays out in front of the player. */
     private static void mothersRosarioFx(ServerPlayer player,
                                          LivingEntity target,
                                          int hitIndex) {
@@ -3589,18 +3866,20 @@ public class AbilityManager {
                 : player.position().add(flat.scale(2.4));
         double height = target != null
                 ? Math.max(0.6, target.getBbHeight() * 0.55) : 1.0;
-        // Impact offset on the target plane: leg 1 runs +x/+y -> -x/-y,
-        // leg 2 runs -x/+y -> +x/-y, final hit lands dead centre.
+        // Impact offset on the target plane, per phase.
         double offsetX;
         double offsetY;
-        if (hitIndex < 5) {
-            double f = hitIndex / 4.0;
-            offsetX = 0.55 - f * 1.1;
-            offsetY = 0.75 - f * 1.5;
+        if (hitIndex < 3) {
+            // Fast opening thrusts: small triangle.
+            offsetX = (hitIndex - 1) * 0.35;
+            offsetY = hitIndex == 1 ? -0.3 : 0.35;
+        } else if (hitIndex == 3) {
+            offsetX = 0.0;
+            offsetY = 0.1;
         } else if (hitIndex < 10) {
-            double f = (hitIndex - 5) / 4.0;
-            offsetX = -0.55 + f * 1.1;
-            offsetY = 0.75 - f * 1.5;
+            // Six thrusts sweeping left to right.
+            offsetX = -0.6 + (hitIndex - 4) * 0.24;
+            offsetY = 0.45 - Math.abs(hitIndex - 6.5) * 0.18;
         } else {
             offsetX = 0.0;
             offsetY = 0.0;
@@ -3608,29 +3887,49 @@ public class AbilityManager {
         Vec3 to = center.add(side.scale(offsetX)).add(0, height + offsetY, 0);
         Vec3 from = player.position().add(0, 1.35, 0)
                 .add(side.scale(offsetX * 0.4));
-        for (int i = 0; i <= 10; i++) {
-            Vec3 pos = from.lerp(to, i / 10.0);
+        if (hitIndex == 10) {
+            // Diving thrust: the line comes from above.
+            from = player.position().add(0, 2.1, 0);
+        }
+        int steps = hitIndex == 3 || hitIndex == 10 ? 14 : 10;
+        for (int i = 0; i <= steps; i++) {
+            Vec3 pos = from.lerp(to, i / (double) steps);
             level.sendParticles(ROSARIO_PURPLE,
                     pos.x, pos.y, pos.z, 1, 0.02, 0.02, 0.02, 0.0);
             if (i % 2 == 0) {
                 level.sendParticles(ROSARIO_CORE,
                         pos.x, pos.y, pos.z, 1, 0.01, 0.01, 0.01, 0.0);
             }
+            if (hitIndex == 3) {
+                // Charged thrust reads thick: parallel core lines.
+                Vec3 up = pos.add(0, 0.09, 0);
+                Vec3 down = pos.add(0, -0.09, 0);
+                level.sendParticles(ROSARIO_CORE,
+                        up.x, up.y, up.z, 1, 0.01, 0.01, 0.01, 0.0);
+                level.sendParticles(ROSARIO_CORE,
+                        down.x, down.y, down.z, 1, 0.01, 0.01, 0.01, 0.0);
+            }
         }
-        // Short diagonal streak through the impact point, oriented
-        // along the current leg, so the two legs read as an X.
-        double legSign = hitIndex < 5 ? -1.0 : 1.0;
-        if (hitIndex < 10) {
-            for (int i = -3; i <= 3; i++) {
-                Vec3 pos = to.add(side.scale(legSign * i * 0.09))
-                        .add(0, -i * 0.12, 0);
+        if (hitIndex < 3) {
+            level.sendParticles(ParticleTypes.CRIT,
+                    to.x, to.y, to.z, 3, 0.08, 0.08, 0.08, 0.02);
+        } else if (hitIndex == 3) {
+            level.sendParticles(ParticleTypes.END_ROD,
+                    to.x, to.y, to.z, 18, 0.2, 0.2, 0.2, 0.04);
+            level.sendParticles(ParticleTypes.CRIT,
+                    to.x, to.y, to.z, 12, 0.15, 0.15, 0.15, 0.03);
+            sound(player, SoundEvents.PLAYER_ATTACK_CRIT, 0.9F, 1.1F);
+        } else if (hitIndex < 10) {
+            // Short horizontal streak, following the sweep.
+            for (int i = -2; i <= 2; i++) {
+                Vec3 pos = to.add(side.scale(i * 0.11));
                 level.sendParticles(ParticleTypes.END_ROD,
                         pos.x, pos.y, pos.z, 1, 0.01, 0.01, 0.01, 0.0);
             }
             level.sendParticles(ParticleTypes.CRIT,
                     to.x, to.y, to.z, 4, 0.10, 0.10, 0.10, 0.02);
         } else {
-            // Final centre thrust: full cross burst over both legs.
+            // Final diving thrust: full cross burst.
             for (int i = -6; i <= 6; i++) {
                 Vec3 downRight = to.add(side.scale(i * 0.10))
                         .add(0, -i * 0.13, 0);

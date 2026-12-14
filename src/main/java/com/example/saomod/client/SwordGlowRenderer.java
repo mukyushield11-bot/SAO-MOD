@@ -104,8 +104,11 @@ public final class SwordGlowRenderer {
 
     private static final Map<Integer, Glow> GLOWS = new HashMap<>();
 
-    /** fix215: airborne one-rotation after the 10th
-     *  スターバーストストリーム hit, entityId -> [startTick, endTick]. */
+    /** fix215: airborne one-rotation during
+     *  スターバーストストリーム, entityId ->
+     *  [startTick, endTick, vertical?1:0] (fix298: vertical is the
+     *  forward somersault into hit 4, horizontal the turn after
+     *  hit 10; both 0.5 s). */
     private static final Map<Integer, long[]> SPINS = new HashMap<>();
     private static final Map<String, Integer> COLOR_CACHE = new HashMap<>();
     private static Object lastLevel;
@@ -134,15 +137,16 @@ public final class SwordGlowRenderer {
     }
 
     /** ModNetwork.StarburstSpinPacket: leap into the one-rotation. */
-    public static void onStarburstSpin(int entityId, int durationTicks) {
+    public static void onStarburstSpin(int entityId, int durationTicks,
+                                       boolean vertical) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) {
             return;
         }
         checkLevel(mc);
         long start = mc.level.getGameTime() + 1;
-        SPINS.put(entityId,
-                new long[] {start, start + Math.max(1, durationTicks)});
+        SPINS.put(entityId, new long[] {start,
+                start + Math.max(1, durationTicks), vertical ? 1 : 0});
     }
 
     @SubscribeEvent
@@ -183,7 +187,24 @@ public final class SwordGlowRenderer {
         PoseStack pose = event.getPoseStack();
         pose.pushPose();
         pose.translate(0.0, player.getBbHeight() * 0.5, 0.0);
-        pose.mulPose(Axis.YP.rotationDegrees((float) (-360.0 * eased)));
+        if (spin.length > 2 && spin[2] != 0) {
+            // fix298: forward somersault -- rotate around the
+            // horizontal axis pointing to the player's right
+            // (facing x up), so the head tips toward the target and
+            // hit 4 lands as the flip completes. The pose here is
+            // world-aligned (the renderer applies body yaw inside),
+            // so the axis is built from the body yaw directly.
+            double yaw = Math.toRadians(Mth.rotLerp(
+                    event.getPartialTick(), player.yBodyRotO,
+                    player.yBodyRot));
+            Vector3f right = new Vector3f((float) -Math.cos(yaw), 0.0F,
+                    (float) -Math.sin(yaw));
+            pose.mulPose(Axis.of(right).rotationDegrees(
+                    (float) (360.0 * eased)));
+        } else {
+            pose.mulPose(Axis.YP.rotationDegrees(
+                    (float) (-360.0 * eased)));
+        }
         pose.translate(0.0, -player.getBbHeight() * 0.5, 0.0);
         SPIN_POSE_PUSHED.merge(player.getId(), 1, Integer::sum);
     }
