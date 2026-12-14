@@ -5,6 +5,8 @@ import com.example.saomod.fx.Cast;
 import com.example.saomod.ModEntities;
 import com.example.saomod.ModItems;
 import com.example.saomod.entity.BossEntity;
+import com.example.saomod.entity.SaoCharacterEntity;
+import com.example.saomod.mobkit.KitMobs;
 import com.example.saomod.item.GunItem;
 import com.example.saomod.item.HammerItem;
 import com.example.saomod.item.MateChopperItem;
@@ -39,6 +41,7 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.TamableAnimal;
@@ -129,7 +132,6 @@ public class AbilityManager {
     private static final int MEMORY_RELEASE_TICKS = 20 * 20;
     private static final int COOLDOWN_FULL_TICKS = 60 * 20;
     private static final int COOLDOWN_MEMORY_TICKS = 300 * 20;
-    private static final float BOSS_MAX_HEALTH = 200.0F;
     private static final int FROZEN_TICKS_VISUAL = 120;
     /** Right-click charge needed to activate (placeholder 0.6 s). */
     public static final int CHARGE_MIN_TICKS = 12;
@@ -2115,10 +2117,21 @@ public class AbilityManager {
 
     // ---------------------------------------------------------------- helpers
 
+    /** fix430: a boss is an actual boss, not "HP >= 200". The old
+     *  HP threshold made 762 of the 1,096 non-boss MobKit monsters
+     *  (HP scales with floor) count as bosses, so every hard-CC
+     *  art -- 青薔薇の氷結, 夜空の枝拘束, 霜鱗鞭の引き寄せ --
+     *  silently skipped most SAO mobs while still working on
+     *  vanilla mobs. Hard CC still never lands on real bosses:
+     *  vanilla dragon/wither/warden, the canon BossEntity bosses,
+     *  MobKit floor bosses and ヒースクリフ/ユウキ/オベイロン. */
     static boolean isBoss(LivingEntity e) {
         EntityType<?> type = e.getType();
         return type == EntityType.ENDER_DRAGON || type == EntityType.WITHER
-                || type == EntityType.WARDEN || e.getMaxHealth() >= BOSS_MAX_HEALTH;
+                || type == EntityType.WARDEN
+                || e instanceof BossEntity
+                || e instanceof SaoCharacterEntity
+                || (e instanceof KitMobs.Creature kit && kit.isFloorBoss());
     }
 
     /** fix12: hostile for damage purposes. EnderDragon is not a Monster,
@@ -2128,7 +2141,15 @@ public class AbilityManager {
         if (e instanceof BossEntity boss && boss.isAlliedSummon()) {
             return false; // allied sword golem is never an enemy
         }
-        return e instanceof Monster || e instanceof EnderDragon;
+        // fix430: SAO hostile mobs that are PathfinderMob, not
+        // Monster (武装集団, hostile デスガン -- both registered
+        // MobCategory.MONSTER) and the boss characters
+        // (ヒースクリフ/ユウキ/オベイロン, MobCategory.CREATURE)
+        // were invisible to every art/skill. Friendly NPCs stay
+        // CREATURE and are never included.
+        return e instanceof Monster || e instanceof EnderDragon
+                || e instanceof SaoCharacterEntity
+                || e.getType().getCategory() == MobCategory.MONSTER;
     }
 
     /** Enemies = hostile mobs only. Allies are never included. */
