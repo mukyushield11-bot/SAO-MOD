@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -31,6 +32,17 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CandleBlock;
+import net.minecraft.world.level.block.LanternBlock;
+import net.minecraft.world.level.block.LayeredCauldronBlock;
+import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.SweetBerryBushBlock;
+import net.minecraft.world.level.block.TrapDoorBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.Half;
+import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.entity.SpawnerBlockEntity;
 import net.minecraft.world.phys.AABB;
@@ -1322,6 +1334,8 @@ public class Aincrad {
             ensureWhiteWyrmNest(level, floor, data);
             // fix334: small buildings + labyrinth dressing (once).
             ensureFloorDecor(level, floor, data);
+            // fix335: small item props (once).
+            ensureSmallProps(level, floor, data);
             keepGateChunksLoaded(level, data, floor);
             return;
         }
@@ -1337,6 +1351,8 @@ public class Aincrad {
             retrofitPeripheralLayout(level, floor, data);
             ensureWhiteWyrmNest(level, floor, data);
             ensureFloorDecor(level, floor, data);
+            // fix335: small item props (once).
+            ensureSmallProps(level, floor, data);
             keepGateChunksLoaded(level, data, floor);
             SaoMod.LOGGER.info(
                     "Aincrad floor {} already generated; not reloading it",
@@ -1391,6 +1407,9 @@ public class Aincrad {
         // Last, so plotClear sees every earlier structure and
         // only open ground is used.
         buildFloorDecor(level, floor, cx, cz, s);
+        // fix335: small item props (planters / lanterns /
+        // hanging decor), after the small buildings.
+        buildSmallProps(level, floor, cx, cz, s);
 
         if (mainTownFloor(floor)) {
             // Transfer gate last so landmarks never overwrite it.
@@ -1412,6 +1431,7 @@ public class Aincrad {
         data.markGenerated(floor);
         data.markPeripheralLayout(floor);
         data.markDecor334(floor);
+        data.markDecor335(floor);
         keepGateChunksLoaded(level, data, floor);
         SaoMod.LOGGER.info(
                 "Aincrad floor {} generated (fix223, {} outer buildings) at {},{}",
@@ -4502,6 +4522,7 @@ public class Aincrad {
         int[] counts = buildFloorDecor(level, floor, c.getX(),
                 c.getZ(), styleFor(floor));
         data.markDecor334(floor);
+        data.markDecor335(floor);
         SaoMod.LOGGER.info(
                 "Aincrad floor {} decoration retrofit (fix334): "
                         + "{} small buildings, {} labyrinth props",
@@ -5164,6 +5185,387 @@ public class Aincrad {
                                 Blocks.SOUL_LANTERN);
                         placed++;
                     }
+                }
+            }
+        }
+        return placed;
+    }
+
+    // ---- fix335: small item props (細かいアイテム装飾) ----
+
+    /**
+     * fix335: one-time small-prop pass for an already-generated
+     * floor (recorded in AincradFloorData, never repeats).
+     * Reference: mikura-blog accessories (plant small props /
+     * light-source small props / hanging small props) and the
+     * user's Pinterest board of outdoor small-item decor
+     * (403, unread -- title only). Props only fill air above
+     * natural ground / in labyrinth corners, so player builds
+     * are not overwritten.
+     */
+    private static void ensureSmallProps(ServerLevel level, int floor,
+                                         AincradFloorData data) {
+        if (data.hasDecor335(floor)) {
+            return;
+        }
+        BlockPos c = center(floor);
+        int[] counts = buildSmallProps(level, floor, c.getX(),
+                c.getZ(), styleFor(floor));
+        data.markDecor335(floor);
+        SaoMod.LOGGER.info(
+                "Aincrad floor {} small-prop retrofit (fix335): "
+                        + "{} field props, {} labyrinth props",
+                floor, counts[0], counts[1]);
+    }
+
+    /** fix335: field + labyrinth small item props. */
+    private static int[] buildSmallProps(ServerLevel level, int floor,
+                                         int cx, int cz, Style s) {
+        int field = buildFieldProps(level, floor, cx, cz, s);
+        int dungeon = buildDungeonProps(level, floor, cx, cz, s);
+        return new int[]{field, dungeon};
+    }
+
+    private static void setState(ServerLevel level, int x, int y,
+                                 int z, BlockState state) {
+        level.setBlock(new BlockPos(x, y, z), state, 2);
+    }
+
+    private static boolean airAt(ServerLevel level, int x, int y,
+                                 int z) {
+        return level.getBlockState(new BlockPos(x, y, z)).isAir();
+    }
+
+    /** Persistent leaves (never decay away). */
+    private static BlockState propLeaves(Block leaves) {
+        return leaves.defaultBlockState()
+                .setValue(LeavesBlock.PERSISTENT, true);
+    }
+
+    /** Theme flower in a pot. */
+    private static Block propPotted(int theme) {
+        return new Block[]{Blocks.POTTED_POPPY,
+                Blocks.POTTED_DANDELION, Blocks.POTTED_LILY_OF_THE_VALLEY,
+                Blocks.POTTED_BLUE_ORCHID, Blocks.POTTED_AZURE_BLUET,
+                Blocks.POTTED_DEAD_BUSH, Blocks.POTTED_RED_TULIP,
+                Blocks.POTTED_ALLIUM, Blocks.POTTED_ORANGE_TULIP,
+                Blocks.POTTED_CRIMSON_FUNGUS}[theme];
+    }
+
+    /** Theme leaves for planters. */
+    private static Block propLeafBlock(int theme) {
+        return new Block[]{Blocks.OAK_LEAVES, Blocks.SPRUCE_LEAVES,
+                Blocks.JUNGLE_LEAVES, Blocks.BIRCH_LEAVES,
+                Blocks.MOSS_BLOCK, Blocks.SPRUCE_LEAVES,
+                Blocks.CHERRY_LEAVES, Blocks.AZALEA_LEAVES,
+                Blocks.ACACIA_LEAVES, Blocks.NETHER_WART_BLOCK}[theme];
+    }
+
+    /**
+     * Open trapdoors standing around a 1-block planter, the
+     * reference site's planter / coral-bed frame.
+     */
+    private static void propTrapdoorRing(ServerLevel level, int x,
+                                         int z, Block trapdoor) {
+        Direction[] dirs = {Direction.NORTH, Direction.SOUTH,
+                Direction.WEST, Direction.EAST};
+        int[][] offs = {{0, -1}, {0, 1}, {-1, 0}, {1, 0}};
+        for (int i = 0; i < 4; i++) {
+            setState(level, x + offs[i][0], SURFACE_Y + 1,
+                    z + offs[i][1],
+                    trapdoor.defaultBlockState()
+                            .setValue(TrapDoorBlock.FACING, dirs[i])
+                            .setValue(TrapDoorBlock.OPEN, true)
+                            .setValue(TrapDoorBlock.HALF, Half.BOTTOM));
+        }
+    }
+
+    /**
+     * fix335: scatter 1-3 block small props over the field
+     * quadrants (never the labyrinth quadrant, safe zones,
+     * roads, the landmark feature or the floor-55 nest).
+     * Types rotate: 植木 planter / 珊瑚花壇 coral bed /
+     * 灯篭 hopper lantern / 焚き火光源 campfire seats /
+     * 吊り下げ hanging plant light / 店の提灯 shop lantern /
+     * 樽と鉢 barrel + pot / 読書 reading nook / 水盤 water
+     * cauldron / ベンチ bench / 市場 market crate /
+     * スイートベリー sweet-berry planter. Colours follow the
+     * quadrant theme. Returns how many were placed.
+     */
+    private static int buildFieldProps(ServerLevel level, int floor,
+                                       int cx, int cz, Style s) {
+        Random random = new Random(0xDEC0335L + floor * 2246822519L);
+        int radius = radiusFor(floor);
+        int target = floor == 100 ? 18 : floor <= 20 ? 48 : 36;
+        int[] feature = featureCenter(floor, cx, cz);
+        int[] nest = whiteWyrmNestCenter(cx, cz);
+        List<int[]> placedAt = new ArrayList<>();
+        int placed = 0;
+        for (int attempt = 0; attempt < 2400 && placed < target;
+                attempt++) {
+            int inner = mainTownFloor(floor)
+                    ? gateSafeRadius(floor) + 4 : 10;
+            double angle = random.nextDouble() * Math.PI * 2;
+            double dist = inner + random.nextDouble()
+                    * (radius - inner - 8);
+            int x = cx + (int) Math.round(Math.cos(angle) * dist);
+            int z = cz + (int) Math.round(Math.sin(angle) * dist);
+            int dx = x - cx;
+            int dz = z - cz;
+            if (quadrantOf(dx, dz) == dungeonQuadrant(floor)
+                    || quadrantOf(dx, dz) < 0
+                    || isSafeZone(floor, cx, cz, x, z)
+                    || Math.abs(dx) <= 5 || Math.abs(dz) <= 5
+                    || Math.abs(Math.abs(dx) - Math.abs(dz)) <= 4
+                    || Math.hypot(x - feature[0], z - feature[1]) < 20
+                    || (floor == WHITE_WYRM_NEST_FLOOR
+                            && Math.hypot(x - nest[0], z - nest[1]) < 22)) {
+                continue;
+            }
+            boolean tooClose = false;
+            for (int[] other : placedAt) {
+                if (Math.hypot(x - other[0], z - other[1]) < 6) {
+                    tooClose = true;
+                    break;
+                }
+            }
+            if (tooClose || !naturalGround(level, s, x, z)) {
+                continue;
+            }
+            // 3x3 footprint, 4 high, must be open air so the
+            // prop never clips a tree / building / player build.
+            boolean clear = true;
+            for (int ox = -1; ox <= 1 && clear; ox++) {
+                for (int oz = -1; oz <= 1 && clear; oz++) {
+                    for (int oy = 1; oy <= 4; oy++) {
+                        if (!airAt(level, x + ox, SURFACE_Y + oy,
+                                z + oz)) {
+                            clear = false;
+                            break;
+                        }
+                    }
+                }
+            }
+            if (!clear) {
+                continue;
+            }
+            int type = Math.floorMod(placed * 5 + floor, 12);
+            int theme = themeForQuadrant(floor, quadrantOf(dx, dz));
+            buildFieldProp(level, x, z, theme, type, random);
+            placedAt.add(new int[]{x, z});
+            placed++;
+        }
+        return placed;
+    }
+
+    /** fix335: one field small prop (types in buildFieldProps). */
+    private static void buildFieldProp(ServerLevel level, int x, int z,
+                                       int theme, int type,
+                                       Random random) {
+        int y = SURFACE_Y;
+        switch (type) {
+            case 0 -> { // 植木 planter: composter + leaves, trapdoor frame
+                set(level, x, y + 1, z, Blocks.COMPOSTER);
+                setState(level, x, y + 2, z,
+                        propLeaves(propLeafBlock(theme)));
+                propTrapdoorRing(level, x, z, Blocks.OAK_TRAPDOOR);
+            }
+            case 1 -> { // 珊瑚花壇 coral bed: roots + azalea, trapdoor frame
+                set(level, x, y + 1, z, Blocks.MANGROVE_ROOTS);
+                set(level, x, y + 2, z, theme % 2 == 0
+                        ? Blocks.FLOWERING_AZALEA : Blocks.AZALEA);
+                propTrapdoorRing(level, x, z, Blocks.SPRUCE_TRAPDOOR);
+            }
+            case 2 -> { // 灯篭 hopper lantern: hopper base + end rod + lantern
+                set(level, x, y + 1, z, Blocks.HOPPER);
+                set(level, x, y + 2, z, Blocks.END_ROD);
+                set(level, x, y + 3, z, Blocks.LANTERN);
+            }
+            case 3 -> { // 焚き火光源 campfire + log seats
+                set(level, x, y + 1, z, Blocks.CAMPFIRE);
+                set(level, x - 1, y + 1, z, Blocks.OAK_LOG);
+                set(level, x + 1, y + 1, z, Blocks.OAK_LOG);
+                set(level, x, y + 1, z + 1, Blocks.SPRUCE_LOG);
+            }
+            case 4 -> { // 吊り下げ hanging plant light
+                for (int oy = 1; oy <= 3; oy++) {
+                    set(level, x - 1, y + oy, z, Blocks.OAK_FENCE);
+                }
+                setState(level, x, y + 4, z,
+                        Blocks.OAK_SLAB.defaultBlockState()
+                                .setValue(SlabBlock.TYPE, SlabType.TOP));
+                setState(level, x - 1, y + 4, z,
+                        propLeaves(propLeafBlock(theme)));
+                set(level, x, y + 3, z, Blocks.CHAIN);
+                setState(level, x, y + 2, z,
+                        Blocks.LANTERN.defaultBlockState()
+                                .setValue(LanternBlock.HANGING, true));
+            }
+            case 5 -> { // 店の提灯 shop lantern: post + banner + lantern
+                for (int oy = 1; oy <= 2; oy++) {
+                    set(level, x, y + oy, z, Blocks.OAK_FENCE);
+                }
+                set(level, x, y + 3, z, Blocks.LANTERN);
+                set(level, x + 1, y + 1, z, decorBanner(theme));
+            }
+            case 6 -> { // 樽と鉢 barrel + potted flower + candle
+                set(level, x, y + 1, z, Blocks.BARREL);
+                set(level, x, y + 2, z, propPotted(theme));
+                setState(level, x + 1, y + 1, z,
+                        Blocks.CANDLE.defaultBlockState()
+                                .setValue(CandleBlock.LIT, true)
+                                .setValue(CandleBlock.CANDLES, 3));
+            }
+            case 7 -> { // 読書 reading nook: bookshelf + candle + lectern
+                set(level, x, y + 1, z, Blocks.CHISELED_BOOKSHELF);
+                setState(level, x, y + 2, z,
+                        Blocks.CANDLE.defaultBlockState()
+                                .setValue(CandleBlock.LIT, true));
+                set(level, x + 1, y + 1, z, Blocks.LECTERN);
+            }
+            case 8 -> { // 水盤 water cauldron + amethyst
+                setState(level, x, y + 1, z,
+                        Blocks.WATER_CAULDRON.defaultBlockState()
+                                .setValue(LayeredCauldronBlock.LEVEL, 3));
+                set(level, x + 1, y + 1, z, Blocks.AMETHYST_CLUSTER);
+                set(level, x - 1, y + 1, z, Blocks.SMALL_AMETHYST_BUD);
+            }
+            case 9 -> { // ベンチ bench: two stairs + lantern
+                for (int ox = 0; ox <= 1; ox++) {
+                    setState(level, x + ox, y + 1, z,
+                            Blocks.SPRUCE_STAIRS.defaultBlockState()
+                                    .setValue(StairBlock.FACING,
+                                            Direction.SOUTH));
+                }
+                set(level, x - 1, y + 1, z, Blocks.LANTERN);
+            }
+            case 10 -> { // 市場 market crate: barrel + produce + carpet
+                set(level, x, y + 1, z, Blocks.BARREL);
+                set(level, x, y + 2, z, switch (theme % 3) {
+                    case 0 -> Blocks.PUMPKIN;
+                    case 1 -> Blocks.MELON;
+                    default -> Blocks.HAY_BLOCK;
+                });
+                set(level, x, y + 1, z + 1, decorCarpet(theme));
+            }
+            default -> { // スイートベリー sweet-berry planter
+                set(level, x, y + 1, z, Blocks.COMPOSTER);
+                setState(level, x, y + 2, z,
+                        Blocks.SWEET_BERRY_BUSH.defaultBlockState()
+                                .setValue(SweetBerryBushBlock.AGE, 3));
+                propTrapdoorRing(level, x, z, Blocks.BIRCH_TRAPDOOR);
+            }
+        }
+    }
+
+    /**
+     * fix335: labyrinth small props in the corner fix334 left
+     * alone (+1,+1; only if still air, so dead-end props and
+     * player builds stay), plus a hanging chain lantern in
+     * some cells. Corridor cells only -- not trap / spawner
+     * rooms, entry / exit or the boss room -- and corners
+     * only, so passages stay passable.
+     */
+    private static int buildDungeonProps(ServerLevel level, int floor,
+                                         int cx, int cz, Style s) {
+        DungeonGeom g = dungeonGeom(floor, cx, cz);
+        MazeLayout layout = mazeLayout(floor, g);
+        int n = g.n();
+        int theme = themeForQuadrant(floor, dungeonQuadrant(floor));
+        int placed = 0;
+        for (int i = 0; i < n; i++) {
+            for (int j = 0; j < n; j++) {
+                if (layout.blocked()[i][j]
+                        || inDungeonRoom(layout, i, j)
+                        || (i == layout.entryI()
+                                && j == layout.entryJ())
+                        || (i == layout.exitI()
+                                && j == layout.exitJ())) {
+                    continue;
+                }
+                int cellX = g.x0() + i * 5;
+                int cellZ = g.z0() + j * 5;
+                if (Math.hypot(cellX + 2 - g.ax(),
+                        cellZ + 2 - g.az()) < 17) {
+                    continue; // boss-room disc stays as built
+                }
+                int hash = Math.floorMod(
+                        i * 41 + j * 23 + floor * 7, 10);
+                int px = cellX + 1;
+                int pz = cellZ + 1;
+                BlockPos floorPos = new BlockPos(px, SURFACE_Y, pz);
+                if (airAt(level, px, SURFACE_Y + 1, pz)
+                        && airAt(level, px, SURFACE_Y + 2, pz)
+                        && level.getBlockState(floorPos)
+                                .isSolidRender(level, floorPos)) {
+                    switch (hash) {
+                        case 0 -> { // 樽とろうそく barrel + candles
+                            set(level, px, SURFACE_Y + 1, pz,
+                                    Blocks.BARREL);
+                            setState(level, px, SURFACE_Y + 2, pz,
+                                    Blocks.CANDLE.defaultBlockState()
+                                            .setValue(CandleBlock.LIT,
+                                                    true)
+                                            .setValue(CandleBlock.CANDLES,
+                                                    4));
+                            placed++;
+                        }
+                        case 1 -> { // 鉢植え potted plant on hopper
+                            set(level, px, SURFACE_Y + 1, pz,
+                                    Blocks.HOPPER);
+                            set(level, px, SURFACE_Y + 2, pz,
+                                    propPotted(theme));
+                            placed++;
+                        }
+                        case 2 -> { // 灯篭 soul lantern on wall post
+                            set(level, px, SURFACE_Y + 1, pz,
+                                    Blocks.COBBLESTONE_WALL);
+                            set(level, px, SURFACE_Y + 2, pz,
+                                    Blocks.SOUL_LANTERN);
+                            placed++;
+                        }
+                        case 3 -> { // 本棚とろうそく bookshelf + candle
+                            set(level, px, SURFACE_Y + 1, pz,
+                                    Blocks.CHISELED_BOOKSHELF);
+                            setState(level, px, SURFACE_Y + 2, pz,
+                                    Blocks.CANDLE.defaultBlockState()
+                                            .setValue(CandleBlock.LIT,
+                                                    true));
+                            placed++;
+                        }
+                        case 4 -> { // 水晶 amethyst on stone
+                            set(level, px, SURFACE_Y + 1, pz,
+                                    Blocks.STONE);
+                            set(level, px, SURFACE_Y + 2, pz,
+                                    Blocks.AMETHYST_CLUSTER);
+                            placed++;
+                        }
+                        case 5 -> { // 植木 composter + leaves
+                            set(level, px, SURFACE_Y + 1, pz,
+                                    Blocks.COMPOSTER);
+                            setState(level, px, SURFACE_Y + 2, pz,
+                                    propLeaves(propLeafBlock(theme)));
+                            placed++;
+                        }
+                        default -> {
+                            // 6-9: leave the corner empty
+                        }
+                    }
+                }
+                // 吊り下げ hanging chain lantern, far corner.
+                if (hash % 4 == 1
+                        && airAt(level, cellX + 1, SURFACE_Y + 6,
+                                cellZ + 4)
+                        && airAt(level, cellX + 1, SURFACE_Y + 5,
+                                cellZ + 4)) {
+                    set(level, cellX + 1, SURFACE_Y + 6, cellZ + 4,
+                            Blocks.CHAIN);
+                    setState(level, cellX + 1, SURFACE_Y + 5,
+                            cellZ + 4,
+                            Blocks.SOUL_LANTERN.defaultBlockState()
+                                    .setValue(LanternBlock.HANGING,
+                                            true));
+                    placed++;
                 }
             }
         }
