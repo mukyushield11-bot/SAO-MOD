@@ -135,6 +135,14 @@ public final class SwordGlowRenderer {
 
     /** Charge ticks to full glow (AbilityManager.CHARGE_MIN_TICKS). */
     private static final int CHARGE_FULL_TICKS = 12;
+    // fix448: 大剣技は1.5秒溜めなので発光も30tickかけて満ちる。
+    private static final int GREATSWORD_CHARGE_FULL_TICKS = 30;
+
+    private static int chargeFullTicks(ItemStack stack) {
+        return WeaponCategories.isGreatsword(stack)
+                || WeaponCategories.isMainHandOnly(stack)
+                ? GREATSWORD_CHARGE_FULL_TICKS : CHARGE_FULL_TICKS;
+    }
 
     private record Glow(long endTick, int handMask,
                         String mainItemId, String offItemId) {}
@@ -319,9 +327,10 @@ public final class SwordGlowRenderer {
             // 渦を巻きながら刀身へ集まる。他の武器は従来通り
             // 刀身色の光塵が静かに寄るだけ。
             boolean radiant = isRadiant(player.getMainHandItem());
+            int fullTicks = chargeFullTicks(player.getMainHandItem());
             int count = radiant
-                    ? (used >= CHARGE_FULL_TICKS ? 4 : 2)
-                    : (used >= CHARGE_FULL_TICKS ? 2 : 1);
+                    ? (used >= fullTicks ? 4 : 2)
+                    : (used >= fullTicks ? 2 : 1);
             int rgb = colorFor(player.getMainHandItem());
             // A black blade （エリュシデータ) gathers dark-grey motes;
             // pure black dust would be invisible.
@@ -506,7 +515,8 @@ public final class SwordGlowRenderer {
                 && entity.getUsedItemHand() == InteractionHand.MAIN_HAND
                 && chargeGlows(entity.getMainHandItem())) {
             int used = entity.getTicksUsingItem();
-            float ramp = Mth.clamp(used / (float) CHARGE_FULL_TICKS,
+            float ramp = Mth.clamp(used
+                    / (float) chargeFullTicks(entity.getMainHandItem()),
                     0.0F, 1.0F);
             best = Math.max(best, 0.35F + 0.65F * ramp);
         }

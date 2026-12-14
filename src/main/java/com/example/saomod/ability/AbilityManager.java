@@ -135,6 +135,22 @@ public class AbilityManager {
     private static final int FROZEN_TICKS_VISUAL = 120;
     /** Right-click charge needed to activate (placeholder 0.6 s). */
     public static final int CHARGE_MIN_TICKS = 12;
+    /** fix448: 大剣ソードスキルは溜めが長い (1.5 s) 代わりに
+     *  大振り・高火力 (SaopSkills.greatswordSkill). Radius
+     *  (アバランシュ) も大剣技なので同じ溜め。 */
+    public static final int GREATSWORD_CHARGE_TICKS = 30;
+
+    /** Charge ticks this held weapon needs before release fires. */
+    public static int requiredChargeTicks(ItemStack stack) {
+        if (WeaponCategories.isGreatsword(stack)
+                || WeaponCategories.isMainHandOnly(stack)) {
+            return GREATSWORD_CHARGE_TICKS;
+        }
+        if (stack != null && stack.getItem() instanceof HammerItem) {
+            return HammerItem.CHARGE_TICKS;
+        }
+        return CHARGE_MIN_TICKS;
+    }
     /** ソードスキル auto-lunge target search range (placeholder). */
     private static final double LUNGE_RANGE = 12.0;
     /** Max ticks a lunge waits to arrive before the skill fires anyway. */
@@ -558,6 +574,13 @@ public class AbilityManager {
         if (player.getMainHandItem().getItem() instanceof HammerItem
                 && usedTicks < HammerItem.CHARGE_TICKS) {
             message(player, "ハンマーは強く溜めて叩く（2秒長押し）");
+            return;
+        }
+        // fix448: 大剣技は1.5秒溜め。早離しは不発（CDなし）。
+        if (requiredChargeTicks(player.getMainHandItem())
+                        == GREATSWORD_CHARGE_TICKS
+                && usedTicks < GREATSWORD_CHARGE_TICKS) {
+            message(player, "大剣は大きく溜めて振る（1.5秒長押し）");
             return;
         }
         int now = player.server.getTickCount();

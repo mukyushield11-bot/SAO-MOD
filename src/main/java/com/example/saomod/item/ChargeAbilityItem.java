@@ -71,7 +71,8 @@ public interface ChargeAbilityItem {
             return;
         }
         int usedTicks = CHARGE_USE_DURATION - remainingTicks;
-        if (usedTicks == AbilityManager.CHARGE_MIN_TICKS) {
+        // fix448: 大剣は1.5秒溜めなので完了合図もその時刻に。
+        if (usedTicks == AbilityManager.requiredChargeTicks(stack)) {
             player.serverLevel().playSound(null, player.blockPosition(),
                     SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.7F, 1.6F);
             player.serverLevel().sendParticles(ParticleTypes.END_ROD,

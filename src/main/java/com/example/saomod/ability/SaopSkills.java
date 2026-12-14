@@ -634,81 +634,113 @@ public class SaopSkills {
         };
     }
 
-    /** fix123 greatsword skills. Damage/cooldowns placeholder. */
+    /** fix123 greatsword skills. fix448: 大振り・長溜め・高火力
+     *  (溜め1.5秒は AbilityManager.GREATSWORD_CHARGE_TICKS)。
+     *  威力約1.6倍・範囲拡大・CD延長。数値は仮置き。 */
     private static boolean greatswordSkill(ServerPlayer player, int now,
                                            String skill) {
         return switch (skill) {
-            // カスケード: 単発上段斬り.
+            // カスケード: 単発上段斬り。大振りで前方を広く薙ぐ.
             case "CASCADE" -> AbilityManager.swordSkill(player, now,
-                    6 * 20, "カスケード", p -> {
-                        AbilityManager.skillConeDamage(p, 6.5, 0.5, 16.0F,
+                    8 * 20, "カスケード", p -> {
+                        AbilityManager.skillConeDamage(p, 8.0, 0.35, 26.0F,
                                 ParticleTypes.SWEEP_ATTACK);
-                        slashArc(p, 1);
+                        greatSlashArc(p, 1);
+                        AbilityManager.ring(p,
+                                p.position().add(p.getLookAngle().scale(3.0)),
+                                3.6, ParticleTypes.SWEEP_ATTACK);
                         AbilityManager.sound(p,
-                                SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 0.8F);
+                                SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 0.6F);
                     });
             // トーレント: ノックバック用。柄での打撃で相手を弾き飛ばす
-            // (low damage, huge knockback in front).
+            // (damage up too, huge knockback in a wide front arc).
             case "TORRENT" -> AbilityManager.swordSkill(player, now,
-                    7 * 20, "トーレント", p -> {
+                    9 * 20, "トーレント", p -> {
                         net.minecraft.world.phys.Vec3 dir = p.getLookAngle();
-                        for (LivingEntity t : AbilityManager.skillTargets(p, 5.5, true)) {
+                        for (LivingEntity t : AbilityManager.skillTargets(p, 7.0, true)) {
                             net.minecraft.world.phys.Vec3 to =
                                     t.position().subtract(p.position());
                             if (to.lengthSqr() > 0.01
-                                    && to.normalize().dot(dir) >= 0.35) {
-                                AbilityManager.damage(p, t, 6.0F);
-                                AbilityManager.knockback(t, p.position(), 2.2);
+                                    && to.normalize().dot(dir) >= 0.1) {
+                                AbilityManager.damage(p, t, 10.0F);
+                                AbilityManager.knockback(t, p.position(), 2.8);
                             }
                         }
                         AbilityManager.ring(p,
-                                p.position().add(dir.scale(2.0)), 2.6,
+                                p.position().add(dir.scale(2.5)), 3.4,
                                 ParticleTypes.CLOUD);
                         AbilityManager.sound(p,
-                                SoundEvents.PLAYER_ATTACK_KNOCKBACK, 1.0F, 0.7F);
+                                SoundEvents.PLAYER_ATTACK_KNOCKBACK, 1.0F, 0.55F);
                     });
             // バックラッシュ: 右の背中を向けた体勢から反時計回りに
             // 回転しつつ水平斬り (all around; enemies behind take more).
             case "BACKLASH" -> AbilityManager.swordSkill(player, now,
-                    8 * 20, "バックラッシュ", p -> {
+                    10 * 20, "バックラッシュ", p -> {
                         net.minecraft.world.phys.Vec3 dir = p.getLookAngle();
-                        for (LivingEntity t : AbilityManager.skillTargets(p, 5.5, true)) {
+                        for (LivingEntity t : AbilityManager.skillTargets(p, 7.5, true)) {
                             net.minecraft.world.phys.Vec3 to =
                                     t.position().subtract(p.position());
                             boolean behind = to.lengthSqr() > 0.01
                                     && to.normalize().dot(dir) < 0.0;
-                            AbilityManager.damage(p, t, behind ? 20.0F : 13.0F);
-                            AbilityManager.knockback(t, p.position(), 0.8);
+                            AbilityManager.damage(p, t, behind ? 32.0F : 20.0F);
+                            AbilityManager.knockback(t, p.position(), 1.2);
                         }
-                        AbilityManager.ring(p, p.position(), 4.0,
+                        AbilityManager.ring(p, p.position(), 6.0,
                                 ParticleTypes.SWEEP_ATTACK);
                         AbilityManager.sound(p,
-                                SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 1.0F);
+                                SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 0.8F);
                     });
-            // カタラクト: 2連撃。上段斬りを連続で繰り出す.
+            // カタラクト: 2連撃。上段斬りを大振りで連続で繰り出す
+            // (間隔も広げて重さを出す).
             case "CATARACT" -> {
                 boolean ok = AbilityManager.multiHitCombo(player, now,
-                        8 * 20, "ソードスキル「カタラクト」", 2, 10.0F, 9);
+                        11 * 20, "ソードスキル「カタラクト」", 2, 16.0F, 13);
                 if (ok) {
-                    slashArc(player, 2);
+                    greatSlashArc(player, 2);
                 }
                 yield ok;
             }
             // アバランシュ: 上段ダッシュ技。突進して斬り下ろす.
             case "AVALANCHE" -> AbilityManager.swordSkill(player, now,
-                    10 * 20, "アバランシュ", p -> {
+                    13 * 20, "アバランシュ", p -> {
                         AbilityManager.dash(p, 1.9, 0.25);
-                        AbilityManager.skillConeDamage(p, 7.5, 0.55, 24.0F,
+                        AbilityManager.skillConeDamage(p, 9.0, 0.4, 38.0F,
                                 ParticleTypes.CRIT);
-                        slashArc(p, 1);
+                        greatSlashArc(p, 1);
                         AbilityManager.ring(p,
-                                p.position().add(p.getLookAngle().scale(3.0)),
-                                3.0, ParticleTypes.CLOUD);
+                                p.position().add(p.getLookAngle().scale(3.5)),
+                                4.0, ParticleTypes.CLOUD);
                         AbilityManager.sound(p,
-                                SoundEvents.PLAYER_ATTACK_CRIT, 1.0F, 0.6F);
+                                SoundEvents.PLAYER_ATTACK_CRIT, 1.0F, 0.5F);
                     });
             default -> false;
         };
+    }
+
+    /** fix448: 大剣用の大きな斬撃弧 (slashArc より遠く・高く・太く). */
+    private static void greatSlashArc(ServerPlayer player, int arcs) {
+        net.minecraft.world.phys.Vec3 dir = player.getLookAngle();
+        net.minecraft.world.phys.Vec3 side =
+                dir.cross(new net.minecraft.world.phys.Vec3(0, 1, 0));
+        if (side.lengthSqr() > 0.001) {
+            side = side.normalize();
+        }
+        for (int a = 0; a < arcs; a++) {
+            double offset = (a - (arcs - 1) / 2.0) * 0.9;
+            boolean down = a % 2 == 0;
+            for (int i = 0; i < 14; i++) {
+                double f = i / 13.0;
+                double y = down ? 3.4 - f * 3.0 : 0.4 + f * 3.0;
+                net.minecraft.world.phys.Vec3 pos = player.position()
+                        .add(dir.x * 3.2 + side.x * offset, y,
+                                dir.z * 3.2 + side.z * offset);
+                player.serverLevel().sendParticles(ParticleTypes.CRIT,
+                        pos.x, pos.y, pos.z, 3, 0.12, 0.12, 0.12, 0.0);
+                player.serverLevel().sendParticles(
+                        ParticleTypes.SWEEP_ATTACK,
+                        pos.x, pos.y, pos.z, 1, 0.05, 0.05, 0.05, 0.0);
+            }
+        }
     }
 
     // ---- fix139: 槍ソードスキル割当 ----

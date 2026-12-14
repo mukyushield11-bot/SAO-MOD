@@ -322,12 +322,18 @@ public enum SwordSkill {
         this.description = description;
         this.requiredProficiency = requiredProficiency;
         this.note = note;
-        this.damagePerHit = defaultDamage(kind, hits);
-        this.cooldownSeconds = defaultCooldown(kind, hits);
-        this.range = defaultRange(kind);
+        // fix448: 大剣技（サイクロン等、汎用実行分）は大振り・
+        // 高火力。溜め1.5秒は AbilityManager 側。
+        boolean greatsword = category == Category.GREATSWORD;
+        this.damagePerHit = defaultDamage(kind, hits)
+                * (greatsword ? 1.7F : 1.0F);
+        this.cooldownSeconds = defaultCooldown(kind, hits)
+                + (greatsword ? 3 : 0);
+        this.range = defaultRange(kind) + (greatsword ? 2.0 : 0.0);
         this.intervalTicks = category == Category.RAPIER ? 3
                 : category == Category.DUAL_WIELD ? 4
-                : category == Category.DAGGER ? 6 : 8;
+                : category == Category.DAGGER ? 6
+                : greatsword ? 14 : 8;
     }
 
     private static float defaultDamage(Kind kind, int hits) {
