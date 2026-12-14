@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""fix450: 盾の正面(敵側=既存)/裏面(自分側=新規)分離.
+"""fix450/451: 盾の正面(敵側=既存)/裏面(自分側=新規)分離.
 
 既存テクスチャはすべて敵から見た正面としてそのまま残し、裏面
 (<name>_back.png) を新規作成する。裏面は正面と同一シルエット
@@ -23,22 +23,22 @@ MODELS = ROOT / "src/main/resources/assets/saomod/models/item"
 # palette: base, panel, rim, accent
 SHIELDS = {
     "wooden_round_shield": ("wooden_round_shield", "wooden_round_shield_back",
-        ((146, 108, 66), (118, 84, 48), (70, 48, 28), (60, 40, 24))),
+        ((208, 144, 80), (144, 112, 48), (80, 48, 16), (240, 176, 112))),
     "stone_round_shield": ("stone_round_shield", "stone_round_shield_back",
-        ((146, 108, 66), (118, 84, 48), (72, 72, 80), (52, 52, 60))),
+        ((144, 144, 144), (80, 80, 80), (48, 48, 48), (176, 176, 176))),
     "iron_round_shield": ("iron_round_shield", "iron_round_shield_back",
-        ((146, 108, 66), (118, 84, 48), (96, 104, 116), (64, 70, 82))),
+        ((208, 208, 208), (144, 144, 144), (80, 80, 80), (240, 240, 240))),
     "golden_round_shield": ("golden_round_shield", "golden_round_shield_back",
-        ((146, 108, 66), (118, 84, 48), (138, 104, 34), (96, 70, 24))),
+        ((240, 176, 16), (208, 112, 16), (144, 80, 16), (240, 208, 80))),
     "diamond_round_shield": ("diamond_round_shield", "diamond_round_shield_back",
-        ((146, 108, 66), (118, 84, 48), (52, 128, 140), (34, 92, 104))),
+        ((48, 208, 176), (16, 144, 144), (16, 80, 80), (112, 240, 240))),
     "netherite_round_shield": ("netherite_round_shield", "netherite_round_shield_back",
-        ((146, 108, 66), (118, 84, 48), (44, 38, 42), (28, 24, 28))),
+        ((112, 80, 112), (80, 48, 80), (48, 16, 48), (144, 112, 144))),
     "liberator_shield": ("liberator_shield_held", "liberator_shield_held_back",
-        ((146, 108, 66), (118, 84, 48), (120, 128, 142), (176, 42, 52))),
+        ((208, 208, 208), (176, 176, 176), (144, 144, 144), (176, 48, 80))),
     "otherworld_hero_shield": ("otherworld_hero_shield_held",
         "otherworld_hero_shield_held_back",
-        ((146, 108, 66), (118, 84, 48), (114, 126, 140), (32, 160, 96))),
+        ((208, 208, 208), (176, 176, 176), (144, 144, 144), (80, 176, 112))),
 }
 ROUND = [k for k in SHIELDS if k.endswith("_round_shield")]
 
@@ -85,15 +85,15 @@ def make_back(front_name, palette):
     strap_x = cx - 13 * u
     d.rounded_rectangle([strap_x - 2.6 * u, cy - 15 * u,
                          strap_x + 2.6 * u, cy + 15 * u],
-                        radius=2.6 * u, fill=(74, 50, 32, 255),
-                        outline=(44, 30, 18, 255), width=max(1, int(0.8 * u)))
+                        radius=2.6 * u, fill=shade(rim, 0.9) + (255,),
+                        outline=shade(rim, 0.55) + (255,), width=max(1, int(0.8 * u)))
     d.rounded_rectangle([strap_x - 1.4 * u, cy - 13.5 * u,
                          strap_x + 1.4 * u, cy + 13.5 * u],
-                        radius=1.4 * u, fill=(96, 66, 42, 255))
+                        radius=1.4 * u, fill=panel + (255,))
     for gy in (-10, -5, 0, 5, 10):  # strap stitching
         d.line([(strap_x - 1.4 * u, cy + gy * u),
                 (strap_x + 1.4 * u, cy + gy * u)],
-               fill=(60, 40, 24, 255), width=max(1, int(0.6 * u)))
+               fill=shade(rim, 0.7) + (255,), width=max(1, int(0.6 * u)))
     # central boss plate behind the grip
     r = 10.5 * u
     d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=panel + (255,),
@@ -112,14 +112,14 @@ def make_back(front_name, palette):
     # horizontal grip bar (leather wrapped, accent end caps)
     d.rounded_rectangle([cx - 8.5 * u, cy - 2.1 * u,
                          cx + 8.5 * u, cy + 2.1 * u],
-                        radius=2.1 * u, fill=(88, 60, 38, 255),
-                        outline=(48, 32, 20, 255), width=max(1, int(0.8 * u)))
+                        radius=2.1 * u, fill=shade(panel, 0.85) + (255,),
+                        outline=shade(rim, 0.6) + (255,), width=max(1, int(0.8 * u)))
     d.rounded_rectangle([cx - 8.5 * u, cy - 2.1 * u,
                          cx + 8.5 * u, cy - 0.4 * u],
-                        radius=1.6 * u, fill=(122, 86, 54, 255))
+                        radius=1.6 * u, fill=shade(base, 1.05) + (255,))
     for gx in range(-7, 8, 2):  # wrap grooves
         d.line([(cx + gx * u, cy - 1.9 * u), (cx + gx * u, cy + 1.9 * u)],
-               fill=(58, 38, 24, 200), width=max(1, int(0.55 * u)))
+               fill=shade(rim, 0.65) + (200,), width=max(1, int(0.55 * u)))
     for gx in (-8.5, 8.5):
         d.ellipse([cx + (gx - 1.5) * u, cy - 1.5 * u,
                    cx + (gx + 1.5) * u, cy + 1.5 * u],
@@ -258,7 +258,7 @@ def main():
             "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 19)
     except OSError:
         font = small = ImageFont.load_default()
-    d.text((25, 18), "fix450 shield front / back", fill=(240, 240, 240),
+    d.text((25, 18), "fix451 shield front / back (colors matched)", fill=(240, 240, 240),
            font=font)
     d.text((25, 52), "left of each pair = front (enemy side, existing)   "
            "right = back (holder side, new)", fill=(180, 190, 205), font=small)
@@ -275,7 +275,7 @@ def main():
             img.paste(im, (x, y), im)
         d.text((25 + col * cell + 6, 90 + row * (cell + label_h) + cell + 4),
                name, fill=(220, 225, 235), font=small)
-    img.save(ROOT / "preview_fix450_shield_backs.png")
+    img.save(ROOT / "preview_fix451_shield_backs.png")
     print("ok", len(SHIELDS), "shields")
 
 
