@@ -1180,8 +1180,21 @@ public class GunItem extends Item implements ChargeAbilityItem {
             pulseExtra = Math.min(BULLET_CIRCLE_PULSE_MAX_EXTRA,
                     BULLET_CIRCLE_PULSE_BASE_EXTRA
                             + moveAmp * BULLET_CIRCLE_PULSE_MOVE_EXTRA);
+            // fix455: standing still / ADS sway more (user: running
+            // is fine as-is, standing and ADS may wander more). A
+            // still, non-crouching shooter gets a bigger pulse base
+            // (x1.6 -> x2.1 peak) and ADS calms the pulse less
+            // (x0.55 -> x0.8, so still ADS peaks x1.88 instead of
+            // x1.33). Movement terms are untouched, so sprint /
+            // hip-fire running feel is unchanged; crouching and
+            // breath-hold stay the steady states, and the sniper
+            // crouch+ADS exception above is unchanged.
+            if (moveAmp < 0.15F && !breathHeld
+                    && !player.isCrouching()) {
+                pulseExtra = Math.max(pulseExtra, 1.1F);
+            }
             if (ads) {
-                pulseExtra *= 0.55F;
+                pulseExtra *= 0.8F;
             }
             if (breathHeld) {
                 pulseExtra *= 0.35F;
@@ -1286,9 +1299,17 @@ public class GunItem extends Item implements ChargeAbilityItem {
         // new target every 40 ticks since fix302); walking / sprinting throws it
         // all over the screen, into the corners (cap 40 deg, cf. the
         // user's sketch). ADS / breath-hold pull it back in.
+        // fix455: standing / ADS wander wider (user: running is
+        // fine, standing and ADS may sway more). Standing floor
+        // 4.5 -> 7.5 deg, fading back to 4.5 by walk speed so
+        // walking hip-fire is unchanged; ADS floor 2.0 -> 4.5
+        // deg (ADS walking widens too). Sprint hip-fire keeps
+        // the fix206 full-screen rectangle below, untouched.
+        // Crouching (1.5) and breath-hold (0.5) stay steady.
         double floorRadius = breathHeld ? 0.5
                 : crouching ? 1.5
-                : ads ? 2.0 : 4.5;
+                : ads ? 4.5
+                : 4.5 + 3.0 * Math.max(0.0, 1.0 - amp / 0.7);
         double radius = Math.min(40.0, floorRadius + 13.0 * amp * amp);
         // Ring bias only at speed: running targets avoid the middle,
         // so the circle rarely crosses the crosshair. Still /
@@ -1312,9 +1333,14 @@ public class GunItem extends Item implements ChargeAbilityItem {
         // fix302: every period roughly doubled so the centre drifts
         // to its next target about half as fast (same radius / same
         // screen coverage, just slower motion).
+        // fix455: still / ADS targets change sooner (24 -> 16
+        // ticks standing, ADS below walk speed 10 ticks) so the
+        // wider wander also moves more; sprint (5) and crouch
+        // (40) periods unchanged.
         long period = fullScreen ? 5L
                 : crouching ? 40L
-                : amp < 0.15F ? 24L
+                : amp < 0.15F ? 16L
+                : ads && amp < 0.7F ? 10L
                 : amp < 0.7F ? 14L
                 : amp < 1.2F ? 10L : 6L;
         long segment = (long) Math.floor(timeTicks / period);
@@ -1332,8 +1358,16 @@ public class GunItem extends Item implements ChargeAbilityItem {
         // halved and the value now glides between hashes taken
         // every 4 ticks instead of jumping every tick, so the
         // shaking reads as a slow sway rather than a buzz.
-        double jitterAmp = (crouching ? 0.05
+        // fix455: still / ADS jitter up from ~0.09 deg to about
+        // +-0.45 deg standing / +-0.36 deg ADS, so the circle
+        // visibly trembles instead of only drifting. Breath-hold
+        // and crouching keep the old near-zero jitter; sprint
+        // full-screen jitter unchanged.
+        double jitterAmp = (breathHeld ? 0.18
+                : crouching ? 0.05
                 : fullScreen ? 2.2
+                : amp < 0.15F ? (ads ? 0.8 : 1.0)
+                : ads && amp < 0.7F ? 0.9
                 : Math.max(0.18, amp)) * 0.5;
         long jitterPeriod = 4L;
         long jitterSegment = (long) Math.floor(timeTicks / jitterPeriod);
