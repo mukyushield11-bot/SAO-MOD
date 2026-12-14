@@ -1,0 +1,19 @@
+{
+  "id": "mk_dragon_db344bd94f",
+  "name": "氷華の氷晶竜",
+  "template": "dragon",
+  "source": {
+    "category": "ドラゴン",
+    "floor": 49,
+    "area": "氷晶宮",
+    "base": "氷晶竜",
+    "variant": 1
+  },
+  "health": 314,
+  "damage": 23,
+  "speed": 0.336,
+  "xp": 122,
+  "eyeStyle": "vanilla",
+  "width": 5.088,
+  "height": 8.586
+}

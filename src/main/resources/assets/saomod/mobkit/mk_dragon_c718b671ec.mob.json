@@ -1,0 +1,19 @@
+{
+  "id": "mk_dragon_c718b671ec",
+  "name": "《鏡の間の覇者》鏡竜",
+  "template": "dragon",
+  "source": {
+    "category": "ドラゴン",
+    "floor": 87,
+    "area": "鏡の間",
+    "base": "鏡竜",
+    "variant": 3
+  },
+  "health": 1450,
+  "damage": 61,
+  "speed": 0.34,
+  "xp": 1188,
+  "eyeStyle": "vanilla",
+  "width": 6.624,
+  "height": 10.764
+}

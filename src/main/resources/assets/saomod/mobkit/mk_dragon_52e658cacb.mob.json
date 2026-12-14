@@ -1,0 +1,19 @@
+{
+  "id": "mk_dragon_52e658cacb",
+  "name": "《天頂神殿の覇者》聖光竜",
+  "template": "dragon",
+  "source": {
+    "category": "ドラゴン",
+    "floor": 90,
+    "area": "天頂神殿",
+    "base": "聖光竜",
+    "variant": 3
+  },
+  "health": 1557,
+  "damage": 64,
+  "speed": 0.32,
+  "xp": 1224,
+  "eyeStyle": "vanilla",
+  "width": 7.866,
+  "height": 11.592
+}

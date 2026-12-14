@@ -1,0 +1,19 @@
+{
+  "id": "mk_dragon_f8404c0bef",
+  "name": "重鱗・聖光竜",
+  "template": "dragon",
+  "source": {
+    "category": "ドラゴン",
+    "floor": 90,
+    "area": "天頂神殿",
+    "base": "聖光竜",
+    "variant": 2
+  },
+  "health": 779,
+  "damage": 45,
+  "speed": 0.301,
+  "xp": 306,
+  "eyeStyle": "vanilla",
+  "width": 6.384,
+  "height": 9.408
+}

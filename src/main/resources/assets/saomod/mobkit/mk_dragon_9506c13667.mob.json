@@ -1,0 +1,19 @@
+{
+  "id": "mk_dragon_9506c13667",
+  "name": "灼日の日輪竜",
+  "template": "dragon",
+  "source": {
+    "category": "ドラゴン",
+    "floor": 30,
+    "area": "太陽神殿",
+    "base": "日輪竜",
+    "variant": 1
+  },
+  "health": 217,
+  "damage": 18,
+  "speed": 0.315,
+  "xp": 84,
+  "eyeStyle": "vanilla",
+  "width": 5.724,
+  "height": 7.95
+}

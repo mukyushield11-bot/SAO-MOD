@@ -1,0 +1,19 @@
+{
+  "id": "mk_dragon_1d473a7c97",
+  "name": "《竜骨道の覇者》飛炎竜",
+  "template": "dragon",
+  "source": {
+    "category": "ドラゴン",
+    "floor": 59,
+    "area": "竜骨道",
+    "base": "飛炎竜",
+    "variant": 3
+  },
+  "health": 934,
+  "damage": 47,
+  "speed": 0.36,
+  "xp": 852,
+  "eyeStyle": "vanilla",
+  "width": 7.038,
+  "height": 9.936
+}

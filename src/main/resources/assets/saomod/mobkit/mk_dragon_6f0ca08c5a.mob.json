@@ -1,0 +1,19 @@
+{
+  "id": "mk_dragon_6f0ca08c5a",
+  "name": "水竜",
+  "template": "dragon",
+  "source": {
+    "category": "ドラゴン",
+    "floor": 20,
+    "area": "大瀑布",
+    "base": "水竜",
+    "variant": 0
+  },
+  "health": 104,
+  "damage": 10,
+  "speed": 0.3,
+  "xp": 32,
+  "eyeStyle": "vanilla",
+  "width": 4.5,
+  "height": 7.2
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_dragon_622ad78372",
+  "name": "鏡面の鏡竜",
+  "template": "dragon",
+  "source": {
+    "category": "ドラゴン",
+    "floor": 87,
+    "area": "鏡の間",
+    "base": "鏡竜",
+    "variant": 1
+  },
+  "health": 576,
+  "damage": 36,
+  "speed": 0.357,
+  "xp": 198,
+  "eyeStyle": "vanilla",
+  "width": 5.088,
+  "height": 8.268
+}

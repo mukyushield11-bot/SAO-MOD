@@ -1,0 +1,19 @@
+{
+  "id": "mk_dragon_0874a645f2",
+  "name": "逆鱗・時空竜",
+  "template": "dragon",
+  "source": {
+    "category": "ドラゴン",
+    "floor": 95,
+    "area": "時の回廊",
+    "base": "時空竜",
+    "variant": 2
+  },
+  "health": 865,
+  "damage": 48,
+  "speed": 0.338,
+  "xp": 321,
+  "eyeStyle": "vanilla",
+  "width": 5.376,
+  "height": 9.408
+}

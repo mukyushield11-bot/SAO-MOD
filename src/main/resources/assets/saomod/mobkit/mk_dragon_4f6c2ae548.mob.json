@@ -1,0 +1,19 @@
+{
+  "id": "mk_dragon_4f6c2ae548",
+  "name": "白波の水竜",
+  "template": "dragon",
+  "source": {
+    "category": "ドラゴン",
+    "floor": 20,
+    "area": "大瀑布",
+    "base": "水竜",
+    "variant": 1
+  },
+  "health": 140,
+  "damage": 12,
+  "speed": 0.315,
+  "xp": 64,
+  "eyeStyle": "vanilla",
+  "width": 4.77,
+  "height": 7.632
+}

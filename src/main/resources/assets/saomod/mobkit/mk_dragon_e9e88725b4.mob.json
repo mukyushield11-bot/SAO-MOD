@@ -1,0 +1,19 @@
+{
+  "id": "mk_dragon_e9e88725b4",
+  "name": "《大火口の覇者》溶岩竜",
+  "template": "dragon",
+  "source": {
+    "category": "ドラゴン",
+    "floor": 60,
+    "area": "大火口",
+    "base": "溶岩竜",
+    "variant": 3
+  },
+  "health": 1061,
+  "damage": 49,
+  "speed": 0.21,
+  "xp": 864,
+  "eyeStyle": "vanilla",
+  "width": 9.108,
+  "height": 9.108
+}

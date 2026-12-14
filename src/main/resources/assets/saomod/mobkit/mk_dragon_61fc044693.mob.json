@@ -1,0 +1,19 @@
+{
+  "id": "mk_dragon_61fc044693",
+  "name": "白銀の古代白竜",
+  "template": "dragon",
+  "source": {
+    "category": "ドラゴン",
+    "floor": 50,
+    "area": "霊峰",
+    "base": "古代白竜",
+    "variant": 1
+  },
+  "health": 351,
+  "damage": 24,
+  "speed": 0.294,
+  "xp": 124,
+  "eyeStyle": "vanilla",
+  "width": 6.36,
+  "height": 8.586
+}

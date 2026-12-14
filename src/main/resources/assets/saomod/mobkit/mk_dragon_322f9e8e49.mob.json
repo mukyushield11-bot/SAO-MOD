@@ -1,0 +1,19 @@
+{
+  "id": "mk_dragon_322f9e8e49",
+  "name": "紫晶の結晶竜",
+  "template": "dragon",
+  "source": {
+    "category": "ドラゴン",
+    "floor": 33,
+    "area": "結晶洞",
+    "base": "結晶竜",
+    "variant": 1
+  },
+  "health": 233,
+  "damage": 18,
+  "speed": 0.284,
+  "xp": 90,
+  "eyeStyle": "vanilla",
+  "width": 5.724,
+  "height": 7.95
+}

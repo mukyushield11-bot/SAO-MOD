@@ -1,0 +1,19 @@
+{
+  "id": "mk_dragon_2a3f7d4d30",
+  "name": "重鱗・鏡竜",
+  "template": "dragon",
+  "source": {
+    "category": "ドラゴン",
+    "floor": 87,
+    "area": "鏡の間",
+    "base": "鏡竜",
+    "variant": 2
+  },
+  "health": 725,
+  "damage": 43,
+  "speed": 0.32,
+  "xp": 297,
+  "eyeStyle": "vanilla",
+  "width": 5.376,
+  "height": 8.736
+}

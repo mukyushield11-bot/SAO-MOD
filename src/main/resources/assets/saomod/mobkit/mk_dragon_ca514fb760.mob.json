@@ -1,0 +1,19 @@
+{
+  "id": "mk_dragon_ca514fb760",
+  "name": "《時の回廊の覇者》時空竜",
+  "template": "dragon",
+  "source": {
+    "category": "ドラゴン",
+    "floor": 95,
+    "area": "時の回廊",
+    "base": "時空竜",
+    "variant": 3
+  },
+  "health": 1731,
+  "damage": 69,
+  "speed": 0.36,
+  "xp": 1284,
+  "eyeStyle": "vanilla",
+  "width": 6.624,
+  "height": 11.592
+}

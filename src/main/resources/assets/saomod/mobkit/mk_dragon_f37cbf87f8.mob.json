@@ -1,0 +1,19 @@
+{
+  "id": "mk_dragon_f37cbf87f8",
+  "name": "《地底王国の覇者》地脈竜",
+  "template": "dragon",
+  "source": {
+    "category": "ドラゴン",
+    "floor": 40,
+    "area": "地底王国",
+    "base": "地脈竜",
+    "variant": 3
+  },
+  "health": 707,
+  "damage": 35,
+  "speed": 0.21,
+  "xp": 624,
+  "eyeStyle": "vanilla",
+  "width": 8.694,
+  "height": 8.694
+}

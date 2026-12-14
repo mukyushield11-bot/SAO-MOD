@@ -1,0 +1,19 @@
+{
+  "id": "mk_dragon_cfdedb8dbf",
+  "name": "逆鱗・古代白竜",
+  "template": "dragon",
+  "source": {
+    "category": "ドラゴン",
+    "floor": 50,
+    "area": "霊峰",
+    "base": "古代白竜",
+    "variant": 2
+  },
+  "health": 442,
+  "damage": 29,
+  "speed": 0.263,
+  "xp": 186,
+  "eyeStyle": "vanilla",
+  "width": 6.72,
+  "height": 9.072
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_dragon_14ca59e8c1",
+  "name": "逆鱗・破滅竜",
+  "template": "dragon",
+  "source": {
+    "category": "ドラゴン",
+    "floor": 98,
+    "area": "終末平原",
+    "base": "破滅竜",
+    "variant": 2
+  },
+  "health": 1013,
+  "damage": 56,
+  "speed": 0.273,
+  "xp": 330,
+  "eyeStyle": "vanilla",
+  "width": 7.056,
+  "height": 9.408
+}

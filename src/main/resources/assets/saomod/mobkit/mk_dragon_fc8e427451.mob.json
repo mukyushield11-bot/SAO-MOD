@@ -1,0 +1,19 @@
+{
+  "id": "mk_dragon_fc8e427451",
+  "name": "結晶竜",
+  "template": "dragon",
+  "source": {
+    "category": "ドラゴン",
+    "floor": 33,
+    "area": "結晶洞",
+    "base": "結晶竜",
+    "variant": 0
+  },
+  "health": 173,
+  "damage": 16,
+  "speed": 0.27,
+  "xp": 45,
+  "eyeStyle": "vanilla",
+  "width": 5.4,
+  "height": 7.5
+}

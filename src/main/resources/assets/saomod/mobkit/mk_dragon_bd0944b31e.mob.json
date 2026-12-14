@@ -1,0 +1,19 @@
+{
+  "id": "mk_dragon_bd0944b31e",
+  "name": "重鱗・日輪竜",
+  "template": "dragon",
+  "source": {
+    "category": "ドラゴン",
+    "floor": 30,
+    "area": "太陽神殿",
+    "base": "日輪竜",
+    "variant": 2
+  },
+  "health": 274,
+  "damage": 21,
+  "speed": 0.282,
+  "xp": 126,
+  "eyeStyle": "vanilla",
+  "width": 6.048,
+  "height": 8.4
+}

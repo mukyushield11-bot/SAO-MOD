@@ -1,0 +1,19 @@
+{
+  "id": "mk_dragon_3523e16f9f",
+  "name": "重鱗・結晶竜",
+  "template": "dragon",
+  "source": {
+    "category": "ドラゴン",
+    "floor": 33,
+    "area": "結晶洞",
+    "base": "結晶竜",
+    "variant": 2
+  },
+  "health": 293,
+  "damage": 22,
+  "speed": 0.254,
+  "xp": 135,
+  "eyeStyle": "vanilla",
+  "width": 6.048,
+  "height": 8.4
+}

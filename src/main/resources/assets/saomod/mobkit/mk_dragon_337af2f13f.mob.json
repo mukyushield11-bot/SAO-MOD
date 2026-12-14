@@ -1,0 +1,19 @@
+{
+  "id": "mk_dragon_337af2f13f",
+  "name": "重鱗・溶岩竜",
+  "template": "dragon",
+  "source": {
+    "category": "ドラゴン",
+    "floor": 60,
+    "area": "大火口",
+    "base": "溶岩竜",
+    "variant": 2
+  },
+  "health": 530,
+  "damage": 35,
+  "speed": 0.197,
+  "xp": 216,
+  "eyeStyle": "vanilla",
+  "width": 7.392,
+  "height": 7.392
+}

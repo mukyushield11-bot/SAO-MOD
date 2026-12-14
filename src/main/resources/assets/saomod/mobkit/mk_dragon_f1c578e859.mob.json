@@ -1,0 +1,19 @@
+{
+  "id": "mk_dragon_f1c578e859",
+  "name": "《黒白門の覇者》原初竜",
+  "template": "dragon",
+  "source": {
+    "category": "ドラゴン",
+    "floor": 99,
+    "area": "黒白門",
+    "base": "原初竜",
+    "variant": 3
+  },
+  "health": 2271,
+  "damage": 86,
+  "speed": 0.33,
+  "xp": 1332,
+  "eyeStyle": "vanilla",
+  "width": 9.108,
+  "height": 12.42
+}

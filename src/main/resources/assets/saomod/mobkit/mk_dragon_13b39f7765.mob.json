@@ -1,0 +1,19 @@
+{
+  "id": "mk_dragon_13b39f7765",
+  "name": "冥府の冥竜",
+  "template": "dragon",
+  "source": {
+    "category": "ドラゴン",
+    "floor": 80,
+    "area": "冥府",
+    "base": "冥竜",
+    "variant": 1
+  },
+  "health": 535,
+  "damage": 35,
+  "speed": 0.315,
+  "xp": 184,
+  "eyeStyle": "vanilla",
+  "width": 5.724,
+  "height": 8.268
+}

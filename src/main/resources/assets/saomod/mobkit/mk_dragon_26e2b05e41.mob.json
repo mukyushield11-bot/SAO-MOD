@@ -1,0 +1,19 @@
+{
+  "id": "mk_dragon_26e2b05e41",
+  "name": "時渡りの時空竜",
+  "template": "dragon",
+  "source": {
+    "category": "ドラゴン",
+    "floor": 95,
+    "area": "時の回廊",
+    "base": "時空竜",
+    "variant": 1
+  },
+  "health": 687,
+  "damage": 41,
+  "speed": 0.378,
+  "xp": 214,
+  "eyeStyle": "vanilla",
+  "width": 5.088,
+  "height": 8.904
+}

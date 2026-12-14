@@ -1,0 +1,19 @@
+{
+  "id": "mk_dragon_32963b3595",
+  "name": "蒼波の蒼鱗竜",
+  "template": "dragon",
+  "source": {
+    "category": "ドラゴン",
+    "floor": 64,
+    "area": "青海城",
+    "base": "蒼鱗竜",
+    "variant": 1
+  },
+  "health": 426,
+  "damage": 28,
+  "speed": 0.326,
+  "xp": 152,
+  "eyeStyle": "vanilla",
+  "width": 5.088,
+  "height": 8.268
+}

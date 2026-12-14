@@ -1,0 +1,19 @@
+{
+  "id": "mk_dragon_091a4b0a95",
+  "name": "双角・嵐竜",
+  "template": "dragon",
+  "source": {
+    "category": "ドラゴン",
+    "floor": 70,
+    "area": "雲上庭園",
+    "base": "嵐竜",
+    "variant": 2
+  },
+  "health": 602,
+  "damage": 37,
+  "speed": 0.357,
+  "xp": 246,
+  "eyeStyle": "vanilla",
+  "width": 5.712,
+  "height": 9.072
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_dragon_c9965b6d51",
+  "name": "《霊峰の覇者》古代白竜",
+  "template": "dragon",
+  "source": {
+    "category": "ドラゴン",
+    "floor": 50,
+    "area": "霊峰",
+    "base": "古代白竜",
+    "variant": 3
+  },
+  "health": 884,
+  "damage": 41,
+  "speed": 0.28,
+  "xp": 744,
+  "eyeStyle": "vanilla",
+  "width": 8.28,
+  "height": 11.178
+}

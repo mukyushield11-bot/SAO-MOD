@@ -1,0 +1,19 @@
+{
+  "id": "mk_dragon_c36f9dd187",
+  "name": "《石窟の覇者》盲目の地竜",
+  "template": "dragon",
+  "source": {
+    "category": "ドラゴン",
+    "floor": 24,
+    "area": "石窟",
+    "base": "盲目の地竜",
+    "variant": 3
+  },
+  "health": 469,
+  "damage": 27,
+  "speed": 0.2,
+  "xp": 432,
+  "eyeStyle": "vanilla",
+  "width": 8.694,
+  "height": 7.866
+}

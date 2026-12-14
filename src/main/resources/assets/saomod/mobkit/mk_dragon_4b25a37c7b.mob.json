@@ -1,0 +1,19 @@
+{
+  "id": "mk_dragon_4b25a37c7b",
+  "name": "氷晶竜",
+  "template": "dragon",
+  "source": {
+    "category": "ドラゴン",
+    "floor": 49,
+    "area": "氷晶宮",
+    "base": "氷晶竜",
+    "variant": 0
+  },
+  "health": 233,
+  "damage": 19,
+  "speed": 0.32,
+  "xp": 61,
+  "eyeStyle": "vanilla",
+  "width": 4.8,
+  "height": 8.1
+}

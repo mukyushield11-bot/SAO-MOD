@@ -1,0 +1,19 @@
+{
+  "id": "mk_dragon_a507d26016",
+  "name": "《青海城の覇者》蒼鱗竜",
+  "template": "dragon",
+  "source": {
+    "category": "ドラゴン",
+    "floor": 64,
+    "area": "青海城",
+    "base": "蒼鱗竜",
+    "variant": 3
+  },
+  "health": 1074,
+  "damage": 48,
+  "speed": 0.31,
+  "xp": 912,
+  "eyeStyle": "vanilla",
+  "width": 6.624,
+  "height": 10.764
+}

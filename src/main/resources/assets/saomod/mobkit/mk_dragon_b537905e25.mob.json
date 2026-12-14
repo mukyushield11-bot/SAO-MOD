@@ -1,0 +1,19 @@
+{
+  "id": "mk_dragon_b537905e25",
+  "name": "白夜の原初竜",
+  "template": "dragon",
+  "source": {
+    "category": "ドラゴン",
+    "floor": 99,
+    "area": "黒白門",
+    "base": "原初竜",
+    "variant": 1
+  },
+  "health": 902,
+  "damage": 51,
+  "speed": 0.347,
+  "xp": 222,
+  "eyeStyle": "vanilla",
+  "width": 6.996,
+  "height": 9.54
+}

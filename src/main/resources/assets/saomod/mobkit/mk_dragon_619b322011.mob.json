@@ -1,0 +1,19 @@
+{
+  "id": "mk_dragon_619b322011",
+  "name": "重鱗・盲目の地竜",
+  "template": "dragon",
+  "source": {
+    "category": "ドラゴン",
+    "floor": 24,
+    "area": "石窟",
+    "base": "盲目の地竜",
+    "variant": 2
+  },
+  "health": 234,
+  "damage": 19,
+  "speed": 0.188,
+  "xp": 108,
+  "eyeStyle": "vanilla",
+  "width": 7.056,
+  "height": 6.384
+}

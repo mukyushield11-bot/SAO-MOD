@@ -1,0 +1,19 @@
+{
+  "id": "mk_dragon_2617090adb",
+  "name": "星骸竜",
+  "template": "dragon",
+  "source": {
+    "category": "ドラゴン",
+    "floor": 96,
+    "area": "星喰いの巣",
+    "base": "星骸竜",
+    "variant": 0
+  },
+  "health": 541,
+  "damage": 37,
+  "speed": 0.31,
+  "xp": 108,
+  "eyeStyle": "vanilla",
+  "width": 5.4,
+  "height": 8.1
+}

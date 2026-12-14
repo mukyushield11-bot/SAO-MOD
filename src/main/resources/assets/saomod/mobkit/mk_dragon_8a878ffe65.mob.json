@@ -1,0 +1,19 @@
+{
+  "id": "mk_dragon_8a878ffe65",
+  "name": "《星喰いの巣の覇者》星骸竜",
+  "template": "dragon",
+  "source": {
+    "category": "ドラゴン",
+    "floor": 96,
+    "area": "星喰いの巣",
+    "base": "星骸竜",
+    "variant": 3
+  },
+  "health": 1840,
+  "damage": 73,
+  "speed": 0.31,
+  "xp": 1296,
+  "eyeStyle": "vanilla",
+  "width": 7.452,
+  "height": 11.178
+}

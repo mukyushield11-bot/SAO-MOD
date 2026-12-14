@@ -1,0 +1,19 @@
+{
+  "id": "mk_dragon_8df2c20978",
+  "name": "盲目の地竜",
+  "template": "dragon",
+  "source": {
+    "category": "ドラゴン",
+    "floor": 24,
+    "area": "石窟",
+    "base": "盲目の地竜",
+    "variant": 0
+  },
+  "health": 138,
+  "damage": 14,
+  "speed": 0.2,
+  "xp": 36,
+  "eyeStyle": "vanilla",
+  "width": 6.3,
+  "height": 5.7
+}

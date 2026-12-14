@@ -1,0 +1,19 @@
+{
+  "id": "mk_dragon_23d0df1a4f",
+  "name": "噴炎の溶岩竜",
+  "template": "dragon",
+  "source": {
+    "category": "ドラゴン",
+    "floor": 60,
+    "area": "大火口",
+    "base": "溶岩竜",
+    "variant": 1
+  },
+  "health": 421,
+  "damage": 29,
+  "speed": 0.221,
+  "xp": 144,
+  "eyeStyle": "vanilla",
+  "width": 6.996,
+  "height": 6.996
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_dragon_c8571a5d3a",
+  "name": "双角・蒼鱗竜",
+  "template": "dragon",
+  "source": {
+    "category": "ドラゴン",
+    "floor": 64,
+    "area": "青海城",
+    "base": "蒼鱗竜",
+    "variant": 2
+  },
+  "health": 537,
+  "damage": 34,
+  "speed": 0.291,
+  "xp": 228,
+  "eyeStyle": "vanilla",
+  "width": 5.376,
+  "height": 8.736
+}

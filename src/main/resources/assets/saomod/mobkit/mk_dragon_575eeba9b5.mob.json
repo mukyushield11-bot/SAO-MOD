@@ -1,0 +1,19 @@
+{
+  "id": "mk_dragon_575eeba9b5",
+  "name": "《太陽神殿の覇者》日輪竜",
+  "template": "dragon",
+  "source": {
+    "category": "ドラゴン",
+    "floor": 30,
+    "area": "太陽神殿",
+    "base": "日輪竜",
+    "variant": 3
+  },
+  "health": 547,
+  "damage": 31,
+  "speed": 0.3,
+  "xp": 504,
+  "eyeStyle": "vanilla",
+  "width": 7.452,
+  "height": 10.35
+}

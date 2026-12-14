@@ -1,0 +1,19 @@
+{
+  "id": "mk_dragon_a75b45dd8c",
+  "name": "逆鱗・飛炎竜",
+  "template": "dragon",
+  "source": {
+    "category": "ドラゴン",
+    "floor": 59,
+    "area": "竜骨道",
+    "base": "飛炎竜",
+    "variant": 2
+  },
+  "health": 467,
+  "damage": 33,
+  "speed": 0.338,
+  "xp": 213,
+  "eyeStyle": "vanilla",
+  "width": 5.712,
+  "height": 8.064
+}

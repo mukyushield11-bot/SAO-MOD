@@ -1,0 +1,19 @@
+{
+  "id": "mk_dragon_efa41c27b0",
+  "name": "重鱗・原初竜",
+  "template": "dragon",
+  "source": {
+    "category": "ドラゴン",
+    "floor": 99,
+    "area": "黒白門",
+    "base": "原初竜",
+    "variant": 2
+  },
+  "health": 1135,
+  "damage": 60,
+  "speed": 0.31,
+  "xp": 333,
+  "eyeStyle": "vanilla",
+  "width": 7.392,
+  "height": 10.08
+}

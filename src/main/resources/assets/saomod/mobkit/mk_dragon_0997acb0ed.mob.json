@@ -1,0 +1,19 @@
+{
+  "id": "mk_dragon_0997acb0ed",
+  "name": "日輪竜",
+  "template": "dragon",
+  "source": {
+    "category": "ドラゴン",
+    "floor": 30,
+    "area": "太陽神殿",
+    "base": "日輪竜",
+    "variant": 0
+  },
+  "health": 161,
+  "damage": 15,
+  "speed": 0.3,
+  "xp": 42,
+  "eyeStyle": "vanilla",
+  "width": 5.4,
+  "height": 7.5
+}

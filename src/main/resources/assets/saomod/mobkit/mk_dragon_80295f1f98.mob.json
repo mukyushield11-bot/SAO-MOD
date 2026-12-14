@@ -1,0 +1,19 @@
+{
+  "id": "mk_dragon_80295f1f98",
+  "name": "《大瀑布の覇者》水竜",
+  "template": "dragon",
+  "source": {
+    "category": "ドラゴン",
+    "floor": 20,
+    "area": "大瀑布",
+    "base": "水竜",
+    "variant": 3
+  },
+  "health": 354,
+  "damage": 20,
+  "speed": 0.3,
+  "xp": 384,
+  "eyeStyle": "vanilla",
+  "width": 6.21,
+  "height": 9.936
+}

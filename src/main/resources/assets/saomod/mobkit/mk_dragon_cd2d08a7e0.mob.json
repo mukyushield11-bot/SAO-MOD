@@ -1,0 +1,19 @@
+{
+  "id": "mk_dragon_cd2d08a7e0",
+  "name": "逆鱗・冥竜",
+  "template": "dragon",
+  "source": {
+    "category": "ドラゴン",
+    "floor": 80,
+    "area": "冥府",
+    "base": "冥竜",
+    "variant": 2
+  },
+  "health": 673,
+  "damage": 42,
+  "speed": 0.282,
+  "xp": 276,
+  "eyeStyle": "vanilla",
+  "width": 6.048,
+  "height": 8.736
+}

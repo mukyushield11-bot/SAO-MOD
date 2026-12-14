@@ -1,0 +1,19 @@
+{
+  "id": "mk_dragon_b7463ddc30",
+  "name": "《雲上庭園の覇者》嵐竜",
+  "template": "dragon",
+  "source": {
+    "category": "ドラゴン",
+    "floor": 70,
+    "area": "雲上庭園",
+    "base": "嵐竜",
+    "variant": 3
+  },
+  "health": 1204,
+  "damage": 54,
+  "speed": 0.38,
+  "xp": 984,
+  "eyeStyle": "vanilla",
+  "width": 7.038,
+  "height": 11.178
+}

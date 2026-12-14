@@ -1,0 +1,19 @@
+{
+  "id": "mk_dragon_1e3ed0390e",
+  "name": "双角・地脈竜",
+  "template": "dragon",
+  "source": {
+    "category": "ドラゴン",
+    "floor": 40,
+    "area": "地底王国",
+    "base": "地脈竜",
+    "variant": 2
+  },
+  "health": 354,
+  "damage": 24,
+  "speed": 0.197,
+  "xp": 156,
+  "eyeStyle": "vanilla",
+  "width": 7.056,
+  "height": 7.056
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_dragon_8d950848ca",
+  "name": "重鱗・星骸竜",
+  "template": "dragon",
+  "source": {
+    "category": "ドラゴン",
+    "floor": 96,
+    "area": "星喰いの巣",
+    "base": "星骸竜",
+    "variant": 2
+  },
+  "health": 920,
+  "damage": 51,
+  "speed": 0.291,
+  "xp": 324,
+  "eyeStyle": "vanilla",
+  "width": 6.048,
+  "height": 9.072
+}

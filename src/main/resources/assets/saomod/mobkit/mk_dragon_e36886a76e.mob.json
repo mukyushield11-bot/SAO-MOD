@@ -1,0 +1,19 @@
+{
+  "id": "mk_dragon_e36886a76e",
+  "name": "《結晶洞の覇者》結晶竜",
+  "template": "dragon",
+  "source": {
+    "category": "ドラゴン",
+    "floor": 33,
+    "area": "結晶洞",
+    "base": "結晶竜",
+    "variant": 3
+  },
+  "health": 587,
+  "damage": 31,
+  "speed": 0.27,
+  "xp": 540,
+  "eyeStyle": "vanilla",
+  "width": 7.452,
+  "height": 10.35
+}

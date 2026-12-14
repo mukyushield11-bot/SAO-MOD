@@ -1,0 +1,19 @@
+{
+  "id": "mk_dragon_bbf7802e55",
+  "name": "終末の破滅竜",
+  "template": "dragon",
+  "source": {
+    "category": "ドラゴン",
+    "floor": 98,
+    "area": "終末平原",
+    "base": "破滅竜",
+    "variant": 1
+  },
+  "health": 804,
+  "damage": 47,
+  "speed": 0.304,
+  "xp": 220,
+  "eyeStyle": "vanilla",
+  "width": 6.678,
+  "height": 8.904
+}

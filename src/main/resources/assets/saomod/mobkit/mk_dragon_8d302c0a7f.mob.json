@@ -1,0 +1,19 @@
+{
+  "id": "mk_dragon_8d302c0a7f",
+  "name": "嵐の嵐竜",
+  "template": "dragon",
+  "source": {
+    "category": "ドラゴン",
+    "floor": 70,
+    "area": "雲上庭園",
+    "base": "嵐竜",
+    "variant": 1
+  },
+  "health": 478,
+  "damage": 32,
+  "speed": 0.399,
+  "xp": 164,
+  "eyeStyle": "vanilla",
+  "width": 5.406,
+  "height": 8.586
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_dragon_9c07d654fb",
+  "name": "逆鱗・水竜",
+  "template": "dragon",
+  "source": {
+    "category": "ドラゴン",
+    "floor": 20,
+    "area": "大瀑布",
+    "base": "水竜",
+    "variant": 2
+  },
+  "health": 177,
+  "damage": 14,
+  "speed": 0.282,
+  "xp": 96,
+  "eyeStyle": "vanilla",
+  "width": 5.04,
+  "height": 8.064
+}

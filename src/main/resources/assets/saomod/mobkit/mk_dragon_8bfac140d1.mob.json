@@ -1,0 +1,19 @@
+{
+  "id": "mk_dragon_8bfac140d1",
+  "name": "聖光竜",
+  "template": "dragon",
+  "source": {
+    "category": "ドラゴン",
+    "floor": 90,
+    "area": "天頂神殿",
+    "base": "聖光竜",
+    "variant": 0
+  },
+  "health": 458,
+  "damage": 32,
+  "speed": 0.32,
+  "xp": 102,
+  "eyeStyle": "vanilla",
+  "width": 5.7,
+  "height": 8.4
+}

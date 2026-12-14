@@ -1,0 +1,19 @@
+{
+  "id": "mk_dragon_4731af40e4",
+  "name": "燻火のワイバーン",
+  "template": "dragon",
+  "source": {
+    "category": "ドラゴン",
+    "floor": 10,
+    "area": "竜の巣",
+    "base": "ワイバーン",
+    "variant": 1
+  },
+  "health": 104,
+  "damage": 12,
+  "speed": 0.357,
+  "xp": 44,
+  "eyeStyle": "vanilla",
+  "width": 5.406,
+  "height": 6.996
+}

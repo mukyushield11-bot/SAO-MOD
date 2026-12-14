@@ -1,0 +1,19 @@
+{
+  "id": "mk_dragon_81af5ee490",
+  "name": "蒼鱗竜",
+  "template": "dragon",
+  "source": {
+    "category": "ドラゴン",
+    "floor": 64,
+    "area": "青海城",
+    "base": "蒼鱗竜",
+    "variant": 0
+  },
+  "health": 316,
+  "damage": 24,
+  "speed": 0.31,
+  "xp": 76,
+  "eyeStyle": "vanilla",
+  "width": 4.8,
+  "height": 7.8
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_dragon_86b00d939d",
+  "name": "ワイバーン",
+  "template": "dragon",
+  "source": {
+    "category": "ドラゴン",
+    "floor": 10,
+    "area": "竜の巣",
+    "base": "ワイバーン",
+    "variant": 0
+  },
+  "health": 77,
+  "damage": 10,
+  "speed": 0.34,
+  "xp": 22,
+  "eyeStyle": "vanilla",
+  "width": 5.1,
+  "height": 6.6
+}

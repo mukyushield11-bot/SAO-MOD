@@ -1,0 +1,19 @@
+{
+  "id": "mk_dragon_1fc097e918",
+  "name": "《竜の巣の災厄》ワイバーン",
+  "template": "dragon",
+  "source": {
+    "category": "ドラゴン",
+    "floor": 10,
+    "area": "竜の巣",
+    "base": "ワイバーン",
+    "variant": 3
+  },
+  "health": 262,
+  "damage": 20,
+  "speed": 0.34,
+  "xp": 264,
+  "eyeStyle": "vanilla",
+  "width": 7.038,
+  "height": 9.108
+}
