@@ -301,6 +301,11 @@ public class AbilityManager {
         final UUID targetId; final ServerLevel level; final Item held;
         int hitsLeft; final int totalHits; final float damage;
         int nextTick; final int interval; final ComboStyle style;
+        /** fix389: airborne rotation window between hits
+         *  (Starburst-style), -1 = not rotating. */
+        int spinStartTick = -1;
+        int spinEndTick = -1;
+        boolean spinVertical;
         Combo(UUID targetId, ServerLevel level, Item held, int hits,
               float damage, int nextTick, int interval) {
             this(targetId, level, held, hits, damage, nextTick, interval,
@@ -882,6 +887,10 @@ public class AbilityManager {
                 dash(player, 1.0, 0.2); // no enemy: dash forward, skill in place
             }
             action.run(player);
+            // fix389: single-hit melee skills flip through the
+            // strike, Starburst-style (combo starters excluded --
+            // their own choreography handles the rotation).
+            skillFlourish(player, lunge, requireDualWield);
             // fix235: skill struck -- 心意 finisher follows (unless the
             // action started a combo, whose end schedules it instead).
             afterSwordSkillStrike(player, null);
@@ -900,12 +909,84 @@ public class AbilityManager {
         PENDING_SKILLS.put(player.getUUID(), new PendingSkill(targetId,
                 player.getMainHandItem().getItem(), p -> {
                     action.run(p);
+                    // fix389: flip through the arrival strike.
+                    skillFlourish(p, true, requireDualWield);
                     // fix235: finisher after the arrival strike (combo /
                     // starburst actions defer to their own end hooks).
                     afterSwordSkillStrike(p, targetId);
                 }, now + LUNGE_MAX_TICKS,
                 player.serverLevel(), requireDualWield));
         return true;
+    }
+
+    /** fix389: Starburst-grade motion for the other sword skills.
+     *  A single-hit melee skill now leaps into a forward somersault
+     *  as the strike lands (same client body-turn packet as
+     *  スターバースト hit 4 / the dodge roll, so every client sees
+     *  the full turn; Arc Strike's extra arm演出 layers on top).
+     *  Skipped for ranged/defense skills (lunge=false), for
+     *  スターバースト itself (requireDualWield, it has its own
+     *  rotations), and when the action just started a combo or a
+     *  lightblade dive (those choreograph themselves). Damage and
+     *  timing are unchanged -- the flip is concurrent with the hit. */
+    private static void skillFlourish(ServerPlayer player, boolean lunge,
+                                      boolean requireDualWield) {
+        if (!lunge || requireDualWield || !player.isAlive()
+                || COMBOS.containsKey(player.getUUID())
+                || STARBURST_COMBOS.containsKey(player.getUUID())
+                || LIGHTBLADE_SPIN_DIVES.containsKey(player.getUUID())
+                || LIGHTBLADE_PISTOL_COMBOS.containsKey(player.getUUID())) {
+            return;
+        }
+        Vec3 v = player.getDeltaMovement();
+        player.setDeltaMovement(v.x, Math.max(v.y, 0.42), v.z);
+        player.hurtMarked = true;
+        player.fallDistance = 0.0F;
+        skillGlow(player, 18, 1);
+        ModNetwork.CHANNEL.send(
+                PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> player),
+                new ModNetwork.StarburstSpinPacket(player.getId(), 10, true));
+        // Slash arc sweeping overhead as the flip starts.
+        comboSlashArc(player, null, 0, true);
+    }
+
+    /** fix389: one big diagonal slash arc in front of the player
+     *  (or across the target), alternating direction per hit like
+     *  スターバースト's alternating arcs. finalHit draws the
+     *  crossed double arc. */
+    private static void comboSlashArc(ServerPlayer player,
+                                      LivingEntity target, int hitIndex,
+                                      boolean finalHit) {
+        Vec3 dir = player.getLookAngle();
+        Vec3 flat = new Vec3(dir.x, 0, dir.z);
+        if (flat.lengthSqr() < 0.001) {
+            flat = new Vec3(0, 0, 1);
+        }
+        flat = flat.normalize();
+        Vec3 side = new Vec3(-flat.z, 0, flat.x);
+        Vec3 centre = target != null
+                ? target.position().add(0, target.getBbHeight() * 0.55, 0)
+                : player.position().add(flat.scale(2.1)).add(0, 1.25, 0);
+        int arcs = finalHit ? 2 : 1;
+        for (int a = 0; a < arcs; a++) {
+            boolean downRight = (hitIndex + a) % 2 == 0;
+            for (int i = 0; i <= 10; i++) {
+                double f = i / 10.0;
+                double sx = (downRight ? -1.15 + f * 2.3 : 1.15 - f * 2.3);
+                double sy = 1.15 - f * 2.3;
+                Vec3 pos = centre.add(side.scale(sx)).add(0, sy, 0)
+                        .add(flat.scale(Math.sin(f * Math.PI) * 0.35));
+                player.serverLevel().sendParticles(
+                        ParticleTypes.SWEEP_ATTACK,
+                        pos.x, pos.y, pos.z, 1, 0.04, 0.04, 0.04, 0.0);
+                if (i % 2 == 0) {
+                    player.serverLevel().sendParticles(ParticleTypes.CRIT,
+                            pos.x, pos.y, pos.z, 1, 0.05, 0.05, 0.05, 0.02);
+                    player.serverLevel().sendParticles(ParticleTypes.END_ROD,
+                            pos.x, pos.y, pos.z, 1, 0.03, 0.03, 0.03, 0.01);
+                }
+            }
+        }
     }
 
     /** Nearest targetable enemy (fix260: animals included for sword
@@ -3902,8 +3983,9 @@ public class AbilityManager {
         // fix137: blade glow for the whole combo sequence.
         // fix325: マザーズロザリオ runs ~74 ticks with its charge /
         // sidestep / leap beats, longer than hits*interval suggests.
+        // fix389: +24 for the mid-combo rotation / final flip beats.
         skillGlow(player, style == ComboStyle.MOTHERS_ROSARIO ? 90
-                : target == null ? 16 : 6 + hits * interval + 8, 1);
+                : 6 + hits * interval + 8 + (hits >= 3 ? 24 : 0), 1);
         if (target == null) {
             // fix150: no-target whiff also plays hit-by-hit (was: all
             // FX at once), so the motion reads at the slower tempo.
@@ -3959,6 +4041,13 @@ public class AbilityManager {
                 scheduleIncarnationFinisher(player, null);
                 continue;
             }
+            // fix389: airborne rotation between hits (generic /
+            // ランベント combos): arc movement + orbiting trails,
+            // next hit lands as the turn completes.
+            if (combo.spinEndTick > now) {
+                tickComboSpin(player, target, combo, now);
+                continue;
+            }
             if (now < combo.nextTick) {
                 // fix298: マザーズロザリオ waiting beats -- light
                 // gathers during the charge before hit 4, and the
@@ -3992,11 +4081,12 @@ public class AbilityManager {
                 } else if (combo.style == ComboStyle.MOTHERS_ROSARIO) {
                     mothersRosarioFx(player, null, hitIndex);
                 } else {
-                    Vec3 c = player.position()
-                            .add(player.getLookAngle().scale(2.0))
-                            .add(0, 1.2, 0);
-                    combo.level.sendParticles(ParticleTypes.SWEEP_ATTACK,
-                            c.x, c.y, c.z, 2, 0.3, 0.3, 0.3, 0.0);
+                    // fix389: whiff hits also get the alternating
+                    // slash arcs and sidestep footwork.
+                    comboSlashArc(player, null, hitIndex,
+                            combo.hitsLeft <= 0);
+                    comboFootwork(player, null, hitIndex,
+                            combo.hitsLeft <= 0);
                 }
                 if (combo.style == ComboStyle.MOTHERS_ROSARIO) {
                     // fix298: whiff still plays the full motion
@@ -4017,6 +4107,8 @@ public class AbilityManager {
                         combo.style == ComboStyle.MOTHERS_ROSARIO
                                 ? rosarioPitch(hitIndex)
                                 : 1.2F + hitIndex * 0.05F);
+                // fix389: rotation beat before the next hit.
+                maybeComboSpin(player, null, combo, hitIndex, now);
                 if (combo.hitsLeft <= 0) {
                     COMBOS.remove(id);
                     // fix235: combo finished -- 心意 finisher follows.
@@ -4058,11 +4150,12 @@ public class AbilityManager {
                         player.hurtMarked = true;
                     }
                 }
-            } else if (target.distanceToSqr(player) > 36.0) {
-                dash(player, 1.2, 0.2);
-            } else if (target.distanceToSqr(player) > 9.0) {
-                // Step in between hits instead of hitting from afar.
-                dash(player, 0.4, 0.05);
+            } else {
+                // fix389: Starburst-style footwork -- orbit the
+                // target with alternating sidesteps, stepping in
+                // when out of range, instead of standing still.
+                comboFootwork(player, target, hitIndex,
+                        combo.hitsLeft <= 0);
             }
             target.invulnerableTime = 0;
             damage(player, target, combo.damage
@@ -4076,9 +4169,16 @@ public class AbilityManager {
             } else if (combo.style == ComboStyle.MOTHERS_ROSARIO) {
                 mothersRosarioFx(player, target, hitIndex);
             } else {
-                combo.level.sendParticles(ParticleTypes.SWEEP_ATTACK,
-                        target.getX(), target.getY() + 1.0, target.getZ(),
-                        2, 0.3, 0.3, 0.3, 0.0);
+                // fix389: alternating diagonal slash arc per hit,
+                // crossed double arc + launch on the final hit.
+                comboSlashArc(player, target, hitIndex,
+                        combo.hitsLeft <= 0);
+                if (combo.hitsLeft <= 0 && target.isAlive()) {
+                    knockback(target, player.position(),
+                            isBoss(target) ? 0.2 : 0.55);
+                    sound(player, SoundEvents.PLAYER_ATTACK_CRIT,
+                            0.9F, 1.25F);
+                }
             }
             sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 0.7F,
                     combo.style == ComboStyle.LAMBENT_STAR_SPLASH
@@ -4086,12 +4186,156 @@ public class AbilityManager {
                             : combo.style == ComboStyle.MOTHERS_ROSARIO
                                     ? rosarioPitch(hitIndex)
                                     : 1.2F + (combo.hitsLeft % 5) * 0.1F);
+            // fix389: rotation beat before the next hit.
+            maybeComboSpin(player, target, combo, hitIndex, now);
             if (combo.hitsLeft <= 0) {
                 COMBOS.remove(id);
                 // fix235: combo finished -- 心意 finisher follows.
                 scheduleIncarnationFinisher(player, combo.targetId);
             }
         }
+    }
+
+    /** fix389: which rotation beat follows this hit, mirroring
+     *  スターバースト (vertical somersault early, horizontal turn
+     *  mid-combo): 6+ hits flip into hit 3 and turn at the
+     *  halfway hit; 3-5 hits flip into the final hit; 2 hits
+     *  stay grounded (footwork + arcs only). マザーズロザリオ
+     *  keeps its own dedicated sequence. */
+    private static void maybeComboSpin(ServerPlayer player,
+                                       LivingEntity target, Combo combo,
+                                       int hitIndex, int now) {
+        if (combo.style == ComboStyle.MOTHERS_ROSARIO
+                || combo.hitsLeft <= 0 || combo.totalHits < 3) {
+            return;
+        }
+        boolean vertical;
+        if (combo.totalHits >= 6) {
+            if (hitIndex == 1) {
+                vertical = true;            // flip into hit 3
+            } else if (hitIndex == combo.totalHits / 2 - 1) {
+                vertical = false;           // turn at halfway
+            } else {
+                return;
+            }
+        } else if (combo.hitsLeft == 1) {
+            vertical = true;                // flip into the final hit
+        } else {
+            return;
+        }
+        combo.spinStartTick = now + 1;
+        combo.spinEndTick = combo.spinStartTick + 10;
+        combo.spinVertical = vertical;
+        combo.nextTick = combo.spinEndTick;
+        Vec3 back = target != null
+                ? player.position().subtract(target.position())
+                : player.getLookAngle().scale(-1.0);
+        Vec3 horizontal = new Vec3(back.x, 0, back.z);
+        if (horizontal.lengthSqr() > 0.001) {
+            horizontal = horizontal.normalize().scale(0.26);
+        }
+        player.setDeltaMovement(horizontal.x, 0.60, horizontal.z);
+        player.hurtMarked = true;
+        player.fallDistance = 0.0F;
+        skillGlow(player, 40, 1);
+        ModNetwork.CHANNEL.send(
+                PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> player),
+                new ModNetwork.StarburstSpinPacket(player.getId(), 10,
+                        vertical));
+        sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 0.9F,
+                vertical ? 1.1F : 0.8F);
+    }
+
+    /** fix389: one tick of the combo rotation -- same arc as the
+     *  スターバースト spin (rise, turn client-rendered, drop back
+     *  in), orbiting blade trails in the turn plane. */
+    private static void tickComboSpin(ServerPlayer player,
+                                      LivingEntity target, Combo combo,
+                                      int now) {
+        double progress = Math.max(0.0, Math.min(1.0,
+                (now - combo.spinStartTick) / 10.0));
+        player.fallDistance = 0.0F;
+        if (target != null) {
+            target.setDeltaMovement(Vec3.ZERO);
+            target.hurtMarked = true;
+        }
+        Vec3 horizontal = Vec3.ZERO;
+        if (target != null) {
+            Vec3 away = player.position().subtract(target.position());
+            Vec3 flat = new Vec3(away.x, 0, away.z);
+            Vec3 desired = flat.lengthSqr() > 0.001
+                    ? target.position().add(flat.normalize().scale(2.3))
+                    : player.position();
+            Vec3 toDesired = desired.subtract(player.position());
+            horizontal = new Vec3(toDesired.x, 0, toDesired.z).scale(0.22);
+        }
+        double vertical = (combo.spinVertical ? 0.42 : 0.38)
+                * Math.cos(Math.PI * progress);
+        player.setDeltaMovement(horizontal.x, vertical, horizontal.z);
+        player.hurtMarked = true;
+        double angle = progress * Math.PI * 2.0;
+        Vec3 facing = target != null
+                ? target.position().subtract(player.position())
+                : player.getLookAngle();
+        Vec3 flatFacing = new Vec3(facing.x, 0, facing.z);
+        if (flatFacing.lengthSqr() > 0.001) {
+            flatFacing = flatFacing.normalize();
+        }
+        Vec3 side = new Vec3(-flatFacing.z, 0, flatFacing.x);
+        for (int i = 0; i < 2; i++) {
+            double a = angle + i * Math.PI;
+            Vec3 pos;
+            if (combo.spinVertical) {
+                pos = player.position()
+                        .add(flatFacing.scale(Math.cos(a) * 1.15))
+                        .add(0, 1.0 + Math.sin(a) * 1.15, 0);
+            } else {
+                pos = player.position()
+                        .add(flatFacing.scale(Math.cos(a) * 1.25))
+                        .add(side.scale(Math.sin(a) * 1.25))
+                        .add(0, 1.15, 0);
+            }
+            combo.level.sendParticles(ParticleTypes.END_ROD,
+                    pos.x, pos.y, pos.z, 2, 0.03, 0.03, 0.03, 0.01);
+            combo.level.sendParticles(ParticleTypes.CRIT,
+                    pos.x, pos.y, pos.z, 1, 0.03, 0.03, 0.03, 0.01);
+        }
+    }
+
+    /** fix389: per-hit footwork -- alternating sidesteps that
+     *  orbit the target at strike range (final hit steps straight
+     *  in), or alternating side dashes on a whiff. */
+    private static void comboFootwork(ServerPlayer player,
+                                      LivingEntity target, int hitIndex,
+                                      boolean finalHit) {
+        Vec3 dir = target != null
+                ? target.position().subtract(player.position())
+                : player.getLookAngle();
+        Vec3 flat = new Vec3(dir.x, 0, dir.z);
+        if (flat.lengthSqr() < 0.001) {
+            flat = new Vec3(0, 0, 1);
+        }
+        double dist = flat.length();
+        flat = flat.normalize();
+        Vec3 side = new Vec3(-flat.z, 0, flat.x);
+        double sideSign = hitIndex % 2 == 0 ? 1.0 : -1.0;
+        Vec3 v;
+        if (target == null) {
+            v = flat.scale(0.42).add(side.scale(sideSign * 0.30));
+        } else if (dist > 6.0) {
+            v = flat.scale(1.15);
+        } else if (finalHit) {
+            v = flat.scale(Math.max(0.30, Math.min(0.75,
+                    (dist - 1.6) * 0.5)));
+        } else {
+            double inward = dist > 3.0 ? 0.42 : dist > 2.3 ? 0.18 : 0.02;
+            v = flat.scale(inward).add(side.scale(sideSign * 0.38));
+        }
+        player.setDeltaMovement(v.x,
+                Math.max(player.getDeltaMovement().y, finalHit ? 0.16 : 0.06),
+                v.z);
+        player.hurtMarked = true;
+        player.fallDistance = 0.0F;
     }
 
     /** fix116: multi-hit sword skill (バーチカル・アーク 2連撃 /
