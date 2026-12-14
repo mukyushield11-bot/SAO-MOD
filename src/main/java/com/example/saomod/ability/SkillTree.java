@@ -1,5 +1,6 @@
 package com.example.saomod.ability;
 
+import com.example.saomod.ModItems;
 import com.example.saomod.ModSaopItems;
 import com.example.saomod.SaoMod;
 import com.example.saomod.WeaponCategories;
@@ -183,7 +184,7 @@ public final class SkillTree {
                 "ユウキを倒す（ソードスキル《マザーズ・ロザリオ》開放）"),
         // fix337: 銃のとどめでエンダードラゴンを倒す。
         THE_END("the_end", "THE END",
-                "エンダードラゴンを銃で倒す"),
+                "エンダードラゴンを銃で倒す（ヘカートⅡドロップ）"),
         // fix337: 180度振り向いて後ろの敵を倒す。
         CHECK_SIX("check_six", "どんな時もチェックシックスよ",
                 "180度振り向いて後ろの敵を倒す");
@@ -2238,12 +2239,20 @@ public final class SkillTree {
         sync(player);
     }
 
-    /** fix337: 実績《THE END》。銃のとどめでエンダードラゴン
+    /** fix337/fix340: 実績《THE END》＋ヘカートⅡドロップ。
+     *  銃のとどめでエンダードラゴン
      *  を倒したとき GunItem.hurtTarget から呼ばれる（銃ダメージは
      *  playerAttack ソースなので LivingDeathEvent では近接と
      *  区別できない。光剣は射撃しないので対象外）。 */
     public static void onGunKillEnderDragon(ServerPlayer player) {
         grantAchievement(player, Achievement.THE_END);
+        // fix340: THE END が解放される条件（銃でエンダードラゴンを
+        // 倒す）を満たすたびにヘカートⅡを1個ドロップする。
+        // ドラゴンの死亡位置は空中／奈落のことがあるため、拾い
+        // 損ねないよう倒したプレイヤーの足元に落とす。
+        player.spawnAtLocation(new ItemStack(ModItems.HECATE_II.get()));
+        player.displayClientMessage(Component.literal(
+                "ヘカートⅡをドロップした"), true);
     }
 
     // fix337: 実績《どんな時もチェックシックスよ》。

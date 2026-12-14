@@ -1565,9 +1565,12 @@ public class GunItem extends Item implements ChargeAbilityItem {
     private static void hurtTarget(ServerPlayer player, LivingEntity target, float amount) {
         var source = player.serverLevel().damageSources().playerAttack(player);
         if (target instanceof EnderDragon dragon) {
+            boolean wasAlive = dragon.getHealth() > 0.0F;
             dragon.hurt(dragon.head, source, amount);
             // fix337: 実績《THE END》（銃のとどめで倒した）。
-            if (dragon.getHealth() <= 0.0F) {
+            // fix340: 同条件でヘカートⅡをドロップ。wasAlive で
+            // 散弾等の後続ヒットによる多重ドロップを防ぐ。
+            if (wasAlive && dragon.getHealth() <= 0.0F) {
                 SkillTree.onGunKillEnderDragon(player);
             }
         } else {
