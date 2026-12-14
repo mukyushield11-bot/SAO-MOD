@@ -1320,6 +1320,8 @@ public class Aincrad {
             retrofitPeripheralLayout(level, floor, data);
             // fix332: floor-55 ice dragon nest (one-time build).
             ensureWhiteWyrmNest(level, floor, data);
+            // fix334: small buildings + labyrinth dressing (once).
+            ensureFloorDecor(level, floor, data);
             keepGateChunksLoaded(level, data, floor);
             return;
         }
@@ -1334,6 +1336,7 @@ public class Aincrad {
             data.markGenerated(floor);
             retrofitPeripheralLayout(level, floor, data);
             ensureWhiteWyrmNest(level, floor, data);
+            ensureFloorDecor(level, floor, data);
             keepGateChunksLoaded(level, data, floor);
             SaoMod.LOGGER.info(
                     "Aincrad floor {} already generated; not reloading it",
@@ -1384,6 +1387,10 @@ public class Aincrad {
         // (built last so field terrain / ruins never overwrite
         // it; the wyrm itself spawns once a player is near).
         ensureWhiteWyrmNest(level, floor, data);
+        // fix334: small field buildings + labyrinth dressing.
+        // Last, so plotClear sees every earlier structure and
+        // only open ground is used.
+        buildFloorDecor(level, floor, cx, cz, s);
 
         if (mainTownFloor(floor)) {
             // Transfer gate last so landmarks never overwrite it.
@@ -1404,6 +1411,7 @@ public class Aincrad {
         // fix223: record it so no later teleport rebuilds it.
         data.markGenerated(floor);
         data.markPeripheralLayout(floor);
+        data.markDecor334(floor);
         keepGateChunksLoaded(level, data, floor);
         SaoMod.LOGGER.info(
                 "Aincrad floor {} generated (fix223, {} outer buildings) at {},{}",
@@ -4446,6 +4454,720 @@ public class Aincrad {
             }
             placed++;
         }
+    }
+
+    // ---- fix334: small field buildings + labyrinth dressing ----
+
+    /** Theme-colour banner (BAND_NAMES order, fix251/257). */
+    private static Block decorBanner(int theme) {
+        return new Block[]{Blocks.GREEN_BANNER, Blocks.BROWN_BANNER,
+                Blocks.LIME_BANNER, Blocks.BLUE_BANNER,
+                Blocks.CYAN_BANNER, Blocks.GRAY_BANNER,
+                Blocks.RED_BANNER, Blocks.PURPLE_BANNER,
+                Blocks.ORANGE_BANNER, Blocks.BLACK_BANNER}[theme];
+    }
+
+    /** Theme-colour carpet, matching {@link #decorBanner}. */
+    private static Block decorCarpet(int theme) {
+        return new Block[]{Blocks.GREEN_CARPET, Blocks.BROWN_CARPET,
+                Blocks.LIME_CARPET, Blocks.BLUE_CARPET,
+                Blocks.CYAN_CARPET, Blocks.GRAY_CARPET,
+                Blocks.RED_CARPET, Blocks.PURPLE_CARPET,
+                Blocks.ORANGE_CARPET, Blocks.RED_CARPET}[theme];
+    }
+
+    /** Theme-colour wool for awnings / roofs. */
+    private static Block decorWool(int theme) {
+        return new Block[]{Blocks.GREEN_WOOL, Blocks.BROWN_WOOL,
+                Blocks.LIME_WOOL, Blocks.BLUE_WOOL,
+                Blocks.CYAN_WOOL, Blocks.GRAY_WOOL,
+                Blocks.RED_WOOL, Blocks.PURPLE_WOOL,
+                Blocks.ORANGE_WOOL, Blocks.BLACK_WOOL}[theme];
+    }
+
+    /**
+     * fix334: one-time decoration pass for an already-generated
+     * floor (recorded in AincradFloorData, never repeats). The
+     * field buildings only land on open natural ground
+     * (plotClear + natural-ground check) and the labyrinth
+     * dressing only fills air in corridor-cell corners, so
+     * player builds are not overwritten.
+     */
+    private static void ensureFloorDecor(ServerLevel level, int floor,
+                                         AincradFloorData data) {
+        if (data.hasDecor334(floor)) {
+            return;
+        }
+        BlockPos c = center(floor);
+        int[] counts = buildFloorDecor(level, floor, c.getX(),
+                c.getZ(), styleFor(floor));
+        data.markDecor334(floor);
+        SaoMod.LOGGER.info(
+                "Aincrad floor {} decoration retrofit (fix334): "
+                        + "{} small buildings, {} labyrinth props",
+                floor, counts[0], counts[1]);
+    }
+
+    /** fix334: field small buildings + labyrinth dressing. */
+    private static int[] buildFloorDecor(ServerLevel level, int floor,
+                                         int cx, int cz, Style s) {
+        int field = buildFieldDecor(level, floor, cx, cz, s);
+        int dungeon = buildDungeonDecor(level, floor, cx, cz, s);
+        return new int[]{field, dungeon};
+    }
+
+    /**
+     * fix334: canonical small spot for a floor, researched from
+     * the source locations (sub-dungeons / named field spots),
+     * or -1. Built once per such floor, before the generic
+     * small buildings.
+     */
+    private static int canonicalDecorType(int floor) {
+        return switch (floor) {
+            case 3 -> 100;   // 女王蜘蛛の洞窟 mouth
+            case 7 -> 101;   // モンスター闘技場 ring
+            case 19 -> 102;  // 十字の丘
+            case 28 -> 103;  // 狼ヶ原 totems
+            case 35 -> 104;  // 迷いの森 signposts
+            case 46 -> 105;  // アリ谷 ant hill
+            case 47 -> 106;  // 巨大花の森 giant flower
+            case 48 -> 107;  // 鍛冶小屋 (リズベットの層)
+            case 55 -> 108;  // 血盟騎士団詰所
+            case 74 -> 109;  // 光る森 glow trees
+            case 75 -> 110;  // コロシアム ring
+            default -> -1;
+        };
+    }
+
+    /** Natural island ground a small building may sit on. */
+    private static boolean naturalGround(ServerLevel level, Style s,
+                                         int x, int z) {
+        var ground = level.getBlockState(
+                new BlockPos(x, SURFACE_Y, z));
+        if (ground.isAir() || ground.is(Blocks.WATER)
+                || ground.is(Blocks.LAVA)) {
+            return false;
+        }
+        Block[] natural = {s.surface, s.sub, s.accent, s.plaza,
+                Blocks.GRASS_BLOCK, Blocks.DIRT, Blocks.COARSE_DIRT,
+                Blocks.PODZOL, Blocks.MYCELIUM, Blocks.SAND,
+                Blocks.RED_SAND, Blocks.GRAVEL, Blocks.STONE,
+                Blocks.COBBLESTONE, Blocks.MOSSY_COBBLESTONE,
+                Blocks.TERRACOTTA, Blocks.RED_TERRACOTTA,
+                Blocks.BLACKSTONE, Blocks.BASALT, Blocks.SNOW_BLOCK,
+                Blocks.PACKED_ICE, Blocks.MUD, Blocks.MOSS_BLOCK,
+                Blocks.STONE_BRICKS, Blocks.MOSSY_STONE_BRICKS,
+                Blocks.DEEPSLATE, Blocks.TUFF, Blocks.SANDSTONE,
+                Blocks.SMOOTH_STONE, Blocks.POLISHED_ANDESITE,
+                Blocks.ANDESITE, Blocks.DIORITE, Blocks.GRANITE,
+                Blocks.CLAY, Blocks.DIRT_PATH, Blocks.SOUL_SAND,
+                Blocks.NETHERRACK, Blocks.CRIMSON_NYLIUM};
+        for (Block block : natural) {
+            if (ground.is(block)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * fix334: scatter small buildings over the field / landmark
+     * quadrants (never the labyrinth quadrant, safe zones,
+     * roads, the landmark feature or the floor-55 nest). Types
+     * rotate so every floor gets a mix; colours follow the
+     * quadrant theme. Returns how many were placed.
+     */
+    private static int buildFieldDecor(ServerLevel level, int floor,
+                                       int cx, int cz, Style s) {
+        Random random = new Random(0xDEC0334L + floor * 2654435761L);
+        int radius = radiusFor(floor);
+        int target = floor == 100 ? 6 : floor <= 20 ? 16 : 11;
+        int separation = floor <= 20 ? 18 : 14;
+        int[] feature = featureCenter(floor, cx, cz);
+        int[] nest = whiteWyrmNestCenter(cx, cz);
+        List<int[]> placedAt = new ArrayList<>();
+        int special = canonicalDecorType(floor);
+        int placed = 0;
+        for (int attempt = 0; attempt < 600 && placed < target;
+                attempt++) {
+            int inner = mainTownFloor(floor)
+                    ? gateSafeRadius(floor) + 6 : 14;
+            double angle = random.nextDouble() * Math.PI * 2;
+            double dist = inner + random.nextDouble()
+                    * (radius - inner - 12);
+            int x = cx + (int) Math.round(Math.cos(angle) * dist);
+            int z = cz + (int) Math.round(Math.sin(angle) * dist);
+            int dx = x - cx;
+            int dz = z - cz;
+            if (quadrantOf(dx, dz) == dungeonQuadrant(floor)
+                    || quadrantOf(dx, dz) < 0
+                    || isSafeZone(floor, cx, cz, x, z)
+                    || Math.abs(dx) <= 7 || Math.abs(dz) <= 7
+                    || Math.abs(Math.abs(dx) - Math.abs(dz)) <= 6
+                    || Math.hypot(x - feature[0], z - feature[1]) < 22
+                    || (floor == WHITE_WYRM_NEST_FLOOR
+                            && Math.hypot(x - nest[0], z - nest[1]) < 24)) {
+                continue;
+            }
+            boolean tooClose = false;
+            for (int[] other : placedAt) {
+                if (Math.hypot(x - other[0], z - other[1])
+                        < separation) {
+                    tooClose = true;
+                    break;
+                }
+            }
+            if (tooClose
+                    || !naturalGround(level, s, x, z)
+                    || !plotClear(level, floor, cx, cz, s, x, z, 4,
+                            feature)) {
+                continue;
+            }
+            int type = special >= 0 && placed == 0 ? special
+                    : Math.floorMod(placed * 3 + floor, 8);
+            int theme = themeForQuadrant(floor, quadrantOf(dx, dz));
+            buildSmallBuilding(level, floor, x, z, s, theme, type,
+                    random);
+            placedAt.add(new int[]{x, z});
+            placed++;
+        }
+        return placed;
+    }
+
+    /** Vertical post of {@code block}, y+1..y+h. */
+    private static void decorPost(ServerLevel level, int x, int z,
+                                  int h, Block block) {
+        for (int y = 1; y <= h; y++) {
+            set(level, x, SURFACE_Y + y, z, block);
+        }
+    }
+
+    /** Stepped pyramid roof centred on (x, z), base at y. */
+    private static void decorRoof(ServerLevel level, int x, int z,
+                                  int half, int y, Block block) {
+        for (int layer = 0; layer <= half; layer++) {
+            int r = half - layer;
+            box(level, x - r, SURFACE_Y + y + layer, z - r,
+                    x + r, SURFACE_Y + y + layer, z + r, block);
+        }
+    }
+
+    /**
+     * fix334: one small field building. Generic types 0-7
+     * (hut / well / shrine / watch post / rest stop /
+     * storehouse / graveyard / farm shed) and canonical spots
+     * 100-110 (see canonicalDecorType). Footprint stays inside
+     * the 9x9 plot plotClear verified.
+     */
+    private static void buildSmallBuilding(ServerLevel level, int floor,
+                                           int x, int z, Style s,
+                                           int theme, int type,
+                                           Random random) {
+        Block banner = decorBanner(theme);
+        Block carpet = decorCarpet(theme);
+        switch (type) {
+            case 0 -> { // 小屋 hut
+                for (int dx = -2; dx <= 2; dx++) {
+                    for (int dz = -2; dz <= 2; dz++) {
+                        set(level, x + dx, SURFACE_Y, z + dz,
+                                Blocks.OAK_PLANKS);
+                        if (Math.abs(dx) == 2 || Math.abs(dz) == 2) {
+                            for (int y = 1; y <= 3; y++) {
+                                set(level, x + dx, SURFACE_Y + y,
+                                        z + dz,
+                                        Math.abs(dx) == 2
+                                                && Math.abs(dz) == 2
+                                                ? s.log : s.wall);
+                            }
+                        }
+                    }
+                }
+                decorRoof(level, x, z, 3, 4, s.roof);
+                set(level, x, SURFACE_Y + 1, z + 2, Blocks.AIR);
+                set(level, x, SURFACE_Y + 2, z + 2, Blocks.AIR);
+                set(level, x - 2, SURFACE_Y + 2, z, Blocks.GLASS_PANE);
+                set(level, x + 2, SURFACE_Y + 2, z, Blocks.GLASS_PANE);
+                set(level, x - 1, SURFACE_Y + 1, z - 1, Blocks.RED_BED);
+                set(level, x + 1, SURFACE_Y + 1, z - 1, Blocks.BARREL);
+                set(level, x, SURFACE_Y + 3, z, s.lamp);
+                set(level, x + 3, SURFACE_Y + 1, z + 3, banner);
+            }
+            case 1 -> { // 井戸 well
+                for (int dx = -2; dx <= 2; dx++) {
+                    for (int dz = -2; dz <= 2; dz++) {
+                        if (Math.max(Math.abs(dx), Math.abs(dz)) == 2) {
+                            set(level, x + dx, SURFACE_Y + 1, z + dz,
+                                    Blocks.STONE_BRICKS);
+                        } else {
+                            set(level, x + dx, SURFACE_Y, z + dz,
+                                    Blocks.WATER);
+                        }
+                    }
+                }
+                decorPost(level, x - 2, z - 2, 4, s.log);
+                decorPost(level, x + 2, z - 2, 4, s.log);
+                decorPost(level, x - 2, z + 2, 4, s.log);
+                decorPost(level, x + 2, z + 2, 4, s.log);
+                decorRoof(level, x, z, 3, 5, s.roof);
+                set(level, x, SURFACE_Y + 4, z, Blocks.CHAIN);
+                set(level, x, SURFACE_Y + 3, z, s.lamp);
+                set(level, x + 3, SURFACE_Y + 1, z, Blocks.BARREL);
+            }
+            case 2 -> { // 祠 shrine
+                box(level, x - 3, SURFACE_Y + 1, z - 3,
+                        x + 3, SURFACE_Y + 1, z + 3, s.plaza);
+                box(level, x - 2, SURFACE_Y + 2, z - 2,
+                        x + 2, SURFACE_Y + 2, z + 2, s.accent);
+                for (int[] corner : new int[][]{{-2, -2}, {2, -2},
+                        {-2, 2}, {2, 2}}) {
+                    for (int y = 3; y <= 5; y++) {
+                        set(level, x + corner[0], SURFACE_Y + y,
+                                z + corner[1], s.log);
+                    }
+                }
+                decorRoof(level, x, z, 3, 6, decorWool(theme));
+                set(level, x, SURFACE_Y + 3, z, Blocks.CRYING_OBSIDIAN);
+                set(level, x, SURFACE_Y + 4, z, Blocks.END_ROD);
+                set(level, x - 3, SURFACE_Y + 2, z + 3, banner);
+                set(level, x + 3, SURFACE_Y + 2, z + 3, banner);
+                set(level, x, SURFACE_Y + 2, z + 3, carpet);
+            }
+            case 3 -> { // 見張り櫓 watch post
+                for (int[] corner : new int[][]{{-2, -2}, {2, -2},
+                        {-2, 2}, {2, 2}}) {
+                    decorPost(level, x + corner[0], z + corner[1], 6,
+                            s.log);
+                }
+                box(level, x - 3, SURFACE_Y + 7, z - 3,
+                        x + 3, SURFACE_Y + 7, z + 3, Blocks.OAK_PLANKS);
+                for (int d = -3; d <= 3; d++) {
+                    set(level, x + d, SURFACE_Y + 8, z - 3,
+                            Blocks.OAK_FENCE);
+                    set(level, x + d, SURFACE_Y + 8, z + 3,
+                            Blocks.OAK_FENCE);
+                    set(level, x - 3, SURFACE_Y + 8, z + d,
+                            Blocks.OAK_FENCE);
+                    set(level, x + 3, SURFACE_Y + 8, z + d,
+                            Blocks.OAK_FENCE);
+                }
+                decorRoof(level, x, z, 3, 10, s.roof);
+                decorPost(level, x, z, 9, s.log);
+                set(level, x, SURFACE_Y + 8, z + 3, banner);
+                set(level, x + 2, SURFACE_Y + 8, z + 2, s.lamp);
+                for (int y = 1; y <= 6; y++) {
+                    set(level, x + 2, SURFACE_Y + y, z + 3,
+                            Blocks.LADDER);
+                }
+            }
+            case 4 -> { // 休憩所 rest stop
+                box(level, x - 3, SURFACE_Y, z - 3,
+                        x + 3, SURFACE_Y, z + 3, s.plaza);
+                for (int[] corner : new int[][]{{-3, -3}, {3, -3},
+                        {-3, 3}, {3, 3}}) {
+                    decorPost(level, x + corner[0], z + corner[1], 3,
+                            s.log);
+                }
+                for (int dx = -3; dx <= 3; dx++) {
+                    for (int dz = -3; dz <= 3; dz++) {
+                        set(level, x + dx, SURFACE_Y + 4, z + dz,
+                                (dx + dz) % 2 == 0
+                                        ? decorWool(theme)
+                                        : Blocks.WHITE_WOOL);
+                    }
+                }
+                set(level, x, SURFACE_Y + 1, z, Blocks.CAMPFIRE);
+                set(level, x - 2, SURFACE_Y + 1, z, Blocks.OAK_LOG);
+                set(level, x + 2, SURFACE_Y + 1, z, Blocks.OAK_LOG);
+                set(level, x, SURFACE_Y + 1, z - 2, Blocks.BARREL);
+                set(level, x - 3, SURFACE_Y + 1, z + 3, banner);
+                set(level, x + 3, SURFACE_Y + 1, z + 3, s.lamp);
+            }
+            case 5 -> { // 倉庫 storehouse
+                for (int dx = -3; dx <= 3; dx++) {
+                    for (int dz = -2; dz <= 2; dz++) {
+                        set(level, x + dx, SURFACE_Y, z + dz,
+                                Blocks.COBBLESTONE);
+                        if (Math.abs(dx) == 3 || Math.abs(dz) == 2) {
+                            for (int y = 1; y <= 3; y++) {
+                                set(level, x + dx, SURFACE_Y + y,
+                                        z + dz, s.wall);
+                            }
+                        }
+                    }
+                }
+                box(level, x - 3, SURFACE_Y + 4, z - 2,
+                        x + 3, SURFACE_Y + 4, z + 2, s.roof);
+                set(level, x, SURFACE_Y + 1, z + 2, Blocks.AIR);
+                set(level, x, SURFACE_Y + 2, z + 2, Blocks.AIR);
+                set(level, x - 2, SURFACE_Y + 1, z - 1, Blocks.BARREL);
+                set(level, x - 2, SURFACE_Y + 2, z - 1, Blocks.BARREL);
+                set(level, x + 2, SURFACE_Y + 1, z - 1, Blocks.BARREL);
+                set(level, x + 2, SURFACE_Y + 1, z + 1, Blocks.CHEST);
+                fillDungeonChest(level, floor,
+                        new BlockPos(x + 2, SURFACE_Y + 1, z + 1),
+                        random);
+                set(level, x, SURFACE_Y + 3, z, s.lamp);
+                set(level, x + 3, SURFACE_Y + 3, z + 2, banner);
+            }
+            case 6 -> { // 墓地 graveyard
+                for (int d = -4; d <= 4; d++) {
+                    if (d != 0) {
+                        set(level, x + d, SURFACE_Y + 1, z - 4,
+                                Blocks.COBBLESTONE_WALL);
+                        set(level, x + d, SURFACE_Y + 1, z + 4,
+                                Blocks.COBBLESTONE_WALL);
+                        set(level, x - 4, SURFACE_Y + 1, z + d,
+                                Blocks.COBBLESTONE_WALL);
+                        set(level, x + 4, SURFACE_Y + 1, z + d,
+                                Blocks.COBBLESTONE_WALL);
+                    }
+                }
+                for (int[] grave : new int[][]{{-2, -2}, {0, -2},
+                        {2, -2}, {-2, 1}, {2, 1}, {0, 2}}) {
+                    set(level, x + grave[0], SURFACE_Y + 1,
+                            z + grave[1], Blocks.STONE_BRICK_SLAB);
+                    set(level, x + grave[0], SURFACE_Y + 2,
+                            z + grave[1] - 1,
+                            Blocks.COBBLESTONE_WALL);
+                }
+                decorPost(level, x, z - 1, 3, Blocks.STONE_BRICKS);
+                set(level, x, SURFACE_Y + 4, z - 1,
+                        Blocks.SOUL_LANTERN);
+                set(level, x - 3, SURFACE_Y + 1, z + 3,
+                        Blocks.DEAD_BUSH);
+                set(level, x + 3, SURFACE_Y + 1, z + 3,
+                        Blocks.SKELETON_SKULL);
+            }
+            case 7 -> { // 畑小屋 farm shed + crop plot
+                box(level, x - 4, SURFACE_Y, z - 1,
+                        x + 1, SURFACE_Y, z + 3, Blocks.FARMLAND);
+                for (int dx = -4; dx <= 1; dx++) {
+                    for (int dz = -1; dz <= 3; dz++) {
+                        if ((dx + dz) % 2 == 0) {
+                            set(level, x + dx, SURFACE_Y + 1, z + dz,
+                                    Blocks.WHEAT);
+                        }
+                    }
+                }
+                set(level, x - 2, SURFACE_Y + 1, z + 1, Blocks.WATER);
+                for (int d = -4; d <= 1; d++) {
+                    set(level, x + d, SURFACE_Y + 1, z - 2,
+                            Blocks.OAK_FENCE);
+                    set(level, x + d, SURFACE_Y + 1, z + 4,
+                            Blocks.OAK_FENCE);
+                }
+                for (int dx = 2; dx <= 4; dx++) {
+                    for (int dz = -2; dz <= 1; dz++) {
+                        if (dx == 4 || dz == -2 || dz == 1) {
+                            for (int y = 1; y <= 3; y++) {
+                                set(level, x + dx, SURFACE_Y + y,
+                                        z + dz, s.wall);
+                            }
+                        }
+                    }
+                }
+                box(level, x + 2, SURFACE_Y + 4, z - 2,
+                        x + 4, SURFACE_Y + 4, z + 1, s.roof);
+                set(level, x + 3, SURFACE_Y + 1, z, Blocks.COMPOSTER);
+                set(level, x + 3, SURFACE_Y + 1, z + 3, Blocks.HAY_BLOCK);
+                set(level, x + 4, SURFACE_Y + 3, z + 1, banner);
+            }
+            case 100 -> { // 3F 女王蜘蛛の洞窟 mouth
+                for (int dx = -4; dx <= 4; dx++) {
+                    for (int dz = -4; dz <= 0; dz++) {
+                        int h = 5 - Math.max(Math.abs(dx),
+                                Math.abs(dz + 2));
+                        for (int y = 1; y <= Math.max(1, h); y++) {
+                            set(level, x + dx, SURFACE_Y + y, z + dz,
+                                    (dx + dz + y) % 4 == 0
+                                            ? Blocks.MOSSY_COBBLESTONE
+                                            : Blocks.COBBLESTONE);
+                        }
+                    }
+                }
+                box(level, x - 1, SURFACE_Y + 1, z - 2,
+                        x + 1, SURFACE_Y + 3, z + 1, Blocks.AIR);
+                set(level, x - 2, SURFACE_Y + 3, z + 1, Blocks.COBWEB);
+                set(level, x + 2, SURFACE_Y + 3, z + 1, Blocks.COBWEB);
+                set(level, x, SURFACE_Y + 4, z + 1, Blocks.COBWEB);
+                set(level, x - 3, SURFACE_Y + 1, z + 3,
+                        Blocks.SKELETON_SKULL);
+                set(level, x + 3, SURFACE_Y + 1, z + 3,
+                        Blocks.SOUL_LANTERN);
+            }
+            case 101, 110 -> { // 7F 闘技場 / 75F コロシアム ring
+                for (int dx = -4; dx <= 4; dx++) {
+                    for (int dz = -4; dz <= 4; dz++) {
+                        double r = Math.hypot(dx, dz);
+                        if (r <= 4.2) {
+                            set(level, x + dx, SURFACE_Y, z + dz,
+                                    type == 110 ? Blocks.SMOOTH_QUARTZ
+                                            : Blocks.SAND);
+                        }
+                        if (r > 3.4 && r <= 4.2
+                                && !(dz == 4 && Math.abs(dx) <= 1)) {
+                            set(level, x + dx, SURFACE_Y + 1, z + dz,
+                                    s.wall);
+                            set(level, x + dx, SURFACE_Y + 2, z + dz,
+                                    s.accent);
+                        }
+                    }
+                }
+                for (int[] corner : new int[][]{{-4, -4}, {4, -4},
+                        {-4, 4}, {4, 4}}) {
+                    decorPost(level, x + corner[0], z + corner[1], 4,
+                            s.log);
+                    set(level, x + corner[0], SURFACE_Y + 5,
+                            z + corner[1],
+                            type == 110 ? Blocks.RED_BANNER : banner);
+                }
+                set(level, x, SURFACE_Y + 1, z, carpet);
+            }
+            case 102 -> { // 19F 十字の丘
+                box(level, x - 3, SURFACE_Y + 1, z - 3,
+                        x + 3, SURFACE_Y + 1, z + 3, Blocks.GRASS_BLOCK);
+                box(level, x - 2, SURFACE_Y + 2, z - 2,
+                        x + 2, SURFACE_Y + 2, z + 2, Blocks.GRASS_BLOCK);
+                decorPost(level, x, z, 5, Blocks.STONE_BRICKS);
+                set(level, x - 1, SURFACE_Y + 6, z, Blocks.STONE_BRICKS);
+                set(level, x + 1, SURFACE_Y + 6, z, Blocks.STONE_BRICKS);
+                set(level, x, SURFACE_Y + 6, z, Blocks.STONE_BRICKS);
+                set(level, x, SURFACE_Y + 7, z, Blocks.STONE_BRICKS);
+                set(level, x + 2, SURFACE_Y + 3, z + 2,
+                        Blocks.STONE_BRICK_SLAB);
+                set(level, x - 2, SURFACE_Y + 3, z + 2,
+                        Blocks.WHITE_TULIP);
+                set(level, x, SURFACE_Y + 3, z + 3, carpet);
+            }
+            case 103 -> { // 28F 狼ヶ原 totems
+                for (int[] spot : new int[][]{{-3, 0}, {0, -2},
+                        {3, 0}}) {
+                    decorPost(level, x + spot[0], z + spot[1], 4,
+                            s.log);
+                    set(level, x + spot[0], SURFACE_Y + 5,
+                            z + spot[1], Blocks.BONE_BLOCK);
+                    set(level, x + spot[0] - 1, SURFACE_Y + 4,
+                            z + spot[1], Blocks.BONE_BLOCK);
+                    set(level, x + spot[0] + 1, SURFACE_Y + 4,
+                            z + spot[1], Blocks.BONE_BLOCK);
+                    set(level, x + spot[0], SURFACE_Y + 3,
+                            z + spot[1] + 1, Blocks.SOUL_TORCH);
+                }
+                set(level, x, SURFACE_Y + 1, z + 3, Blocks.CAMPFIRE);
+                set(level, x - 2, SURFACE_Y + 1, z + 3,
+                        Blocks.SKELETON_SKULL);
+            }
+            case 104 -> { // 35F 迷いの森 signposts
+                for (int[] spot : new int[][]{{0, 0}, {-3, -3},
+                        {3, -2}, {-2, 3}, {3, 3}}) {
+                    decorPost(level, x + spot[0], z + spot[1], 3,
+                            s.log);
+                    set(level, x + spot[0] + 1, SURFACE_Y + 3,
+                            z + spot[1], Blocks.OAK_PLANKS);
+                    set(level, x + spot[0] - 1, SURFACE_Y + 2,
+                            z + spot[1], Blocks.OAK_PLANKS);
+                }
+                set(level, x, SURFACE_Y + 4, z, s.lamp);
+                set(level, x - 4, SURFACE_Y + 1, z, Blocks.COBWEB);
+                set(level, x + 4, SURFACE_Y + 1, z, Blocks.COBWEB);
+            }
+            case 105 -> { // 46F アリ谷 ant hill
+                for (int layer = 0; layer < 4; layer++) {
+                    int r = 4 - layer;
+                    for (int dx = -r; dx <= r; dx++) {
+                        for (int dz = -r; dz <= r; dz++) {
+                            if (Math.hypot(dx, dz) <= r + 0.4) {
+                                set(level, x + dx,
+                                        SURFACE_Y + 1 + layer, z + dz,
+                                        layer == 3
+                                                ? Blocks.COARSE_DIRT
+                                                : Blocks.DIRT);
+                            }
+                        }
+                    }
+                }
+                box(level, x, SURFACE_Y + 2, z,
+                        x, SURFACE_Y + 5, z, Blocks.AIR);
+                set(level, x, SURFACE_Y + 1, z, Blocks.AIR);
+                set(level, x + 4, SURFACE_Y + 1, z + 3,
+                        Blocks.DEAD_BUSH);
+                set(level, x - 4, SURFACE_Y + 1, z + 3,
+                        Blocks.SKELETON_SKULL);
+            }
+            case 106 -> { // 47F 巨大花
+                decorPost(level, x, z, 5, Blocks.OAK_LOG);
+                for (int dx = -2; dx <= 2; dx++) {
+                    for (int dz = -2; dz <= 2; dz++) {
+                        double r = Math.hypot(dx, dz);
+                        if (r > 0.6 && r <= 2.3) {
+                            set(level, x + dx, SURFACE_Y + 6, z + dz,
+                                    Blocks.PINK_WOOL);
+                        }
+                    }
+                }
+                set(level, x, SURFACE_Y + 6, z, Blocks.YELLOW_WOOL);
+                set(level, x, SURFACE_Y + 7, z, Blocks.END_ROD);
+                for (int[] spot : new int[][]{{-3, 2}, {3, 2},
+                        {-3, -2}, {3, -2}, {0, 4}}) {
+                    set(level, x + spot[0], SURFACE_Y + 1,
+                            z + spot[1], Blocks.PINK_TULIP);
+                }
+                set(level, x - 2, SURFACE_Y + 1, z + 4,
+                        Blocks.OAK_LOG);
+                set(level, x + 2, SURFACE_Y + 1, z + 4,
+                        Blocks.OAK_LOG);
+            }
+            case 107 -> { // 48F 鍛冶小屋 smithy
+                buildSmallBuilding(level, floor, x, z, s, theme, 0,
+                        random);
+                set(level, x + 4, SURFACE_Y + 1, z + 1, Blocks.ANVIL);
+                set(level, x + 4, SURFACE_Y + 1, z - 1,
+                        Blocks.FURNACE);
+                set(level, x + 4, SURFACE_Y + 2, z - 1,
+                        Blocks.COBBLESTONE_WALL);
+                set(level, x + 4, SURFACE_Y + 3, z - 1,
+                        Blocks.COBBLESTONE_WALL);
+                set(level, x - 4, SURFACE_Y + 1, z + 2,
+                        Blocks.WATER_CAULDRON);
+                set(level, x - 4, SURFACE_Y + 1, z - 2, Blocks.BARREL);
+            }
+            case 108 -> { // 55F 血盟騎士団詰所
+                box(level, x - 3, SURFACE_Y, z - 3,
+                        x + 3, SURFACE_Y, z + 3, Blocks.SMOOTH_QUARTZ);
+                for (int[] corner : new int[][]{{-3, -3}, {3, -3},
+                        {-3, 3}, {3, 3}}) {
+                    decorPost(level, x + corner[0], z + corner[1], 4,
+                            Blocks.QUARTZ_PILLAR);
+                    set(level, x + corner[0], SURFACE_Y + 5,
+                            z + corner[1], Blocks.RED_BANNER);
+                }
+                decorRoof(level, x, z, 3, 6, Blocks.RED_TERRACOTTA);
+                set(level, x, SURFACE_Y + 1, z, Blocks.RED_CARPET);
+                set(level, x - 2, SURFACE_Y + 1, z - 2,
+                        Blocks.IRON_BLOCK);
+                set(level, x + 2, SURFACE_Y + 1, z - 2, Blocks.ANVIL);
+                set(level, x, SURFACE_Y + 5, z, Blocks.LANTERN);
+            }
+            case 109 -> { // 74F 光る森 glow trees
+                for (int[] spot : new int[][]{{-3, -2}, {3, -3},
+                        {0, 2}, {-2, 3}, {3, 3}}) {
+                    decorPost(level, x + spot[0], z + spot[1], 4,
+                            Blocks.DARK_OAK_LOG);
+                    set(level, x + spot[0], SURFACE_Y + 5,
+                            z + spot[1], Blocks.SHROOMLIGHT);
+                    set(level, x + spot[0] + 1, SURFACE_Y + 4,
+                            z + spot[1], Blocks.SHROOMLIGHT);
+                    set(level, x + spot[0] - 1, SURFACE_Y + 4,
+                            z + spot[1], Blocks.GLOWSTONE);
+                }
+                set(level, x, SURFACE_Y + 1, z - 4,
+                        Blocks.GLOW_LICHEN);
+                set(level, x - 4, SURFACE_Y + 1, z,
+                        Blocks.SPORE_BLOSSOM);
+            }
+            default -> buildSmallBuilding(level, floor, x, z, s,
+                    theme, 0, random);
+        }
+    }
+
+    /**
+     * fix334: richer labyrinth dressing. Corridor cells (not
+     * blocked, not trap / spawner rooms, not entry / exit, clear
+     * of the boss room) get deterministic corner props -- banner,
+     * skull, candles, soul lantern, cobweb, chiseled bookshelf,
+     * barrel -- and some get a theme-colour carpet inlay. Only
+     * air is filled, only in cell corners / on the floor, so
+     * corridors stay passable and existing builds (retrofit)
+     * are kept. Returns how many props were placed.
+     */
+    private static int buildDungeonDecor(ServerLevel level, int floor,
+                                         int cx, int cz, Style s) {
+        DungeonGeom g = dungeonGeom(floor, cx, cz);
+        MazeLayout layout = mazeLayout(floor, g);
+        int n = g.n();
+        int theme = themeForQuadrant(floor, dungeonQuadrant(floor));
+        int placed = 0;
+        for (int i = 0; i < n; i++) {
+            for (int j = 0; j < n; j++) {
+                if (layout.blocked()[i][j]
+                        || inDungeonRoom(layout, i, j)
+                        || (i == layout.entryI()
+                                && j == layout.entryJ())
+                        || (i == layout.exitI()
+                                && j == layout.exitJ())) {
+                    continue;
+                }
+                int cellX = g.x0() + i * 5;
+                int cellZ = g.z0() + j * 5;
+                if (Math.hypot(cellX + 2 - g.ax(),
+                        cellZ + 2 - g.az()) < 17) {
+                    continue; // boss-room disc stays as built
+                }
+                int hash = Math.floorMod(
+                        i * 31 + j * 17 + floor * 13, 12);
+                // Corner prop (rotating corner, never the
+                // dead-end prop corner at +1,+1).
+                int[][] corners = {{4, 1}, {1, 4}, {4, 4}};
+                int[] corner = corners[hash % 3];
+                int px = cellX + corner[0];
+                int pz = cellZ + corner[1];
+                Block prop = switch (hash) {
+                    case 0, 1 -> decorBanner(theme);
+                    case 2 -> Blocks.SKELETON_SKULL;
+                    case 3 -> Blocks.CANDLE;
+                    case 4 -> Blocks.SOUL_LANTERN;
+                    case 5 -> Blocks.CHISELED_BOOKSHELF;
+                    case 6 -> Blocks.BARREL;
+                    case 7 -> Blocks.COBWEB;
+                    case 8 -> Blocks.SOUL_CAMPFIRE;
+                    default -> null;
+                };
+                if (prop != null) {
+                    int py = prop == Blocks.COBWEB ? 6 : 1;
+                    BlockPos pos = new BlockPos(px,
+                            SURFACE_Y + py, pz);
+                    if (level.getBlockState(pos).isAir()
+                            && level.getBlockState(new BlockPos(px,
+                                    SURFACE_Y, pz)).isSolidRender(
+                                            level, new BlockPos(px,
+                                                    SURFACE_Y, pz))) {
+                        set(level, px, SURFACE_Y + py, pz, prop);
+                        placed++;
+                        if (prop == Blocks.CHISELED_BOOKSHELF
+                                && level.getBlockState(new BlockPos(px,
+                                        SURFACE_Y + 2, pz)).isAir()) {
+                            set(level, px, SURFACE_Y + 2, pz,
+                                    Blocks.BOOKSHELF);
+                        }
+                    }
+                }
+                // Carpet inlay in some cells (no collision).
+                if (hash % 4 == 0) {
+                    for (int[] spot : new int[][]{{2, 2}, {3, 2},
+                            {2, 3}, {3, 3}}) {
+                        BlockPos pos = new BlockPos(
+                                cellX + spot[0], SURFACE_Y + 1,
+                                cellZ + spot[1]);
+                        if (level.getBlockState(pos).isAir()) {
+                            set(level, pos.getX(), pos.getY(),
+                                    pos.getZ(), decorCarpet(theme));
+                            placed++;
+                        }
+                    }
+                }
+                // Hanging soul lantern in the far corner.
+                if (hash % 5 == 0) {
+                    BlockPos pos = new BlockPos(cellX + 4,
+                            SURFACE_Y + 6, cellZ + 4);
+                    if (level.getBlockState(pos).isAir()) {
+                        set(level, pos.getX(), pos.getY(), pos.getZ(),
+                                Blocks.SOUL_LANTERN);
+                        placed++;
+                    }
+                }
+            }
+        }
+        return placed;
     }
 
     /**
