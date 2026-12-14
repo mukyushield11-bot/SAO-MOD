@@ -12032,10 +12032,15 @@ public class Aincrad {
         if (!insideBossRoom(player, floor, false)) {
             return;
         }
-        long defeatedAt = BOSS_DEFEATED_AT.getOrDefault(floor,
-                Long.MIN_VALUE);
-        if (level.getGameTime() - defeatedAt
-                < BOSS_RESPAWN_COOLDOWN_TICKS) {
+        // fix449: Long.MIN_VALUE sentinel overflowed the
+        // subtraction (gameTime - MIN_VALUE wraps negative),
+        // so the cooldown test was always true and the boss
+        // never spawned on first entry. Only apply the
+        // cooldown when a defeat was actually recorded.
+        Long defeatedAt = BOSS_DEFEATED_AT.get(floor);
+        if (defeatedAt != null
+                && level.getGameTime() - defeatedAt
+                        < BOSS_RESPAWN_COOLDOWN_TICKS) {
             return;
         }
         if (summonFloorBoss(player, floor)
