@@ -16,11 +16,17 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
+import net.minecraftforge.client.event.RenderGuiOverlayEvent;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
+import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import org.joml.Matrix3f;
@@ -165,6 +171,10 @@ public final class EnemyHpBar {
     private static final int MAX_SHOWN = 14;
     private static final double NORMAL_RANGE = 40.0;
     private static final double BOSS_RANGE = 80.0;
+    /** Non-hostiles (animals, villagers) only show up close. */
+    private static final double PASSIVE_RANGE = 24.0;
+    /** Non-SAO hostile at/above this max HP counts as a boss. */
+    private static final float FOREIGN_BOSS_HP = 200.0F;
     private static final ResourceLocation WHITE_TEXTURE =
             new ResourceLocation("minecraft",
                     "textures/block/white_concrete.png");
@@ -244,7 +254,8 @@ public final class EnemyHpBar {
         }
     }
 
-    private record Shown(LivingEntity entity, boolean boss, double dist) {
+    private record Shown(LivingEntity entity, boolean boss,
+                         boolean hostile, double dist) {
     }
 
     private static List<Shown> collectShown(Minecraft mc) {
@@ -252,34 +263,72 @@ public final class EnemyHpBar {
         for (var entity : mc.level.entitiesForRendering()) {
             if (!(entity instanceof LivingEntity living)
                     || !living.isAlive() || living == mc.player
-                    || living.isInvisible()) {
+                    || living instanceof Player
+                    || living instanceof ArmorStand
+                    || living.isInvisible()
+                    || (living instanceof BossEntity b
+                            && b.isAlliedSummon())) {
                 continue;
             }
-            boolean boss = living instanceof BossEntity b
-                    && !b.isAlliedSummon();
-            boolean hostile = boss || living instanceof Enemy
+            // fix326: every mob shows the gauge, not only
+            // Enemy-marked or player-targeting ones, so vanilla
+            // mobs and other mods' enemies (even custom
+            // LivingEntity ones without the Enemy marker) are
+            // covered. Hostility only decides cursor colour,
+            // range and sort priority.
+            boolean hostile = living instanceof Enemy
+                    || living instanceof Monster
                     || (living instanceof Mob mob
                             && mob.getTarget() == mc.player);
-            if (!hostile) {
-                continue;
-            }
+            boolean boss = (living instanceof BossEntity)
+                    || (hostile
+                            && living.getMaxHealth() >= FOREIGN_BOSS_HP
+                            && !SaoMod.MOD_ID.equals(namespaceOf(living)));
             double dist = mc.player.distanceTo(living);
-            if (dist > (boss ? BOSS_RANGE : NORMAL_RANGE)) {
+            double range = boss ? BOSS_RANGE
+                    : hostile ? NORMAL_RANGE : PASSIVE_RANGE;
+            if (dist > range) {
                 continue;
             }
             if (!mc.player.hasLineOfSight(living)) {
                 continue;
             }
-            shown.add(new Shown(living, boss, dist));
+            shown.add(new Shown(living, boss, hostile, dist));
         }
-        // Bosses first, then nearest; cap the clutter.
-        shown.sort((a, b) -> a.boss != b.boss
-                ? (a.boss ? -1 : 1)
-                : Double.compare(a.dist, b.dist));
+        // Bosses first, then hostiles, then nearest; cap clutter.
+        shown.sort((a, b) -> {
+            if (a.boss != b.boss) {
+                return a.boss ? -1 : 1;
+            }
+            if (a.hostile != b.hostile) {
+                return a.hostile ? -1 : 1;
+            }
+            return Double.compare(a.dist, b.dist);
+        });
         if (shown.size() > MAX_SHOWN) {
             shown = shown.subList(0, MAX_SHOWN);
         }
         return shown;
+    }
+
+    private static String namespaceOf(LivingEntity living) {
+        ResourceLocation key =
+                ForgeRegistries.ENTITY_TYPES.getKey(living.getType());
+        return key == null ? "" : key.getNamespace();
+    }
+
+    /**
+     * fix326: the SAO gauge replaces the vanilla boss bar for
+     * vanilla / other-mod bosses too, so cancel that overlay
+     * instead of showing both.
+     */
+    @SubscribeEvent
+    public static void onRenderGuiOverlayPre(
+            RenderGuiOverlayEvent.Pre event) {
+        if (event.getOverlay().id().equals(
+                VanillaGuiOverlay.BOSS_EVENT_PROGRESS.id())) {
+            event.setCanceled(true);
+        }
     }
 
     private static boolean hidden(Minecraft mc) {
@@ -706,7 +755,7 @@ public final class EnemyHpBar {
                 continue;
             }
             diamond(g, (int) Math.round(top[0]),
-                    (int) Math.round(top[1]), 3, alpha);
+                    (int) Math.round(top[1]), 3, alpha, s.hostile);
         }
     }
 
@@ -736,7 +785,7 @@ public final class EnemyHpBar {
         int nameW = mc.font.width(name);
         int nameX = (int) Math.round(at[0] - nameW / 2.0);
         int nameY = (int) Math.round(at[1]);
-        diamond(g, (int) Math.round(at[0]), nameY - 14, 4, alpha);
+        diamond(g, (int) Math.round(at[0]), nameY - 14, 4, alpha, true);
         g.drawString(mc.font, name, nameX, nameY,
                 withAlpha(0xFFFFFFFF, alpha), true);
     }
@@ -747,23 +796,29 @@ public final class EnemyHpBar {
      * anti-aliased polygons.
      */
     private static void diamond(GuiGraphics g, int cx, int cy, int size,
-                                float alpha) {
+                                float alpha, boolean hostile) {
+        // fix326: red cursor for hostiles, green for the rest
+        // (SAO cursor colours), so normal mobs do not read as
+        // enemies.
+        int main = hostile ? 0xFFE02020 : 0xFF2EC84A;
+        int facet = hostile ? 0xFFFF7A4A : 0xFF7AE88A;
+        int core = hostile ? 0xFF8F0E0E : 0xFF14662A;
         double halfW = size;
         double halfH = size * 1.7;
         polygon(g, new double[][] {
                 { cx, cy - halfH }, { cx + halfW, cy },
                 { cx, cy + halfH }, { cx - halfW, cy } },
-                withAlpha(0xFFE02020, alpha));
+                withAlpha(main, alpha));
         polygon(g, new double[][] {
                 { cx, cy - halfH }, { cx + halfW, cy },
                 { cx, cy }, { cx - halfW, cy } },
-                withAlpha(0xFFFF7A4A, alpha * 0.85F));
+                withAlpha(facet, alpha * 0.85F));
         double coreW = Math.max(0.8, size / 3.0);
         double coreH = Math.max(1.6, halfH / 3.0);
         polygon(g, new double[][] {
                 { cx, cy - coreH }, { cx + coreW, cy },
                 { cx, cy + coreH }, { cx - coreW, cy } },
-                withAlpha(0xFF8F0E0E, alpha));
+                withAlpha(core, alpha));
     }
 
     /**
@@ -863,8 +918,9 @@ public final class EnemyHpBar {
     }
 
     private static float fade(Shown s) {
-        double full = s.boss ? 48.0 : 16.0;
-        double end = s.boss ? BOSS_RANGE : NORMAL_RANGE;
+        double full = s.boss ? 48.0 : s.hostile ? 16.0 : 12.0;
+        double end = s.boss ? BOSS_RANGE
+                : s.hostile ? NORMAL_RANGE : PASSIVE_RANGE;
         if (s.dist <= full) {
             return 1.0F;
         }
