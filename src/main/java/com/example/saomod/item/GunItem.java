@@ -622,7 +622,7 @@ public class GunItem extends Item implements ChargeAbilityItem {
             if (gunClass == GunClass.HANDGUN) {
                 tooltip.add(Component.literal(
                         "ピストルのみオフハンド可：両手ピストルで二丁拳銃"
-                                + "（左長押し／連打で交互連射・威力+1）"
+                                + "（左長押し／連打で交互連射・威力+1・ADS不可）"
                                 + "／光剣+オフハンドでX特殊モーション")
                         .withStyle(ChatFormatting.GOLD));
             }
@@ -659,6 +659,12 @@ public class GunItem extends Item implements ChargeAbilityItem {
         ItemStack stack = player.getItemInHand(hand);
         if (gunClass == GunClass.LIGHTBLADE) {
             return chargeUse(level, player, hand);
+        }
+        // fix385: 二丁拳銃はADS不可能 -- both hands are busy, so
+        // right-click hold never starts the ADS use state (either
+        // hand: the offhand pistol's use() lands here too).
+        if (isDualPistols(player)) {
+            return InteractionResultHolder.fail(stack);
         }
         player.startUsingItem(hand);
         return InteractionResultHolder.consume(stack);
@@ -702,6 +708,12 @@ public class GunItem extends Item implements ChargeAbilityItem {
     public void onUseTick(Level level, LivingEntity entity, ItemStack stack, int remainingTicks) {
         if (gunClass == GunClass.LIGHTBLADE) {
             chargeOnUseTick(level, entity, stack, remainingTicks);
+            return;
+        }
+        // fix385: became 二丁拳銃 mid-ADS (offhand swap): drop
+        // the ADS use state at once, dual pistols cannot ADS.
+        if (entity instanceof Player player && isDualPistols(player)) {
+            player.stopUsingItem();
             return;
         }
         // Right-click hold = ADS. Firing is left-click
@@ -1001,9 +1013,11 @@ public class GunItem extends Item implements ChargeAbilityItem {
             }
         }
         GunItem gun = (GunItem) stack.getItem();
-        boolean ads = player.isUsingItem()
-                && player.getUseItem() == player.getMainHandItem();
-        int aimTicks = ads ? player.getTicksUsingItem() : 0;
+        // fix385: 二丁拳銃はADS不可能 -- dual-pistol shots never
+        // get the ADS spread/aim benefit, even if a stale use
+        // state somehow survived.
+        boolean ads = false;
+        int aimTicks = 0;
         if (!gun.firePistolShot(player, hand,
                 DUAL_PISTOL_DAMAGE_BONUS, null, aimTicks, ads,
                 state.breathHeld)) {

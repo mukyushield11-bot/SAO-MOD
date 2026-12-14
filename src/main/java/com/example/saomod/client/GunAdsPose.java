@@ -95,7 +95,12 @@ public final class GunAdsPose implements IClientItemExtensions {
                 && gun.gunClass() != GunItem.GunClass.LIGHTBLADE
                 && ((entity.isUsingItem()
                         && entity.getUsedItemHand() == hand
-                        && entity.getUseItem() == stack)
+                        && entity.getUseItem() == stack
+                        // fix385: 二丁拳銃はADS不可能 -- no
+                        // two-handed ADS pose for dual pistols
+                        // (the reload pose below still applies).
+                        && !(entity instanceof Player player
+                                && GunItem.isDualPistols(player)))
                     // fix306: keep the two-handed pose while the
                     // local player reloads, even off ADS, so the
                     // action motion reads in third person.
