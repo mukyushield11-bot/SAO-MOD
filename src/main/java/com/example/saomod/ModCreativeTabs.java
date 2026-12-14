@@ -1,5 +1,6 @@
 package com.example.saomod;
 
+import com.example.saomod.item.GunItem;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
@@ -12,12 +13,15 @@ import net.minecraftforge.registries.RegistryObject;
  * fix285: the single "SAO MOD" creative tab is split into three tabs
  * -- weapons / items / spawn eggs -- so each list stays browsable as
  * the monster roster grows toward 1300 kinds.
+ * fix327: a fourth GGO tab holds every gun (incl. ヘカートⅡ and the
+ * light blades), moved out of the weapons tab.
  */
 public class ModCreativeTabs {
     public static final DeferredRegister<CreativeModeTab> TABS =
             DeferredRegister.create(Registries.CREATIVE_MODE_TAB, SaoMod.MOD_ID);
 
-    /** 武器: 神器シリーズ / ユニークアイテム / GGO銃 / SAOシリーズ武器. */
+    /** 武器: 神器シリーズ / ユニークアイテム / SAOシリーズ武器
+     *  (GGO銃は fix327 で GGOタブへ移動). */
     public static final RegistryObject<CreativeModeTab> WEAPONS_TAB = TABS.register("sao_weapons",
             () -> CreativeModeTab.builder()
                     .title(Component.translatable("itemGroup.saomod.weapons"))
@@ -48,11 +52,8 @@ public class ModCreativeTabs {
                         output.accept(ModSaopItems.LIBERATOR_SHIELD.get());
                         output.accept(ModSaopItems.MACUAHUITL.get());
                         output.accept(ModSaopItems.VARIABLE_SICKLE.get());
-                        output.accept(ModItems.HECATE_II.get());
-                        // fix258: GGO guns grouped by category
-                        // (ハンドガン/SMG/AR/.../光剣).
-                        ModGunItems.gunsByCategory()
-                                .forEach(obj -> output.accept(obj.get()));
+                        // fix327: ヘカートⅡ and every other GGO gun
+                        // moved to the GGO tab below.
                         // Remaining SAO-series weapons (ユニークアイテム
                         // and the liberator shield already listed above).
                         ModSaopItems.ALL.forEach(obj -> {
@@ -61,6 +62,37 @@ public class ModCreativeTabs {
                                 output.accept(obj.get());
                             }
                         });
+                    })
+                    .build());
+
+    /** GGO: 銃全部 (fix327). ModGunItems の68種 (光剣2種含む) に
+     *  ModItems 側のヘカートⅡを加えた69種を、fix258 のカテゴリ順
+     *  (ハンドガン/SMG/AR/バトルライフル/ショットガン/スナイパー/
+     *  対物/LMG/グレネード/光剣) で並べる。ヘカートⅡは対物
+     *  ライフルの並びの最後に入れる。弾薬・アタッチメントは
+     *  アイテムタブのまま。 */
+    public static final RegistryObject<CreativeModeTab> GGO_TAB = TABS.register("sao_ggo",
+            () -> CreativeModeTab.builder()
+                    .title(Component.translatable("itemGroup.saomod.ggo"))
+                    .icon(() -> new ItemStack(ModItems.HECATE_II.get()))
+                    .displayItems((params, output) -> {
+                        boolean hecatePlaced = false;
+                        for (RegistryObject<net.minecraft.world.item.Item> obj
+                                : ModGunItems.gunsByCategory()) {
+                            // ヘカートⅡ (対物) goes right after the
+                            // other anti-materiel rifles, before LMG.
+                            if (!hecatePlaced
+                                    && obj.get() instanceof GunItem gun
+                                    && gun.gunClass().ordinal()
+                                            > GunItem.GunClass.ANTIMATERIEL.ordinal()) {
+                                output.accept(ModItems.HECATE_II.get());
+                                hecatePlaced = true;
+                            }
+                            output.accept(obj.get());
+                        }
+                        if (!hecatePlaced) {
+                            output.accept(ModItems.HECATE_II.get());
+                        }
                     })
                     .build());
 
