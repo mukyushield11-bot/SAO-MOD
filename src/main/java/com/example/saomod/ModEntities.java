@@ -406,11 +406,13 @@ public class ModEntities {
         event.put(KAGACHI_SAMURAI_LORD.get(), BossEntity.attributes(420.0, 22.0, 0.34).build());
         event.put(ABYSSAL_HORROR.get(), BossEntity.attributes(700.0, 24.0, 0.24).build());
         event.put(SWORD_GOLEM.get(), BossEntity.attributes(550.0, 24.0, 0.28).build());
-        // fix163: strong but not boss-tier; numbers are placeholders.
+        // fix381: ユウキは足が速く攻撃・HPが高い / ヒースクリフは
+        // HP・防御・攻撃が高い (数値は仮)。心意でしか倒せないのは
+        // SaoCharacterEntity.hurt 側。
         event.put(HEATHCLIFF.get(),
-                SaoCharacterEntity.attributes(200.0, 12.0, 0.30, 8.0).build());
+                SaoCharacterEntity.attributes(600.0, 22.0, 0.32, 16.0, 8.0, 0.8).build());
         event.put(YUUKI.get(),
-                SaoCharacterEntity.attributes(150.0, 10.0, 0.36, 4.0).build());
+                SaoCharacterEntity.attributes(400.0, 18.0, 0.46, 6.0, 2.0, 0.4).build());
         // fix228: floor-1 stats (placeholders); Aincrad scaling adds
         // +6% HP / +3% attack per floor on top when spawned there.
         event.put(KOBOLD_WARRIOR.get(),

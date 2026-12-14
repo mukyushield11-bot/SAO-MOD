@@ -1,18 +1,25 @@
 package com.example.saomod.entity;
 
 import com.example.saomod.ModSaopItems;
+import com.example.saomod.ability.AbilityManager;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.damagesource.CombatRules;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -36,6 +43,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3f;
 
 /**
  * fix163: 中立MOB ヒースクリフ / ユウキ.
@@ -67,6 +75,23 @@ public class SaoCharacterEntity extends PathfinderMob implements NeutralMob {
     private UUID persistentAngerTarget;
     private int shieldBlockTicks;
     private int dashCooldown;
+    // fix381: NPC sword skills. skillTicks < 0 = idle; otherwise the
+    // elapsed ticks of the running skill (ユウキ マザーズ・ロザリオ /
+    // ヒースクリフ ヴォーパルストライク), skillStep = next hit index.
+    private int skillTicks = -1;
+    private int skillStep;
+    private int skillCooldown = 40;
+    private int counterStanceTicks;
+    private boolean counterNext = true;
+    private int incarnationMsgCooldown;
+    private static final DustParticleOptions YUUKI_PURPLE =
+            new DustParticleOptions(new Vector3f(0.72F, 0.35F, 1.0F), 1.4F);
+    // マザーズ・ロザリオ 11連撃: 高速3突き→溜めて重い一撃→横ステップ
+    // 6突き→跳躍して重い一突き (プレイヤー版 fix298 と同じ構成)。
+    private static final int[] ROSARIO_TICKS =
+            {0, 4, 8, 24, 36, 40, 44, 48, 52, 56, 72};
+    private static final float[] ROSARIO_DAMAGE =
+            {3.0F, 3.0F, 3.0F, 7.0F, 3.0F, 3.0F, 3.0F, 3.0F, 3.0F, 3.0F, 9.0F};
 
     public SaoCharacterEntity(EntityType<? extends PathfinderMob> type, Level level,
                               Kind kind) {
@@ -86,14 +111,41 @@ public class SaoCharacterEntity extends PathfinderMob implements NeutralMob {
     }
 
     public static AttributeSupplier.Builder attributes(double health, double attack,
-                                                        double speed, double armor) {
+                                                        double speed, double armor,
+                                                        double toughness,
+                                                        double knockbackResist) {
         return Mob.createMobAttributes()
                 .add(Attributes.MAX_HEALTH, health)
                 .add(Attributes.ATTACK_DAMAGE, attack)
                 .add(Attributes.MOVEMENT_SPEED, speed)
                 .add(Attributes.ARMOR, armor)
-                .add(Attributes.FOLLOW_RANGE, 32.0)
-                .add(Attributes.KNOCKBACK_RESISTANCE, 0.4);
+                .add(Attributes.ARMOR_TOUGHNESS, toughness)
+                .add(Attributes.FOLLOW_RANGE, 40.0)
+                .add(Attributes.KNOCKBACK_RESISTANCE, knockbackResist);
+    }
+
+    /** fix381: 既存ワールドに居る個体にも新ステータスを反映する
+     *  (属性の基礎値はセーブに残るため)。HPは割合を保つ。 */
+    private void applyStats() {
+        double health = kind == Kind.HEATHCLIFF ? 600.0 : 400.0;
+        double ratio = getMaxHealth() > 0
+                ? getHealth() / getMaxHealth() : 1.0;
+        setBase(Attributes.MAX_HEALTH, health);
+        setBase(Attributes.ATTACK_DAMAGE, kind == Kind.HEATHCLIFF ? 22.0 : 18.0);
+        setBase(Attributes.MOVEMENT_SPEED, kind == Kind.HEATHCLIFF ? 0.32 : 0.46);
+        setBase(Attributes.ARMOR, kind == Kind.HEATHCLIFF ? 16.0 : 6.0);
+        setBase(Attributes.ARMOR_TOUGHNESS, kind == Kind.HEATHCLIFF ? 8.0 : 2.0);
+        setBase(Attributes.KNOCKBACK_RESISTANCE,
+                kind == Kind.HEATHCLIFF ? 0.8 : 0.4);
+        setHealth((float) Math.max(1.0, health * ratio));
+    }
+
+    private void setBase(net.minecraft.world.entity.ai.attributes.Attribute attr,
+                         double value) {
+        var instance = getAttribute(attr);
+        if (instance != null) {
+            instance.setBaseValue(value);
+        }
     }
 
     /** Fixed gear, (re)applied on construction and spawn finalisation
@@ -136,6 +188,7 @@ public class SaoCharacterEntity extends PathfinderMob implements NeutralMob {
         SpawnGroupData result = super.finalizeSpawn(level, difficulty, spawnType,
                 spawnData, dataTag);
         equipFixedGear();
+        applyStats();
         if (kind == Kind.HEATHCLIFF) {
             // No natural spawn; once placed he stays.
             setPersistenceRequired();
@@ -166,8 +219,19 @@ public class SaoCharacterEntity extends PathfinderMob implements NeutralMob {
         if (dashCooldown > 0) {
             dashCooldown--;
         }
+        if (skillCooldown > 0) {
+            skillCooldown--;
+        }
+        if (incarnationMsgCooldown > 0) {
+            incarnationMsgCooldown--;
+        }
+        if (counterStanceTicks > 0 && --counterStanceTicks == 0
+                && isUsingItem()) {
+            stopUsingItem();
+        }
+        tickSwordSkill();
         // ユウキ: occasional dash-in when her target is a few blocks off.
-        if (kind == Kind.YUUKI && dashCooldown == 0 && onGround()) {
+        if (kind == Kind.YUUKI && skillTicks < 0 && dashCooldown == 0 && onGround()) {
             LivingEntity target = getTarget();
             if (target != null && target.isAlive()) {
                 double distSq = distanceToSqr(target);
@@ -181,8 +245,191 @@ public class SaoCharacterEntity extends PathfinderMob implements NeutralMob {
         }
     }
 
+
+    // ---- fix381: NPCソードスキル ----
+
+    private void tickSwordSkill() {
+        LivingEntity target = getTarget();
+        if (skillTicks >= 0) {
+            if (target == null || !target.isAlive()
+                    || distanceToSqr(target) > 400.0) {
+                skillTicks = -1;
+                return;
+            }
+            getNavigation().stop();
+            faceTarget(target);
+            if (kind == Kind.YUUKI) {
+                tickRosario(target);
+            } else {
+                tickVorpalStrike(target);
+            }
+            return;
+        }
+        if (target == null || !target.isAlive() || skillCooldown > 0
+                || counterStanceTicks > 0) {
+            return;
+        }
+        double distSq = distanceToSqr(target);
+        if (kind == Kind.YUUKI) {
+            // マザーズ・ロザリオ: 14m以内で発動、突きごとに踏み込む。
+            if (distSq < 196.0) {
+                startSkill(target, "ユウキ 《マザーズ・ロザリオ》");
+            }
+        } else if (counterNext) {
+            // 神聖剣: 盾を構えるカウンター状態 (6秒)。
+            if (distSq < 100.0) {
+                counterNext = false;
+                counterStanceTicks = 120;
+                skillCooldown = 16 * 20;
+                startUsingItem(InteractionHand.OFF_HAND);
+                announce(target, "ヒースクリフ 《神聖剣》");
+                playSound(SoundEvents.SHIELD_BLOCK, 1.0F, 0.7F);
+                particles(ParticleTypes.END_ROD, 24, 0.6);
+            }
+        } else if (distSq > 9.0 && distSq < 225.0) {
+            // ヴォーパルストライク: 間合いから一気に斬り込む。
+            counterNext = true;
+            startSkill(target, "ヒースクリフ 《ヴォーパルストライク》");
+        }
+    }
+
+    private void startSkill(LivingEntity target, String name) {
+        skillTicks = 0;
+        skillStep = 0;
+        skillCooldown = kind == Kind.YUUKI ? 14 * 20 : 12 * 20;
+        announce(target, name);
+        playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 1.5F);
+    }
+
+    private void announce(LivingEntity target, String text) {
+        if (target instanceof ServerPlayer player) {
+            player.displayClientMessage(Component.literal(text), true);
+        }
+    }
+
+    private void faceTarget(LivingEntity target) {
+        Vec3 to = target.position().subtract(position());
+        setYRot((float) Math.toDegrees(Math.atan2(-to.x, to.z)));
+        yBodyRot = getYRot();
+        yHeadRot = getYRot();
+    }
+
+    private void tickRosario(LivingEntity target) {
+        while (skillStep < ROSARIO_TICKS.length
+                && skillTicks >= ROSARIO_TICKS[skillStep]) {
+            int step = skillStep++;
+            // 横ステップ (5〜10撃目) は少し横にずれながら突く。
+            Vec3 dir = target.position().subtract(position())
+                    .multiply(1.0, 0.0, 1.0);
+            double dist = dir.length();
+            if (dist > 0.01) {
+                dir = dir.normalize();
+                Vec3 side = new Vec3(-dir.z, 0.0, dir.x)
+                        .scale(step >= 4 && step <= 9 ? 0.35 : 0.0);
+                double dash = dist > 2.2 ? Math.min(0.85, (dist - 1.6) * 0.45) : 0.0;
+                double vy = step == 10 && onGround() ? 0.45
+                        : getDeltaMovement().y;
+                setDeltaMovement(dir.x * dash + side.x, vy,
+                        dir.z * dash + side.z);
+            }
+            swing(InteractionHand.MAIN_HAND);
+            playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 0.9F,
+                    1.4F + step * 0.04F);
+            if (distanceToSqr(target) < 16.0) {
+                target.invulnerableTime = 0;
+                target.hurt(damageSources().mobAttack(this),
+                        ROSARIO_DAMAGE[step]);
+            }
+            particles(YUUKI_PURPLE, 10, 0.5);
+        }
+        skillTicks++;
+        if (skillStep >= ROSARIO_TICKS.length
+                && skillTicks > ROSARIO_TICKS[ROSARIO_TICKS.length - 1] + 8) {
+            skillTicks = -1;
+        }
+    }
+
+    private void tickVorpalStrike(LivingEntity target) {
+        if (skillTicks == 6) {
+            Vec3 dir = target.position().subtract(position())
+                    .multiply(1.0, 0.0, 1.0).normalize();
+            setDeltaMovement(dir.x * 1.1, 0.32, dir.z * 1.1);
+            playSound(SoundEvents.PLAYER_ATTACK_STRONG, 1.0F, 0.8F);
+        }
+        if (skillTicks == 12) {
+            swing(InteractionHand.MAIN_HAND);
+            particles(ParticleTypes.SWEEP_ATTACK, 6, 0.8);
+            if (distanceToSqr(target) < 20.25) {
+                target.invulnerableTime = 0;
+                target.hurt(damageSources().mobAttack(this), 18.0F);
+                Vec3 dir = target.position().subtract(position())
+                        .multiply(1.0, 0.0, 1.0).normalize();
+                target.push(dir.x * 0.9, 0.35, dir.z * 0.9);
+            }
+        }
+        skillTicks++;
+        if (skillTicks > 20) {
+            skillTicks = -1;
+        }
+    }
+
+    private void particles(net.minecraft.core.particles.ParticleOptions particle,
+                           int count, double spread) {
+        if (level() instanceof ServerLevel server) {
+            server.sendParticles(particle, getX(), getY() + 1.2, getZ(),
+                    count, spread, 0.6, spread, 0.02);
+        }
+    }
+
     @Override
     public boolean hurt(DamageSource source, float amount) {
+        // fix381: ヒースクリフは心意状態のプレイヤーにしか殺せない。
+        // 致命傷になる分はHP1で止まる (/kill・奈落とクリエイティブは
+        // テスト用に例外)。
+        if (kind == Kind.HEATHCLIFF && !level().isClientSide
+                && !source.is(net.minecraft.tags.DamageTypeTags
+                        .BYPASSES_INVULNERABILITY)) {
+            boolean canKill = source.getEntity() instanceof ServerPlayer player
+                    && (player.isCreative()
+                            || AbilityManager.isIncarnationActive(player));
+            if (!canKill) {
+                float afterArmor = CombatRules.getDamageAfterAbsorb(amount,
+                        (float) getArmorValue(),
+                        (float) getAttributeValue(
+                                Attributes.ARMOR_TOUGHNESS));
+                if (afterArmor >= getHealth()) {
+                    if (getHealth() <= 1.01F) {
+                        incarnationGuardNotice(source);
+                        return false;
+                    }
+                    amount *= (getHealth() - 1.0F) / afterArmor;
+                    incarnationGuardNotice(source);
+                }
+            }
+        }
+        // fix381: 神聖剣カウンター状態中は正面の攻撃を無効化して反撃。
+        if (kind == Kind.HEATHCLIFF && counterStanceTicks > 0
+                && !level().isClientSide
+                && source.getEntity() instanceof LivingEntity attacker
+                && attacker != this) {
+            Vec3 toAttacker = attacker.position().subtract(position())
+                    .multiply(1.0, 0.0, 1.0);
+            Vec3 facing = getLookAngle().multiply(1.0, 0.0, 1.0);
+            if (toAttacker.lengthSqr() > 0.01 && facing.lengthSqr() > 0.01
+                    && toAttacker.normalize().dot(facing.normalize()) > 0.0) {
+                playSound(SoundEvents.SHIELD_BLOCK, 1.0F, 0.8F);
+                swing(InteractionHand.MAIN_HAND);
+                particles(ParticleTypes.END_ROD, 16, 0.6);
+                attacker.invulnerableTime = 0;
+                attacker.hurt(damageSources().mobAttack(this), 10.0F);
+                Vec3 dir = toAttacker.normalize();
+                attacker.push(dir.x * 0.8, 0.3, dir.z * 0.8);
+                setPersistentAngerTarget(attacker.getUUID());
+                startPersistentAngerTimer();
+                setTarget(attacker);
+                return false;
+            }
+        }
         // ヒースクリフ: sometimes blocks a frontal hit with the shield.
         if (kind == Kind.HEATHCLIFF && !level().isClientSide
                 && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_SHIELD)
@@ -206,6 +453,18 @@ public class SaoCharacterEntity extends PathfinderMob implements NeutralMob {
             setTarget(attacker);
         }
         return hurt;
+    }
+
+
+    private void incarnationGuardNotice(DamageSource source) {
+        particles(ParticleTypes.END_ROD, 20, 0.7);
+        playSound(SoundEvents.SHIELD_BLOCK, 1.0F, 1.8F);
+        if (incarnationMsgCooldown == 0
+                && source.getEntity() instanceof ServerPlayer player) {
+            incarnationMsgCooldown = 40;
+            player.displayClientMessage(Component.literal(
+                    "ヒースクリフは心意状態でなければ倒せない"), true);
+        }
     }
 
     @Override
@@ -277,6 +536,7 @@ public class SaoCharacterEntity extends PathfinderMob implements NeutralMob {
         readPersistentAngerSaveData(level(), tag);
         // Gear is fixed; restore it even if an old save lost it.
         equipFixedGear();
+        applyStats();
     }
 
     // ---- Sounds (placeholder: villager-ish / player hurt) ----

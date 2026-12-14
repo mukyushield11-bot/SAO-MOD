@@ -989,6 +989,11 @@ public class AbilityManager {
         }
     }
 
+    /** fix381: 心意状態か (段階1以上)。ヒースクリフのトドメ判定用。 */
+    public static boolean isIncarnationActive(ServerPlayer player) {
+        return Incarnation.isActive(player.getUUID());
+    }
+
     /** fix235: creative debug entry (/saomod incarnation). */
     public static void debugMaxIncarnation(ServerPlayer player) {
         Incarnation.debugMax(player);
