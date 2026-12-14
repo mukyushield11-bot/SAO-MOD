@@ -37,7 +37,10 @@ def panel(x, label, img, scale_to):
     d.rounded_rectangle([x, 92, x + 288, 392], 10, fill=(40, 46, 58), outline=(90, 102, 120))
     d.text((x + 14, 104), label, fill=(240, 244, 248), font=small)
     img = img.copy()
-    img.thumbnail(scale_to, Image.NEAREST if img.width <= 64 else Image.LANCZOS)
+    if img.width <= 64:
+        img = img.resize(scale_to, Image.NEAREST)
+    else:
+        img.thumbnail(scale_to, Image.LANCZOS)
     im.paste(img, (x + (288 - img.width) // 2, 140 + (240 - img.height) // 2),
              img if img.mode == "RGBA" else None)
 
