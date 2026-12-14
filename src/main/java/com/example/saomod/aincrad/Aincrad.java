@@ -235,6 +235,20 @@ import net.minecraftforge.registries.RegistryObject;
  * peripheral gate built) and recorded in AincradFloorData so
  * the retrofit never repeats.
  *
+ * fix427: every floor doubles in diameter (floors 1-20 radius
+ * 160 -&gt; 320, floors 21-100 radius 80 -&gt; 160; centres move to a
+ * 1024 grid so islands never overlap). Already-generated floors
+ * regenerate once at the new centre on next visit (progression
+ * is kept; the old island is left behind at the old coordinates).
+ * The labyrinth cell pitch grows 5 -&gt; 8 (7x7 rooms/corridors,
+ * 4-wide doors, 9-high walls), trap/spawner halls become 15x15,
+ * and the boss room radius grows 13 -&gt; 22 with a taller, wider
+ * hall, so large mobs no longer spawn buried in walls. Spawn
+ * checks now test the mob's actual hitbox. All four quadrants
+ * gain grand arches, pavilions, fountains and lamp/banner
+ * avenues in their theme colours, on top of denser small
+ * buildings, ruins and props.
+ *
  * fix332: floor 55's field has the ice dragon's nest
  * (氷のドラゴンの巣) on the west side: a snow / packed-ice bowl
  * with an ice-spike rim, 白竜の排泄物ブロック inside (breaking
@@ -267,17 +281,22 @@ public class Aincrad {
      *  deliberately no TAG_FLOOR -- see ensureWhiteWyrmNest). */
     static final String TAG_WHITE_WYRM_NEST = "saomod_white_wyrm_nest";
 
-    static final int SPACING = 512;
-    static final int RADIUS = 80;
+    /** fix427: centres 1024 apart, radius doubled (see header). */
+    static final int SPACING = 1024;
+    static final int RADIUS = 160;
+    /** fix427: labyrinth cell pitch (was 5; 7x7 interior). */
+    static final int DUNGEON_CELL = 8;
+    /** fix427: boss-room radius (was 13). */
+    static final int ARENA_R = 22;
 
-    /** fix197: floors 1-10 are 4x the area (radius 160);
-     *  fix287 extends the same size to floors 11-20. */
+    /** fix427: floors 1-20 radius 320, floors 21-100 radius 160
+     *  (both double the pre-fix427 diameter). */
     static int radiusFor(int floor) {
         return floor <= 20 ? RADIUS * 2 : RADIUS;
     }
 
     private static int scaleFor(int floor) {
-        return floor <= 20 ? 2 : 1;
+        return floor <= 20 ? 4 : 2;
     }
     /** Boss arena centre offset into the dungeon quadrant (fix197). */
     static final int ARENA_OFFSET = 42;
@@ -419,14 +438,13 @@ public class Aincrad {
         DungeonGeom maze = dungeonGeom(floor, 0, 0);
         Random random = new Random(0x6A7EF257L + floor * 32452843L
                 + quadrant * 49979687L);
-        // fix307: floors 21+ (radius 80) also get one peripheral
-        // gate, so the spot range scales with the island.
-        boolean big = scaleFor(floor) == 2;
-        int base = big ? 38 : 26;
-        int span = big ? 88 : 34;
-        double minR = big ? 62 : 40;
-        double maxR = big ? 138 : 70;
-        int clear = big ? 30 : 24;
+        // fix427: gate spot range scales with the doubled island.
+        int scale = scaleFor(floor);
+        int base = 19 * scale;
+        int span = 44 * scale;
+        double minR = 31 * scale;
+        double maxR = 69 * scale;
+        int clear = 15 * scale;
         for (int attempt = 0; attempt < 200; attempt++) {
             int dx = sign[0] * (base + random.nextInt(span));
             int dz = sign[1] * (base + random.nextInt(span));
@@ -450,16 +468,16 @@ public class Aincrad {
             }
             // Outside the labyrinth rectangle (with margin), so
             // the safe circle does not swallow the maze entrance.
-            if (dx >= maze.x0() - 10 && dx <= maze.x0() + maze.n() * 5 + 10
+            if (dx >= maze.x0() - 10 && dx <= maze.x0() + maze.n() * DUNGEON_CELL + 10
                     && dz >= maze.z0() - 10
-                    && dz <= maze.z0() + maze.n() * 5 + 10) {
+                    && dz <= maze.z0() + maze.n() * DUNGEON_CELL + 10) {
                 continue;
             }
             return new int[]{dx, dz};
         }
         // Deterministic fallback (not expected to be reached).
-        return new int[]{sign[0] * (big ? 118 : 58),
-                sign[1] * (big ? 40 : 30)};
+        return new int[]{sign[0] * 59 * scale,
+                sign[1] * 20 * scale};
     }
 
     /** fix307: only floor 1 is the main town (はじまりの街). */
@@ -536,9 +554,8 @@ public class Aincrad {
         List<int[]> out = new ArrayList<>();
         if (floor >= 2) {
             int[] sign = QUADRANT_SIGNS[landmarkQuadrant(floor)];
-            int[][] spots = scaleFor(floor) == 2
-                    ? new int[][]{{70, 34}, {34, 70}}
-                    : new int[][]{{38, 20}, {20, 38}};
+            int f = scaleFor(floor) / 2;
+            int[][] spots = {{70 * f, 34 * f}, {34 * f, 70 * f}};
             for (int[] spot : spots) {
                 out.add(new int[]{cx + sign[0] * spot[0],
                         cz + sign[1] * spot[1]});
@@ -598,8 +615,8 @@ public class Aincrad {
         DungeonGeom g = dungeonGeom(floor, c.getX(), c.getZ());
         double x = entity.getX();
         double z = entity.getZ();
-        return !(x >= g.x0() && x <= g.x0() + g.n() * 5
-                && z >= g.z0() && z <= g.z0() + g.n() * 5);
+        return !(x >= g.x0() && x <= g.x0() + g.n() * DUNGEON_CELL
+                && z >= g.z0() && z <= g.z0() + g.n() * DUNGEON_CELL);
     }
 
     /** Last 圏内 warning per player (game time), anti-spam. */
@@ -786,7 +803,7 @@ public class Aincrad {
         }
         BlockPos c = center(floor);
         DungeonGeom g = dungeonGeom(floor, c.getX(), c.getZ());
-        return new BlockPos(g.ax() + g.signX() * 23, SURFACE_Y + 13,
+        return new BlockPos(g.ax() + g.signX() * 32, SURFACE_Y + 13,
                 g.az());
     }
 
@@ -832,9 +849,9 @@ public class Aincrad {
         }
         BlockPos c = center(floor);
         DungeonGeom g = dungeonGeom(floor, c.getX(), c.getZ());
-        int x = g.ax() + g.signX() * 8;
-        for (int dz = -1; dz <= 1; dz++) {
-            for (int y = 1; y <= 4; y++) {
+        int x = g.ax() + g.signX() * 17;
+        for (int dz = -2; dz <= 2; dz++) {
+            for (int y = 1; y <= 6; y++) {
                 set(level, x, SURFACE_Y + y, g.az() + dz, Blocks.AIR);
             }
         }
@@ -1337,7 +1354,20 @@ public class Aincrad {
         // checked before touching any block, so a return trip
         // does not even load the centre chunk for a marker test.
         AincradFloorData data = AincradFloorData.get(level);
-        if (data.isGenerated(floor)) {
+        // fix427: floors generated at the old size/centre
+        // regenerate once at the doubled size on the 1024 grid.
+        // Player progression (unlocked/cleared/visited) lives on
+        // the player, not here, so it is kept; the old island
+        // remains at its old coordinates but is no longer used.
+        boolean regenerate427 = data.isGenerated(floor)
+                && !data.hasLayout427(floor);
+        if (regenerate427) {
+            data.clearRetrofitsForLayout427(floor);
+            SaoMod.LOGGER.info(
+                    "Aincrad floor {} regenerating at doubled size "
+                            + "(fix427)", floor);
+        }
+        if (data.isGenerated(floor) && !regenerate427) {
             // fix307: one-time peripheral-gate retrofit.
             retrofitPeripheralLayout(level, floor, data);
             // fix332: floor-55 ice dragon nest (one-time build).
@@ -1356,8 +1386,9 @@ public class Aincrad {
         // any of them as "already generated" instead of the old
         // behaviour of rebuilding the whole floor once whenever
         // the marker version changed.
-        if (hasGenerationMarker(level, cx, cz)) {
+        if (!regenerate427 && hasGenerationMarker(level, cx, cz)) {
             data.markGenerated(floor);
+            data.markLayout427(floor);
             retrofitPeripheralLayout(level, floor, data);
             ensureWhiteWyrmNest(level, floor, data);
             ensureFloorDecor(level, floor, data);
@@ -1372,6 +1403,13 @@ public class Aincrad {
         Style s = styleFor(floor);
         Random random = new Random(0xA11C4ADL + floor * 7919L);
 
+        // fix427: a new centre can overlap an old-layout island
+        // (512 grid); clear its structures/mobs before building
+        // so nothing floats over the doubled floor.
+        if (regenerate427 || !level.getBlockState(
+                new BlockPos(cx, SURFACE_Y, cz)).isAir()) {
+            clearOldFloor(level, floor, cx, cz);
+        }
         buildIsland(level, floor, cx, cz, s, random);
         buildRoadsAndPlaza(level, floor, cx, cz, s);
         buildQuadrantRoads(level, floor, cx, cz, s);
@@ -1420,6 +1458,10 @@ public class Aincrad {
         // fix335: small item props (planters / lanterns /
         // hanging decor), after the small buildings.
         buildSmallProps(level, floor, cx, cz, s);
+        // fix427: grand quadrant architecture (arches /
+        // pavilions / fountains / lamp avenues), last so its
+        // plot checks see every earlier structure.
+        int grand = buildGrandQuadrants(level, floor, cx, cz, s);
 
         if (mainTownFloor(floor)) {
             // Transfer gate last so landmarks never overwrite it.
@@ -1434,18 +1476,22 @@ public class Aincrad {
         // Generation marker stays underground at the island
         // centre on every floor (invisible; no centre gate).
         set(level, cx, SURFACE_Y - 3, cz, ModBlocks.DUNGEON_WALL_TERRACOTTA.get());
-        set(level, cx, SURFACE_Y - 2, cz, Blocks.LODESTONE);
+        // fix427: amethyst (not lodestone) marks the doubled
+        // layout, so an old island under a new centre is never
+        // mistaken for this floor already being generated.
+        set(level, cx, SURFACE_Y - 2, cz, Blocks.AMETHYST_BLOCK);
         set(level, cx, SURFACE_Y - 1, cz, Blocks.CHISELED_QUARTZ_BLOCK);
         spawnAmbient(level, floor, cx, cz, s);
         // fix223: record it so no later teleport rebuilds it.
         data.markGenerated(floor);
+        data.markLayout427(floor);
         data.markPeripheralLayout(floor);
         data.markDecor334(floor);
         data.markDecor335(floor);
         keepGateChunksLoaded(level, data, floor);
         SaoMod.LOGGER.info(
-                "Aincrad floor {} generated (fix223, {} outer buildings) at {},{}",
-                floor, outer, cx, cz);
+                "Aincrad floor {} generated (fix427 doubled, {} outer buildings, {} grand quadrant builds) at {},{}",
+                floor, outer, grand, cx, cz);
     }
 
     /** Discard floating gate crystals near (x, z). */
@@ -1572,26 +1618,15 @@ public class Aincrad {
     /** Any historical generation marker under the transfer gate. */
     private static boolean hasGenerationMarker(ServerLevel level,
                                                int cx, int cz) {
-        BlockPos below3 = new BlockPos(cx, SURFACE_Y - 3, cz);
-        return level.getBlockState(below3)
+        // fix427: only the doubled-layout marker combo counts.
+        // Old markers (lodestone etc.) belong to islands at the
+        // old 512-grid centres, which can sit under a new centre.
+        return level.getBlockState(new BlockPos(cx, SURFACE_Y - 3, cz))
                         .is(ModBlocks.DUNGEON_WALL_TERRACOTTA.get())
-                || level.getBlockState(below3)
-                        .is(ModBlocks.DUNGEON_WALL_CRACKED.get())
-                || level.getBlockState(below3)
-                        .is(ModBlocks.DUNGEON_WALL_MOSSY.get())
-                || level.getBlockState(below3)
-                        .is(ModBlocks.DUNGEON_WALL.get())
-                || level.getBlockState(below3).is(Blocks.VERDANT_FROGLIGHT)
-                || level.getBlockState(below3)
-                        .is(Blocks.PEARLESCENT_FROGLIGHT)
-                || level.getBlockState(below3).is(Blocks.OCHRE_FROGLIGHT)
-                || level.getBlockState(below3).is(Blocks.SHROOMLIGHT)
-                || level.getBlockState(below3).is(Blocks.SEA_LANTERN)
-                || level.getBlockState(below3).is(Blocks.TARGET)
-                || level.getBlockState(new BlockPos(cx, SURFACE_Y - 2, cz))
-                        .is(Blocks.LODESTONE)
-                || level.getBlockState(new BlockPos(cx, SURFACE_Y + 1, cz))
-                        .is(ModBlocks.AINCRAD_GATE.get());
+                && level.getBlockState(new BlockPos(cx, SURFACE_Y - 2, cz))
+                        .is(Blocks.AMETHYST_BLOCK)
+                && level.getBlockState(new BlockPos(cx, SURFACE_Y - 1, cz))
+                        .is(Blocks.CHISELED_QUARTZ_BLOCK);
     }
 
     /**
@@ -3756,61 +3791,62 @@ public class Aincrad {
                 int z = az + dz;
                 Block floorBlock = r > arenaR - 1 ? s.accent
                         : ((dx + dz) & 1) == 0 ? s.plaza : s.road;
-                if (Math.abs(side) <= 2.3 && along > -arenaR + 0.5) {
-                    floorBlock = Math.abs(side) > 1.85
+                if (Math.abs(side) <= 3.8 && along > -arenaR + 0.5) {
+                    floorBlock = Math.abs(side) > 3.1
                             ? Blocks.WHITE_CONCRETE : carpet;
                 }
                 set(level, x, SURFACE_Y, z, floorBlock);
-                for (int y = 1; y <= 10; y++) {
+                for (int y = 1; y <= 14; y++) {
                     set(level, x, SURFACE_Y + y, z, Blocks.AIR);
                 }
                 if (r <= arenaR + 0.5) {
-                    set(level, x, SURFACE_Y + 11, z,
-                            r < 2.5 ? carpet
-                                    : Math.abs(r - 7.5) < 0.8
+                    set(level, x, SURFACE_Y + 15, z,
+                            r < 3.5 ? carpet
+                                    : Math.abs(r - 10.5) < 0.8
+                                            || Math.abs(r - 17.5) < 0.8
                                             ? Blocks.GLOWSTONE : s.roof);
                 }
                 if (r > arenaR - 0.5) {
-                    boolean entrance = along < -10.5
-                            && Math.abs(side) <= 2.0;
+                    boolean entrance = along < -(arenaR - 2.5)
+                            && Math.abs(side) <= 3.0;
                     if (!entrance) {
-                        for (int y = 1; y <= 10; y++) {
+                        for (int y = 1; y <= 14; y++) {
                             set(level, x, SURFACE_Y + y, z,
-                                    y == 10 || y == 1 ? s.accent
+                                    y == 14 || y == 1 ? s.accent
                                             : ModBlocks.dungeonWallFor(s.wall));
                         }
                     }
                 }
-                if (Math.abs(side) <= 5.5 && along > 6.2) {
+                if (Math.abs(side) <= 8.5 && along > 11.2) {
                     set(level, x, SURFACE_Y + 1, z,
-                            Math.abs(side) > 4.5 || along < 7.2
+                            Math.abs(side) > 7.0 || along < 12.2
                                     ? s.accent : s.plaza);
-                    if (along > 8.0 && Math.abs(side) <= 4.5) {
+                    if (along > 14.0 && Math.abs(side) <= 7.0) {
                         set(level, x, SURFACE_Y + 2, z,
-                                Math.abs(side) <= 2.3 ? carpet : s.plaza);
+                                Math.abs(side) <= 3.8 ? carpet : s.plaza);
                     }
                 }
             }
         }
-        for (double along = -8; along <= 8; along += 4) {
+        for (double along = -14; along <= 14; along += 4) {
             for (int sgn = -1; sgn <= 1; sgn += 2) {
-                double side = sgn * 8.5;
+                double side = sgn * 14.5;
                 int x = ax + (int) Math.round(
                         (along * g.signX() + side * g.signZ()) * inv);
                 int z = az + (int) Math.round(
                         (along * g.signZ() - side * g.signX()) * inv);
-                for (int y = 1; y <= 8; y++) {
+                for (int y = 1; y <= 12; y++) {
                     set(level, x, SURFACE_Y + y, z, s.accent);
                 }
-                set(level, x, SURFACE_Y + 9, z, s.lamp);
-                if (along < 8) {
+                set(level, x, SURFACE_Y + 13, z, s.lamp);
+                if (along < 14) {
                     double mid = along + 2;
                     int bx = ax + (int) Math.round(
                             (mid * g.signX() + side * g.signZ()) * inv);
                     int bz = az + (int) Math.round(
                             (mid * g.signZ() - side * g.signX()) * inv);
-                    set(level, bx, SURFACE_Y + 7, bz, banner);
-                    set(level, bx, SURFACE_Y + 6, bz, banner);
+                    set(level, bx, SURFACE_Y + 10, bz, banner);
+                    set(level, bx, SURFACE_Y + 9, bz, banner);
                 }
             }
         }
@@ -4252,13 +4288,17 @@ public class Aincrad {
             candidates.add(new int[]{cx + sign[0] * grid[0] * scale,
                     cz + sign[1] * grid[1] * scale, 54 * scale});
         }
-        if (scale > 1) {
-            // Extra plots so the 4x landmark quadrant stays built up.
+        {
+            // Extra plots so the landmark quadrant stays built up
+            // at the doubled size (fix427: coords scale out).
+            int f = scale / 2;
             for (int[] grid : new int[][]{{36, 36}, {36, 84}, {84, 36},
                     {72, 72}, {48, 108}, {108, 48}, {96, 96}, {60, 132},
-                    {132, 60}, {24, 96}, {96, 24}, {120, 84}, {84, 120}}) {
-                candidates.add(new int[]{cx + sign[0] * grid[0],
-                        cz + sign[1] * grid[1], 54});
+                    {132, 60}, {24, 96}, {96, 24}, {120, 84}, {84, 120},
+                    {36, 132}, {132, 36}, {72, 120}, {120, 72},
+                    {96, 132}, {132, 96}}) {
+                candidates.add(new int[]{cx + sign[0] * grid[0] * f,
+                        cz + sign[1] * grid[1] * f, 54 * f});
             }
         }
         int index = 0;
@@ -4333,7 +4373,7 @@ public class Aincrad {
         // Keep the boss arena / dungeon sector and the landmark
         // feature clear, and stay off the avenue axes.
         int[] arena = arenaCenter(floor, cx, cz);
-        if (Math.hypot(x - arena[0], z - arena[1]) < footprint + 19
+        if (Math.hypot(x - arena[0], z - arena[1]) < footprint + 28
                 || (floor != 1 && floor != 100
                         && Math.hypot(x - feature[0], z - feature[1])
                                 < footprint + 15)
@@ -4379,9 +4419,9 @@ public class Aincrad {
                                                int cz, Style s) {
         Random random = new Random(0xD06E04L + floor * 31337L);
         int radius = radiusFor(floor);
-        int attempts = floor <= 20 ? 260 : 140;
+        int attempts = floor <= 20 ? 700 : 380;
         int placed = 0;
-        int target = floor <= 20 ? 44 : 24;
+        int target = floor <= 20 ? 88 : 48;
         int[] feature = featureCenter(floor, cx, cz);
         for (int i = 0; i < attempts && placed < target; i++) {
             double angle = random.nextDouble() * Math.PI * 2;
@@ -4612,14 +4652,14 @@ public class Aincrad {
                                        int cx, int cz, Style s) {
         Random random = new Random(0xDEC0334L + floor * 2654435761L);
         int radius = radiusFor(floor);
-        int target = floor == 100 ? 6 : floor <= 20 ? 16 : 11;
-        int separation = floor <= 20 ? 18 : 14;
+        int target = floor == 100 ? 12 : floor <= 20 ? 36 : 24;
+        int separation = floor <= 20 ? 24 : 20;
         int[] feature = featureCenter(floor, cx, cz);
         int[] nest = whiteWyrmNestCenter(cx, cz);
         List<int[]> placedAt = new ArrayList<>();
         int special = canonicalDecorType(floor);
         int placed = 0;
-        for (int attempt = 0; attempt < 600 && placed < target;
+        for (int attempt = 0; attempt < 6000 && placed < target;
                 attempt++) {
             int inner = mainTownFloor(floor)
                     ? gateSafeRadius(floor) + 6 : 14;
@@ -5128,17 +5168,17 @@ public class Aincrad {
                                 && j == layout.exitJ())) {
                     continue;
                 }
-                int cellX = g.x0() + i * 5;
-                int cellZ = g.z0() + j * 5;
-                if (Math.hypot(cellX + 2 - g.ax(),
-                        cellZ + 2 - g.az()) < 17) {
+                int cellX = g.x0() + i * DUNGEON_CELL;
+                int cellZ = g.z0() + j * DUNGEON_CELL;
+                if (Math.hypot(cellX + 4 - g.ax(),
+                        cellZ + 4 - g.az()) < ARENA_R + 4) {
                     continue; // boss-room disc stays as built
                 }
                 int hash = Math.floorMod(
                         i * 31 + j * 17 + floor * 13, 12);
                 // Corner prop (rotating corner, never the
                 // dead-end prop corner at +1,+1).
-                int[][] corners = {{4, 1}, {1, 4}, {4, 4}};
+                int[][] corners = {{7, 1}, {1, 7}, {7, 7}};
                 int[] corner = corners[hash % 3];
                 int px = cellX + corner[0];
                 int pz = cellZ + corner[1];
@@ -5154,7 +5194,7 @@ public class Aincrad {
                     default -> null;
                 };
                 if (prop != null) {
-                    int py = prop == Blocks.COBWEB ? 6 : 1;
+                    int py = prop == Blocks.COBWEB ? 9 : 1;
                     BlockPos pos = new BlockPos(px,
                             SURFACE_Y + py, pz);
                     if (level.getBlockState(pos).isAir()
@@ -5174,8 +5214,8 @@ public class Aincrad {
                 }
                 // Carpet inlay in some cells (no collision).
                 if (hash % 4 == 0) {
-                    for (int[] spot : new int[][]{{2, 2}, {3, 2},
-                            {2, 3}, {3, 3}}) {
+                    for (int[] spot : new int[][]{{3, 3}, {4, 3},
+                            {3, 4}, {4, 4}}) {
                         BlockPos pos = new BlockPos(
                                 cellX + spot[0], SURFACE_Y + 1,
                                 cellZ + spot[1]);
@@ -5188,8 +5228,8 @@ public class Aincrad {
                 }
                 // Hanging soul lantern in the far corner.
                 if (hash % 5 == 0) {
-                    BlockPos pos = new BlockPos(cellX + 4,
-                            SURFACE_Y + 6, cellZ + 4);
+                    BlockPos pos = new BlockPos(cellX + 7,
+                            SURFACE_Y + 9, cellZ + 7);
                     if (level.getBlockState(pos).isAir()) {
                         set(level, pos.getX(), pos.getY(), pos.getZ(),
                                 Blocks.SOUL_LANTERN);
@@ -5306,7 +5346,7 @@ public class Aincrad {
                                        int cx, int cz, Style s) {
         Random random = new Random(0xDEC0335L + floor * 2246822519L);
         int radius = radiusFor(floor);
-        int target = floor == 100 ? 18 : floor <= 20 ? 48 : 36;
+        int target = floor == 100 ? 36 : floor <= 20 ? 120 : 84;
         int[] feature = featureCenter(floor, cx, cz);
         int[] nest = whiteWyrmNestCenter(cx, cz);
         List<int[]> placedAt = new ArrayList<>();
@@ -5493,10 +5533,10 @@ public class Aincrad {
                                 && j == layout.exitJ())) {
                     continue;
                 }
-                int cellX = g.x0() + i * 5;
-                int cellZ = g.z0() + j * 5;
-                if (Math.hypot(cellX + 2 - g.ax(),
-                        cellZ + 2 - g.az()) < 17) {
+                int cellX = g.x0() + i * DUNGEON_CELL;
+                int cellZ = g.z0() + j * DUNGEON_CELL;
+                if (Math.hypot(cellX + 4 - g.ax(),
+                        cellZ + 4 - g.az()) < ARENA_R + 4) {
                     continue; // boss-room disc stays as built
                 }
                 int hash = Math.floorMod(
@@ -5564,14 +5604,14 @@ public class Aincrad {
                 }
                 // 吊り下げ hanging chain lantern, far corner.
                 if (hash % 4 == 1
-                        && airAt(level, cellX + 1, SURFACE_Y + 6,
-                                cellZ + 4)
-                        && airAt(level, cellX + 1, SURFACE_Y + 5,
-                                cellZ + 4)) {
-                    set(level, cellX + 1, SURFACE_Y + 6, cellZ + 4,
+                        && airAt(level, cellX + 1, SURFACE_Y + 9,
+                                cellZ + 7)
+                        && airAt(level, cellX + 1, SURFACE_Y + 8,
+                                cellZ + 7)) {
+                    set(level, cellX + 1, SURFACE_Y + 9, cellZ + 7,
                             Blocks.CHAIN);
-                    setState(level, cellX + 1, SURFACE_Y + 5,
-                            cellZ + 4,
+                    setState(level, cellX + 1, SURFACE_Y + 8,
+                            cellZ + 7,
                             Blocks.SOUL_LANTERN.defaultBlockState()
                                     .setValue(LanternBlock.HANGING,
                                             true));
@@ -5580,6 +5620,277 @@ public class Aincrad {
             }
         }
         return placed;
+    }
+
+    /**
+     * fix427: grand quadrant architecture. Every quadrant gets
+     * theme-colour lamp/banner posts along its diagonal avenue,
+     * two grand arches over the avenue (the dungeon quadrant
+     * gets one grand entrance arch outside the labyrinth mouth
+     * instead), and up to three large builds -- pavilion,
+     * fountain plaza, monument obelisk -- on plots that pass
+     * the same clear-ground checks as the outer districts, so
+     * towns, settlements, gates, the landmark, the labyrinth
+     * and player builds are never overwritten. Returns how
+     * many large builds were placed.
+     */
+    private static int buildGrandQuadrants(ServerLevel level, int floor,
+                                           int cx, int cz, Style s) {
+        int f = scaleFor(floor) / 2;
+        int[] feature = featureCenter(floor, cx, cz);
+        DungeonGeom maze = dungeonGeom(floor, cx, cz);
+        int placed = 0;
+        for (int q = 0; q < 4; q++) {
+            int[] sign = QUADRANT_SIGNS[q];
+            int theme = themeForQuadrant(floor, q);
+            Block banner = decorBanner(theme);
+            // Lamp/banner avenue posts flanking the diagonal.
+            for (int d = 24 * f; d <= 72 * f; d += 16 * f) {
+                for (int side = -1; side <= 1; side += 2) {
+                    int x = cx + sign[0] * d + side * sign[1] * 4;
+                    int z = cz + sign[1] * d - side * sign[0] * 4;
+                    if (quadrantOf(x - cx, z - cz) != q
+                            || isSafeZone(floor, cx, cz, x, z)
+                            || !airAt(level, x, SURFACE_Y + 1, z)
+                            || !naturalGround(level, s, x, z)) {
+                        continue;
+                    }
+                    for (int y = 1; y <= 4; y++) {
+                        set(level, x, SURFACE_Y + y, z,
+                                y == 4 ? Blocks.GOLD_BLOCK
+                                        : Blocks.QUARTZ_PILLAR);
+                    }
+                    set(level, x, SURFACE_Y + 5, z, s.lamp);
+                    set(level, x, SURFACE_Y + 3, z + 1, banner);
+                }
+            }
+            // Grand arches over the avenue.
+            if (q == dungeonQuadrant(floor)) {
+                int cornerX = sign[0] > 0 ? maze.x0()
+                        : maze.x0() + maze.n() * DUNGEON_CELL;
+                int cornerZ = sign[1] > 0 ? maze.z0()
+                        : maze.z0() + maze.n() * DUNGEON_CELL;
+                placed += buildGrandArch(level, floor, cx, cz, s,
+                        cornerX - sign[0] * 9, cornerZ - sign[1] * 9,
+                        sign, banner) ? 1 : 0;
+            } else {
+                for (int d : new int[]{36 * f, 64 * f}) {
+                    placed += buildGrandArch(level, floor, cx, cz, s,
+                            cx + sign[0] * d, cz + sign[1] * d,
+                            sign, banner) ? 1 : 0;
+                }
+            }
+            // Large builds on clear plots in this quadrant.
+            int[][] spots = {{58, 30}, {30, 58}, {76, 44},
+                    {44, 76}, {92, 60}, {60, 92}, {104, 36},
+                    {36, 104}};
+            int builtHere = 0;
+            for (int i = 0; i < spots.length && builtHere < 3; i++) {
+                int[] spot = spots[(i + q * 2) % spots.length];
+                int x = cx + sign[0] * spot[0] * f;
+                int z = cz + sign[1] * spot[1] * f;
+                if (isSafeZone(floor, cx, cz, x, z)
+                        || (x >= maze.x0() - 8
+                                && x <= maze.x0()
+                                        + maze.n() * DUNGEON_CELL + 8
+                                && z >= maze.z0() - 8
+                                && z <= maze.z0()
+                                        + maze.n() * DUNGEON_CELL + 8)
+                        || !naturalGround(level, s, x, z)
+                        || !plotClear(level, floor, cx, cz, s, x, z,
+                                7, feature)) {
+                    continue;
+                }
+                boolean clearAbove = true;
+                for (int ox = -7; ox <= 7 && clearAbove; ox++) {
+                    for (int oz = -7; oz <= 7 && clearAbove; oz++) {
+                        for (int y = 7; y <= 13; y++) {
+                            if (!airAt(level, x + ox,
+                                    SURFACE_Y + y, z + oz)) {
+                                clearAbove = false;
+                                break;
+                            }
+                        }
+                    }
+                }
+                if (!clearAbove) {
+                    continue;
+                }
+                buildGrandBuild(level, x, z, s, theme,
+                        Math.floorMod(builtHere + q, 3));
+                builtHere++;
+                placed++;
+            }
+        }
+        return placed;
+    }
+
+    /** One grand arch across a diagonal avenue (fix427). */
+    private static boolean buildGrandArch(ServerLevel level, int floor,
+                                          int cx, int cz, Style s,
+                                          int ax, int az, int[] sign,
+                                          Block banner) {
+        // Pillars stand perpendicular to the avenue diagonal.
+        int[][] pillars = new int[2][2];
+        for (int i = 0; i < 2; i++) {
+            int side = i == 0 ? -7 : 7;
+            pillars[i][0] = ax + side * sign[1];
+            pillars[i][1] = az - side * sign[0];
+            int x = pillars[i][0];
+            int z = pillars[i][1];
+            if (isSafeZone(floor, cx, cz, x, z)
+                    || !naturalGround(level, s, x, z)) {
+                return false;
+            }
+            for (int ox = -1; ox <= 1; ox++) {
+                for (int oz = -1; oz <= 1; oz++) {
+                    for (int y = 1; y <= 12; y++) {
+                        if (!airAt(level, x + ox, SURFACE_Y + y,
+                                z + oz)) {
+                            return false;
+                        }
+                    }
+                }
+            }
+        }
+        for (int[] pillar : pillars) {
+            for (int ox = -1; ox <= 1; ox++) {
+                for (int oz = -1; oz <= 1; oz++) {
+                    for (int y = 1; y <= 10; y++) {
+                        set(level, pillar[0] + ox, SURFACE_Y + y,
+                                pillar[1] + oz,
+                                y == 1 || y == 10
+                                        ? Blocks.GOLD_BLOCK
+                                        : ox == 0 && oz == 0
+                                                ? s.accent
+                                                : Blocks.QUARTZ_PILLAR);
+                    }
+                }
+            }
+            set(level, pillar[0], SURFACE_Y + 13, pillar[1],
+                    Blocks.END_ROD);
+        }
+        // Lintel + theme banner + lanterns over the avenue.
+        for (int t = -7; t <= 7; t++) {
+            int x = ax + t * sign[1];
+            int z = az - t * sign[0];
+            set(level, x, SURFACE_Y + 11, z,
+                    t % 3 == 0 ? Blocks.GOLD_BLOCK : s.accent);
+            set(level, x, SURFACE_Y + 12, z, Blocks.SMOOTH_QUARTZ);
+        }
+        set(level, ax, SURFACE_Y + 10, az, banner);
+        set(level, ax, SURFACE_Y + 9, az, banner);
+        set(level, ax + 3 * sign[1], SURFACE_Y + 10,
+                az - 3 * sign[0], s.lamp);
+        set(level, ax - 3 * sign[1], SURFACE_Y + 10,
+                az + 3 * sign[0], s.lamp);
+        return true;
+    }
+
+    /** Pavilion / fountain / monument, 13x13 (fix427). */
+    private static void buildGrandBuild(ServerLevel level, int x, int z,
+                                        Style s, int theme, int type) {
+        Block banner = decorBanner(theme);
+        Block carpet = decorCarpet(theme);
+        Block wool = decorWool(theme);
+        for (int dx = -6; dx <= 6; dx++) {
+            for (int dz = -6; dz <= 6; dz++) {
+                double r = Math.hypot(dx, dz);
+                if (r > 6.5) {
+                    continue;
+                }
+                set(level, x + dx, SURFACE_Y, z + dz,
+                        r > 5.5 ? s.accent
+                                : (dx + dz) % 2 == 0 ? s.plaza : s.road);
+            }
+        }
+        if (type == 0) { // 東屋 pavilion
+            for (int[] corner : new int[][]{{-5, -5}, {5, -5},
+                    {-5, 5}, {5, 5}}) {
+                for (int y = 1; y <= 7; y++) {
+                    set(level, x + corner[0], SURFACE_Y + y,
+                            z + corner[1],
+                            y == 7 ? Blocks.GOLD_BLOCK
+                                    : Blocks.QUARTZ_PILLAR);
+                }
+                set(level, x + corner[0], SURFACE_Y + 5,
+                        z + corner[1] + (corner[1] > 0 ? 1 : -1),
+                        banner);
+            }
+            decorRoof(level, x, z, 6, 8, wool);
+            set(level, x, SURFACE_Y + 15, z, Blocks.END_ROD);
+            for (int dx = -3; dx <= 3; dx++) {
+                for (int dz = -3; dz <= 3; dz++) {
+                    if (Math.abs(dx) <= 1 || Math.abs(dz) <= 1) {
+                        set(level, x + dx, SURFACE_Y + 1, z + dz,
+                                carpet);
+                    }
+                }
+            }
+            set(level, x, SURFACE_Y + 1, z, Blocks.CRYING_OBSIDIAN);
+            set(level, x, SURFACE_Y + 2, z, Blocks.END_ROD);
+            set(level, x - 3, SURFACE_Y + 1, z - 3, s.lamp);
+            set(level, x + 3, SURFACE_Y + 1, z + 3, s.lamp);
+        } else if (type == 1) { // 噴水 fountain plaza
+            for (int dx = -5; dx <= 5; dx++) {
+                for (int dz = -5; dz <= 5; dz++) {
+                    double r = Math.hypot(dx, dz);
+                    if (r <= 3.5) {
+                        set(level, x + dx, SURFACE_Y, z + dz,
+                                Blocks.WATER);
+                    } else if (r <= 4.5) {
+                        set(level, x + dx, SURFACE_Y + 1, z + dz,
+                                s.accent);
+                    }
+                }
+            }
+            for (int y = 1; y <= 3; y++) {
+                set(level, x, SURFACE_Y + y, z, Blocks.QUARTZ_PILLAR);
+            }
+            set(level, x, SURFACE_Y + 4, z, Blocks.SEA_LANTERN);
+            set(level, x, SURFACE_Y + 5, z, Blocks.END_ROD);
+            for (int[] corner : new int[][]{{-6, -6}, {6, -6},
+                    {-6, 6}, {6, 6}}) {
+                for (int y = 1; y <= 4; y++) {
+                    set(level, x + corner[0], SURFACE_Y + y,
+                            z + corner[1], Blocks.QUARTZ_PILLAR);
+                }
+                set(level, x + corner[0], SURFACE_Y + 5,
+                        z + corner[1], s.lamp);
+                set(level, x + corner[0], SURFACE_Y + 3,
+                        z + corner[1] + (corner[1] > 0 ? 1 : -1),
+                        banner);
+            }
+        } else { // 記念塔 monument obelisk
+            box(level, x - 5, SURFACE_Y + 1, z - 5,
+                    x + 5, SURFACE_Y + 1, z + 5, s.accent);
+            box(level, x - 4, SURFACE_Y + 2, z - 4,
+                    x + 4, SURFACE_Y + 2, z + 4, s.plaza);
+            box(level, x - 3, SURFACE_Y + 3, z - 3,
+                    x + 3, SURFACE_Y + 3, z + 3, s.accent);
+            for (int y = 4; y <= 12; y++) {
+                set(level, x, SURFACE_Y + y, z,
+                        y % 3 == 0 ? Blocks.GOLD_BLOCK
+                                : Blocks.QUARTZ_PILLAR);
+                if (y <= 6) {
+                    set(level, x + 1, SURFACE_Y + y, z, s.accent);
+                    set(level, x - 1, SURFACE_Y + y, z, s.accent);
+                    set(level, x, SURFACE_Y + y, z + 1, s.accent);
+                    set(level, x, SURFACE_Y + y, z - 1, s.accent);
+                }
+            }
+            set(level, x, SURFACE_Y + 13, z, Blocks.END_ROD);
+            for (int[] corner : new int[][]{{-5, -5}, {5, -5},
+                    {-5, 5}, {5, 5}}) {
+                set(level, x + corner[0], SURFACE_Y + 2,
+                        z + corner[1], s.lamp);
+                set(level, x + corner[0], SURFACE_Y + 3,
+                        z + corner[1], banner);
+            }
+            for (int d = 4; d <= 6; d++) {
+                set(level, x, SURFACE_Y + 1, z + d, carpet);
+            }
+        }
     }
 
     /**
@@ -5857,9 +6168,10 @@ public class Aincrad {
      * the island; the diagonal avenue from the plaza runs into
      * the maze's town-facing corner entrance, and the corridors
      * wind through to the boss-room opening at the far end.
-     * Floors 1-10 (4x area) get a 14x14-cell maze, other floors
-     * 9x9 cells; each cell is a 4x4 room/corridor on a 5-block
-     * pitch, so the maze is properly intricate, not a ring wall.
+     * fix427: floors 1-20 get a 14x14-cell maze, other floors
+     * 11x11 cells; each cell is a 7x7 room/corridor on an 8-block
+     * pitch with 4-wide doors and 9-high walls, so large mobs
+     * fit through and never spawn buried in a wall.
      */
     private static DungeonGeom dungeonGeom(int floor, int cx, int cz) {
         int[] arena = arenaCenter(floor, cx, cz);
@@ -5867,12 +6179,12 @@ public class Aincrad {
         int az = arena[1];
         int signX = ax > cx ? 1 : -1;
         int signZ = az > cz ? 1 : -1;
-        int scale = scaleFor(floor);
-        int n = scale == 2 ? 14 : 9;
-        int shift = scale == 2 ? 22 : 14;
+        int n = floor <= 20 ? 14 : 11;
+        int shift = floor <= 20 ? 36 : 28;
         int rcx = ax - signX * shift;
         int rcz = az - signZ * shift;
-        return new DungeonGeom(ax, az, rcx - n * 5 / 2, rcz - n * 5 / 2,
+        return new DungeonGeom(ax, az,
+                rcx - n * DUNGEON_CELL / 2, rcz - n * DUNGEON_CELL / 2,
                 n, signX, signZ);
     }
 
@@ -5881,7 +6193,7 @@ public class Aincrad {
         DungeonGeom g = dungeonGeom(floor, cx, cz);
         int ax = g.ax();
         int az = g.az();
-        int arenaR = 13;
+        int arenaR = ARENA_R;
         int dungeon = configFor(floor).dungeonStyle();
         Block arenaWall = switch (dungeon) {
             case 1 -> Blocks.STONE_BRICKS;
@@ -5913,24 +6225,28 @@ public class Aincrad {
                             / Math.sqrt(2.0);
                     double side = (dx * g.signZ() - dz * g.signX())
                             / Math.sqrt(2.0);
-                    if (!(towardTown > 10.5 && Math.abs(side) <= 2.0)) {
-                        for (int y = 1; y <= 7; y++) {
+                    if (!(towardTown > arenaR - 2.5
+                            && Math.abs(side) <= 3.0)) {
+                        for (int y = 1; y <= 15; y++) {
                             // fix203: ring wall = Immortal Object
                             // dungeon-wall block (accent cap stays
                             // accent, protected as structure).
                             set(level, ax + dx, SURFACE_Y + y, az + dz,
-                                    y == 7 ? s.accent
+                                    y == 11 ? s.accent
                                             : ModBlocks.dungeonWallFor(arenaWall));
                         }
                     }
                 }
             }
         }
-        for (int[] pillar : new int[][]{{9, 9}, {9, -9}, {-9, 9}, {-9, -9}}) {
-            for (int y = 1; y <= 5; y++) {
-                set(level, ax + pillar[0], SURFACE_Y + y, az + pillar[1], s.accent);
+        for (int[] pillar : new int[][]{{15, 15}, {15, -15},
+                {-15, 15}, {-15, -15}}) {
+            for (int y = 1; y <= 9; y++) {
+                set(level, ax + pillar[0], SURFACE_Y + y,
+                        az + pillar[1], s.accent);
             }
-            set(level, ax + pillar[0], SURFACE_Y + 6, az + pillar[1], s.lamp);
+            set(level, ax + pillar[0], SURFACE_Y + 10,
+                    az + pillar[1], s.lamp);
         }
         if (floor == 1) {
             buildIllfangHall(level, g, ax, az, arenaR);
@@ -5948,9 +6264,9 @@ public class Aincrad {
         // of the maze. fix398: it is only a marker now -- the boss
         // fight starts when a player enters the boss room
         // (checkBossRoomEntry), not by clicking this block.
-        int gx = ax - g.signX() * 12;
-        int gz = az - g.signZ() * 12;
-        for (int y = 2; y <= 4; y++) {
+        int gx = ax - g.signX() * 17;
+        int gz = az - g.signZ() * 17;
+        for (int y = 2; y <= 6; y++) {
             set(level, gx, SURFACE_Y + y, gz, Blocks.AIR);
         }
         set(level, gx, SURFACE_Y + 1, gz, ModBlocks.BOSS_GATE.get());
@@ -5973,19 +6289,19 @@ public class Aincrad {
         int az = g.az();
         int sx = g.signX();
         // Approach corridor inside the boss room.
-        for (int off = 5; off <= 7; off++) {
-            for (int dz = -1; dz <= 1; dz++) {
-                for (int y = 1; y <= 4; y++) {
+        for (int off = 14; off <= 16; off++) {
+            for (int dz = -2; dz <= 2; dz++) {
+                for (int y = 1; y <= 6; y++) {
                     set(level, ax + sx * off, SURFACE_Y + y, az + dz,
                             Blocks.AIR);
                 }
             }
         }
-        // Steps: offsets 8..19, rising one block each.
+        // Steps: offsets 17..28, rising one block each.
         for (int i = 0; i < 12; i++) {
-            int x = ax + sx * (8 + i);
+            int x = ax + sx * (17 + i);
             int top = SURFACE_Y + 1 + i;
-            for (int dz = -1; dz <= 1; dz++) {
+            for (int dz = -2; dz <= 2; dz++) {
                 set(level, x, top, az + dz,
                         dz == 0 ? Blocks.SMOOTH_QUARTZ : s.accent);
                 for (int y = top + 1; y <= top + 4; y++) {
@@ -5993,7 +6309,7 @@ public class Aincrad {
                 }
             }
             // Side rails.
-            for (int dz = -2; dz <= 2; dz += 4) {
+            for (int dz = -3; dz <= 3; dz += 6) {
                 set(level, x, top + 1, az + dz, s.accent);
             }
             // Support column every fourth step.
@@ -6004,20 +6320,20 @@ public class Aincrad {
             }
         }
         // Sealed door at the foot of the stair (boss defeat opens).
-        int sealX = ax + sx * 8;
-        for (int dz = -1; dz <= 1; dz++) {
-            for (int y = 1; y <= 4; y++) {
+        int sealX = ax + sx * 17;
+        for (int dz = -2; dz <= 2; dz++) {
+            for (int y = 1; y <= 6; y++) {
                 set(level, sealX, SURFACE_Y + y, az + dz,
                         ModBlocks.DUNGEON_WALL_QUARTZ_BRICKS.get());
             }
         }
-        set(level, sealX, SURFACE_Y + 5, az, Blocks.GLOWSTONE);
-        // Shrine platform: offsets 20..24, top at SURFACE_Y+12.
-        for (int off = 20; off <= 24; off++) {
+        set(level, sealX, SURFACE_Y + 7, az, Blocks.GLOWSTONE);
+        // Shrine platform: offsets 29..33, top at SURFACE_Y+12.
+        for (int off = 29; off <= 33; off++) {
             int x = ax + sx * off;
             for (int dz = -3; dz <= 3; dz++) {
                 set(level, x, SURFACE_Y + 12, az + dz,
-                        Math.abs(dz) == 3 || off == 24
+                        Math.abs(dz) == 3 || off == 33
                                 ? s.accent : Blocks.SMOOTH_QUARTZ);
                 for (int y = 13; y <= 17; y++) {
                     set(level, x, SURFACE_Y + y, az + dz, Blocks.AIR);
@@ -6027,7 +6343,7 @@ public class Aincrad {
             }
         }
         // Platform support pillars + corner pillars + back wall.
-        for (int off : new int[]{20, 24}) {
+        for (int off : new int[]{29, 33}) {
             for (int dz = -3; dz <= 3; dz += 6) {
                 for (int y = 1; y <= 11; y++) {
                     set(level, ax + sx * off, SURFACE_Y + y, az + dz,
@@ -6041,7 +6357,7 @@ public class Aincrad {
         }
         for (int dz = -2; dz <= 2; dz++) {
             for (int y = 13; y <= 17; y++) {
-                set(level, ax + sx * 24, SURFACE_Y + y, az + dz,
+                set(level, ax + sx * 33, SURFACE_Y + y, az + dz,
                         y == 17 || Math.abs(dz) == 2
                                 ? s.accent
                                 : ModBlocks.DUNGEON_WALL_QUARTZ_BRICKS.get());
@@ -6105,10 +6421,10 @@ public class Aincrad {
                         : ((dx + dz) & 1) == 0 ? Blocks.POLISHED_DIORITE
                         : Blocks.SMOOTH_QUARTZ;
                 // Green carpet with white swirls + edge lines.
-                if (Math.abs(side) <= 2.3 && along > -arenaR + 0.5) {
+                if (Math.abs(side) <= 3.8 && along > -arenaR + 0.5) {
                     double swirl = Math.abs(side
-                            - 1.15 * Math.sin(along * 0.85));
-                    boolean white = Math.abs(side) > 1.85 || swirl < 0.42
+                            - 1.9 * Math.sin(along * 0.55));
+                    boolean white = Math.abs(side) > 3.1 || swirl < 0.55
                             || Math.abs(Math.floorMod(
                                     (int) Math.round(along * 2), 12)) == 0
                                     && Math.abs(side) < 0.6;
@@ -6119,23 +6435,23 @@ public class Aincrad {
                 // Clear the hall volume, then roof it (palace hall,
                 // not an open ring): quartz ceiling with glowstone
                 // inlay rings and a green centre medallion.
-                for (int y = 1; y <= 11; y++) {
+                for (int y = 1; y <= 15; y++) {
                     set(level, x, SURFACE_Y + y, z, Blocks.AIR);
                 }
                 if (r <= arenaR + 0.5) {
-                    Block roof = r < 2.5 ? Blocks.GREEN_CONCRETE
-                            : Math.abs(r - 6.5) < 0.8
-                                    || Math.abs(r - 11.5) < 0.8
+                    Block roof = r < 3.5 ? Blocks.GREEN_CONCRETE
+                            : Math.abs(r - 9.5) < 0.8
+                                    || Math.abs(r - 16.5) < 0.8
                                     ? Blocks.GLOWSTONE
                                     : Blocks.SMOOTH_QUARTZ;
-                    set(level, x, SURFACE_Y + 12, z, roof);
+                    set(level, x, SURFACE_Y + 16, z, roof);
                 }
                 // Ring wall, taller than other floors, pale quartz
                 // with arched stained-glass windows; the entrance
                 // opening on the town-facing diagonal stays open.
                 if (r > arenaR - 0.5) {
-                    boolean entrance = along < -10.5
-                            && Math.abs(side) <= 2.0;
+                    boolean entrance = along < -(arenaR - 2.5)
+                            && Math.abs(side) <= 3.0;
                     if (!entrance) {
                         double ang = Math.atan2(dz, dx);
                         boolean window = Math.abs(Math.sin(ang * 6)) < 0.28;
@@ -6143,10 +6459,10 @@ public class Aincrad {
                             // fix203: hall wall = quartz dungeon-wall
                             // variants; the stained-glass windows
                             // stay glass (protected as structure).
-                            Block wall = y == 11 || y == 1
+                            Block wall = y == 15 || y == 1
                                     ? ModBlocks.DUNGEON_WALL_SMOOTH_QUARTZ.get()
-                                    : window && y >= 4 && y <= 8
-                                            ? (y == 8
+                                    : window && y >= 5 && y <= 11
+                                            ? (y == 11
                                                     ? Blocks.LIGHT_BLUE_STAINED_GLASS
                                                     : Blocks.CYAN_STAINED_GLASS)
                                             : ModBlocks.DUNGEON_WALL_QUARTZ_BRICKS.get();
@@ -6156,14 +6472,14 @@ public class Aincrad {
                 }
                 // Throne dais at the far end: two quartz steps up
                 // to the platform Illfang spawns on.
-                if (Math.abs(side) <= 5.5 && along > 6.2) {
+                if (Math.abs(side) <= 8.5 && along > 11.2) {
                     set(level, x, SURFACE_Y + 1, z,
-                            Math.abs(side) > 4.5 || along < 7.2
+                            Math.abs(side) > 7.0 || along < 12.2
                                     ? Blocks.QUARTZ_STAIRS
                                     : Blocks.SMOOTH_QUARTZ);
-                    if (along > 8.0 && Math.abs(side) <= 4.5) {
+                    if (along > 14.0 && Math.abs(side) <= 7.0) {
                         set(level, x, SURFACE_Y + 2, z,
-                                Math.abs(side) <= 2.3
+                                Math.abs(side) <= 3.8
                                         ? Blocks.GREEN_CONCRETE
                                         : Blocks.POLISHED_DIORITE);
                     }
@@ -6172,56 +6488,56 @@ public class Aincrad {
         }
         // Colonnade: quartz pillars with gold capitals flanking
         // the carpet, red kobold banners between them.
-        for (double along = -8; along <= 8; along += 4) {
+        for (double along = -14; along <= 14; along += 4) {
             for (int sgn = -1; sgn <= 1; sgn += 2) {
-                double side = sgn * 8.5;
+                double side = sgn * 14.5;
                 int x = ax + (int) Math.round(
                         (along * g.signX() + side * g.signZ()) * inv);
                 int z = az + (int) Math.round(
                         (along * g.signZ() - side * g.signX()) * inv);
-                for (int y = 1; y <= 9; y++) {
+                for (int y = 1; y <= 13; y++) {
                     set(level, x, SURFACE_Y + y, z, Blocks.QUARTZ_PILLAR);
                 }
-                set(level, x, SURFACE_Y + 10, z, Blocks.GOLD_BLOCK);
-                set(level, x, SURFACE_Y + 11, z, Blocks.QUARTZ_BLOCK);
-                if (along < 8) {
+                set(level, x, SURFACE_Y + 14, z, Blocks.GOLD_BLOCK);
+                set(level, x, SURFACE_Y + 15, z, Blocks.QUARTZ_BLOCK);
+                if (along < 14) {
                     double midAlong = along + 2;
                     int bx = ax + (int) Math.round((midAlong * g.signX()
                             + side * g.signZ()) * inv);
                     int bz = az + (int) Math.round((midAlong * g.signZ()
                             - side * g.signX()) * inv);
-                    set(level, bx, SURFACE_Y + 8, bz, Blocks.RED_BANNER);
-                    set(level, bx, SURFACE_Y + 7, bz, Blocks.RED_BANNER);
+                    set(level, bx, SURFACE_Y + 11, bz, Blocks.RED_BANNER);
+                    set(level, bx, SURFACE_Y + 10, bz, Blocks.RED_BANNER);
                 }
             }
         }
         // Throne back behind the dais: purple panel (Illfang's
         // colours) with gold trim and a red banner crest.
-        for (double side = -2; side <= 2; side += 1) {
+        for (double side = -3; side <= 3; side += 1) {
             int x = ax + (int) Math.round(
-                    (11.6 * g.signX() + side * g.signZ()) * inv);
+                    (19.6 * g.signX() + side * g.signZ()) * inv);
             int z = az + (int) Math.round(
-                    (11.6 * g.signZ() - side * g.signX()) * inv);
-            for (int y = 3; y <= 8; y++) {
+                    (19.6 * g.signZ() - side * g.signX()) * inv);
+            for (int y = 3; y <= 11; y++) {
                 set(level, x, SURFACE_Y + y, z,
-                        y == 8 || Math.abs(side) == 2
+                        y == 11 || Math.abs(side) == 3
                                 ? Blocks.GOLD_BLOCK
                                 : Blocks.PURPLE_TERRACOTTA);
             }
             if (side == 0) {
-                set(level, x, SURFACE_Y + 9, z, Blocks.RED_BANNER);
+                set(level, x, SURFACE_Y + 12, z, Blocks.RED_BANNER);
             }
         }
         // Chandeliers over the carpet.
-        for (double along = -6; along <= 6; along += 6) {
+        for (double along = -12; along <= 12; along += 6) {
             int x = ax + (int) Math.round(along * g.signX() * inv);
             int z = az + (int) Math.round(along * g.signZ() * inv);
-            set(level, x, SURFACE_Y + 11, z, Blocks.CHAIN);
-            set(level, x, SURFACE_Y + 10, z, Blocks.LANTERN);
-            set(level, x + 1, SURFACE_Y + 10, z, Blocks.LANTERN);
-            set(level, x - 1, SURFACE_Y + 10, z, Blocks.LANTERN);
-            set(level, x, SURFACE_Y + 10, z + 1, Blocks.LANTERN);
-            set(level, x, SURFACE_Y + 10, z - 1, Blocks.LANTERN);
+            set(level, x, SURFACE_Y + 15, z, Blocks.CHAIN);
+            set(level, x, SURFACE_Y + 14, z, Blocks.LANTERN);
+            set(level, x + 1, SURFACE_Y + 14, z, Blocks.LANTERN);
+            set(level, x - 1, SURFACE_Y + 14, z, Blocks.LANTERN);
+            set(level, x, SURFACE_Y + 14, z + 1, Blocks.LANTERN);
+            set(level, x, SURFACE_Y + 14, z - 1, Blocks.LANTERN);
         }
     }
 
@@ -6285,19 +6601,19 @@ public class Aincrad {
         boolean[][] blocked = new boolean[n][n];
         for (int i = 0; i < n; i++) {
             for (int j = 0; j < n; j++) {
-                double ccx = x0 + i * 5 + 2.5 - g.ax();
-                double ccz = z0 + j * 5 + 2.5 - g.az();
-                blocked[i][j] = Math.hypot(ccx, ccz) < 15.5;
+                double ccx = x0 + i * DUNGEON_CELL + 4.0 - g.ax();
+                double ccz = z0 + j * DUNGEON_CELL + 4.0 - g.az();
+                blocked[i][j] = Math.hypot(ccx, ccz) < ARENA_R + 2.5;
             }
         }
         int entryI = g.signX() > 0 ? 0 : n - 1;
         int entryJ = g.signZ() > 0 ? 0 : n - 1;
         // Exit cell: contains the point just outside the boss-room
         // opening on the town-facing diagonal.
-        int exitX = g.ax() - g.signX() * 12;
-        int exitZ = g.az() - g.signZ() * 12;
-        int exitI = Math.max(0, Math.min(n - 1, (exitX - x0) / 5));
-        int exitJ = Math.max(0, Math.min(n - 1, (exitZ - z0) / 5));
+        int exitX = g.ax() - g.signX() * 20;
+        int exitZ = g.az() - g.signZ() * 20;
+        int exitI = Math.max(0, Math.min(n - 1, (exitX - x0) / DUNGEON_CELL));
+        int exitJ = Math.max(0, Math.min(n - 1, (exitZ - z0) / DUNGEON_CELL));
         blocked[entryI][entryJ] = false;
         blocked[exitI][exitJ] = false;
 
@@ -6368,10 +6684,10 @@ public class Aincrad {
                     for (int dj = 0; dj <= 1; dj++) {
                         int ci = i + di;
                         int cj = j + dj;
-                        double ccx = x0 + ci * 5 + 2.5 - g.ax();
-                        double ccz = z0 + cj * 5 + 2.5 - g.az();
+                        double ccx = x0 + ci * DUNGEON_CELL + 4.0 - g.ax();
+                        double ccz = z0 + cj * DUNGEON_CELL + 4.0 - g.az();
                         if (blocked[ci][cj]
-                                || Math.hypot(ccx, ccz) < 19
+                                || Math.hypot(ccx, ccz) < ARENA_R + 6
                                 || (ci == entryI && cj == entryJ)
                                 || (ci == exitI && cj == exitJ)) {
                             ok = false;
@@ -6448,7 +6764,7 @@ public class Aincrad {
         // fix221: ascension stair + gate shrine behind boss room.
         if (floor < 100) {
             int off = (pos.getX() - g.ax()) * g.signX();
-            if (off >= 8 && off <= 24
+            if (off >= 17 && off <= 33
                     && Math.abs(pos.getZ() - g.az()) <= 3 && dy >= 1) {
                 return true;
             }
@@ -6457,14 +6773,14 @@ public class Aincrad {
         int z = pos.getZ();
         double fromArena = Math.hypot(x - g.ax(), z - g.az());
         // Boss-room disc (floor 1 hall is roofed at dy=12).
-        if (fromArena <= 14.5) {
-            return dy <= (floor == 1 ? 12 : 7);
+        if (fromArena <= ARENA_R + 1.5) {
+            return dy <= (floor == 1 ? 16 : 15);
         }
         int n = g.n();
         int x0 = g.x0();
         int z0 = g.z0();
-        int x1 = x0 + n * 5;
-        int z1 = z0 + n * 5;
+        int x1 = x0 + n * DUNGEON_CELL;
+        int z1 = z0 + n * DUNGEON_CELL;
         // Entrance porch pillars (outside the maze rectangle).
         int cornerX = g.signX() > 0 ? x0 : x1;
         int cornerZ = g.signZ() > 0 ? z0 : z1;
@@ -6484,7 +6800,7 @@ public class Aincrad {
             if (corner[0] == cornerX && corner[1] == cornerZ) {
                 continue; // fix295: no tower on the entrance corner
             }
-            if (Math.hypot(corner[0] - g.ax(), corner[1] - g.az()) < 21) {
+            if (Math.hypot(corner[0] - g.ax(), corner[1] - g.az()) < 30) {
                 continue;
             }
             int tx = corner[0] + (corner[0] == x0 ? 2 : -2);
@@ -6498,13 +6814,13 @@ public class Aincrad {
         if (dy == 0) {
             return true; // maze floor
         }
-        if (dy == 7) {
-            return fromArena > 15.5; // maze roof
+        if (dy == 10) {
+            return fromArena > ARENA_R + 2.5; // maze roof
         }
-        if (dy == 8) {
+        if (dy == 11) {
             return x == x0 || x == x1 || z == z0 || z == z1; // parapet
         }
-        if (dy > 6) {
+        if (dy > 9) {
             return false;
         }
         MazeLayout layout = mazeLayout(floor, g);
@@ -6514,7 +6830,7 @@ public class Aincrad {
                 + (z - g.az()) * g.signZ()) / Math.sqrt(2.0);
         double side = ((x - g.ax()) * g.signZ()
                 - (z - g.az()) * g.signX()) / Math.sqrt(2.0);
-        if (towardTown > 7 && towardTown < 21 && Math.abs(side) <= 1.6) {
+        if (towardTown > 12 && towardTown < 34 && Math.abs(side) <= 2.6) {
             wall = false;
         }
         return wall;
@@ -6537,8 +6853,8 @@ public class Aincrad {
         int n = g.n();
         int x0 = g.x0();
         int z0 = g.z0();
-        int x1 = x0 + n * 5;
-        int z1 = z0 + n * 5;
+        int x1 = x0 + n * DUNGEON_CELL;
+        int z1 = z0 + n * DUNGEON_CELL;
         MazeLayout layout = mazeLayout(floor, g);
         boolean[][] blocked = layout.blocked();
         boolean[][] eastPass = layout.eastPass();
@@ -6553,7 +6869,7 @@ public class Aincrad {
         for (int x = x0; x <= x1; x++) {
             for (int z = z0; z <= z1; z++) {
                 double fromArena = Math.hypot(x - g.ax(), z - g.az());
-                if (fromArena < 14.2) {
+                if (fromArena < ARENA_R + 1.2) {
                     continue;
                 }
                 int hash = Math.floorMod(x * 31 + z * 17 + floor * 7, 23);
@@ -6571,39 +6887,39 @@ public class Aincrad {
                         + (z - g.az()) * g.signZ()) / Math.sqrt(2.0);
                 double side = ((x - g.ax()) * g.signZ()
                         - (z - g.az()) * g.signX()) / Math.sqrt(2.0);
-                if (towardTown > 7 && towardTown < 21
-                        && Math.abs(side) <= 1.6) {
+                if (towardTown > 12 && towardTown < 34
+                        && Math.abs(side) <= 2.6) {
                     wall = false;
                 }
                 if (wall) {
-                    for (int y = 1; y <= 6; y++) {
+                    for (int y = 1; y <= 9; y++) {
                         // fix203: maze walls = dungeon-wall
                         // variants (accent cap row and iron-bar
                         // windows keep their look, protected as
                         // structure by ImmortalObject).
-                        Block block = y == 6 ? s.accent
+                        Block block = y == 9 ? s.accent
                                 : hash == 2 ? ModBlocks.DUNGEON_WALL_MOSSY.get()
                                 : hash == 3 ? ModBlocks.DUNGEON_WALL_CRACKED.get()
                                 : ModBlocks.dungeonWallFor(arenaWall);
                         // Iron-bar windows in the outer wall.
-                        if (y == 4 && (x == x0 || x == x1 || z == z0
+                        if (y == 6 && (x == x0 || x == x1 || z == z0
                                 || z == z1) && Math.floorMod(x + z, 5) == 2) {
                             block = Blocks.IRON_BARS;
                         }
                         set(level, x, SURFACE_Y + y, z, block);
                     }
                 } else {
-                    for (int y = 1; y <= 6; y++) {
+                    for (int y = 1; y <= 9; y++) {
                         set(level, x, SURFACE_Y + y, z, Blocks.AIR);
                     }
                 }
                 // Roof over the maze (boss room stays open) and a
                 // parapet around the outer edge.
-                if (fromArena > 15.5) {
-                    set(level, x, SURFACE_Y + 7, z,
+                if (fromArena > ARENA_R + 2.5) {
+                    set(level, x, SURFACE_Y + 10, z,
                             ModBlocks.DUNGEON_WALL_DEEPSLATE_TILES.get());
                     if (x == x0 || x == x1 || z == z0 || z == z1) {
-                        set(level, x, SURFACE_Y + 8, z,
+                        set(level, x, SURFACE_Y + 11, z,
                                 Math.floorMod(x + z, 2) == 0
                                         ? Blocks.STONE_BRICK_WALL
                                         : Blocks.AIR);
@@ -6623,23 +6939,23 @@ public class Aincrad {
                     && corner[1] == entryCornerZ) {
                 continue;
             }
-            if (Math.hypot(corner[0] - g.ax(), corner[1] - g.az()) < 21) {
+            if (Math.hypot(corner[0] - g.ax(), corner[1] - g.az()) < 30) {
                 continue;
             }
             int tx = corner[0] + (corner[0] == x0 ? 2 : -2);
             int tz = corner[1] + (corner[1] == z0 ? 2 : -2);
-            box(level, tx - 2, SURFACE_Y + 1, tz - 2,
-                    tx + 2, SURFACE_Y + 11, tz + 2,
+            box(level, tx - 3, SURFACE_Y + 1, tz - 3,
+                    tx + 3, SURFACE_Y + 14, tz + 3,
                     ModBlocks.dungeonWallFor(arenaWall));
-            box(level, tx - 1, SURFACE_Y + 1, tz - 1,
-                    tx + 1, SURFACE_Y + 10, tz + 1, Blocks.AIR);
-            box(level, tx - 3, SURFACE_Y + 12, tz - 3,
-                    tx + 3, SURFACE_Y + 12, tz + 3,
+            box(level, tx - 2, SURFACE_Y + 1, tz - 2,
+                    tx + 2, SURFACE_Y + 13, tz + 2, Blocks.AIR);
+            box(level, tx - 4, SURFACE_Y + 15, tz - 4,
+                    tx + 4, SURFACE_Y + 15, tz + 4,
                     ModBlocks.DUNGEON_WALL_DEEPSLATE_TILES.get());
-            box(level, tx - 1, SURFACE_Y + 13, tz - 1,
-                    tx + 1, SURFACE_Y + 14, tz + 1,
+            box(level, tx - 2, SURFACE_Y + 16, tz - 2,
+                    tx + 2, SURFACE_Y + 17, tz + 2,
                     ModBlocks.DUNGEON_WALL_DEEPSLATE_TILES.get());
-            set(level, tx, SURFACE_Y + 15, tz, Blocks.SOUL_LANTERN);
+            set(level, tx, SURFACE_Y + 18, tz, Blocks.SOUL_LANTERN);
         }
 
         // Dressing: hanging lanterns, dead-end props. Trap /
@@ -6649,11 +6965,11 @@ public class Aincrad {
                 if (blocked[i][j] || inDungeonRoom(layout, i, j)) {
                     continue;
                 }
-                int ccx = x0 + i * 5 + 2;
-                int ccz = z0 + j * 5 + 2;
-                if (Math.hypot(ccx - g.ax(), ccz - g.az()) > 16
+                int ccx = x0 + i * DUNGEON_CELL + 4;
+                int ccz = z0 + j * DUNGEON_CELL + 4;
+                if (Math.hypot(ccx - g.ax(), ccz - g.az()) > ARENA_R + 3
                         && (i + j) % 2 == 0) {
-                    set(level, ccx, SURFACE_Y + 6, ccz, Blocks.LANTERN);
+                    set(level, ccx, SURFACE_Y + 9, ccz, Blocks.LANTERN);
                 }
                 int degree = 0;
                 if (i + 1 < n && eastPass[i][j]) {
@@ -6672,8 +6988,8 @@ public class Aincrad {
                         && !(i == entryI && j == entryJ)
                         && !(i == exitI && j == exitJ);
                 if (deadEnd) {
-                    int px = x0 + i * 5 + 1;
-                    int pz = z0 + j * 5 + 1;
+                    int px = x0 + i * DUNGEON_CELL + 1;
+                    int pz = z0 + j * DUNGEON_CELL + 1;
                     Block prop = switch (Math.floorMod(i * 7 + j * 13, 4)) {
                         case 0 -> Blocks.BOOKSHELF;
                         case 1 -> Blocks.BARREL;
@@ -6702,28 +7018,28 @@ public class Aincrad {
         // kobold banners marking the dungeon mouth.
         int cornerX = g.signX() > 0 ? x0 : x1;
         int cornerZ = g.signZ() > 0 ? z0 : z1;
-        for (int dx = -4; dx <= 4; dx++) {
-            for (int dz = -4; dz <= 4; dz++) {
-                int x = cornerX + dx - g.signX() * 3;
-                int z = cornerZ + dz - g.signZ() * 3;
+        for (int dx = -6; dx <= 6; dx++) {
+            for (int dz = -6; dz <= 6; dz++) {
+                int x = cornerX + dx - g.signX() * 4;
+                int z = cornerZ + dz - g.signZ() * 4;
                 if (x >= x0 && x <= x1 && z >= z0 && z <= z1) {
                     continue;
                 }
-                for (int y = 1; y <= 4; y++) {
+                for (int y = 1; y <= 8; y++) {
                     set(level, x, SURFACE_Y + y, z, Blocks.AIR);
                 }
             }
         }
         for (int side = -1; side <= 1; side += 2) {
-            int px = cornerX - g.signX() * 2 + side * g.signZ() * 3;
-            int pz = cornerZ - g.signZ() * 2 - side * g.signX() * 3;
-            for (int y = 1; y <= 3; y++) {
+            int px = cornerX - g.signX() * 3 + side * g.signZ() * 5;
+            int pz = cornerZ - g.signZ() * 3 - side * g.signX() * 5;
+            for (int y = 1; y <= 6; y++) {
                 set(level, px, SURFACE_Y + y, pz,
                         ModBlocks.DUNGEON_WALL.get());
             }
-            set(level, px, SURFACE_Y + 4, pz, Blocks.SOUL_LANTERN);
+            set(level, px, SURFACE_Y + 7, pz, Blocks.SOUL_LANTERN);
             if (floor == 1) {
-                set(level, px, SURFACE_Y + 3, pz - g.signZ(),
+                set(level, px, SURFACE_Y + 5, pz - g.signZ(),
                         Blocks.RED_BANNER);
             }
         }
@@ -6741,10 +7057,10 @@ public class Aincrad {
 
     /** Interior bounds {xMin, zMin, xMax, zMax} of a 2x2 room. */
     private static int[] roomBounds(DungeonGeom g, DungeonRoom room) {
-        return new int[]{g.x0() + room.i() * 5 + 1,
-                g.z0() + room.j() * 5 + 1,
-                g.x0() + (room.i() + 2) * 5 - 1,
-                g.z0() + (room.j() + 2) * 5 - 1};
+        return new int[]{g.x0() + room.i() * DUNGEON_CELL + 1,
+                g.z0() + room.j() * DUNGEON_CELL + 1,
+                g.x0() + (room.i() + 2) * DUNGEON_CELL - 1,
+                g.z0() + (room.j() + 2) * DUNGEON_CELL - 1};
     }
 
     /**
@@ -6826,28 +7142,28 @@ public class Aincrad {
             // Corner pillars (dungeon-wall = Immortal Object).
             for (int[] corner : new int[][]{{b[0], b[1]}, {b[0], b[3]},
                     {b[2], b[1]}, {b[2], b[3]}}) {
-                for (int y = 1; y <= 5; y++) {
+                for (int y = 1; y <= 8; y++) {
                     set(level, corner[0], SURFACE_Y + y, corner[1],
                             ModBlocks.dungeonWallFor(arenaWall));
                 }
-                set(level, corner[0], SURFACE_Y + 6, corner[1],
+                set(level, corner[0], SURFACE_Y + 9, corner[1],
                         trap ? Blocks.RED_BANNER : Blocks.SOUL_LANTERN);
             }
             // Hanging lanterns + cobwebs + wall props.
-            set(level, cx, SURFACE_Y + 6, cz, Blocks.CHAIN);
-            set(level, cx, SURFACE_Y + 5, cz, Blocks.LANTERN);
+            set(level, cx, SURFACE_Y + 9, cz, Blocks.CHAIN);
+            set(level, cx, SURFACE_Y + 8, cz, Blocks.LANTERN);
             for (int[] spot : new int[][]{{b[0] + 1, b[1]},
                     {b[2] - 1, b[3]}, {b[0], b[3] - 1},
                     {b[2], b[1] + 1}}) {
-                set(level, spot[0], SURFACE_Y + 5, spot[1],
+                set(level, spot[0], SURFACE_Y + 8, spot[1],
                         Blocks.COBWEB);
             }
             set(level, b[0] + 2, SURFACE_Y + 1, b[1], Blocks.BARREL);
             set(level, b[2] - 2, SURFACE_Y + 1, b[3], Blocks.BOOKSHELF);
             set(level, b[2] - 2, SURFACE_Y + 2, b[3], Blocks.BOOKSHELF);
             // Loot chest against the far wall.
-            int chestX = cx + g.signX() * 3;
-            int chestZ = cz + g.signZ() * 3;
+            int chestX = cx + g.signX() * 5;
+            int chestZ = cz + g.signZ() * 5;
             set(level, chestX, SURFACE_Y + 1, chestZ, Blocks.CHEST);
             fillDungeonChest(level, floor,
                     new BlockPos(chestX, SURFACE_Y + 1, chestZ), random);
@@ -6855,9 +7171,9 @@ public class Aincrad {
                 // Trigger inlay: lit lamp = armed (checkTrapRooms
                 // swaps it to a redstone block when it fires).
                 set(level, cx, SURFACE_Y, cz, Blocks.REDSTONE_LAMP);
-                for (int[] spot : new int[][]{{cx - 2, cz - 2},
-                        {cx + 2, cz - 2}, {cx - 2, cz + 2},
-                        {cx + 2, cz + 2}}) {
+                for (int[] spot : new int[][]{{cx - 4, cz - 4},
+                        {cx + 4, cz - 4}, {cx - 4, cz + 4},
+                        {cx + 4, cz + 4}}) {
                     set(level, spot[0], SURFACE_Y + 1, spot[1],
                             Blocks.SKELETON_SKULL);
                 }
@@ -6876,7 +7192,7 @@ public class Aincrad {
                             level, level.getRandom(), pos);
                     var tag = base.save(new net.minecraft.nbt.CompoundTag());
                     tag.putShort("SpawnCount", (short) 3);
-                    tag.putShort("SpawnRange", (short) 4);
+                    tag.putShort("SpawnRange", (short) 6);
                     tag.putShort("MaxNearbyEntities", (short) 6);
                     tag.putShort("RequiredPlayerRange", (short) 16);
                     tag.putShort("MinSpawnDelay", (short) 200);
@@ -6884,8 +7200,8 @@ public class Aincrad {
                     base.load(level, pos, tag);
                     spawner.setChanged();
                 }
-                for (int[] spot : new int[][]{{cx - 2, cz},
-                        {cx + 2, cz}, {cx, cz - 2}, {cx, cz + 2}}) {
+                for (int[] spot : new int[][]{{cx - 4, cz},
+                        {cx + 4, cz}, {cx, cz - 4}, {cx, cz + 4}}) {
                     set(level, spot[0], SURFACE_Y + 1, spot[1],
                             Blocks.SOUL_TORCH);
                 }
@@ -6901,8 +7217,10 @@ public class Aincrad {
         int lx = x - g.x0();
         int lz = z - g.z0();
         for (DungeonRoom room : layout.rooms()) {
-            if (lx > room.i() * 5 && lx < (room.i() + 2) * 5
-                    && lz > room.j() * 5 && lz < (room.j() + 2) * 5) {
+            if (lx > room.i() * DUNGEON_CELL
+                    && lx < (room.i() + 2) * DUNGEON_CELL
+                    && lz > room.j() * DUNGEON_CELL
+                    && lz < (room.j() + 2) * DUNGEON_CELL) {
                 return false;
             }
         }
@@ -6919,45 +7237,45 @@ public class Aincrad {
         int n = g.n();
         int lx = x - g.x0();
         int lz = z - g.z0();
-        boolean onXLine = lx % 5 == 0;
-        boolean onZLine = lz % 5 == 0;
+        boolean onXLine = lx % DUNGEON_CELL == 0;
+        boolean onZLine = lz % DUNGEON_CELL == 0;
         if (!onXLine && !onZLine) {
             // Interior of a cell: solid only if the cell is blocked
             // (boss-room overlap) and outside the arena disc.
-            int i = Math.min(n - 1, lx / 5);
-            int j = Math.min(n - 1, lz / 5);
+            int i = Math.min(n - 1, lx / DUNGEON_CELL);
+            int j = Math.min(n - 1, lz / DUNGEON_CELL);
             return blocked[i][j];
         }
         if (onXLine && onZLine) {
             return true; // grid intersection pillar
         }
         if (onXLine) {
-            int i = lx / 5; // wall between cell i-1 and cell i
-            int j = Math.min(n - 1, lz / 5);
-            int local = lz % 5;
+            int i = lx / DUNGEON_CELL; // wall between cell i-1 and cell i
+            int j = Math.min(n - 1, lz / DUNGEON_CELL);
+            int local = lz % DUNGEON_CELL;
             if (i == 0 || i == n) {
                 // Outer wall: entrance opening beside the entry cell.
                 int entrySide = g.signX() > 0 ? 0 : n;
                 return !(i == entrySide && j == entryJ
-                        && local >= 1 && local <= 3);
+                        && local >= 2 && local <= 5);
             }
             if (blocked[i - 1][j] || blocked[i][j]) {
                 return true;
             }
-            return !(eastPass[i - 1][j] && local >= 2 && local <= 3);
+            return !(eastPass[i - 1][j] && local >= 2 && local <= 5);
         }
-        int j = lz / 5; // wall between cell j-1 and cell j
-        int i = Math.min(n - 1, lx / 5);
-        int local = lx % 5;
+        int j = lz / DUNGEON_CELL; // wall between cell j-1 and cell j
+        int i = Math.min(n - 1, lx / DUNGEON_CELL);
+        int local = lx % DUNGEON_CELL;
         if (j == 0 || j == n) {
             int entrySide = g.signZ() > 0 ? 0 : n;
             return !(j == entrySide && i == entryI
-                    && local >= 1 && local <= 3);
+                    && local >= 2 && local <= 5);
         }
         if (blocked[i][j - 1] || blocked[i][j]) {
             return true;
         }
-        return !(southPass[i][j - 1] && local >= 2 && local <= 3);
+        return !(southPass[i][j - 1] && local >= 2 && local <= 5);
     }
 
     // ---- bosses ----------------------------------------------------
@@ -6992,9 +7310,9 @@ public class Aincrad {
                                 && kit.isFloorBoss()));
     }
 
-    /** fix398: boss-room interior radius (arenaR is 13; the ring
-     *  wall sits at r > 12.5, so 12.0 is clearly inside). */
-    private static final double BOSS_ROOM_RADIUS = 12.0;
+    /** fix427: boss-room interior radius (arenaR is 22; the ring
+     *  wall sits at r > 21.5, so 21.0 is clearly inside). */
+    private static final double BOSS_ROOM_RADIUS = ARENA_R - 1.0;
     /** fix398: after a floor boss dies, entering the room does
      *  not re-summon it for this long, so the party can loot and
      *  climb the ascension stair; re-entering later refights. */
@@ -7022,8 +7340,8 @@ public class Aincrad {
         int[] arena = arenaCenter(floor, c.getX(), c.getZ());
         double dx = player.getX() - (arena[0] + 0.5);
         double dz = player.getZ() - (arena[1] + 0.5);
-        double radius = wide ? 13.5 : BOSS_ROOM_RADIUS;
-        double yMax = wide ? SURFACE_Y + 16 : SURFACE_Y + 9;
+        double radius = wide ? ARENA_R + 0.5 : BOSS_ROOM_RADIUS;
+        double yMax = wide ? SURFACE_Y + 20 : SURFACE_Y + 13;
         return Math.hypot(dx, dz) <= radius
                 && player.getY() >= SURFACE_Y - 4
                 && player.getY() <= yMax;
@@ -7082,16 +7400,17 @@ public class Aincrad {
         };
         Block sealBlock = ModBlocks.dungeonWallFor(arenaWall);
         double inv = 1.0 / Math.sqrt(2.0);
-        for (int dx = -14; dx <= 14; dx++) {
-            for (int dz = -14; dz <= 14; dz++) {
+        for (int dx = -ARENA_R - 1; dx <= ARENA_R + 1; dx++) {
+            for (int dz = -ARENA_R - 1; dz <= ARENA_R + 1; dz++) {
                 double r = Math.hypot(dx, dz);
                 double along = (dx * g.signX() + dz * g.signZ()) * inv;
                 double side = (dx * g.signZ() - dz * g.signX()) * inv;
-                if (r <= 12.5 || r > 14 || along >= -10.5
-                        || Math.abs(side) > 2.0) {
+                if (r <= ARENA_R - 0.5 || r > ARENA_R + 1
+                        || along >= -(ARENA_R - 2.5)
+                        || Math.abs(side) > 3.0) {
                     continue;
                 }
-                for (int y = 1; y <= 11; y++) {
+                for (int y = 1; y <= 15; y++) {
                     BlockPos pos = new BlockPos(g.ax() + dx,
                             SURFACE_Y + y, g.az() + dz);
                     if (seal) {
@@ -7230,12 +7549,31 @@ public class Aincrad {
             int[] sign = QUADRANT_SIGNS[dungeonQuadrant(floor)];
             float yaw = (float) Math.toDegrees(
                     Math.atan2(sign[0], -sign[1]));
-            boss.moveTo(arena.getX() + sign[0] * 6 + 0.5,
-                    SURFACE_Y + 3.0, arena.getZ() + sign[1] * 6 + 0.5,
+            boss.moveTo(arena.getX() + sign[0] * 11 + 0.5,
+                    SURFACE_Y + 3.0, arena.getZ() + sign[1] * 11 + 0.5,
                     yaw, 0.0F);
         } else {
             boss.moveTo(arena.getX() + 0.5, arena.getY(),
                     arena.getZ() + 0.5, 0.0F, 0.0F);
+        }
+        // fix427: if the boss hitbox clips a pillar/dais prop,
+        // nudge it to the nearest clear spot in the room.
+        if (!mobFits(level, boss)) {
+            double bx = boss.getX();
+            double by = boss.getY();
+            double bz = boss.getZ();
+            outer:
+            for (int ring = 3; ring <= 9; ring += 3) {
+                for (int dx = -ring; dx <= ring; dx += 3) {
+                    for (int dz = -ring; dz <= ring; dz += 3) {
+                        boss.moveTo(bx + dx, by, bz + dz,
+                                boss.getYRot(), 0.0F);
+                        if (mobFits(level, boss)) {
+                            break outer;
+                        }
+                    }
+                }
+            }
         }
         var health = boss.getAttribute(Attributes.MAX_HEALTH);
         if (health != null) {
@@ -7283,7 +7621,7 @@ public class Aincrad {
      * and its rim (radius 13) stays on the island.
      */
     private static int[] whiteWyrmNestCenter(int cx, int cz) {
-        return new int[]{cx - 58, cz + 8};
+        return new int[]{cx - 116, cz + 16};
     }
 
     /**
@@ -7820,15 +8158,16 @@ public class Aincrad {
         MazeLayout layout = mazeLayout(floor, g);
         int x0 = g.x0();
         int z0 = g.z0();
-        int x1 = x0 + g.n() * 5;
-        int z1 = z0 + g.n() * 5;
+        int x1 = x0 + g.n() * DUNGEON_CELL;
+        int z1 = z0 + g.n() * DUNGEON_CELL;
         int entryI = layout.entryI();
         int entryJ = layout.entryJ();
         // Entry cell interior (tower walls stood here).
-        for (int x = x0 + entryI * 5 + 1; x <= x0 + entryI * 5 + 4; x++) {
-            for (int z = z0 + entryJ * 5 + 1;
-                    z <= z0 + entryJ * 5 + 4; z++) {
-                for (int y = 1; y <= 4; y++) {
+        for (int x = x0 + entryI * DUNGEON_CELL + 1;
+                x <= x0 + entryI * DUNGEON_CELL + 7; x++) {
+            for (int z = z0 + entryJ * DUNGEON_CELL + 1;
+                    z <= z0 + entryJ * DUNGEON_CELL + 7; z++) {
+                for (int y = 1; y <= 8; y++) {
                     set(level, x, SURFACE_Y + y, z,
                             Blocks.AIR);
                 }
@@ -7837,13 +8176,13 @@ public class Aincrad {
         // Openings in both town-facing outer walls.
         int wallX = g.signX() > 0 ? x0 : x1;
         int wallZ = g.signZ() > 0 ? z0 : z1;
-        for (int t = 1; t <= 3; t++) {
-            for (int y = 1; y <= 4; y++) {
+        for (int t = 2; t <= 5; t++) {
+            for (int y = 1; y <= 8; y++) {
                 set(level, wallX, SURFACE_Y + y,
-                        z0 + entryJ * 5 + t,
+                        z0 + entryJ * DUNGEON_CELL + t,
                         Blocks.AIR);
-                set(level, x0 + entryI * 5 + t, SURFACE_Y + y, wallZ,
-                        Blocks.AIR);
+                set(level, x0 + entryI * DUNGEON_CELL + t,
+                        SURFACE_Y + y, wallZ, Blocks.AIR);
             }
         }
         // Diagonal approach outside the corner (porch pillars at
@@ -7851,10 +8190,10 @@ public class Aincrad {
         int cornerX = wallX;
         int cornerZ = wallZ;
         for (int d = 1; d <= 6; d++) {
-            for (int side = -2; side <= 2; side++) {
+            for (int side = -3; side <= 3; side++) {
                 int x = cornerX - g.signX() * d + side * g.signZ();
                 int z = cornerZ - g.signZ() * d - side * g.signX();
-                for (int y = 1; y <= 4; y++) {
+                for (int y = 1; y <= 8; y++) {
                     set(level, x, SURFACE_Y + y, z,
                             Blocks.AIR);
                 }
@@ -7910,6 +8249,16 @@ public class Aincrad {
     /** Trap-room re-arm times (game time), key floor:i:j. */
     private static final java.util.Map<String, Long> TRAP_REARM =
             new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * fix427: true if the mob's actual hitbox fits at its
+     * current position (no block collision). Large kit mobs
+     * used to spawn half-buried in maze walls / props and
+     * suffocate; every Aincrad spawn now checks this.
+     */
+    private static boolean mobFits(ServerLevel level, Mob mob) {
+        return level.noCollision(mob);
+    }
 
     /**
      * fix225: entering an armed trap room (redstone-lamp inlay
@@ -7974,8 +8323,8 @@ public class Aincrad {
                     g.signX(), g.signZ());
             Random random = new Random(now + player.getId());
             for (int k = 0; k < count; k++) {
-                int x = b[0] + 1 + random.nextInt(b[2] - b[0] - 1);
-                int z = b[1] + 1 + random.nextInt(b[3] - b[1] - 1);
+                int x = b[0] + 2 + random.nextInt(b[2] - b[0] - 3);
+                int z = b[1] + 2 + random.nextInt(b[3] - b[1] - 3);
                 BlockPos pos = new BlockPos(x, SURFACE_Y + 1, z);
                 if (!level.getBlockState(pos).isAir()
                         || !level.getBlockState(pos.above()).isAir()) {
@@ -7989,6 +8338,9 @@ public class Aincrad {
                 mob.moveTo(x + 0.5, SURFACE_Y + 1.0, z + 0.5,
                         random.nextFloat() * 360.0F, 0.0F);
                 scaleFloorMob(mob, floor);
+                if (!mobFits(level, mob)) {
+                    continue; // fix427: never spawn buried
+                }
                 mob.getPersistentData().putInt(TAG_FLOOR, floor);
                 mob.setTarget(player);
                 level.addFreshEntity(mob);
@@ -8090,7 +8442,7 @@ public class Aincrad {
             // settlements) and outside the boss room. The maze
             // quadrant is handled by spawnDungeonMob above.
             if (isSafeZone(floor, c.getX(), c.getZ(), x, z)
-                    || fromCenter > radiusFor(floor) - 3 || fromArena < 18
+                    || fromCenter > radiusFor(floor) - 3 || fromArena < ARENA_R + 5
                     || quadrantOf(x - c.getX(), z - c.getZ())
                             == dungeonQuadrant(floor)) {
                 continue;
@@ -8136,6 +8488,9 @@ public class Aincrad {
             mob.moveTo(x + 0.5, SURFACE_Y + 1.0, z + 0.5,
                     random.nextFloat() * 360.0F, 0.0F);
             scaleFloorMob(mob, floor);
+            if (!mobFits(level, mob)) {
+                continue; // fix427: never spawn buried
+            }
             mob.getPersistentData().putInt(TAG_FLOOR, floor);
             mob.setPersistenceRequired();
             level.addFreshEntity(mob);
@@ -8175,18 +8530,18 @@ public class Aincrad {
         }
         DungeonGeom g = dungeonGeom(floor, c.getX(), c.getZ());
         if (Math.hypot(player.getBlockX() - g.ax(),
-                player.getBlockZ() - g.az()) < 17) {
+                player.getBlockZ() - g.az()) < ARENA_R + 4) {
             return false; // boss room: no adds during the fight
         }
         for (int attempt = 0; attempt < 8; attempt++) {
             int i = random.nextInt(g.n());
             int j = random.nextInt(g.n());
-            int x = g.x0() + i * 5 + 2;
-            int z = g.z0() + j * 5 + 2;
+            int x = g.x0() + i * DUNGEON_CELL + 4;
+            int z = g.z0() + j * DUNGEON_CELL + 4;
             double fromPlayer = Math.hypot(x - player.getBlockX(),
                     z - player.getBlockZ());
             if (fromPlayer < 10 || fromPlayer > 28
-                    || Math.hypot(x - g.ax(), z - g.az()) < 17) {
+                    || Math.hypot(x - g.ax(), z - g.az()) < ARENA_R + 4) {
                 continue;
             }
             BlockPos pos = new BlockPos(x, SURFACE_Y + 1, z);
@@ -8204,6 +8559,9 @@ public class Aincrad {
             mob.moveTo(x + 0.5, SURFACE_Y + 1.0, z + 0.5,
                     random.nextFloat() * 360.0F, 0.0F);
             scaleFloorMob(mob, floor);
+            if (!mobFits(level, mob)) {
+                continue; // fix427: never spawn buried
+            }
             mob.getPersistentData().putInt(TAG_FLOOR, floor);
             mob.setPersistenceRequired();
             level.addFreshEntity(mob);

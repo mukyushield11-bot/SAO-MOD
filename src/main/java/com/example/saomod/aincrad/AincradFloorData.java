@@ -43,8 +43,45 @@ public class AincradFloorData extends SavedData {
     /** fix335: floors that already received the small-prop
      *  (planter / lantern / hanging decor) pass. */
     private final BitSet decor335 = new BitSet(100);
+    /** fix427: floors generated at the doubled size on the
+     *  1024 grid. A generated floor without this bit was built
+     *  at the old size/centre and regenerates once on visit. */
+    private final BitSet layout427 = new BitSet(100);
     /** Recently visited floors, oldest first (gate chunks forced). */
     private final List<Integer> recent = new ArrayList<>();
+    /** fix427: has this floor been generated at doubled size? */
+    public boolean hasLayout427(int floor) {
+        return floor >= 1 && floor <= 100 && layout427.get(floor - 1);
+    }
+
+    public void markLayout427(int floor) {
+        if (floor >= 1 && floor <= 100 && !layout427.get(floor - 1)) {
+            layout427.set(floor - 1);
+            setDirty();
+        }
+    }
+
+    /**
+     * fix427: before regenerating a floor at the doubled size,
+     * forget its one-time retrofit passes (they run again as
+     * part of the fresh build) and, on floor 55, the ice dragon
+     * nest (it is rebuilt at the new centre).
+     */
+    public void clearRetrofitsForLayout427(int floor) {
+        if (floor < 1 || floor > 100) {
+            return;
+        }
+        peripheralLayout.clear(floor - 1);
+        decor334.clear(floor - 1);
+        decor335.clear(floor - 1);
+        if (floor == 55) {
+            whiteWyrmNestBuilt = false;
+            whiteWyrmRespawnAt = 0;
+            whiteWyrmDungRefillAt = 0;
+        }
+        setDirty();
+    }
+
     /** fix332: floor 55's ice dragon nest has been built (once,
      *  including the retrofit onto an already-generated floor). */
     private boolean whiteWyrmNestBuilt;
@@ -168,6 +205,7 @@ public class AincradFloorData extends SavedData {
                 BitSet.valueOf(tag.getLongArray("peripheral_layout")));
         data.decor334.or(BitSet.valueOf(tag.getLongArray("decor334")));
         data.decor335.or(BitSet.valueOf(tag.getLongArray("decor335")));
+        data.layout427.or(BitSet.valueOf(tag.getLongArray("layout427")));
         data.whiteWyrmNestBuilt = tag.getBoolean("white_wyrm_nest");
         data.whiteWyrmRespawnAt = tag.getLong("white_wyrm_respawn_at");
         data.whiteWyrmDungRefillAt =
@@ -188,6 +226,7 @@ public class AincradFloorData extends SavedData {
                 peripheralLayout.toLongArray());
         tag.putLongArray("decor334", decor334.toLongArray());
         tag.putLongArray("decor335", decor335.toLongArray());
+        tag.putLongArray("layout427", layout427.toLongArray());
         tag.putBoolean("white_wyrm_nest", whiteWyrmNestBuilt);
         tag.putLong("white_wyrm_respawn_at", whiteWyrmRespawnAt);
         tag.putLong("white_wyrm_dung_refill_at", whiteWyrmDungRefillAt);
