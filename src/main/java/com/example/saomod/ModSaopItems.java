@@ -8,6 +8,7 @@ import com.example.saomod.item.LiberatorShieldItem;
 import com.example.saomod.item.OtherworldHeroShieldItem;
 import com.example.saomod.item.MateChopperItem;
 import com.example.saomod.item.ObjectEraserToolItem;
+import com.example.saomod.item.RadiusIncarnateItem;
 import com.example.saomod.item.ReturningThrowingWeaponItem;
 import com.example.saomod.item.RoundShieldItem;
 import com.example.saomod.item.ThrowingWeaponItem;
@@ -162,8 +163,12 @@ public class ModSaopItems {
     // fix414: 大剣「An Incarnate of the Radius」(ユニークアイテム)。
     // 両手剣枠、攻撃力12 (仮)、入手経路未定・レシピなし。
     // ソードスキルはアバランシュ (SaopSkills)。
+    // fix416: 効果はオブジェクト・イレイサー・ツールと同じ消去だが
+    // サバイバルでも使え、アインクラッドのボスモンスターにのみ有効
+    // (RadiusIncarnateItem。ヒースクリフ/ユウキ/オベイロン/
+    // デスガン等のキャラクター・NPCは除外)。
     public static final RegistryObject<Item> AN_INCARNATE_OF_THE_RADIUS =
-            weapon("an_incarnate_of_the_radius", "GREATSWORD", 12.0F, -2.8F);
+            radiusIncarnate();
     public static final RegistryObject<Item> IRON_SCYTHE = weapon("iron_scythe", "SCYTHE", 10.0F, -2.6F);
     // fix410: 素材武器41種。槍/大鎌/丸盾/ダガー/大剣/刀は
     // 木・石・鉄・金・ダイヤ・ネザライトの6段、ブーメランは
@@ -227,6 +232,16 @@ public class ModSaopItems {
     // removed it by mistake; the greatsword object_eraser is gone.)
     public static final RegistryObject<Item> OBJECT_ERASER_TOOL =
             objectEraserTool();
+
+    private static RegistryObject<Item> radiusIncarnate() {
+        CATEGORY.put("an_incarnate_of_the_radius", "GREATSWORD");
+        RegistryObject<Item> obj = ITEMS.register(
+                "an_incarnate_of_the_radius",
+                () -> new RadiusIncarnateItem(tier(),
+                        new Item.Properties()));
+        ALL.add(obj);
+        return obj;
+    }
 
     private static RegistryObject<Item> objectEraserTool() {
         CATEGORY.put("object_eraser_tool", "GREATSWORD");

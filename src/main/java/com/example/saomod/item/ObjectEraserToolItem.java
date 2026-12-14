@@ -56,6 +56,14 @@ public class ObjectEraserToolItem extends AbilitySwordItem {
             return;
         }
         event.setCanceled(true);
+        eraseTarget(player, target);
+    }
+
+    /**
+     * fix416: shared erase effect (also used by An Incarnate of the
+     * Radius against Aincrad boss monsters in survival).
+     */
+    static void eraseTarget(ServerPlayer player, LivingEntity target) {
         DamageSource source = player.damageSources().playerAttack(player);
         target.invulnerableTime = 0;
         // Attribute the kill (drops/XP/advancements) to the wielder,
