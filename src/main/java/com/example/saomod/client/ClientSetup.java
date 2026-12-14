@@ -1234,6 +1234,15 @@ public class ClientSetup {
         int cx = w / 2 + Math.round(scopeKickX);
         int cy = h / 2 + Math.round(scopeKickY);
         float a = Math.min(1.0F, adsBlend);
+        // fix304: come off the scope while cocking -- the black mask
+        // was hiding the cycling gun entirely (fix256 dipped it
+        // below the reticle, but the mask is drawn over the hand).
+        // Fading the mask with the pull shows the bolt/pump cycle,
+        // then the scope view returns as the action snaps shut.
+        float cock = Math.min(1.0F, cockPullThirdPerson());
+        if (cock > 0.01F) {
+            a *= 1.0F - 0.88F * cock;
+        }
         switch (heldScope(mc, gun)) {
             case HIGH -> {
                 int r = (int) (Math.min(w, h) * 0.46F);
@@ -1351,7 +1360,11 @@ public class ClientSetup {
         if (adsBlend > 0.01F && holdingGun(mc)
                 && mc.options.getCameraType()
                         == net.minecraft.client.CameraType.FIRST_PERSON) {
-            float zoom = 1.0F - (1.0F - adsZoomFactor(mc)) * adsBlend;
+            // fix304: relax the zoom while cocking, matching the
+            // scope-mask fade (coming off the scope to cycle).
+            float cock = Math.min(1.0F, cockPullThirdPerson());
+            float blend = adsBlend * (1.0F - 0.65F * cock);
+            float zoom = 1.0F - (1.0F - adsZoomFactor(mc)) * blend;
             event.setFOV(event.getFOV() * zoom);
         }
     }
@@ -1412,17 +1425,23 @@ public class ClientSetup {
             // muzzle yawed slightly in; all of it returns as the
             // pull curve snaps forward. Rifle-scope ADS dips extra
             // so the cycling gun stays below the reticle.
-            double dip = -0.05 * cock
+            // fix304: the fix256 cycle read as "no motion" in game
+            // (auto classes moved ~6cm for 5 ticks, and rifle ADS hid
+            // the gun behind the scope mask), so the pull is now
+            // roughly twice as large and longer (see startCocking),
+            // and the scope overlay/FOV come off while cycling
+            // (drawScopeOverlay / onComputeFov).
+            double dip = -0.09 * cock
                     - (isRifle(gun) && adsBlend > 0.6F
-                            ? 0.18 * cock : 0.0);
+                            ? 0.10 * cock : 0.0);
             event.getPoseStack().translate(
-                    side * 0.03 * cock, dip, 0.14 * cock);
+                    side * 0.06 * cock, dip, 0.24 * cock);
             event.getPoseStack().mulPose(
-                    Axis.ZP.rotationDegrees(side * 10.0F * cock));
+                    Axis.ZP.rotationDegrees(side * 18.0F * cock));
             event.getPoseStack().mulPose(
-                    Axis.YP.rotationDegrees(side * -6.0F * cock));
+                    Axis.YP.rotationDegrees(side * -11.0F * cock));
             event.getPoseStack().mulPose(
-                    Axis.XP.rotationDegrees(-5.0F * cock));
+                    Axis.XP.rotationDegrees(-9.0F * cock));
         }
     }
 
@@ -1452,15 +1471,15 @@ public class ClientSetup {
             // back toward the receiver (+z) and in toward the grip
             // while cocking, then returns with the snap forward.
             pose.translate(
-                    side * (-0.34 + 0.30 * raise + 0.05 * cock),
-                    -0.98 + 0.30 * raise - 0.04 * cock,
-                    -0.72 - 0.22 * raise + 0.16 * cock);
+                    side * (-0.34 + 0.30 * raise + 0.09 * cock),
+                    -0.98 + 0.30 * raise - 0.07 * cock,
+                    -0.72 - 0.22 * raise + 0.28 * cock);
             pose.mulPose(Axis.YP.rotationDegrees(
                     side * (-18.0F - 14.0F * raise)));
             pose.mulPose(Axis.ZP.rotationDegrees(
-                    side * (-24.0F - 22.0F * raise - 14.0F * cock)));
+                    side * (-24.0F - 22.0F * raise - 24.0F * cock)));
             pose.mulPose(Axis.XP.rotationDegrees(
-                    -16.0F * raise - 10.0F * cock));
+                    -16.0F * raise - 18.0F * cock));
             if (side > 0) {
                 renderer.renderLeftHand(pose, event.getMultiBufferSource(),
                         event.getPackedLight(), player);
@@ -1782,7 +1801,7 @@ public class ClientSetup {
                         >= cockDurationTicks * 0.55F) {
             cockSnapPlayed = true;
             mc.player.playSound(SoundEvents.CROSSBOW_LOADING_END,
-                    0.4F, cockPitch + 0.2F);
+                    0.65F, cockPitch + 0.2F);
         }
     }
 
@@ -1826,40 +1845,40 @@ public class ClientSetup {
         cockSnapPlayed = false;
         switch (gun.gunClass()) {
             case SNIPER, ANTIMATERIEL -> {
-                cockDurationTicks = 12.0F;
-                cockAmplitude = 1.0F;
+                cockDurationTicks = 18.0F;
+                cockAmplitude = 1.4F;
                 cockPitch = 0.9F;
             }
             case SHOTGUN -> {
-                cockDurationTicks = 9.0F;
-                cockAmplitude = 1.0F;
+                cockDurationTicks = 14.0F;
+                cockAmplitude = 1.3F;
                 cockPitch = 1.0F;
             }
             case GRENADE_LAUNCHER -> {
-                cockDurationTicks = 10.0F;
-                cockAmplitude = 0.9F;
+                cockDurationTicks = 14.0F;
+                cockAmplitude = 1.2F;
                 cockPitch = 0.8F;
             }
             case HANDGUN -> {
-                cockDurationTicks = 6.0F;
-                cockAmplitude = 0.8F;
+                cockDurationTicks = 9.0F;
+                cockAmplitude = 1.1F;
                 cockPitch = 1.5F;
             }
             case BATTLE_RIFLE -> {
-                cockDurationTicks = 7.0F;
-                cockAmplitude = 0.7F;
+                cockDurationTicks = 10.0F;
+                cockAmplitude = 1.0F;
                 cockPitch = 1.1F;
             }
             default -> { // SMG / assault rifle / LMG: fast small cycle
-                cockDurationTicks = 5.0F;
-                cockAmplitude = 0.45F;
+                cockDurationTicks = 7.0F;
+                cockAmplitude = 0.75F;
                 cockPitch = 1.3F;
             }
         }
         // Pull-back click now; the snap-forward clack is played from
         // the client tick when the pull curve starts returning.
         mc.player.playSound(SoundEvents.CROSSBOW_LOADING_MIDDLE,
-                0.35F, cockPitch);
+                0.6F, cockPitch);
     }
 
     /** fix21 breath hold + scope sway (client-side feel; the only server

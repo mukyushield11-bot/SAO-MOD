@@ -64,10 +64,11 @@ public final class GunAdsPose implements IClientItemExtensions {
         if (entity == Minecraft.getInstance().player) {
             float cock = ClientSetup.cockPullThirdPerson();
             if (cock > 0.01F) {
-                support.xRot += 0.55F * cock;
-                support.yRot -= side * 0.30F * cock;
-                grip.xRot += 0.15F * cock;
-                grip.zRot = side * 0.10F * cock;
+                // fix304: larger, matching the first-person cycle.
+                support.xRot += 0.85F * cock;
+                support.yRot -= side * 0.45F * cock;
+                grip.xRot += 0.25F * cock;
+                grip.zRot = side * 0.18F * cock;
             }
         }
     }
