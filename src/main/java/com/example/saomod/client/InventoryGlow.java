@@ -28,6 +28,7 @@ import org.lwjgl.opengl.GL11;
  *
  * fix363: the four material ingots （ギガスシダー / 大鏡 / 黒鉄 /
  * クリスタライト) glow the same way in their own colour.
+ * fix364: ギガスシダーの原木 too, in glowing-sap teal green.
  */
 @Mod.EventBusSubscriber(modid = SaoMod.MOD_ID, value = Dist.CLIENT)
 public final class InventoryGlow {
@@ -38,12 +39,16 @@ public final class InventoryGlow {
     private static boolean glows(ItemStack stack) {
         return WeaponCategories.isShinki(stack)
                 || WeaponCategories.isUniqueItem(stack)
-                || ingotColor(stack) != 0;
+                || materialColor(stack) != 0;
     }
 
-    /** fix363: halo colour for the material ingots, 0 = not an
-     *  ingot. Matches each ingot texture's mid tone, boosted. */
-    private static int ingotColor(ItemStack stack) {
+    /** fix363/364: halo colour for the material ingots and the
+     *  ギガスシダーの原木, 0 = none of those. Matches each
+     *  texture's mid tone, boosted. */
+    private static int materialColor(ItemStack stack) {
+        if (stack.is(ModItems.GIGAS_CEDAR_LOG.get())) {
+            return 0x54E8A8;
+        }
         if (stack.is(ModItems.GIGAS_CEDAR_INGOT.get())) {
             return 0x8FE05A;
         }
@@ -112,7 +117,7 @@ public final class InventoryGlow {
      *  in perfect lockstep. */
     private static void drawGlow(GuiGraphics g, ItemStack stack,
                                  int x, int y) {
-        int rgb = ingotColor(stack);
+        int rgb = materialColor(stack);
         if (rgb == 0) {
             rgb = SwordGlowRenderer.colorFor(stack);
         }
