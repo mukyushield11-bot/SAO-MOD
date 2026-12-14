@@ -1,0 +1,543 @@
+package com.example.saomod.client;
+
+import com.example.saomod.ability.SkillTree;
+import com.example.saomod.ability.SwordSkill;
+import com.example.saomod.network.ModNetwork;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
+
+/**
+ * fix317: sword-skill set panel inside the Customize frame
+ * (GgoWorkbenchScreen), moved out of ステイシアの窓 at the user's
+ * request (「ステイシアの窓じゃなくてカスタマイズの枠に
+ * ソードスキルセットを作って」). Four motion-slot chips
+ * (通常 / 走り / 空中・落下 / スニーク, fix270) over a tray of
+ * learned-skill icons: drag an icon onto a chip to set it
+ * (click-select then chip-click also works), click a セット中
+ * chip or drag it out to reset it, drag it onto another chip
+ * to move it (fix316 behaviour, carried over unchanged).
+ * Wheel over the tray scrolls its icon rows. Layout follows
+ * the user's sketch (image-0cac2eba.png): the four motion
+ * slots as a 2x2 block on the left, the sword in a tall
+ * centre box (with the hovered / selected skill's image and
+ * name under it, so the skill can be seen large), skill
+ * icons on the right, inventory along the bottom. Drawn in
+ * the
+ * Customize black/blue palette; server validation is the
+ * existing SkillSetPacket path.
+ */
+public class SkillSetPanel {
+
+    // Customize (GGO) palette, matching GgoWorkbenchScreen.
+    private static final int PANEL = 0xF2141D24;
+    private static final int FRAME = 0xFF35B6F2;
+    private static final int FRAME_DIM = 0xFF35505E;
+    private static final int TEXT = 0xFFF2F7FA;
+    private static final int TEXT_DIM = 0xFF9FB4C0;
+    private static final int GOLD = 0xFFFFD75E;
+
+    /** Panel area, relative to the screen's leftPos/topPos. It
+     *  covers the gun window + attachment slots; the equipment
+     *  panel and inventory strip below stay visible. */
+    public static final int X = 14, Y = 28, W = 352, H = 136;
+    // Sketch layout: 2x2 motion chips left, sword centre,
+    // skill icons right.
+    private static final int CHIP_X = 20, CHIP_Y = 50;
+    private static final int CHIP_W = 54, CHIP_H = 32, CHIP_GAP = 4;
+    private static final int SWORD_X = 140, SWORD_Y = 44;
+    private static final int SWORD_W = 68, SWORD_H = 96;
+    private static final int ICON = 20, ICON_COLS = 7, ICON_ROWS = 3;
+    private static final int ICON_X = 222, ICON_Y = 58;
+
+    private final Font font;
+    /** Skill being dragged (from the tray or a set chip). */
+    private SwordSkill dragSkill;
+    private SkillTree.MotionSlot dragFromSlot;
+    private double dragX, dragY, dragStartX, dragStartY;
+    private boolean dragMoved;
+    /** Click-selected skill: next chip click sets it. */
+    private SwordSkill selectedSkill;
+    private int trayScroll; // in icon rows
+
+    public SkillSetPanel(Font font) {
+        this.font = font;
+    }
+
+    public boolean dragging() {
+        return dragSkill != null;
+    }
+
+    private void sendSkillSet(SkillTree.MotionSlot slot, String skillId) {
+        ModNetwork.CHANNEL.sendToServer(
+                new ModNetwork.SkillSetPacket(slot.ordinal(), skillId));
+    }
+
+    /** Learned skills in category order (creative: all). */
+    private List<SwordSkill> pickerSkills() {
+        Minecraft mc = Minecraft.getInstance();
+        boolean creative = mc.player != null && mc.player.isCreative();
+        List<SwordSkill> out = new ArrayList<>();
+        for (SwordSkill.Category category : SwordSkill.Category.values()) {
+            for (SwordSkill skill : SwordSkill.byCategory(category)) {
+                if (creative || SkillClientState.isLearned(skill)) {
+                    out.add(skill);
+                }
+            }
+        }
+        return out;
+    }
+
+    private int trayMaxScroll() {
+        int rows = (pickerSkills().size() + ICON_COLS - 1) / ICON_COLS;
+        return Math.max(0, rows - ICON_ROWS);
+    }
+
+    private static int chipX(SkillTree.MotionSlot slot) {
+        return CHIP_X + (slot.ordinal() % 2) * (CHIP_W + CHIP_GAP);
+    }
+
+    private static int chipY(SkillTree.MotionSlot slot) {
+        return CHIP_Y + (slot.ordinal() / 2) * (CHIP_H + CHIP_GAP);
+    }
+
+    private SkillTree.MotionSlot chipAt(double rx, double ry) {
+        for (SkillTree.MotionSlot slot : SkillTree.MotionSlot.values()) {
+            int cx = chipX(slot);
+            int cy = chipY(slot);
+            if (rx >= cx && rx < cx + CHIP_W
+                    && ry >= cy && ry < cy + CHIP_H) {
+                return slot;
+            }
+        }
+        return null;
+    }
+
+    /** Icon under the cursor (relative coords), or null. */
+    private SwordSkill traySkillAt(double rx, double ry) {
+        List<SwordSkill> skills = pickerSkills();
+        for (int i = 0; i < ICON_COLS * ICON_ROWS; i++) {
+            int index = trayScroll * ICON_COLS + i;
+            if (index >= skills.size()) {
+                break;
+            }
+            int ix = ICON_X + (i % ICON_COLS) * ICON;
+            int iy = ICON_Y + (i / ICON_COLS) * ICON;
+            if (rx >= ix && rx < ix + ICON - 2
+                    && ry >= iy && ry < iy + ICON - 2) {
+                return skills.get(index);
+            }
+        }
+        return null;
+    }
+
+    /** Returns true when the click was consumed by the panel. */
+    public boolean mouseClicked(double rx, double ry, int button,
+                                double mouseX, double mouseY) {
+        if (button == 0) {
+            SwordSkill icon = traySkillAt(rx, ry);
+            if (icon != null) {
+                dragSkill = icon;
+                dragFromSlot = null;
+                dragMoved = false;
+                dragStartX = mouseX;
+                dragStartY = mouseY;
+                dragX = mouseX;
+                dragY = mouseY;
+                selectedSkill = icon;
+                return true;
+            }
+        }
+        SkillTree.MotionSlot slot = chipAt(rx, ry);
+        if (slot != null) {
+            if (button == 0 && selectedSkill != null) {
+                sendSkillSet(slot, selectedSkill.id);
+                selectedSkill = null;
+            } else if (button == 0) {
+                SwordSkill set = SkillClientState.setSkill(slot);
+                if (set != null) {
+                    dragSkill = set;
+                    dragFromSlot = slot;
+                    dragMoved = false;
+                    dragStartX = mouseX;
+                    dragStartY = mouseY;
+                    dragX = mouseX;
+                    dragY = mouseY;
+                }
+            } else if (button == 1) {
+                sendSkillSet(slot, "");
+            }
+            return true;
+        }
+        // Swallow clicks inside the panel so the attachment
+        // slots underneath never fire.
+        return rx >= X && rx < X + W && ry >= Y && ry < Y + H;
+    }
+
+    public boolean mouseDragged(double mouseX, double mouseY, int button) {
+        if (dragSkill != null && button == 0) {
+            dragX = mouseX;
+            dragY = mouseY;
+            if (Math.abs(mouseX - dragStartX) > 4
+                    || Math.abs(mouseY - dragStartY) > 4) {
+                dragMoved = true;
+            }
+            return true;
+        }
+        return false;
+    }
+
+    public boolean mouseReleased(double rx, double ry, int button) {
+        if (dragSkill == null || button != 0) {
+            return false;
+        }
+        SkillTree.MotionSlot target = chipAt(rx, ry);
+        if (dragFromSlot != null) {
+            // fix316: click on セット中, or drag it out and
+            // release, resets the slot; dropping on another
+            // chip moves the skill there; dragging back onto
+            // its own chip cancels.
+            if (!dragMoved && target == dragFromSlot) {
+                sendSkillSet(dragFromSlot, "");
+            } else if (dragMoved && target == null) {
+                sendSkillSet(dragFromSlot, "");
+            } else if (dragMoved && target != null
+                    && target != dragFromSlot) {
+                sendSkillSet(target, dragSkill.id);
+                sendSkillSet(dragFromSlot, "");
+            }
+            selectedSkill = null;
+        } else if (target != null) {
+            sendSkillSet(target, dragSkill.id);
+            selectedSkill = null;
+        }
+        dragSkill = null;
+        dragFromSlot = null;
+        dragMoved = false;
+        return true;
+    }
+
+    public boolean mouseScrolled(double rx, double ry, double delta) {
+        if (rx >= X && rx < X + W && ry >= Y && ry < Y + H) {
+            trayScroll -= (int) Math.signum(delta);
+            trayScroll = Math.max(0, Math.min(trayScroll, trayMaxScroll()));
+            return true;
+        }
+        return false;
+    }
+
+    public void render(GuiGraphics g, int leftPos, int topPos,
+                       int mouseX, int mouseY, ItemStack swordStack) {
+        int x = leftPos + X;
+        int y = topPos + Y;
+        g.fill(x, y, x + W, y + H, PANEL);
+        frame(g, x, y, W, H, FRAME_DIM, 1);
+        cornerBrackets(g, x, y, W, H);
+        g.drawString(font, "SWORD SKILL SET / ソードスキルセット",
+                x + 8, y + 5, TEXT, false);
+        String hint = "アイコンをドラッグ→動作枠";
+        g.drawString(font, hint, x + W - 8 - font.width(hint),
+                y + 5, TEXT_DIM, false);
+
+        // Motion-slot chips, 2x2 on the left (sketch layout).
+        for (SkillTree.MotionSlot slot : SkillTree.MotionSlot.values()) {
+            int cx = leftPos + chipX(slot);
+            int cy = topPos + chipY(slot);
+            boolean hover = mouseX >= cx && mouseX < cx + CHIP_W
+                    && mouseY >= cy && mouseY < cy + CHIP_H;
+            boolean dropTarget = dragSkill != null && hover
+                    && slot != dragFromSlot;
+            SwordSkill set = SkillClientState.setSkill(slot);
+            if (slot == dragFromSlot && dragMoved) {
+                set = null; // preview as 空き while dragged out
+            }
+            g.fill(cx, cy, cx + CHIP_W, cy + CHIP_H,
+                    dropTarget ? 0xD81E9BD8
+                            : hover ? 0xAA1E3A4A : 0x66141D24);
+            frame(g, cx, cy, CHIP_W, CHIP_H,
+                    dropTarget || hover ? FRAME : FRAME_DIM,
+                    dropTarget ? 2 : 1);
+            drawCentered(g, slot.label, cx + CHIP_W / 2, cy + 5, TEXT);
+            drawCentered(g, set == null ? "○ 空き" : "● セット中",
+                    cx + CHIP_W / 2, cy + 17,
+                    set == null ? TEXT_DIM : GOLD);
+        }
+
+        // Centre box: the sword large, with the hovered /
+        // selected skill's image + name under it.
+        int bx = leftPos + SWORD_X;
+        int by = topPos + SWORD_Y;
+        g.fill(bx, by, bx + SWORD_W, by + SWORD_H, 0xE80A1016);
+        frame(g, bx, by, SWORD_W, SWORD_H, FRAME_DIM, 1);
+        cornerBrackets(g, bx, by, SWORD_W, SWORD_H);
+        drawCentered(g, "剣", bx + SWORD_W / 2, by + 3, TEXT_DIM);
+        if (swordStack != null && !swordStack.isEmpty()) {
+            g.pose().pushPose();
+            g.pose().translate(bx + SWORD_W / 2.0F, by + 30, 100);
+            g.pose().scale(2.4F, 2.4F, 1.0F);
+            g.renderItem(swordStack, -8, -8);
+            g.pose().popPose();
+            String name = swordStack.getHoverName().getString();
+            if (font.width(name) > SWORD_W - 6) {
+                name = font.plainSubstrByWidth(name, SWORD_W - 12) + "…";
+            }
+            drawCentered(g, name, bx + SWORD_W / 2, by + 50, TEXT);
+        } else {
+            drawCentered(g, "剣を持つと表示", bx + SWORD_W / 2,
+                    by + 30, TEXT_DIM);
+        }
+        SwordSkill preview = dragSkill != null ? dragSkill
+                : selectedSkill != null ? selectedSkill
+                : traySkillAt(mouseX - leftPos, mouseY - topPos);
+        if (preview == null) {
+            SkillTree.MotionSlot hoverSlot =
+                    chipAt(mouseX - leftPos, mouseY - topPos);
+            if (hoverSlot != null) {
+                preview = SkillClientState.setSkill(hoverSlot);
+            }
+        }
+        if (preview != null) {
+            g.pose().pushPose();
+            g.pose().translate(bx + SWORD_W / 2.0F - 12, by + 60, 100);
+            g.pose().scale(24.0F / 18.0F, 24.0F / 18.0F, 1.0F);
+            drawSkillIcon(g, preview, 0, 0, false, true);
+            g.pose().popPose();
+            String name = "《" + preview.displayName + "》";
+            if (font.width(name) > SWORD_W - 4) {
+                name = font.plainSubstrByWidth(name, SWORD_W - 10) + "…";
+            }
+            drawCentered(g, name, bx + SWORD_W / 2, by + 86, GOLD);
+        }
+
+        // Learned-skill icon tray on the right.
+        List<SwordSkill> skills = pickerSkills();
+        trayScroll = Math.max(0, Math.min(trayScroll, trayMaxScroll()));
+        String count = "開放 " + skills.size() + "件"
+                + (trayMaxScroll() > 0
+                        ? " ▼" + (trayScroll + 1) + "/"
+                                + (trayMaxScroll() + 1) : "");
+        g.drawString(font, count, x + W - 8 - font.width(count),
+                topPos + 40, FRAME, false);
+        if (skills.isEmpty()) {
+            drawCentered(g, "開放済みなし",
+                    leftPos + ICON_X + 66, topPos + 84, TEXT_DIM);
+            drawCentered(g, "Eメニュー Skills で解放",
+                    leftPos + ICON_X + 66, topPos + 96, TEXT_DIM);
+        }
+        for (int i = 0; i < ICON_COLS * ICON_ROWS; i++) {
+            int index = trayScroll * ICON_COLS + i;
+            if (index >= skills.size()) {
+                break;
+            }
+            SwordSkill skill = skills.get(index);
+            int ix = leftPos + ICON_X + (i % ICON_COLS) * ICON;
+            int iy = topPos + ICON_Y + (i / ICON_COLS) * ICON;
+            boolean hover = mouseX >= ix && mouseX < ix + ICON - 2
+                    && mouseY >= iy && mouseY < iy + ICON - 2;
+            drawSkillIcon(g, skill, ix, iy, hover,
+                    skill == selectedSkill);
+        }
+        drawCentered(g,
+                "セット中クリック／外へドラッグ: リセット　"
+                        + "他の枠へドラッグ: 移動",
+                x + W / 2, y + H - 11, TEXT_DIM);
+
+        if (dragSkill != null) {
+            renderDragGhost(g);
+        }
+    }
+
+    public void renderTooltip(GuiGraphics g, int leftPos, int topPos,
+                              int mouseX, int mouseY) {
+        if (dragSkill != null) {
+            return;
+        }
+        double rx = mouseX - leftPos;
+        double ry = mouseY - topPos;
+        SkillTree.MotionSlot slot = chipAt(rx, ry);
+        if (slot != null) {
+            SwordSkill set = SkillClientState.setSkill(slot);
+            g.renderTooltip(font, List.of(
+                    Component.literal("動作枠: " + slot.label
+                            + (slot == SkillTree.MotionSlot.NORMAL
+                                    ? "（右長押し）" : "（左クリック）")),
+                    Component.literal(set == null
+                            ? "空き（武器の割当スキルが出る）"
+                            : "セット中: 《" + set.displayName + "》")
+                            .withStyle(ChatFormatting.GRAY),
+                    Component.literal("アイコンをドラッグしてここへ / "
+                            + "セット中クリック・外へドラッグ: リセット / "
+                            + "他の枠へドラッグ: 移動")
+                            .withStyle(ChatFormatting.DARK_GRAY)),
+                    java.util.Optional.empty(), mouseX, mouseY);
+            return;
+        }
+        SwordSkill skill = traySkillAt(rx, ry);
+        if (skill != null) {
+            List<Component> lines = new ArrayList<>();
+            lines.add(Component.literal("《" + skill.displayName + "》 ["
+                    + skill.category.label + "]"
+                    + (skill.hits > 1 ? " " + skill.hits + "連撃" : "")));
+            if (!skill.description.isEmpty()) {
+                lines.add(Component.literal(skill.description)
+                        .withStyle(ChatFormatting.GRAY));
+            }
+            lines.add(Component.literal("ドラッグして動作枠へ"
+                    + "（クリック選択→枠クリックでも可）")
+                    .withStyle(ChatFormatting.DARK_GRAY));
+            g.renderTooltip(font, lines, java.util.Optional.empty(),
+                    mouseX, mouseY);
+        }
+    }
+
+    /** Dragged icon + name following the cursor. */
+    private void renderDragGhost(GuiGraphics g) {
+        int ix = (int) dragX - ICON / 2;
+        int iy = (int) dragY - ICON / 2;
+        drawSkillIcon(g, dragSkill, ix, iy, true, true);
+        String name = "《" + dragSkill.displayName + "》";
+        int tw = font.width(name);
+        g.fill(ix + ICON / 2 - tw / 2 - 3, iy + ICON + 1,
+                ix + ICON / 2 + tw / 2 + 3, iy + ICON + 12, 0xD8141D24);
+        g.drawString(font, name, ix + ICON / 2 - tw / 2,
+                iy + ICON + 2, GOLD, false);
+    }
+
+    private static int categoryColor(SwordSkill.Category category) {
+        return switch (category) {
+            case ONE_HAND_SWORD -> 0xFF7FD4FF;
+            case RAPIER -> 0xFFFFD75E;
+            case GREATSWORD -> 0xFFFF9A3D;
+            case DAGGER -> 0xFFB8FF7F;
+            case CURVED -> 0xFF7FFFC8;
+            case KATANA -> 0xFFFF7FA8;
+            case MARTIAL -> 0xFFFFC87F;
+            case DUAL_WIELD -> 0xFFC87FFF;
+            case OSS -> 0xFFFFFFFF;
+            case OTHER -> 0xFF9AD1FF;
+        };
+    }
+
+    /** 18px skill icon: category-coloured frame + kind
+     *  pictogram, gold corner dot when set in some slot. */
+    private void drawSkillIcon(GuiGraphics g, SwordSkill skill, int ix,
+                               int iy, boolean hover, boolean selected) {
+        int size = ICON - 2;
+        int color = categoryColor(skill.category);
+        g.fill(ix, iy, ix + size, iy + size,
+                hover ? 0xD81E9BD8 : 0xC8141D24);
+        frame(g, ix, iy, size, size,
+                selected ? FRAME : hover ? TEXT : color,
+                selected ? 2 : 1);
+        int cx = ix + size / 2;
+        int cy = iy + size / 2;
+        switch (skill.kind) {
+            case SLASH -> line(g, cx - 5, cy + 5, cx + 5, cy - 5, color);
+            case THRUST -> {
+                line(g, cx - 6, cy, cx + 4, cy, color);
+                line(g, cx + 1, cy - 3, cx + 5, cy, color);
+                line(g, cx + 1, cy + 3, cx + 5, cy, color);
+            }
+            case MULTI -> {
+                line(g, cx - 6, cy + 4, cx + 2, cy - 4, color);
+                line(g, cx - 3, cy + 6, cx + 5, cy - 2, color);
+                line(g, cx - 6, cy - 1, cx - 1, cy - 6, color);
+            }
+            case DASH -> {
+                line(g, cx - 6, cy - 4, cx - 1, cy - 4, color);
+                line(g, cx - 6, cy, cx + 1, cy, color);
+                line(g, cx - 6, cy + 4, cx - 1, cy + 4, color);
+                line(g, cx + 1, cy - 4, cx + 6, cy, color);
+                line(g, cx + 1, cy + 4, cx + 6, cy, color);
+            }
+            case AOE -> {
+                line(g, cx, cy - 6, cx, cy + 6, color);
+                line(g, cx - 6, cy, cx + 6, cy, color);
+                line(g, cx - 4, cy - 4, cx + 4, cy + 4, color);
+                line(g, cx - 4, cy + 4, cx + 4, cy - 4, color);
+            }
+            case DEFENSE -> {
+                frame(g, cx - 5, cy - 6, 11, 10, color, 2);
+                line(g, cx - 5, cy + 4, cx, cy + 7, color);
+                line(g, cx + 5, cy + 4, cx, cy + 7, color);
+            }
+            case TAUNT -> {
+                line(g, cx - 5, cy - 2, cx + 3, cy - 6, color);
+                line(g, cx - 5, cy + 2, cx + 3, cy + 6, color);
+                line(g, cx + 3, cy - 6, cx + 3, cy + 6, color);
+                line(g, cx - 5, cy - 2, cx - 5, cy + 2, color);
+            }
+            case RANGED -> {
+                line(g, cx - 3, cy - 6, cx - 6, cy, color);
+                line(g, cx - 6, cy, cx - 3, cy + 6, color);
+                line(g, cx - 3, cy - 6, cx - 3, cy + 6, color);
+                line(g, cx - 4, cy, cx + 6, cy, color);
+            }
+            case DISARM -> {
+                line(g, cx - 5, cy + 5, cx + 5, cy - 5, color);
+                line(g, cx - 5, cy - 5, cx + 5, cy + 5, 0xFFFF5555);
+            }
+            case STUN_AOE -> {
+                for (int i = 0; i < 6; i++) {
+                    double a = i * Math.PI / 3;
+                    int px = cx + (int) Math.round(Math.cos(a) * 5);
+                    int py = cy + (int) Math.round(Math.sin(a) * 5);
+                    g.fill(px - 1, py - 1, px + 1, py + 1, color);
+                }
+                g.fill(cx - 1, cy - 1, cx + 1, cy + 1, color);
+            }
+        }
+        for (SkillTree.MotionSlot slot : SkillTree.MotionSlot.values()) {
+            if (SkillClientState.setSkill(slot) == skill) {
+                g.fill(ix + size - 4, iy + 1, ix + size - 1, iy + 4, GOLD);
+                break;
+            }
+        }
+    }
+
+    private void drawCentered(GuiGraphics g, String text, int cx, int y,
+                              int color) {
+        g.drawString(font, text, cx - font.width(text) / 2, y, color, false);
+    }
+
+    private static void frame(GuiGraphics g, int x, int y, int w, int h,
+                              int color, int t) {
+        g.fill(x, y, x + w, y + t, color);
+        g.fill(x, y + h - t, x + w, y + h, color);
+        g.fill(x, y, x + t, y + h, color);
+        g.fill(x + w - t, y, x + w, y + h, color);
+    }
+
+    private static void cornerBrackets(GuiGraphics g, int x, int y,
+                                       int w, int h) {
+        int len = 14;
+        g.fill(x, y, x + len, y + 2, FRAME);
+        g.fill(x, y, x + 2, y + len, FRAME);
+        g.fill(x + w - len, y, x + w, y + 2, FRAME);
+        g.fill(x + w - 2, y, x + w, y + len, FRAME);
+        g.fill(x, y + h - 2, x + len, y + h, FRAME);
+        g.fill(x, y + h - len, x + 2, y + h, FRAME);
+        g.fill(x + w - len, y + h - 2, x + w, y + h, FRAME);
+        g.fill(x + w - 2, y + h - len, x + w, y + h, FRAME);
+    }
+
+    /** Thick pixel line (Bresenham, 2px brush). */
+    private static void line(GuiGraphics g, int x1, int y1, int x2, int y2,
+                             int color) {
+        int steps = Math.max(Math.abs(x2 - x1), Math.abs(y2 - y1));
+        if (steps == 0) {
+            g.fill(x1, y1, x1 + 2, y1 + 2, color);
+            return;
+        }
+        for (int i = 0; i <= steps; i++) {
+            int px = x1 + (x2 - x1) * i / steps;
+            int py = y1 + (y2 - y1) * i / steps;
+            g.fill(px, py, px + 2, py + 2, color);
+        }
+    }
+}

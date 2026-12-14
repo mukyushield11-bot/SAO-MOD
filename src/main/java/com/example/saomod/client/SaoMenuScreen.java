@@ -1460,6 +1460,14 @@ public class SaoMenuScreen extends Screen {
                                 && minecraft.player != null
                                 && minecraft.player.isCreative());
                 rows.add(new Row("Customize", 1, List.of(
+                        // fix317: sword-skill set lives in the
+                        // Customize frame now (not ステイシアの窓);
+                        // its tab works before シノン unlocks GGO.
+                        new Row("ソードスキルセット", 14,
+                                () -> ModNetwork.CHANNEL
+                                        .sendToServer(
+                                                new ModNetwork
+                                                        .OpenGgoPacket(true))),
                         new Row("ステイシアの窓", 5,
                                 () -> ModNetwork.CHANNEL
                                         .sendToServer(
@@ -1470,7 +1478,7 @@ public class SaoMenuScreen extends Screen {
                                         () -> ModNetwork.CHANNEL
                                                 .sendToServer(
                                                         new ModNetwork
-                                                                .OpenGgoPacket()))
+                                                                .OpenGgoPacket(false)))
                                 : Row.locked("GGOカスタマイズ", 7,
                                         () -> {
                                             if (minecraft != null

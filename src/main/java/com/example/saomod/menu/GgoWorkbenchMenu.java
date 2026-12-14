@@ -53,6 +53,13 @@ public class GgoWorkbenchMenu extends AbstractContainerMenu {
      *  icon instead of a placed workbench block. No block or range
      *  requirement. */
     private final boolean portable;
+    /** fix317: opened for the sword-skill set tab while
+     *  GGOカスタマイズ is still locked (シノン未開放): the
+     *  equipment / attachment slots refuse every edit, only
+     *  the skill-set panel works. */
+    private final boolean attachmentsLocked;
+    /** fix317: open straight onto the ソードスキル tab. */
+    private final boolean openSkillTab;
 
     /** Client constructor (menu type factory, pos + portable flag
      *  sent by server). */
@@ -60,21 +67,26 @@ public class GgoWorkbenchMenu extends AbstractContainerMenu {
                             FriendlyByteBuf data) {
         this(windowId, inventory, ContainerLevelAccess.create(
                 inventory.player.level(), data.readBlockPos()),
+                data.readBoolean(), data.readBoolean(),
                 data.readBoolean());
     }
 
     /** Server constructor (placed workbench block). */
     public GgoWorkbenchMenu(int windowId, Inventory inventory,
                             ContainerLevelAccess access) {
-        this(windowId, inventory, access, false);
+        this(windowId, inventory, access, false, false, false);
     }
 
     /** Server constructor. */
     public GgoWorkbenchMenu(int windowId, Inventory inventory,
-                            ContainerLevelAccess access, boolean portable) {
+                            ContainerLevelAccess access, boolean portable,
+                            boolean attachmentsLocked,
+                            boolean openSkillTab) {
         super(ModMenus.GGO_WORKBENCH.get(), windowId);
         this.access = access;
         this.portable = portable;
+        this.attachmentsLocked = attachmentsLocked;
+        this.openSkillTab = openSkillTab;
         addSlot(attachments.equipmentSlot(EQUIP_X, EQUIP_Y));
         for (GunAttachmentItem.Slot slot : GunAttachmentItem.Slot.values()) {
             int[] pos = ATTACH_POS[slot.ordinal()];
@@ -94,6 +106,32 @@ public class GgoWorkbenchMenu extends AbstractContainerMenu {
 
     public ItemStack equipmentStack() {
         return attachments.equipment();
+    }
+
+    public boolean attachmentsLocked() {
+        return attachmentsLocked;
+    }
+
+    public boolean openSkillTab() {
+        return openSkillTab;
+    }
+
+    /** fix317: while locked, no click may touch the equipment
+     *  / attachment slots (the skill-set tab is the only
+     *  working part of the screen). */
+    @Override
+    public void clicked(int slotId, int button,
+                        net.minecraft.world.inventory.ClickType clickType,
+                        Player player) {
+        if (attachmentsLocked && slotId >= 0 && slotId < INV_START) {
+            return;
+        }
+        super.clicked(slotId, button, clickType, player);
+    }
+
+    @Override
+    public boolean canDragTo(Slot slot) {
+        return !attachmentsLocked || slot.index >= INV_START;
     }
 
     @Override
@@ -119,6 +157,9 @@ public class GgoWorkbenchMenu extends AbstractContainerMenu {
 
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
+        if (attachmentsLocked) {
+            return ItemStack.EMPTY;
+        }
         Slot slot = slots.get(index);
         if (!slot.hasItem()) {
             return ItemStack.EMPTY;

@@ -68,6 +68,15 @@ import net.minecraftforge.registries.ForgeRegistries;
  * 左に置く); the centre window is now display-only and the
  * 3D gun there can be dragged with the cursor to rotate it
  * a full 360 degrees (yaw wraps freely, pitch is clamped).
+ * fix317: the sword-skill set moved here from ステイシアの窓
+ * (user: 「ステイシアの窓じゃなくてカスタマイズの枠に
+ * ソードスキルセットを作って」) -- a [銃] / [ソードスキル]
+ * tab pair in the header; the skill tab overlays the gun
+ * area with SkillSetPanel (motion chips + learned-skill
+ * tray, drag / reset / move as in fix316). Opened from the
+ * SAO menu Customize > ソードスキルセット it lands on the
+ * skill tab and works before シノン unlocks GGOカスタマイズ
+ * (gun slots locked server-side in that case).
  */
 public class GgoWorkbenchScreen
         extends AbstractContainerScreen<GgoWorkbenchMenu> {
@@ -115,6 +124,12 @@ public class GgoWorkbenchScreen
      *  unbounded so the model turns a full 360 and beyond;
      *  pitch is clamped in mouseDragged. The idle sway stops
      *  once the user has grabbed the model. */
+    /** fix317: header tabs -- gun customize / sword-skill set. */
+    private static final int TAB_GUN_X = 12, TAB_GUN_W = 44;
+    private static final int TAB_SKILL_X = 300, TAB_SKILL_W = 68;
+    private static final int TAB_Y = 5, TAB_H = 16;
+    private boolean skillTab;
+    private final SkillSetPanel skillPanel;
     private float gunYaw;
     private float gunPitch;
     private boolean gunRotated;
@@ -137,6 +152,8 @@ public class GgoWorkbenchScreen
         super(menu, inventory, title);
         imageWidth = 380;
         imageHeight = 276;
+        skillTab = menu.openSkillTab();
+        skillPanel = new SkillSetPanel(font);
     }
 
     @Override
@@ -618,6 +635,33 @@ public class GgoWorkbenchScreen
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         double rx = mouseX - leftPos;
         double ry = mouseY - topPos;
+        // fix317: header tabs.
+        if (button == 0 && ry >= TAB_Y && ry < TAB_Y + TAB_H) {
+            if (rx >= TAB_SKILL_X && rx < TAB_SKILL_X + TAB_SKILL_W) {
+                skillTab = true;
+                return true;
+            }
+            if (rx >= TAB_GUN_X && rx < TAB_GUN_X + TAB_GUN_W) {
+                if (menu.attachmentsLocked()) {
+                    if (minecraft != null && minecraft.player != null) {
+                        minecraft.player.displayClientMessage(
+                                Component.literal(
+                                        "GGOカスタマイズは未開放。"
+                                                + "総督府のシノンに話しかけよう"),
+                                true);
+                    }
+                } else {
+                    skillTab = false;
+                }
+                return true;
+            }
+        }
+        // fix317: on the skill tab the panel owns the gun area;
+        // equipment / inventory below keep working as slots.
+        if (skillTab && skillPanel.mouseClicked(rx, ry, button,
+                mouseX, mouseY)) {
+            return true;
+        }
         // Enlarged click areas: each 26px slot frame acts as its
         // slot (equipment chip left of the inventory, fix314).
         // The centre gun window is display-only: dragging there
@@ -669,6 +713,9 @@ public class GgoWorkbenchScreen
     public boolean mouseDragged(double mouseX, double mouseY,
                                 int button, double dragX,
                                 double dragY) {
+        if (skillTab && skillPanel.mouseDragged(mouseX, mouseY, button)) {
+            return true;
+        }
         if (button == 0 && gunDragging
                 && EquipmentData.isAttachableGun(
                         menu.equipmentStack())) {
@@ -685,6 +732,10 @@ public class GgoWorkbenchScreen
     @Override
     public boolean mouseReleased(double mouseX, double mouseY,
                                  int button) {
+        if (skillTab && skillPanel.mouseReleased(mouseX - leftPos,
+                mouseY - topPos, button)) {
+            return true;
+        }
         if (button == 0 && gunDragging) {
             gunDragging = false;
             return true;
@@ -693,10 +744,58 @@ public class GgoWorkbenchScreen
     }
 
     @Override
+    public boolean mouseScrolled(double mouseX, double mouseY,
+                                 double delta) {
+        if (skillTab && skillPanel.mouseScrolled(mouseX - leftPos,
+                mouseY - topPos, delta)) {
+            return true;
+        }
+        return super.mouseScrolled(mouseX, mouseY, delta);
+    }
+
+    /** fix317: [銃] / [ソードスキル] header tabs. The gun tab
+     *  is greyed while GGOカスタマイズ is still locked. */
+    private void renderTabs(GuiGraphics g) {
+        boolean locked = menu.attachmentsLocked();
+        g.fill(leftPos + TAB_GUN_X, topPos + TAB_Y,
+                leftPos + TAB_GUN_X + TAB_GUN_W,
+                topPos + TAB_Y + TAB_H,
+                !skillTab ? BLUE_BAR : 0xD81A2128);
+        frame(g, leftPos + TAB_GUN_X, topPos + TAB_Y,
+                TAB_GUN_W, TAB_H, FRAME_DIM, 1);
+        drawCentered(g, "銃", leftPos + TAB_GUN_X + TAB_GUN_W / 2,
+                topPos + TAB_Y + 4, locked ? TEXT_DIM : TEXT);
+        g.fill(leftPos + TAB_SKILL_X, topPos + TAB_Y,
+                leftPos + TAB_SKILL_X + TAB_SKILL_W,
+                topPos + TAB_Y + TAB_H,
+                skillTab ? BLUE_BAR : 0xD81A2128);
+        frame(g, leftPos + TAB_SKILL_X, topPos + TAB_Y,
+                TAB_SKILL_W, TAB_H, FRAME_DIM, 1);
+        drawCentered(g, "ソードスキル",
+                leftPos + TAB_SKILL_X + TAB_SKILL_W / 2,
+                topPos + TAB_Y + 4, TEXT);
+    }
+
+    @Override
     public void render(GuiGraphics g, int mouseX, int mouseY,
                        float partialTick) {
         renderBackground(g);
         super.render(g, mouseX, mouseY, partialTick);
-        renderTooltip(g, mouseX, mouseY);
+        // fix317: skill-set panel over the gun area + header tabs.
+        if (skillTab) {
+            ItemStack sword = minecraft != null
+                    && minecraft.player != null
+                    && !minecraft.player.getMainHandItem().isEmpty()
+                    ? minecraft.player.getMainHandItem()
+                    : menu.equipmentStack();
+            skillPanel.render(g, leftPos, topPos, mouseX, mouseY, sword);
+        }
+        renderTabs(g);
+        if (skillTab && mouseY - topPos < SkillSetPanel.Y
+                + SkillSetPanel.H) {
+            skillPanel.renderTooltip(g, leftPos, topPos, mouseX, mouseY);
+        } else {
+            renderTooltip(g, mouseX, mouseY);
+        }
     }
 }

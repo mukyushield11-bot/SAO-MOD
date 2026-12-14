@@ -54,6 +54,8 @@ public class GgoWorkbenchBlock extends Block {
             NetworkHooks.openScreen(serverPlayer, provider, buf -> {
                 buf.writeBlockPos(pos);
                 buf.writeBoolean(false); // fix188: placed facility
+                buf.writeBoolean(false); // fix317: attachments unlocked
+                buf.writeBoolean(false); // fix317: gun tab
             });
         } else {
             player.openMenu(provider);

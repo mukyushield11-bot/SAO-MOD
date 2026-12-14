@@ -59,7 +59,7 @@ public final class GgoInventoryButton extends AbstractButton {
 
     @Override
     public void onPress() {
-        ModNetwork.CHANNEL.sendToServer(new ModNetwork.OpenGgoPacket());
+        ModNetwork.CHANNEL.sendToServer(new ModNetwork.OpenGgoPacket(false));
     }
 
     @Override

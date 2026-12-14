@@ -78,8 +78,10 @@ public class ModNetwork {
     // fix298: StarburstSpinPacket carries a vertical flag (the
     // somersault into hit 4 vs the horizontal turn after hit 10);
     // decode changed, so the protocol is bumped again.
+    // fix317: OpenGgoPacket carries a skillOnly flag (sword-skill
+    // set moved into the Customize frame); decode changed.
     private static final String PROTOCOL_VERSION =
-            "34-spin1";
+            "35-customize1";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(SaoMod.MOD_ID, "main"),
             () -> PROTOCOL_VERSION,
@@ -1061,12 +1063,23 @@ public class ModNetwork {
      *  cost credits (creative free), attachments swap freely.
      *  No payload. */
     public static class OpenGgoPacket {
-        public OpenGgoPacket() {}
+        /** fix317: open the Customize frame on its sword-skill
+         *  set tab. That tab works even before シノン unlocks
+         *  GGOカスタマイズ (the gun slots stay locked server-side
+         *  in GgoWorkbenchMenu), so moving the set UI out of
+         *  ステイシアの窓 does not gate it behind her. */
+        private final boolean skillOnly;
 
-        public static void encode(OpenGgoPacket packet, FriendlyByteBuf buf) {}
+        public OpenGgoPacket(boolean skillOnly) {
+            this.skillOnly = skillOnly;
+        }
+
+        public static void encode(OpenGgoPacket packet, FriendlyByteBuf buf) {
+            buf.writeBoolean(packet.skillOnly);
+        }
 
         public static OpenGgoPacket decode(FriendlyByteBuf buf) {
-            return new OpenGgoPacket();
+            return new OpenGgoPacket(buf.readBoolean());
         }
 
         public static void handle(OpenGgoPacket packet,
@@ -1076,9 +1089,11 @@ public class ModNetwork {
                 ServerPlayer player = ctx.getSender();
                 // fix269: locked until シノン at the 総督府
                 // unlocks GGOカスタマイズ for this player.
+                boolean unlocked = player != null
+                        && com.example.saomod.ggo.GgoCustomize
+                                .isUnlocked(player);
                 if (player != null && player.isAlive()
-                        && !com.example.saomod.ggo.GgoCustomize
-                                .isUnlocked(player)) {
+                        && !unlocked && !packet.skillOnly) {
                     player.displayClientMessage(
                             net.minecraft.network.chat.Component.literal(
                                     com.example.saomod.ggo.GgoCustomize
@@ -1103,13 +1118,16 @@ public class ModNetwork {
                                                                     .create(player
                                                                             .level(),
                                                                             pos),
-                                                            true),
+                                                            true, !unlocked,
+                                                            packet.skillOnly),
                                     net.minecraft.network.chat.Component
                                             .translatable(
                                                     "container.saomod.ggo_workbench")),
                             buf -> {
                                 buf.writeBlockPos(pos);
                                 buf.writeBoolean(true);
+                                buf.writeBoolean(!unlocked);
+                                buf.writeBoolean(packet.skillOnly);
                             });
                 }
             });

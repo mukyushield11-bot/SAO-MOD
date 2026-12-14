@@ -104,33 +104,11 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
     private static final int WING_X = 14, WING_Y = 172, WING_W = 92, WING_H = 88;
     private static final int WING_BTN_X = WING_X + 10, WING_BTN_Y = WING_Y + 62;
     private static final int WING_BTN_W = 72, WING_BTN_H = 16;
-    // fix263/fix266: sword-skill set UI. The strip freed by
-    // fix254 holds four motion-slot chips (fix270: 空中と落下は
-    // 一つの枠。short label + set/empty
-    // only -- no truncated skill names); learned (開放) skills are
-    // icons in the empty bottom-right panel, dragged onto a chip.
+    // fix317: the sword-skill set UI moved to the Customize
+    // frame (GgoWorkbenchScreen skill tab / SkillSetPanel);
+    // this window only points at it.
     private static final int SET_X = 114, SET_Y = 148;
     private static final int SET_W = 252, SET_H = 26;
-    private static final int CHIP_W = 60, CHIP_GAP = 2;
-    // fix266: learned-skill icon tray, bottom-right empty area
-    // (right of the inventory, level with the WINGS panel).
-    private static final int TRAY_X = 276, TRAY_Y = 176;
-    private static final int TRAY_W = 90, TRAY_H = 88;
-    private static final int ICON = 20, ICON_COLS = 4, ICON_ROWS = 3;
-    private static final int ICON_X = TRAY_X + 5, ICON_Y = TRAY_Y + 18;
-    /** Skill being dragged from the tray (null = not dragging). */
-    private SwordSkill dragSkill;
-    private double dragX, dragY;
-    // fix316: dragging a set motion chip itself -- click on
-    // セット中 resets it, dragging it out resets it, and
-    // dropping it on another chip moves the skill there.
-    private SkillTree.MotionSlot dragFromSlot;
-    private double dragStartX, dragStartY;
-    private boolean dragMoved;
-    /** Click-selected skill: next chip click sets it (drag alt). */
-    private SwordSkill selectedSkill;
-    private int trayScroll; // in icon rows
-
 
     @Override
     protected void renderBg(GuiGraphics g, float partialTick,
@@ -219,11 +197,9 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
         // fix254: gun-customize (attachment) slots removed from
         // this window; customization is in the SAO menu Items /
         // inventory G tab / 総督府 workbench only.
-        // fix263: the freed strip holds the sword-skill set chips
-        // (drawn with labels in render()).
+        // fix317: sword-skill set is in Customize now; the strip
+        // just says where it went.
         panel(g, x + SET_X, y + SET_Y, SET_W, SET_H);
-        // fix266: learned-skill icon tray (bottom-right empty area).
-        panel(g, x + TRAY_X, y + TRAY_Y, TRAY_W, TRAY_H);
         // Inventory slot backdrops along the bottom.
         for (int i = 1; i < menu.slots.size(); i++) {
             var slot = menu.slots.get(i);
@@ -313,6 +289,9 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
         }
         drawCentered(g, "[ CLOSE ]", imageWidth / 2,
                 imageHeight - 12, TEXT);
+        // fix317: pointer to the moved sword-skill set.
+        drawCentered(g, "ソードスキルセットは Customize で",
+                SET_X + SET_W / 2, SET_Y + 8, TEXT_DIM);
         // fix165: wing panel labels.
         FairyWingLayer.WingState wing = wingState();
         g.drawString(font, "WINGS", WING_X + 8, WING_Y + 5, TEXT, false);
@@ -539,50 +518,6 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
             }
             return true;
         }
-        // fix266: learned-skill icons (left press starts a drag;
-        // a plain click selects, then a chip click sets it).
-        if (button == 0) {
-            SwordSkill icon = traySkillAt(rx, ry);
-            if (icon != null) {
-                dragSkill = icon;
-                dragFromSlot = null;
-                dragMoved = false;
-                dragX = mouseX;
-                dragY = mouseY;
-                selectedSkill = icon;
-                return true;
-            }
-        }
-        // fix266/fix316: motion-slot chips (drop target; click
-        // sets the selected skill, right-click clears). With no
-        // tray skill selected, pressing a セット中 chip starts
-        // dragging its skill: a plain click resets the slot,
-        // dragging it out and releasing resets it, and dropping
-        // it on another chip moves the skill to that motion.
-        for (SkillTree.MotionSlot slot : SkillTree.MotionSlot.values()) {
-            int cx = SET_X + 2 + slot.ordinal() * (CHIP_W + CHIP_GAP);
-            if (rx >= cx && rx < cx + CHIP_W
-                    && ry >= SET_Y + 2 && ry < SET_Y + SET_H - 2) {
-                if (button == 0 && selectedSkill != null) {
-                    sendSkillSet(slot, selectedSkill.id);
-                    selectedSkill = null;
-                } else if (button == 0) {
-                    SwordSkill set = SkillClientState.setSkill(slot);
-                    if (set != null) {
-                        dragSkill = set;
-                        dragFromSlot = slot;
-                        dragMoved = false;
-                        dragStartX = mouseX;
-                        dragStartY = mouseY;
-                        dragX = mouseX;
-                        dragY = mouseY;
-                    }
-                } else if (button == 1) {
-                    sendSkillSet(slot, "");
-                }
-                return true;
-            }
-        }
         boolean closeX = rx >= imageWidth - 34 && rx < imageWidth - 12
                 && ry >= 8 && ry < 30;
         boolean closeBtn = rx >= 150 && rx < 230
@@ -603,81 +538,12 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
     }
 
     @Override
-    public boolean mouseDragged(double mouseX, double mouseY, int button,
-                                double dragXAmount, double dragYAmount) {
-        if (dragSkill != null && button == 0) {
-            dragX = mouseX;
-            dragY = mouseY;
-            if (Math.abs(mouseX - dragStartX) > 4
-                    || Math.abs(mouseY - dragStartY) > 4) {
-                dragMoved = true;
-            }
-            return true;
-        }
-        return super.mouseDragged(mouseX, mouseY, button,
-                dragXAmount, dragYAmount);
-    }
-
-    @Override
-    public boolean mouseReleased(double mouseX, double mouseY, int button) {
-        if (dragSkill != null && button == 0) {
-            double rx = mouseX - leftPos;
-            double ry = mouseY - topPos;
-            SkillTree.MotionSlot target = null;
-            for (SkillTree.MotionSlot slot
-                    : SkillTree.MotionSlot.values()) {
-                int cx = SET_X + 2
-                        + slot.ordinal() * (CHIP_W + CHIP_GAP);
-                if (rx >= cx && rx < cx + CHIP_W
-                        && ry >= SET_Y + 2 && ry < SET_Y + SET_H - 2) {
-                    target = slot;
-                    break;
-                }
-            }
-            if (dragFromSlot != null) {
-                // fix316: click on セット中, or drag it out and
-                // release, resets the slot; dropping on another
-                // chip moves the skill there; dragging back onto
-                // its own chip cancels.
-                if (!dragMoved && target == dragFromSlot) {
-                    sendSkillSet(dragFromSlot, "");
-                } else if (dragMoved && target == null) {
-                    sendSkillSet(dragFromSlot, "");
-                } else if (dragMoved && target != null
-                        && target != dragFromSlot) {
-                    sendSkillSet(target, dragSkill.id);
-                    sendSkillSet(dragFromSlot, "");
-                }
-                selectedSkill = null;
-            } else if (target != null) {
-                sendSkillSet(target, dragSkill.id);
-                selectedSkill = null;
-            }
-            dragSkill = null;
-            dragFromSlot = null;
-            dragMoved = false;
-            return true;
-        }
-        return super.mouseReleased(mouseX, mouseY, button);
-    }
-
-    @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
         if (skillPage) {
             skillScroll -= (int) Math.signum(delta);
             int max = Math.max(0, SwordSkill.byCategory(selectedCategory)
                     .size() - SKILL_ROWS_VISIBLE);
             skillScroll = Math.max(0, Math.min(skillScroll, max));
-            return true;
-        }
-        // fix266: wheel over the icon tray scrolls its rows.
-        double rx = mouseX - leftPos;
-        double ry = mouseY - topPos;
-        if (rx >= TRAY_X && rx < TRAY_X + TRAY_W
-                && ry >= TRAY_Y && ry < TRAY_Y + TRAY_H) {
-            trayScroll -= (int) Math.signum(delta);
-            trayScroll = Math.max(0,
-                    Math.min(trayScroll, trayMaxScroll()));
             return true;
         }
         scrollLines -= (int) Math.signum(delta);
@@ -691,17 +557,7 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
         if (skillPage) {
             renderSkillPage(g, mouseX, mouseY);
         } else {
-            // fix266: motion chips + learned-skill icon tray +
-            // drag ghost (above the slots).
-            renderSkillSetChips(g, mouseX, mouseY);
-            renderSkillTray(g, mouseX, mouseY);
-            if (dragSkill != null) {
-                renderDragGhost(g);
-            } else {
-                renderTooltip(g, mouseX, mouseY);
-                renderChipTooltip(g, mouseX, mouseY);
-                renderTrayTooltip(g, mouseX, mouseY);
-            }
+            renderTooltip(g, mouseX, mouseY);
         }
         // fix198: only the ITEM back button (SKILL page) keeps a
         // tooltip; the SKILL / GGO icons are gone from this window.
@@ -712,304 +568,6 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
                 && ry >= SKILL_BTN_Y && ry < SKILL_BTN_Y + SKILL_BTN_H) {
             g.renderTooltip(font, Component.literal("アイテム詳細に戻る"),
                     mouseX, mouseY);
-        }
-    }
-
-    // ---- fix263/fix266: motion chips + icon tray (item page) ----
-
-    private void sendSkillSet(SkillTree.MotionSlot slot, String skillId) {
-        com.example.saomod.network.ModNetwork.CHANNEL.sendToServer(
-                new com.example.saomod.network.ModNetwork.SkillSetPacket(
-                        slot.ordinal(), skillId));
-    }
-
-    /** Learned skills in category order (creative: all). */
-    private List<SwordSkill> pickerSkills() {
-        List<SwordSkill> out = new ArrayList<>();
-        for (SwordSkill.Category category : SwordSkill.Category.values()) {
-            for (SwordSkill skill : SwordSkill.byCategory(category)) {
-                if (learnedClient(skill)) {
-                    out.add(skill);
-                }
-            }
-        }
-        return out;
-    }
-
-    /** Short chip label (full label overflows a 48px chip). */
-    private static String chipLabel(SkillTree.MotionSlot slot) {
-        return switch (slot) {
-            case NORMAL -> "通常";
-            case SPRINT -> "走り";
-            case AIR -> "空中・落下";
-            case SNEAK -> "スニーク";
-        };
-    }
-
-    private void renderSkillSetChips(GuiGraphics g, int mouseX, int mouseY) {
-        int x = leftPos;
-        int y = topPos;
-        for (SkillTree.MotionSlot slot : SkillTree.MotionSlot.values()) {
-            int cx = x + SET_X + 2 + slot.ordinal() * (CHIP_W + CHIP_GAP);
-            int cy = y + SET_Y + 2;
-            boolean hover = mouseX >= cx && mouseX < cx + CHIP_W
-                    && mouseY >= cy && mouseY < cy + SET_H - 4;
-            boolean dropTarget = dragSkill != null && hover
-                    && slot != dragFromSlot;
-            SwordSkill set = SkillClientState.setSkill(slot);
-            // fix316: while its skill is dragged out, the source
-            // chip previews as 空き (release resets / moves it).
-            if (slot == dragFromSlot && dragMoved) {
-                set = null;
-            }
-            g.fill(cx, cy, cx + CHIP_W, cy + SET_H - 4,
-                    dropTarget ? 0xD83B2E8F
-                            : hover ? 0xAA4A1668 : 0x664A1668);
-            frame(g, cx, cy, CHIP_W, SET_H - 4,
-                    dropTarget || hover ? CYAN : FRAME_DIM,
-                    dropTarget ? 2 : 1);
-            // fix266: short motion label + set/empty only; the full
-            // skill name is in the tooltip (no truncated names).
-            drawCentered(g, chipLabel(slot), cx + CHIP_W / 2, cy + 1,
-                    TEXT);
-            drawCentered(g, set == null ? "○ 空き" : "● セット中",
-                    cx + CHIP_W / 2, cy + 11,
-                    set == null ? 0xFF8A739E : 0xFFFFD75E);
-        }
-    }
-
-    private void renderChipTooltip(GuiGraphics g, int mouseX, int mouseY) {
-        double rx = mouseX - leftPos;
-        double ry = mouseY - topPos;
-        for (SkillTree.MotionSlot slot : SkillTree.MotionSlot.values()) {
-            int cx = SET_X + 2 + slot.ordinal() * (CHIP_W + CHIP_GAP);
-            if (rx >= cx && rx < cx + CHIP_W
-                    && ry >= SET_Y + 2 && ry < SET_Y + SET_H - 2) {
-                SwordSkill set = SkillClientState.setSkill(slot);
-                g.renderTooltip(font, List.of(
-                        Component.literal("動作枠: " + slot.label
-                                + (slot == SkillTree.MotionSlot.NORMAL
-                                        ? "（右長押し）" : "（左クリック）")),
-                        Component.literal(set == null
-                                ? "空き（武器の割当スキルが出る）"
-                                : "セット中: 《" + set.displayName + "》")
-                                .withStyle(ChatFormatting.GRAY),
-                        Component.literal("右下のアイコンをドラッグして"
-                                + "ここへ / セット中クリック・外へ"
-                                + "ドラッグ: リセット / 他の枠へ"
-                                + "ドラッグ: 移動")
-                                .withStyle(ChatFormatting.DARK_GRAY)),
-                        java.util.Optional.empty(), mouseX, mouseY);
-                return;
-            }
-        }
-    }
-
-    // ---- fix266: learned-skill icon tray (bottom-right) ----
-
-    private int trayMaxScroll() {
-        int rows = (pickerSkills().size() + ICON_COLS - 1) / ICON_COLS;
-        return Math.max(0, rows - ICON_ROWS);
-    }
-
-    /** Icon under the cursor (relative coords), or null. */
-    private SwordSkill traySkillAt(double rx, double ry) {
-        List<SwordSkill> skills = pickerSkills();
-        for (int i = 0; i < ICON_COLS * ICON_ROWS; i++) {
-            int index = trayScroll * ICON_COLS + i;
-            if (index >= skills.size()) {
-                break;
-            }
-            int ix = ICON_X + (i % ICON_COLS) * ICON;
-            int iy = ICON_Y + (i / ICON_COLS) * ICON;
-            if (rx >= ix && rx < ix + ICON - 2
-                    && ry >= iy && ry < iy + ICON - 2) {
-                return skills.get(index);
-            }
-        }
-        return null;
-    }
-
-    private void renderSkillTray(GuiGraphics g, int mouseX, int mouseY) {
-        int x = leftPos;
-        int y = topPos;
-        List<SwordSkill> skills = pickerSkills();
-        trayScroll = Math.max(0, Math.min(trayScroll, trayMaxScroll()));
-        g.drawString(font, "開放スキル", x + TRAY_X + 6, y + TRAY_Y + 5,
-                TEXT, false);
-        String count = skills.size() + "件";
-        g.drawString(font, count,
-                x + TRAY_X + TRAY_W - 6 - font.width(count),
-                y + TRAY_Y + 5, CYAN, false);
-        if (skills.isEmpty()) {
-            drawCentered(g, "開放済みなし", x + TRAY_X + TRAY_W / 2,
-                    y + TRAY_Y + 30, TEXT_DIM);
-            drawCentered(g, "EメニューSkillsで解放",
-                    x + TRAY_X + TRAY_W / 2, y + TRAY_Y + 44, TEXT_DIM);
-            return;
-        }
-        for (int i = 0; i < ICON_COLS * ICON_ROWS; i++) {
-            int index = trayScroll * ICON_COLS + i;
-            if (index >= skills.size()) {
-                break;
-            }
-            SwordSkill skill = skills.get(index);
-            int ix = x + ICON_X + (i % ICON_COLS) * ICON;
-            int iy = y + ICON_Y + (i / ICON_COLS) * ICON;
-            boolean hover = mouseX >= ix && mouseX < ix + ICON - 2
-                    && mouseY >= iy && mouseY < iy + ICON - 2;
-            drawSkillIcon(g, skill, ix, iy, hover,
-                    skill == selectedSkill);
-        }
-        // Footer: drag hint + scroll position.
-        String hint = trayMaxScroll() > 0
-                ? "ドラッグ→動作枠 ▼" + (trayScroll + 1) + "/"
-                        + (trayMaxScroll() + 1)
-                : "ドラッグ→動作枠";
-        drawCentered(g, hint, x + TRAY_X + TRAY_W / 2,
-                y + TRAY_Y + TRAY_H - 11, TEXT_DIM);
-    }
-
-    private void renderTrayTooltip(GuiGraphics g, int mouseX, int mouseY) {
-        SwordSkill skill = traySkillAt(mouseX - leftPos, mouseY - topPos);
-        if (skill == null) {
-            return;
-        }
-        List<Component> lines = new ArrayList<>();
-        lines.add(Component.literal("《" + skill.displayName + "》 ["
-                + skill.category.label + "]"
-                + (skill.hits > 1 ? " " + skill.hits + "連撃" : "")));
-        if (!skill.description.isEmpty()) {
-            lines.add(Component.literal(skill.description)
-                    .withStyle(ChatFormatting.GRAY));
-        }
-        lines.add(Component.literal("ドラッグして動作枠へ"
-                + "（クリック選択→枠クリックでも可）")
-                .withStyle(ChatFormatting.DARK_GRAY));
-        g.renderTooltip(font, lines, java.util.Optional.empty(),
-                mouseX, mouseY);
-    }
-
-    /** Dragged icon + name following the cursor. */
-    private void renderDragGhost(GuiGraphics g) {
-        int ix = (int) dragX - ICON / 2;
-        int iy = (int) dragY - ICON / 2;
-        drawSkillIcon(g, dragSkill, ix, iy, true, true);
-        String name = "《" + dragSkill.displayName + "》";
-        int tw = font.width(name);
-        g.fill(ix + ICON / 2 - tw / 2 - 3, iy + ICON + 1,
-                ix + ICON / 2 + tw / 2 + 3, iy + ICON + 12, 0xD82E0D47);
-        g.drawString(font, name, ix + ICON / 2 - tw / 2, iy + ICON + 2,
-                0xFFFFD75E, false);
-    }
-
-    /** Category colour for the icon frame / pictogram. */
-    private static int categoryColor(SwordSkill.Category category) {
-        return switch (category) {
-            case ONE_HAND_SWORD -> 0xFF7FD4FF;
-            case RAPIER -> 0xFFFFD75E;
-            case GREATSWORD -> 0xFFFF9A3D;
-            case DAGGER -> 0xFFB8FF7F;
-            case CURVED -> 0xFF7FFFC8;
-            case KATANA -> 0xFFFF7FA8;
-            case MARTIAL -> 0xFFFFC87F;
-            case DUAL_WIELD -> 0xFFC87FFF;
-            case OSS -> 0xFFFFFFFF;
-            case OTHER -> 0xFF9AD1FF;
-        };
-    }
-
-    /**
-     * fix266: 18px skill icon -- category-coloured frame, kind
-     * pictogram (slash / thrust / multi / dash / burst / shield /
-     * megaphone / bow / disarm / stun stars), gold corner dot when
-     * set in some motion slot.
-     */
-    private void drawSkillIcon(GuiGraphics g, SwordSkill skill, int ix,
-                               int iy, boolean hover, boolean selected) {
-        int size = ICON - 2;
-        int color = categoryColor(skill.category);
-        g.fill(ix, iy, ix + size, iy + size,
-                hover ? 0xD83B2E8F : SLOT_BG);
-        frame(g, ix, iy, size, size,
-                selected ? CYAN : hover ? TEXT : color,
-                selected ? 2 : 1);
-        int cx = ix + size / 2;
-        int cy = iy + size / 2;
-        switch (skill.kind) {
-            case SLASH -> line(g, cx - 5, cy + 5, cx + 5, cy - 5, color);
-            case THRUST -> {
-                line(g, cx - 6, cy, cx + 4, cy, color);
-                line(g, cx + 1, cy - 3, cx + 5, cy, color);
-                line(g, cx + 1, cy + 3, cx + 5, cy, color);
-            }
-            case MULTI -> {
-                line(g, cx - 6, cy + 4, cx + 2, cy - 4, color);
-                line(g, cx - 3, cy + 6, cx + 5, cy - 2, color);
-                line(g, cx - 6, cy - 1, cx - 1, cy - 6, color);
-            }
-            case DASH -> {
-                line(g, cx - 6, cy - 4, cx - 1, cy - 4, color);
-                line(g, cx - 6, cy, cx + 1, cy, color);
-                line(g, cx - 6, cy + 4, cx - 1, cy + 4, color);
-                line(g, cx + 1, cy - 4, cx + 6, cy, color);
-                line(g, cx + 1, cy + 4, cx + 6, cy, color);
-            }
-            case AOE -> {
-                line(g, cx, cy - 6, cx, cy + 6, color);
-                line(g, cx - 6, cy, cx + 6, cy, color);
-                line(g, cx - 4, cy - 4, cx + 4, cy + 4, color);
-                line(g, cx - 4, cy + 4, cx + 4, cy - 4, color);
-            }
-            case DEFENSE -> {
-                frame(g, cx - 5, cy - 6, 11, 10, color, 2);
-                line(g, cx - 5, cy + 4, cx, cy + 7, color);
-                line(g, cx + 5, cy + 4, cx, cy + 7, color);
-            }
-            case TAUNT -> {
-                line(g, cx - 5, cy - 2, cx + 3, cy - 6, color);
-                line(g, cx - 5, cy + 2, cx + 3, cy + 6, color);
-                line(g, cx + 3, cy - 6, cx + 3, cy + 6, color);
-                line(g, cx - 5, cy - 2, cx - 5, cy + 2, color);
-            }
-            case RANGED -> {
-                line(g, cx - 3, cy - 6, cx - 6, cy, color);
-                line(g, cx - 6, cy, cx - 3, cy + 6, color);
-                line(g, cx - 3, cy - 6, cx - 3, cy + 6, color);
-                line(g, cx - 4, cy, cx + 6, cy, color);
-            }
-            case DISARM -> {
-                line(g, cx - 5, cy + 5, cx + 5, cy - 5, color);
-                line(g, cx - 5, cy - 5, cx + 5, cy + 5, 0xFFFF5555);
-            }
-            case STUN_AOE -> {
-                for (int i = 0; i < 6; i++) {
-                    double a = i * Math.PI / 3;
-                    int px = cx + (int) Math.round(Math.cos(a) * 5);
-                    int py = cy + (int) Math.round(Math.sin(a) * 5);
-                    g.fill(px - 1, py - 1, px + 1, py + 1, color);
-                }
-                g.fill(cx - 1, cy - 1, cx + 1, cy + 1, color);
-            }
-        }
-        // Gold dot: already set in some motion slot.
-        for (SkillTree.MotionSlot slot : SkillTree.MotionSlot.values()) {
-            if (SkillClientState.setSkill(slot) == skill) {
-                g.fill(ix + size - 4, iy + 1, ix + size - 1, iy + 4,
-                        0xFFFFD75E);
-                break;
-            }
-        }
-    }
-
-    /** Thick pixel line (Bresenham, 2px brush). */
-    private static void line(GuiGraphics g, int x1, int y1, int x2, int y2,
-                             int color) {
-        int steps = Math.max(Math.abs(x2 - x1), Math.abs(y2 - y1));
-        for (int i = 0; i <= steps; i++) {
-            int px = steps == 0 ? x1 : x1 + (x2 - x1) * i / steps;
-            int py = steps == 0 ? y1 : y1 + (y2 - y1) * i / steps;
-            g.fill(px, py, px + 2, py + 2, color);
         }
     }
 
