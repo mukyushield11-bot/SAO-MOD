@@ -1050,10 +1050,36 @@ public final class SkillTree {
         return data(player).getInt("progress_" + unique.id);
     }
 
-    /** 動作スロットにセットされた技。無ければ null。 */
+    /** fix465: 武器種別ごとのセットキー。主手の武器カテゴリ
+     *  （SWORD / RAPIER / KATANA ...、素手は EMPTY、神器は
+     *  SHINKI）。セットはこのキーごとに別々に保存される。 */
+    public static String weaponSetKey(Player player) {
+        if (WeaponCategories.isShinki(player.getMainHandItem())) {
+            return "SHINKI";
+        }
+        String weapon = weaponCategoryId(player.getMainHandItem());
+        return weapon != null ? weapon : "EMPTY";
+    }
+
+    private static String setTagKey(String weaponKey, MotionSlot slot) {
+        return "set_" + weaponKey + "_" + slot.name();
+    }
+
+    /** 動作スロットにセットされた技（今の武器種別分）。
+     *  無ければ null。fix465以前の共通セットは、今の武器で
+     *  使える技のときだけ引き継ぐ（刀でマザーズ・ロザリオ
+     *  のような付け違いは発動しない）。 */
     public static SwordSkill setSkill(Player player, MotionSlot slot) {
-        String id = data(player).getString("set_" + slot.name());
-        return id.isEmpty() ? null : SwordSkill.byId(id);
+        CompoundTag tag = data(player);
+        String id = tag.getString(
+                setTagKey(weaponSetKey(player), slot));
+        if (!id.isEmpty()) {
+            return SwordSkill.byId(id);
+        }
+        SwordSkill legacy = SwordSkill.byId(
+                tag.getString("set_" + slot.name()));
+        return legacy != null && canUseWithHeld(player, legacy)
+                ? legacy : null;
     }
 
     // ------------------------------------------------------------------
@@ -1068,7 +1094,10 @@ public final class SkillTree {
         }
         MotionSlot slot = slots[slotOrdinal];
         CompoundTag tag = data(player);
+        String weaponKey = weaponSetKey(player);
         if (skillId == null || skillId.isEmpty()) {
+            tag.remove(setTagKey(weaponKey, slot));
+            // 共通セットの引き継ぎ分も消す（外したのに戻らない）。
             tag.remove("set_" + slot.name());
         } else {
             SwordSkill skill = SwordSkill.byId(skillId);
@@ -1087,7 +1116,17 @@ public final class SkillTree {
                 sync(player);
                 return;
             }
-            tag.putString("set_" + slot.name(), skill.id);
+            // fix465: 今持っている武器に付けられない技は
+            // セット自体を拒否する（カスタマイズでも非表示）。
+            if (!canUseWithHeld(player, skill)) {
+                player.displayClientMessage(Component.literal(
+                        "《" + skill.displayName
+                                + "》は今の武器には付けられない"),
+                        true);
+                sync(player);
+                return;
+            }
+            tag.putString(setTagKey(weaponKey, slot), skill.id);
             player.displayClientMessage(Component.literal(
                     slot.label + "に《" + skill.displayName + "》をセット"),
                     true);
@@ -1514,9 +1553,34 @@ public final class SkillTree {
         for (int i = 0; i < learnedTag.size(); i++) {
             learned.add(learnedTag.getString(i));
         }
+        // fix465: 武器種別ごとのセットを "KEY=id;KEY2=id2"
+        // 形式でまとめて送る（パケット形式は不変）。共通
+        // セット（旧）は "*=id" として含める。
         String[] sets = new String[MotionSlot.values().length];
         for (MotionSlot slot : MotionSlot.values()) {
-            sets[slot.ordinal()] = tag.getString("set_" + slot.name());
+            StringBuilder encoded = new StringBuilder();
+            String legacy = tag.getString("set_" + slot.name());
+            if (!legacy.isEmpty()) {
+                encoded.append("*=").append(legacy);
+            }
+            for (String key : tag.getAllKeys()) {
+                String prefix = "set_";
+                String suffix = "_" + slot.name();
+                if (key.startsWith(prefix) && key.endsWith(suffix)
+                        && key.length() > prefix.length()
+                                + suffix.length()) {
+                    String id = tag.getString(key);
+                    if (!id.isEmpty()) {
+                        if (encoded.length() > 0) {
+                            encoded.append(';');
+                        }
+                        encoded.append(key.substring(prefix.length(),
+                                key.length() - suffix.length()))
+                                .append('=').append(id);
+                    }
+                }
+            }
+            sets[slot.ordinal()] = encoded.toString();
         }
         int[] progress = new int[UniqueSkill.values().length];
         boolean[] uniques = new boolean[UniqueSkill.values().length];
@@ -1885,11 +1949,19 @@ public final class SkillTree {
                     || "KNIFE".equals(weapon);
             case CURVED -> "CURVED".equals(weapon);
             case KATANA -> "KATANA".equals(weapon);
-            case MARTIAL -> true;
+            case MARTIAL -> player.getMainHandItem().isEmpty();
             case DUAL_WIELD -> DualWield.isDualWielding(player)
                     && hasUnique(player, UniqueSkill.DUAL_WIELD);
-            case OSS -> "SWORD".equals(weapon) || "RAPIER".equals(weapon)
-                    || "CURVED".equals(weapon) || "KATANA".equals(weapon);
+            // fix465: OSSは技ごとに武器固定。マザーズ・
+            // ロザリオは片手剣のみ（刀・細剣・曲刀では不可。
+            // マクアフィテル／ラディアントの専用経路は別）。
+            case OSS -> switch (skill.id) {
+                case "mothers_rosario" -> "SWORD".equals(weapon);
+                case "starry_tear" -> "RAPIER".equals(weapon);
+                case "volcanic_blazer" ->
+                        "GREATSWORD".equals(weapon);
+                default -> false;
+            };
             case OTHER -> otherCanUse(player, skill, weapon);
         };
     }
@@ -1917,7 +1989,7 @@ public final class SkillTree {
             case "photon_slash", "horizontal_slash" ->
                     "SWORD".equals(weapon) || "LIGHTBLADE".equals(weapon);
             case "iaido" -> "KATANA".equals(weapon);
-            default -> weapon != null;
+            default -> false;
         };
     }
 

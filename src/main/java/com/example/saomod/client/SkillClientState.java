@@ -2,8 +2,11 @@ package com.example.saomod.client;
 
 import com.example.saomod.ability.SkillTree;
 import com.example.saomod.ability.SwordSkill;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
+import net.minecraft.client.Minecraft;
 
 /**
  * fix182: client copy of the owner's skill-tree state (learned skills,
@@ -14,8 +17,9 @@ import java.util.Set;
 public final class SkillClientState {
 
     private static final Set<String> LEARNED = new HashSet<>();
-    private static final String[] SETS =
-            new String[SkillTree.MotionSlot.values().length];
+    // fix465: 武器種別キー -> スロットごとの技ID。
+    // "*" は旧共通セット。
+    private static final Map<String, String[]> SETS = new HashMap<>();
     private static int[] progress =
             new int[SkillTree.UniqueSkill.values().length];
     private static boolean[] uniques =
@@ -34,10 +38,6 @@ public final class SkillClientState {
     private static int buffCooldown;
     private static long buffSyncedMs;
 
-    static {
-        java.util.Arrays.fill(SETS, "");
-    }
-
     private SkillClientState() {}
 
     public static void apply(String learnedCsv, String[] sets,
@@ -52,9 +52,22 @@ public final class SkillClientState {
                 LEARNED.add(id);
             }
         }
-        for (int i = 0; i < SETS.length; i++) {
-            SETS[i] = sets != null && i < sets.length && sets[i] != null
-                    ? sets[i] : "";
+        SETS.clear();
+        if (sets != null) {
+            for (int i = 0; i < sets.length
+                    && i < SkillTree.MotionSlot.values().length; i++) {
+                if (sets[i] == null || sets[i].isEmpty()) {
+                    continue;
+                }
+                // "KEY=id;KEY2=id2"（旧形式の素のIDは "*" 扱い）
+                for (String part : sets[i].split(";")) {
+                    int eq = part.indexOf('=');
+                    String key = eq > 0 ? part.substring(0, eq) : "*";
+                    String id = eq > 0 ? part.substring(eq + 1) : part;
+                    SETS.computeIfAbsent(key, k -> new String[
+                            SkillTree.MotionSlot.values().length])[i] = id;
+                }
+            }
         }
         SkillClientState.progress = progress;
         SkillClientState.uniques = uniques;
@@ -73,9 +86,25 @@ public final class SkillClientState {
         return LEARNED.contains(skill.id);
     }
 
+    /** fix465: 今持っている武器種別分のセット。旧共通
+     *  セットは今の武器で使える技のときだけ表示する。 */
     public static SwordSkill setSkill(SkillTree.MotionSlot slot) {
-        String id = SETS[slot.ordinal()];
-        return id.isEmpty() ? null : SwordSkill.byId(id);
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null) {
+            return null;
+        }
+        String[] mine = SETS.get(SkillTree.weaponSetKey(mc.player));
+        String id = mine != null ? mine[slot.ordinal()] : null;
+        if (id != null && !id.isEmpty()) {
+            return SwordSkill.byId(id);
+        }
+        String[] legacy = SETS.get("*");
+        SwordSkill skill = legacy != null
+                && legacy[slot.ordinal()] != null
+                ? SwordSkill.byId(legacy[slot.ordinal()]) : null;
+        return skill != null
+                && SkillTree.canUseWithHeld(mc.player, skill)
+                ? skill : null;
     }
 
     public static int uniqueProgress(SkillTree.UniqueSkill unique) {

@@ -113,14 +113,21 @@ public class SkillSetPanel {
                 new ModNetwork.SkillSetPacket(slot.ordinal(), skillId));
     }
 
-    /** Learned skills in category order (creative: all). */
+    /** fix465: Learned skills that can be attached to the
+     *  weapon currently held (creative: all learned check
+     *  skipped, weapon check kept). Skills that cannot be
+     *  attached to this weapon are not shown at all. */
     private List<SwordSkill> pickerSkills() {
         Minecraft mc = Minecraft.getInstance();
         boolean creative = mc.player != null && mc.player.isCreative();
         List<SwordSkill> out = new ArrayList<>();
+        if (mc.player == null) {
+            return out;
+        }
         for (SwordSkill.Category category : SwordSkill.Category.values()) {
             for (SwordSkill skill : SwordSkill.byCategory(category)) {
-                if (creative || SkillClientState.isLearned(skill)) {
+                if ((creative || SkillClientState.isLearned(skill))
+                        && SkillTree.canUseWithHeld(mc.player, skill)) {
                     out.add(skill);
                 }
             }
@@ -333,7 +340,10 @@ public class SkillSetPanel {
         cornerBrackets(g, x, y, W, H);
         g.drawString(font(), "SWORD SKILL SET / ソードスキルセット",
                 x + 8, y + 5, TEXT, false);
-        String hint = "アイコンをドラッグ→動作枠";
+        Minecraft mc = Minecraft.getInstance();
+        String hint = mc.player == null ? "アイコンをドラッグ→動作枠"
+                : "武器種別 " + SkillTree.weaponSetKey(mc.player)
+                        + " 用セット";
         g.drawString(font(), hint, x + W - 8 - font().width(hint),
                 y + 5, TEXT_DIM, false);
 
