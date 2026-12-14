@@ -1,5 +1,6 @@
 package com.example.saomod.client;
 
+import com.example.saomod.ModItems;
 import com.example.saomod.SaoMod;
 import com.example.saomod.WeaponCategories;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -24,6 +25,9 @@ import org.lwjgl.opengl.GL11;
  * breathes behind/around it in container screens (inventory,
  * creative, chests, ステイシアの窓, ...) and on the hotbar.
  * Client only, no protocol change, no new mixin.
+ *
+ * fix363: the four material ingots （ギガスシダー / 大鏡 / 黒鉄 /
+ * クリスタライト) glow the same way in their own colour.
  */
 @Mod.EventBusSubscriber(modid = SaoMod.MOD_ID, value = Dist.CLIENT)
 public final class InventoryGlow {
@@ -33,7 +37,26 @@ public final class InventoryGlow {
 
     private static boolean glows(ItemStack stack) {
         return WeaponCategories.isShinki(stack)
-                || WeaponCategories.isUniqueItem(stack);
+                || WeaponCategories.isUniqueItem(stack)
+                || ingotColor(stack) != 0;
+    }
+
+    /** fix363: halo colour for the material ingots, 0 = not an
+     *  ingot. Matches each ingot texture's mid tone, boosted. */
+    private static int ingotColor(ItemStack stack) {
+        if (stack.is(ModItems.GIGAS_CEDAR_INGOT.get())) {
+            return 0x8FE05A;
+        }
+        if (stack.is(ModItems.LARGE_MIRROR_INGOT.get())) {
+            return 0xBFE8F5;
+        }
+        if (stack.is(ModItems.BLACK_IRON_INGOT.get())) {
+            return 0x8E6AD8;
+        }
+        if (stack.is(ModItems.CRYSTALLITE_INGOT.get())) {
+            return 0x3ED2F5;
+        }
+        return 0;
     }
 
     @SubscribeEvent
@@ -89,7 +112,10 @@ public final class InventoryGlow {
      *  in perfect lockstep. */
     private static void drawGlow(GuiGraphics g, ItemStack stack,
                                  int x, int y) {
-        int rgb = SwordGlowRenderer.colorFor(stack);
+        int rgb = ingotColor(stack);
+        if (rgb == 0) {
+            rgb = SwordGlowRenderer.colorFor(stack);
+        }
         if (rgb == 0) {
             // エリュシデータ glows black in-world (fix140); an
             // additive black halo would be invisible, so use the
