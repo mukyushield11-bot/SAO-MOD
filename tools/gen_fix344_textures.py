@@ -276,7 +276,7 @@ def draw_scythe():
 
 def draw_hatchet():
     cv = Canvas((9, 57))
-    wood, steel = (140, 96, 56), (172, 188, 200)
+    wood, steel = (140, 96, 56), (138, 154, 168)
     for i in range(8):
         s0, s1 = i * 6.0, (i + 1) * 6.0
         f = 1.0 if i % 2 == 0 else 0.82
@@ -287,7 +287,7 @@ def draw_hatchet():
     # head: poll left of handle top, wedge blade to the right (image coords)
     head = [(28, 31), (30, 17), (37, 10), (50, 9), (59, 15), (58, 28),
             (52, 37), (44, 33), (37, 33)]
-    cv.poly_xy(head, shade(steel, 1.0))
+    cv.poly_xy(head, shade(steel, 1.08))
     cv.poly_xy([(37, 33), (44, 33), (52, 37), (58, 28), (56, 22),
                 (45, 27), (37, 27)], shade(steel, 0.62))   # lower shade
     cv.poly_xy([(50, 9), (59, 15), (58, 28), (52, 37), (50, 30),
