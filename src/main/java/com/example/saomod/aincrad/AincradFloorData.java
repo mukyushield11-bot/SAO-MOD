@@ -47,6 +47,10 @@ public class AincradFloorData extends SavedData {
      *  1024 grid. A generated floor without this bit was built
      *  at the old size/centre and regenerates once on visit. */
     private final BitSet layout427 = new BitSet(100);
+    /** fix432: floors generated with the unified theme /
+     *  whole-dungeon layout. A generated floor without this
+     *  bit regenerates once on visit (like fix427). */
+    private final BitSet layout432 = new BitSet(100);
     /** Recently visited floors, oldest first (gate chunks forced). */
     private final List<Integer> recent = new ArrayList<>();
     /** fix427: has this floor been generated at doubled size? */
@@ -57,6 +61,18 @@ public class AincradFloorData extends SavedData {
     public void markLayout427(int floor) {
         if (floor >= 1 && floor <= 100 && !layout427.get(floor - 1)) {
             layout427.set(floor - 1);
+            setDirty();
+        }
+    }
+
+    /** fix432: has this floor been generated unified? */
+    public boolean hasLayout432(int floor) {
+        return floor >= 1 && floor <= 100 && layout432.get(floor - 1);
+    }
+
+    public void markLayout432(int floor) {
+        if (floor >= 1 && floor <= 100 && !layout432.get(floor - 1)) {
+            layout432.set(floor - 1);
             setDirty();
         }
     }
@@ -206,6 +222,7 @@ public class AincradFloorData extends SavedData {
         data.decor334.or(BitSet.valueOf(tag.getLongArray("decor334")));
         data.decor335.or(BitSet.valueOf(tag.getLongArray("decor335")));
         data.layout427.or(BitSet.valueOf(tag.getLongArray("layout427")));
+        data.layout432.or(BitSet.valueOf(tag.getLongArray("layout432")));
         data.whiteWyrmNestBuilt = tag.getBoolean("white_wyrm_nest");
         data.whiteWyrmRespawnAt = tag.getLong("white_wyrm_respawn_at");
         data.whiteWyrmDungRefillAt =
@@ -227,6 +244,7 @@ public class AincradFloorData extends SavedData {
         tag.putLongArray("decor334", decor334.toLongArray());
         tag.putLongArray("decor335", decor335.toLongArray());
         tag.putLongArray("layout427", layout427.toLongArray());
+        tag.putLongArray("layout432", layout432.toLongArray());
         tag.putBoolean("white_wyrm_nest", whiteWyrmNestBuilt);
         tag.putLong("white_wyrm_respawn_at", whiteWyrmRespawnAt);
         tag.putLong("white_wyrm_dung_refill_at", whiteWyrmDungRefillAt);

@@ -249,6 +249,18 @@ import net.minecraftforge.registries.RegistryObject;
  * avenues in their theme colours, on top of denser small
  * buildings, ruins and props.
  *
+ * fix432: one theme per floor (the band theme) across the
+ * whole island -- quadrant themes and the cross walls dividing
+ * the quadrants are gone; only the town / settlements / gate
+ * safe circles stay separate. Nine floors (27 / 37 / 50 / 53 /
+ * 58 / 65 / 73 / 84 / 93) have no labyrinth district at all:
+ * the maze covers the whole floor (38x38 cells clipped to the
+ * island disc, rim wall, entry at the transfer-gate plaza,
+ * which stays a 20-block safe pocket), with no field, landmark,
+ * settlements or outer districts. Already-generated floors
+ * regenerate once on next visit (layout432 bit, progression
+ * kept), like fix427.
+ *
  * fix332: floor 55's field has the ice dragon's nest
  * (氷のドラゴンの巣) on the west side: a snow / packed-ice bowl
  * with an ice-spike rim, 白竜の排泄物ブロック inside (breaking
@@ -332,6 +344,21 @@ public class Aincrad {
         return quadrantRoles(floor)[1];
     }
 
+    /**
+     * fix432: floors with no labyrinth district -- the whole
+     * floor is one dungeon (maze from rim to rim, entry at the
+     * transfer gate). A few floors only, spread over the bands
+     * from 21 up (27 迷宮区ロンバール / 50 迷路のような下町 /
+     * 65 古城迷宮 fit canonically); canonical boss floors, the
+     * main town, floor 22 (no monsters) and floor 100 are out.
+     */
+    static boolean wholeDungeonFloor(int floor) {
+        return switch (floor) {
+            case 27, 37, 50, 53, 58, 65, 73, 84, 93 -> true;
+            default -> false;
+        };
+    }
+
     /** Quadrant index of an offset, or -1 on the cross axes. */
     private static int quadrantOf(int dx, int dz) {
         if (dx == 0 || dz == 0) {
@@ -365,28 +392,14 @@ public class Aincrad {
     /**
      * fix257: terrain theme per quadrant (index = quadrant
      * 0=NE 1=NW 2=SE 3=SW, value = BAND_NAMES index).
-     * Deterministic per floor: ~40% of floors use one theme for
-     * the whole floor, the rest shuffle the ten themes and give
-     * each quadrant a different one, so 100 floors do not all
-     * read as the same map.
+     * fix432: unified -- every quadrant wears the floor's band
+     * theme, so a floor reads as one world (town aside).
      */
     private static int[] quadrantThemes(int floor) {
-        Random random = new Random(0x51A0F257L + floor * 15485863L);
-        if (random.nextInt(100) < 40) {
-            int theme = random.nextInt(BAND_NAMES.length);
-            return new int[]{theme, theme, theme, theme};
-        }
-        int[] pool = new int[BAND_NAMES.length];
-        for (int i = 0; i < pool.length; i++) {
-            pool[i] = i;
-        }
-        for (int i = pool.length - 1; i > 0; i--) {
-            int j = random.nextInt(i + 1);
-            int tmp = pool[i];
-            pool[i] = pool[j];
-            pool[j] = tmp;
-        }
-        return new int[]{pool[0], pool[1], pool[2], pool[3]};
+        // fix432: one theme per floor (its band theme) across
+        // the whole island; quadrants no longer differ.
+        int theme = bandFor(floor);
+        return new int[]{theme, theme, theme, theme};
     }
 
     private static int themeForQuadrant(int floor, int quadrant) {
@@ -396,17 +409,11 @@ public class Aincrad {
         return quadrantThemes(floor)[quadrant];
     }
 
-    /** Arrival label: unified theme, or the four quadrant themes. */
+    /** Arrival label suffix (fix432: unified theme). */
     private static String quadrantThemeLabel(int floor) {
-        int[] themes = quadrantThemes(floor);
-        if (themes[0] == themes[1] && themes[0] == themes[2]
-                && themes[0] == themes[3]) {
-            return "全区画" + BAND_NAMES[themes[0]];
-        }
-        return "北東" + BAND_NAMES[themes[0]]
-                + "／北西" + BAND_NAMES[themes[1]]
-                + "／南東" + BAND_NAMES[themes[2]]
-                + "／南西" + BAND_NAMES[themes[3]];
+        return wholeDungeonFloor(floor)
+                ? "階層全体が迷宮"
+                : BAND_NAMES[bandFor(floor)];
     }
 
     /**
@@ -468,7 +475,10 @@ public class Aincrad {
             }
             // Outside the labyrinth rectangle (with margin), so
             // the safe circle does not swallow the maze entrance.
-            if (dx >= maze.x0() - 10 && dx <= maze.x0() + maze.n() * DUNGEON_CELL + 10
+            // fix432: whole-dungeon floors have no outside -- the
+            // gate plaza is the maze entrance, so no avoidance.
+            if (!wholeDungeonFloor(floor)
+                    && dx >= maze.x0() - 10 && dx <= maze.x0() + maze.n() * DUNGEON_CELL + 10
                     && dz >= maze.z0() - 10
                     && dz <= maze.z0() + maze.n() * DUNGEON_CELL + 10) {
                 continue;
@@ -552,7 +562,9 @@ public class Aincrad {
      *  radius-80 floors use closer spots that fit the island). */
     private static List<int[]> settlementCenters(int floor, int cx, int cz) {
         List<int[]> out = new ArrayList<>();
-        if (floor >= 2) {
+        // fix432: whole-dungeon floors have no settlements --
+        // the gate safe pocket is the only town ground.
+        if (floor >= 2 && !wholeDungeonFloor(floor)) {
             int[] sign = QUADRANT_SIGNS[landmarkQuadrant(floor)];
             int f = scaleFor(floor) / 2;
             int[][] spots = {{70 * f, 34 * f}, {34 * f, 70 * f}};
@@ -611,6 +623,11 @@ public class Aincrad {
         if (!isSafeZone(floor, c.getX(), c.getZ(),
                 entity.getX(), entity.getZ())) {
             return false;
+        }
+        // fix432: on whole-dungeon floors the gate safe pocket
+        // sits inside the maze rectangle and still counts.
+        if (wholeDungeonFloor(floor)) {
+            return true;
         }
         DungeonGeom g = dungeonGeom(floor, c.getX(), c.getZ());
         double x = entity.getX();
@@ -942,12 +959,12 @@ public class Aincrad {
             case 100 -> "紅玉宮";
             default -> BAND_NAMES[(floor - 1) / 10] + "・" + FEATURE_NAMES[featureFor(floor)];
         };
-        // fix257/fix287: floors 1-20 name their quadrant themes.
-        if (quadrantGateFloor(floor)) {
+        // fix432: one theme per floor; whole-dungeon floors say
+        // so, canonical floors name their band theme (the
+        // default label already contains it).
+        if (wholeDungeonFloor(floor)) {
             return base + "（" + quadrantThemeLabel(floor) + "）";
         }
-        // fix251: canonical floors above 10 also name their band
-        // terrain theme (the default label already contains it).
         boolean canonical = !base.startsWith(BAND_NAMES[(floor - 1) / 10]);
         return floor > 10 && canonical
                 ? base + "（" + BAND_NAMES[(floor - 1) / 10] + "）" : base;
@@ -1356,16 +1373,18 @@ public class Aincrad {
         AincradFloorData data = AincradFloorData.get(level);
         // fix427: floors generated at the old size/centre
         // regenerate once at the doubled size on the 1024 grid.
-        // Player progression (unlocked/cleared/visited) lives on
-        // the player, not here, so it is kept; the old island
-        // remains at its old coordinates but is no longer used.
+        // fix432: same one-time regeneration for the unified
+        // theme / whole-dungeon layout. Player progression
+        // (unlocked/cleared/visited) lives on the player, not
+        // here, so it is kept.
         boolean regenerate427 = data.isGenerated(floor)
-                && !data.hasLayout427(floor);
+                && !data.hasLayout432(floor);
         if (regenerate427) {
             data.clearRetrofitsForLayout427(floor);
             SaoMod.LOGGER.info(
-                    "Aincrad floor {} regenerating at doubled size "
-                            + "(fix427)", floor);
+                    "Aincrad floor {} regenerating for unified "
+                            + "theme / whole-dungeon layout "
+                            + "(fix432)", floor);
         }
         if (data.isGenerated(floor) && !regenerate427) {
             // fix307: one-time peripheral-gate retrofit.
@@ -1389,6 +1408,7 @@ public class Aincrad {
         if (!regenerate427 && hasGenerationMarker(level, cx, cz)) {
             data.markGenerated(floor);
             data.markLayout427(floor);
+            data.markLayout432(floor);
             retrofitPeripheralLayout(level, floor, data);
             ensureWhiteWyrmNest(level, floor, data);
             ensureFloorDecor(level, floor, data);
@@ -1410,9 +1430,14 @@ public class Aincrad {
                 new BlockPos(cx, SURFACE_Y, cz)).isAir()) {
             clearOldFloor(level, floor, cx, cz);
         }
+        // fix432: whole-dungeon floors are maze rim to rim --
+        // no roads, field, landmark, settlements or districts.
+        boolean whole = wholeDungeonFloor(floor);
         buildIsland(level, floor, cx, cz, s, random);
-        buildRoadsAndPlaza(level, floor, cx, cz, s);
-        buildQuadrantRoads(level, floor, cx, cz, s);
+        if (!whole) {
+            buildRoadsAndPlaza(level, floor, cx, cz, s);
+            buildQuadrantRoads(level, floor, cx, cz, s);
+        }
         // fix307: the centre transfer-gate plaza / main town is
         // floor 1 only. Floors 2-100 keep their roads, landmarks,
         // settlements and outer districts, but no centre plaza,
@@ -1420,27 +1445,32 @@ public class Aincrad {
         if (mainTownFloor(floor)) {
             buildTransferGatePlaza(level, cx, cz, s);
         }
-        scatter(level, floor, cx, cz, s, random);
-        buildFeature(level, floor, cx, cz, s, random);
-        buildLandmark(level, floor, cx, cz, s, random);
-        if (floor >= 2) {
-            buildFloorSettlements(level, floor, cx, cz, s);
+        int outer = 0;
+        if (!whole) {
+            scatter(level, floor, cx, cz, s, random);
+            buildFeature(level, floor, cx, cz, s, random);
+            buildLandmark(level, floor, cx, cz, s, random);
+            if (floor >= 2) {
+                buildFloorSettlements(level, floor, cx, cz, s);
+            }
+            // fix195: fill the widened island with outer
+            // districts, then field terrain (which only touches
+            // open ground) and the boss arena / dungeon last.
+            outer = buildOuterDistricts(level, floor, cx, cz, s, random);
+            buildFieldTerrain(level, floor, cx, cz, s, random);
         }
-        // fix195: fill the widened island with outer districts,
-        // then field terrain (which only touches open ground) and
-        // the boss arena / dungeon last.
-        int outer = buildOuterDistricts(level, floor, cx, cz, s, random);
-        buildFieldTerrain(level, floor, cx, cz, s, random);
         // fix251: two themed landmarks in the field quadrants
         // (floors 11+; 1-10 keep their dedicated builds; fix287
         // makes 11-20 follow each quadrant's theme). Runs
         // before the dungeon-field ruins, whose plotClear check
         // then keeps ruins off these structures, and before the
         // quadrant walls / boss arena, which stay untouched.
-        buildBandThemeLandmarks(level, floor, cx, cz, s);
-        // fix220: dungeon ruins everywhere outside towns/villages.
-        buildDungeonFieldRuins(level, floor, cx, cz, s);
-        buildQuadrantWalls(level, floor, cx, cz, s);
+        if (!whole) {
+            buildBandThemeLandmarks(level, floor, cx, cz, s);
+            // fix220: dungeon ruins outside towns/villages.
+            buildDungeonFieldRuins(level, floor, cx, cz, s);
+        }
+        // fix432: no cross walls dividing the quadrants.
         buildBossArena(level, floor, cx, cz, s);
         // fix307: floor 1 keeps its quadrant gates; floors 2-100
         // get exactly one peripheral gate. Built last among the
@@ -1480,18 +1510,23 @@ public class Aincrad {
         // layout, so an old island under a new centre is never
         // mistaken for this floor already being generated.
         set(level, cx, SURFACE_Y - 2, cz, Blocks.AMETHYST_BLOCK);
-        set(level, cx, SURFACE_Y - 1, cz, Blocks.CHISELED_QUARTZ_BLOCK);
-        spawnAmbient(level, floor, cx, cz, s);
+        // fix432: chiseled deepslate marks the unified layout.
+        set(level, cx, SURFACE_Y - 1, cz, Blocks.CHISELED_DEEPSLATE);
+        if (!whole) {
+            spawnAmbient(level, floor, cx, cz, s);
+        }
         // fix223: record it so no later teleport rebuilds it.
         data.markGenerated(floor);
         data.markLayout427(floor);
+        data.markLayout432(floor);
         data.markPeripheralLayout(floor);
         data.markDecor334(floor);
         data.markDecor335(floor);
         keepGateChunksLoaded(level, data, floor);
         SaoMod.LOGGER.info(
-                "Aincrad floor {} generated (fix427 doubled, {} outer buildings, {} grand quadrant builds) at {},{}",
-                floor, outer, grand, cx, cz);
+                "Aincrad floor {} generated (fix432 unified{}, {} outer buildings, {} grand quadrant builds) at {},{}",
+                floor, whole ? " whole-dungeon" : "",
+                outer, grand, cx, cz);
     }
 
     /** Discard floating gate crystals near (x, z). */
@@ -1618,15 +1653,14 @@ public class Aincrad {
     /** Any historical generation marker under the transfer gate. */
     private static boolean hasGenerationMarker(ServerLevel level,
                                                int cx, int cz) {
-        // fix427: only the doubled-layout marker combo counts.
-        // Old markers (lodestone etc.) belong to islands at the
-        // old 512-grid centres, which can sit under a new centre.
+        // fix432: only the unified-layout marker combo counts;
+        // older combos regenerate once (see ensureFloor).
         return level.getBlockState(new BlockPos(cx, SURFACE_Y - 3, cz))
                         .is(ModBlocks.DUNGEON_WALL_TERRACOTTA.get())
                 && level.getBlockState(new BlockPos(cx, SURFACE_Y - 2, cz))
                         .is(Blocks.AMETHYST_BLOCK)
                 && level.getBlockState(new BlockPos(cx, SURFACE_Y - 1, cz))
-                        .is(Blocks.CHISELED_QUARTZ_BLOCK);
+                        .is(Blocks.CHISELED_DEEPSLATE);
     }
 
     /**
@@ -4046,9 +4080,7 @@ public class Aincrad {
     private static void buildGateAt(ServerLevel level, int floor,
                                     int quadrant, int gx, int gz) {
         discardGateCrystals(level, gx, gz, 4);
-        String[] quadrantNames = {"北東", "北西", "南東", "南西"};
         {
-            int q = quadrant;
             // Clear the plaza plot (scatter / ruins / wall stubs).
             for (int dx = -6; dx <= 6; dx++) {
                 for (int dz = -6; dz <= 6; dz++) {
@@ -4097,10 +4129,10 @@ public class Aincrad {
                     SURFACE_Y + 2.6, gz + 1.2,
                     new ItemStack(Items.END_CRYSTAL));
             crystal.setCustomName(Component.literal(
-                    "§b転移門 §7（" + quadrantNames[q] + "区画・"
-                            + BAND_NAMES[quadrantGateFloor(floor)
-                                    ? themeForQuadrant(floor, q)
-                                    : bandFor(floor)]
+                    "§b転移門 §7（"
+                            + BAND_NAMES[bandFor(floor)]
+                            + (wholeDungeonFloor(floor)
+                                    ? "・階層全体が迷宮" : "")
                             + "／右クリック）"));
             crystal.setCustomNameVisible(true);
             crystal.setNoGravity(true);
@@ -4582,7 +4614,9 @@ public class Aincrad {
     /** fix334: field small buildings + labyrinth dressing. */
     private static int[] buildFloorDecor(ServerLevel level, int floor,
                                          int cx, int cz, Style s) {
-        int field = buildFieldDecor(level, floor, cx, cz, s);
+        // fix432: whole-dungeon floors get labyrinth dressing only.
+        int field = wholeDungeonFloor(floor) ? 0
+                : buildFieldDecor(level, floor, cx, cz, s);
         int dungeon = buildDungeonDecor(level, floor, cx, cz, s);
         return new int[]{field, dungeon};
     }
@@ -5271,7 +5305,8 @@ public class Aincrad {
     /** fix335: field + labyrinth small item props. */
     private static int[] buildSmallProps(ServerLevel level, int floor,
                                          int cx, int cz, Style s) {
-        int field = buildFieldProps(level, floor, cx, cz, s);
+        int field = wholeDungeonFloor(floor) ? 0
+                : buildFieldProps(level, floor, cx, cz, s);
         int dungeon = buildDungeonProps(level, floor, cx, cz, s);
         return new int[]{field, dungeon};
     }
@@ -5636,6 +5671,9 @@ public class Aincrad {
      */
     private static int buildGrandQuadrants(ServerLevel level, int floor,
                                            int cx, int cz, Style s) {
+        if (wholeDungeonFloor(floor)) {
+            return 0; // fix432: no field architecture in the maze
+        }
         int f = scaleFor(floor) / 2;
         int[] feature = featureCenter(floor, cx, cz);
         DungeonGeom maze = dungeonGeom(floor, cx, cz);
@@ -5924,43 +5962,8 @@ public class Aincrad {
         }
     }
 
-    /**
-     * fix197: cross walls dividing the four quadrants (sketch).
-     * Walls run along both axes beyond the centre town, with gate
-     * openings aligned to the quadrant centres so players can move
-     * between neighbouring quadrants; the diagonal avenues from
-     * the town are the main route in.
-     */
-    private static void buildQuadrantWalls(ServerLevel level, int floor,
-                                           int cx, int cz, Style s) {
-        for (int d = -radiusFor(floor) + 3; d <= radiusFor(floor) - 3; d++) {
-            if (Math.abs(d) < 20
-                    || Math.abs(Math.abs(d) - ARENA_OFFSET * scaleFor(floor)) <= 2) {
-                continue; // town clearing + gate openings
-            }
-            if (Math.hypot(0, d) > radiusFor(floor) - 3) {
-                continue;
-            }
-            wallSegment(level, cx, cz + d, s, d);
-            wallSegment(level, cx + d, cz, s, d);
-        }
-    }
-
-    private static void wallSegment(ServerLevel level, int x, int z,
-                                    Style s, int d) {
-        // Never slice through a building / tree already standing.
-        for (int y = 1; y <= 5; y++) {
-            var state = level.getBlockState(new BlockPos(x, SURFACE_Y + y, z));
-            if (!state.isAir() && !state.getCollisionShape(level,
-                    new BlockPos(x, SURFACE_Y + y, z)).isEmpty()) {
-                return;
-            }
-        }
-        for (int y = 1; y <= 5; y++) {
-            set(level, x, SURFACE_Y + y, z,
-                    y == 5 ? s.accent : (d % 12 == 0 ? s.accent : s.wall));
-        }
-    }
+    // fix432: cross walls dividing the quadrants are gone --
+    // outside the town a floor is one continuous world.
 
     /**
      * Floor 1 はじまりの街 from the reference images: concentric
@@ -6179,6 +6182,16 @@ public class Aincrad {
         int az = arena[1];
         int signX = ax > cx ? 1 : -1;
         int signZ = az > cz ? 1 : -1;
+        if (wholeDungeonFloor(floor)) {
+            // fix432: the maze is the whole floor -- 38x38 cells
+            // centred on the island, clipped to the disc when
+            // rasterised (rim cells are blocked in the layout).
+            int n = 38;
+            return new DungeonGeom(ax, az,
+                    cx - n * DUNGEON_CELL / 2,
+                    cz - n * DUNGEON_CELL / 2,
+                    n, signX, signZ);
+        }
         int n = floor <= 20 ? 14 : 11;
         int shift = floor <= 20 ? 36 : 28;
         int rcx = ax - signX * shift;
@@ -6563,6 +6576,11 @@ public class Aincrad {
      * a dungeon (labyrinth / ruins / ghost themes, 27 / 65 / 100).
      */
     static int dungeonScale(int floor) {
+        // fix432: whole-dungeon floors get the most trap /
+        // spawner rooms (the maze is the whole floor).
+        if (wholeDungeonFloor(floor)) {
+            return 6;
+        }
         // fix251: generic floors of the 迷宮 band (51-60) are
         // large-scale; named town floors (55 iron capital etc.)
         // stay small even in labyrinth / ruins bands.
@@ -6598,16 +6616,35 @@ public class Aincrad {
         Random random = new Random(0xD06E04L + floor * 31337L);
 
         // Cells whose centre falls inside the boss room are solid.
+        // fix432: on whole-dungeon floors, cells whose centre is
+        // off the island disc are solid too, so the spanning
+        // tree never routes through the void past the rim.
+        boolean whole = wholeDungeonFloor(floor);
+        int centreX = x0 + n * DUNGEON_CELL / 2;
+        int centreZ = z0 + n * DUNGEON_CELL / 2;
         boolean[][] blocked = new boolean[n][n];
         for (int i = 0; i < n; i++) {
             for (int j = 0; j < n; j++) {
                 double ccx = x0 + i * DUNGEON_CELL + 4.0 - g.ax();
                 double ccz = z0 + j * DUNGEON_CELL + 4.0 - g.az();
-                blocked[i][j] = Math.hypot(ccx, ccz) < ARENA_R + 2.5;
+                blocked[i][j] = Math.hypot(ccx, ccz) < ARENA_R + 2.5
+                        || (whole && Math.hypot(
+                                x0 + i * DUNGEON_CELL + 4.0 - centreX,
+                                z0 + j * DUNGEON_CELL + 4.0 - centreZ)
+                                > radiusFor(floor) - 14);
             }
         }
         int entryI = g.signX() > 0 ? 0 : n - 1;
         int entryJ = g.signZ() > 0 ? 0 : n - 1;
+        if (whole) {
+            // fix432: entrance is the transfer-gate plaza cell;
+            // the spanning tree grows from there to the boss.
+            int[] gate = peripheralGateCenter(floor, centreX, centreZ);
+            entryI = Math.max(0, Math.min(n - 1,
+                    (gate[0] - x0) / DUNGEON_CELL));
+            entryJ = Math.max(0, Math.min(n - 1,
+                    (gate[1] - z0) / DUNGEON_CELL));
+        }
         // Exit cell: contains the point just outside the boss-room
         // opening on the town-facing diagonal.
         int exitX = g.ax() - g.signX() * 20;
@@ -6866,11 +6903,38 @@ public class Aincrad {
 
         // Rasterise: floor, walls, roof. The boss room disc itself
         // (already built) is left untouched.
+        // fix432: whole-dungeon mazes are clipped to the island
+        // disc and sealed by a rim wall, so corridors that reach
+        // the edge never open into the void.
+        boolean whole = wholeDungeonFloor(floor);
+        int centreX = x0 + n * DUNGEON_CELL / 2;
+        int centreZ = z0 + n * DUNGEON_CELL / 2;
         for (int x = x0; x <= x1; x++) {
             for (int z = z0; z <= z1; z++) {
                 double fromArena = Math.hypot(x - g.ax(), z - g.az());
                 if (fromArena < ARENA_R + 1.2) {
                     continue;
+                }
+                if (whole) {
+                    double fromCentre = Math.hypot(x - centreX,
+                            z - centreZ);
+                    if (fromCentre > radiusFor(floor) - 1) {
+                        continue;
+                    }
+                    if (fromCentre > radiusFor(floor) - 2.5) {
+                        set(level, x, SURFACE_Y, z,
+                                ModBlocks.DUNGEON_WALL.get());
+                        for (int y = 1; y <= 9; y++) {
+                            set(level, x, SURFACE_Y + y, z,
+                                    y == 9 ? s.accent
+                                            : ModBlocks.dungeonWallFor(
+                                                    arenaWall));
+                        }
+                        set(level, x, SURFACE_Y + 10, z,
+                                ModBlocks.DUNGEON_WALL_DEEPSLATE_TILES
+                                        .get());
+                        continue;
+                    }
                 }
                 int hash = Math.floorMod(x * 31 + z * 17 + floor * 7, 23);
                 // fix203: maze floor = dungeon-wall variants.
@@ -6929,12 +6993,17 @@ public class Aincrad {
         }
 
         // Corner towers where they clear the boss room.
+        // fix432: none on whole-dungeon floors (corners are off
+        // the island disc; the rim wall is the perimeter).
         // fix295: never on the entrance corner -- the tower box
         // sealed both entrance openings in the outer walls.
         int entryCornerX = g.signX() > 0 ? x0 : x1;
         int entryCornerZ = g.signZ() > 0 ? z0 : z1;
         for (int[] corner : new int[][]{{x0, z0}, {x1, z0},
                 {x0, z1}, {x1, z1}}) {
+            if (whole) {
+                break;
+            }
             if (corner[0] == entryCornerX
                     && corner[1] == entryCornerZ) {
                 continue;
@@ -7016,6 +7085,10 @@ public class Aincrad {
         // Entrance porch on the diagonal avenue: clear the approach
         // outside the corner, soul-lantern posts and (floor 1)
         // kobold banners marking the dungeon mouth.
+        // fix432: whole-dungeon entrance is the gate plaza.
+        if (whole) {
+            return;
+        }
         int cornerX = g.signX() > 0 ? x0 : x1;
         int cornerZ = g.signZ() > 0 ? z0 : z1;
         for (int dx = -6; dx <= 6; dx++) {
@@ -8153,6 +8226,9 @@ public class Aincrad {
      */
     private static void ensureDungeonEntrance(ServerLevel level,
                                               int floor) {
+        if (wholeDungeonFloor(floor)) {
+            return; // fix432: entrance is the gate plaza
+        }
         BlockPos c = center(floor);
         DungeonGeom g = dungeonGeom(floor, c.getX(), c.getZ());
         MazeLayout layout = mazeLayout(floor, g);
@@ -8274,7 +8350,8 @@ public class Aincrad {
         BlockPos c = center(floor);
         int dx = player.getBlockX() - c.getX();
         int dz = player.getBlockZ() - c.getZ();
-        if (quadrantOf(dx, dz) != dungeonQuadrant(floor)) {
+        if (!wholeDungeonFloor(floor)
+                && quadrantOf(dx, dz) != dungeonQuadrant(floor)) {
             return;
         }
         DungeonGeom g = dungeonGeom(floor, c.getX(), c.getZ());
@@ -8425,6 +8502,9 @@ public class Aincrad {
         if (spawnDungeonMob(level, player, floor, c, random)) {
             return;
         }
+        if (wholeDungeonFloor(floor)) {
+            return; // fix432: no field outside the maze
+        }
         if (!configFor(floor).fieldMonsters()) {
             return; // e.g. floor 22: no field monsters
         }
@@ -8525,7 +8605,8 @@ public class Aincrad {
                                            BlockPos c, Random random) {
         int dx = player.getBlockX() - c.getX();
         int dz = player.getBlockZ() - c.getZ();
-        if (quadrantOf(dx, dz) != dungeonQuadrant(floor)) {
+        if (!wholeDungeonFloor(floor)
+                && quadrantOf(dx, dz) != dungeonQuadrant(floor)) {
             return false;
         }
         DungeonGeom g = dungeonGeom(floor, c.getX(), c.getZ());
@@ -8541,7 +8622,11 @@ public class Aincrad {
             double fromPlayer = Math.hypot(x - player.getBlockX(),
                     z - player.getBlockZ());
             if (fromPlayer < 10 || fromPlayer > 28
-                    || Math.hypot(x - g.ax(), z - g.az()) < ARENA_R + 4) {
+                    || Math.hypot(x - g.ax(), z - g.az()) < ARENA_R + 4
+                    // fix432: never inside the gate safe pocket
+                    || (wholeDungeonFloor(floor)
+                            && isSafeZone(floor, c.getX(), c.getZ(),
+                                    x, z))) {
                 continue;
             }
             BlockPos pos = new BlockPos(x, SURFACE_Y + 1, z);
