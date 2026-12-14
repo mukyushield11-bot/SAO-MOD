@@ -597,15 +597,22 @@ public class BossEntity extends Monster {
         if (isAlliedSummon()) {
             return; // summoned ally: no シルヴァリー duplicate drop
         }
+        // fix405: SAコアはボスドロップから削除（入手方法は別途）。
+        // 固有ドロップのあるボスだけそれを落とし、他はクレジットのみ。
         ItemStack drop = switch (kind) {
             case XRPHAN -> new ItemStack(ModItems.CRYSTALLITE_INGOT.get(), 2);
             case SWORD_GOLEM -> new ItemStack(ModItems.SILVARY_ETERNITY.get());
             case NICHOLAS -> new ItemStack(
                     com.example.saomod.ModBossItems.REVIVAL_CRYSTAL.get());
-            case ILLFANG, KAGACHI -> new ItemStack(ModItems.SA_CORE.get());
-            default -> new ItemStack(ModItems.SA_CORE.get());
+            // fix406: 1層ボス イルファング・ザ・コボルドロードは
+            // コート・オブ・ミッドナイト確定ドロップ（1個、ドロップ増加の影響なし）。
+            case ILLFANG -> new ItemStack(
+                    com.example.saomod.ModArmorItems.COAT_OF_MIDNIGHT.get());
+            default -> ItemStack.EMPTY;
         };
-        this.spawnAtLocation(drop);
+        if (!drop.isEmpty()) {
+            this.spawnAtLocation(drop);
+        }
         // fix330: bosses also pay out credits like kit bosses.
         this.spawnAtLocation(new ItemStack(ModItems.CREDIT.get(),
                 100 + random.nextInt(100 + looting * 20)));

@@ -599,9 +599,9 @@ public class SaoCharacterEntity extends PathfinderMob implements NeutralMob {
         } else if (kind == Kind.YUUKI) {
             spawnAtLocation(new ItemStack(ModSaopItems.MACUAHUITL.get()));
         } else {
-            // fix400: オベイロンはエクスキャリバーとSAコアを落とす。
+            // fix400: オベイロンはエクスキャリバーを落とす。
+            // fix405: SAコアはボスドロップから削除。
             spawnAtLocation(new ItemStack(ModSaopItems.EXCALIBUR.get()));
-            spawnAtLocation(new ItemStack(ModItems.SA_CORE.get()));
         }
     }
 

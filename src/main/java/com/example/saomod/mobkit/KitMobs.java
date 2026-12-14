@@ -1422,8 +1422,8 @@ public final class KitMobs {
 
         /**
          * fix330: drop table for every kit monster. Credits scale
-         * with catalog floor and variant (bosses pay out big and
-         * always drop an SA core); the material follows the
+         * with catalog floor and variant (bosses pay out big;
+         * fix405: SAコアはボスドロップから削除); the material follows the
          * category, with a name-keyword rare material on top
          * (氷 -> snowball, 炎 -> magma cream, ...). Numbers are
          * placeholders for balance tuning.
@@ -1440,8 +1440,6 @@ public final class KitMobs {
             int floor = s.floor();
             int variant = s.variant();
             if (s.isBoss()) {
-                spawnAtLocation(new ItemStack(ModItems.SA_CORE.get(),
-                        floor >= 50 && random.nextFloat() < 0.5F ? 2 : 1));
                 spawnAtLocation(new ItemStack(ModItems.CREDIT.get(),
                         100 + floor * 5 + random.nextInt(50 + floor)));
                 spawnAtLocation(new ItemStack(Items.DIAMOND,
