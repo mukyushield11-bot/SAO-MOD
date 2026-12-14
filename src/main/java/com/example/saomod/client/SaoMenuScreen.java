@@ -1321,6 +1321,17 @@ public class SaoMenuScreen extends Screen {
     private static final int ROW_GAP = 1;
     private static final int PROFILE_W = 71;
     private static final float TEXT_SCALE = 0.61F;
+    // fix464: 右にスキルパネルが出てメニュー一式と重なる場合、
+    // 重なり分＋この余白だけ一式を左へ滑らせる。
+    private static final int SLIDE_MARGIN = 6;
+    // fix466: 案1 カーソル端で視点回転。メニュー表示中はマウスが
+    // カーソル操作に使われ視点操作できないため、カーソルを画面端
+    // EDGE_ZONE px以内に置くと、その方向へ視点が回る。端に近い
+    // ほど速く（二次）、最大 EDGE_YAW_SPEED 度/秒・
+    // EDGE_PITCH_SPEED 度/秒。中央付近では一切回らない。
+    private static final int EDGE_ZONE = 26;
+    private static final float EDGE_YAW_SPEED = 110.0F;
+    private static final float EDGE_PITCH_SPEED = 70.0F;
 
     // Jar theme / screenshots: white rows, #888 text, orange hover.
     private static final int ORANGE = 0xE8A33D;
@@ -1358,6 +1369,15 @@ public class SaoMenuScreen extends Screen {
     private float driftX;
     private float driftY;
     private float profileP;
+    // fix464: current leftward slide of the whole menu assembly
+    // (profile + rail + cascades) while the skill panel is open.
+    // Eased toward menuSlideTarget() each frame in render();
+    // layoutX() subtracts it, so drawing, hover and click all
+    // share the shifted position (mouseClicked/mouseScrolled
+    // reuse the value from the last rendered frame).
+    private float menuSlide;
+    // fix466: last frame time for frame-rate independent edge look.
+    private long lastEdgeLookMs;
 
     public SaoMenuScreen() {
         super(Component.literal("SAOメニュー"));
@@ -1386,11 +1406,57 @@ public class SaoMenuScreen extends Screen {
         super.removed();
     }
 
-    /** Left edge of the whole layout, profile panel included. */
-    private int layoutX() {
+    /** Left edge before the fix464 slide (feedback-free base). */
+    private int baseLayoutX() {
         int total = ICON_D + 5 + ROW_W + 4 + ROW_W
                 + Math.round(profileP * (PROFILE_W + 6));
         return Math.max(8, (width - total) / 2);
+    }
+
+    /**
+     * Left edge of the whole layout, profile panel included.
+     * fix464: shifted left by menuSlide while the right skill
+     * panel would overlap the menu. profileX()/railX()/rowX()/
+     * childX() all derive from here, so the profile panel, icon
+     * rail and both cascades move together and hover/click
+     * (updateHover) match the drawn position exactly. The skill
+     * panel itself (profX) does not derive from here and stays.
+     */
+    private int layoutX() {
+        return baseLayoutX() - Math.round(menuSlide);
+    }
+
+    /**
+     * fix464 slide target in GUI px. No panel, or a screen wide
+     * enough that the menu's right edge (child cascade included,
+     * matching the width baseLayoutX reserves) does not reach
+     * the skill panel: 0, no movement. Otherwise overlap +
+     * SLIDE_MARGIN, clamped so the visible left edge (profile
+     * panel when shown, else the rail) stays at x >= 8; on very
+     * narrow screens some overlap then remains unavoidable.
+     * Computed from unshifted positions so it cannot feed back
+     * into itself; driftX is in both edges and cancels out.
+     */
+    private float menuSlideTarget() {
+        if (skillPanel == SkillPanel.NONE) {
+            return 0.0F;
+        }
+        int railBase = baseLayoutX()
+                + Math.round(profileP * (PROFILE_W + 6))
+                + Math.round(driftX);
+        int menuRight = railBase + ICON_D + 5 + ROW_W + 4 + ROW_W;
+        int overlap = menuRight - profX();
+        if (overlap <= 0) {
+            return 0.0F;
+        }
+        int leftBase = profileP > 0.02F
+                ? baseLayoutX()
+                        - Math.round((1.0F - profileP)
+                                * (PROFILE_W + 6))
+                        + Math.round(driftX)
+                : railBase;
+        int maxSlide = Math.max(0, leftBase - 8);
+        return Math.min(overlap + SLIDE_MARGIN, maxSlide);
     }
 
     private int railX() {
@@ -1567,9 +1633,58 @@ public class SaoMenuScreen extends Screen {
         return rows;
     }
 
+    /**
+     * fix466 案1: cursor at a screen edge turns the view that way
+     * while the menu is open (mouse is busy with the cursor, WASD
+     * movement already works via InvMove). Strength grows
+     * quadratically toward the edge; frame-rate independent via
+     * elapsed time capped at 50 ms so a lag spike cannot spin
+     * the view. Pitch clamped to vanilla +/-90.
+     */
+    private void edgeLook(int mouseX, int mouseY) {
+        long now = System.currentTimeMillis();
+        float dt = lastEdgeLookMs == 0L ? 0.0F
+                : Math.min(0.05F, (now - lastEdgeLookMs) / 1000.0F);
+        lastEdgeLookMs = now;
+        if (dt <= 0.0F || minecraft == null
+                || minecraft.player == null
+                || width <= EDGE_ZONE * 2
+                || height <= EDGE_ZONE * 2) {
+            return;
+        }
+        float yaw = edgeStrength(mouseX, width)
+                * EDGE_YAW_SPEED * dt;
+        float pitch = edgeStrength(mouseY, height)
+                * EDGE_PITCH_SPEED * dt;
+        if (yaw == 0.0F && pitch == 0.0F) {
+            return;
+        }
+        var player = minecraft.player;
+        player.setYRot(player.getYRot() + yaw);
+        player.setXRot(Math.max(-90.0F, Math.min(90.0F,
+                player.getXRot() + pitch)));
+        player.yRotO = player.getYRot();
+        player.xRotO = player.getXRot();
+        player.setYHeadRot(player.getYRot());
+    }
+
+    /** -1 at the near edge, +1 at the far edge, 0 in the middle. */
+    private static float edgeStrength(int pos, int size) {
+        if (pos < EDGE_ZONE) {
+            float t = 1.0F - (float) pos / EDGE_ZONE;
+            return -t * t;
+        }
+        if (pos > size - 1 - EDGE_ZONE) {
+            float t = 1.0F - (float) (size - 1 - pos) / EDGE_ZONE;
+            return t * t;
+        }
+        return 0.0F;
+    }
+
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY,
                        float partialTick) {
+        edgeLook(mouseX, mouseY);
         float targetX = width > 0
                 ? (0.5F - (float) mouseX / width) * 6.0F : 0.0F;
         float targetY = height > 0
@@ -1581,6 +1696,15 @@ public class SaoMenuScreen extends Screen {
         profileP += (profileTarget - profileP) * 0.18F;
         if (Math.abs(profileTarget - profileP) < 0.01F) {
             profileP = profileTarget;
+        }
+        // fix464: ease the whole menu left while the skill panel
+        // overlaps it, and back when the panel closes. Updated
+        // before updateHover/drawing so this frame's hover and
+        // pixels use the same position.
+        float slideTarget = menuSlideTarget();
+        menuSlide += (slideTarget - menuSlide) * 0.18F;
+        if (Math.abs(slideTarget - menuSlide) < 0.05F) {
+            menuSlide = slideTarget;
         }
 
         updateHover(mouseX, mouseY);
