@@ -162,10 +162,10 @@ for sx, sz, sh in ((-15, -6, 7), (-14, 7, 6), (-6, -15, 5), (4, -15, 6),
     x, y = rx + sx * rs, ry + sz * rs
     d.polygon([((x - 8) * SS, (y + 8) * SS), ((x + 8) * SS, (y + 8) * SS),
                (x * SS, (y - sh * 4) * SS)], fill=(0x7A, 0xB8, 0xE0))
-text((rx + 150, ry - 240), "氷柱", F(16), fill=(0xA8, 0xD4, 0xF2))
+text((rx + 150, ry - 262), "氷柱", F(16), fill=(0xA8, 0xD4, 0xF2))
 # entrance label
 ex, ey = rx + 11 * rs, ry
-text((ex + 24, ey - 12), "入口（東）", F(16), fill=(0xF0, 0xDC, 0xA8))
+text((ex + 30, ey - 12), "入口（東）", F(16), fill=(0xF0, 0xDC, 0xA8))
 # dung blocks
 spots = [(-4, -3), (-2, 4), (3, -4), (5, 2), (0, -6), (-6, 1), (2, 6)]
 for sx, sz in spots:
@@ -181,7 +181,7 @@ text((rx - 196, ry + 246), "壊す → 白竜のうんこ入手（5分後に補�
 line([(rx - 90, ry - 120), (rx, ry - 152), (rx + 90, ry - 120)],
      fill="white", width=7 * SS)
 ell([rx - 16, ry - 140, rx + 16, ry - 108], fill="white")
-text((rx - 130, ry - 240), "ゼーファン（巣の上に滞空）", F(18), fill="white")
+text((rx - 130, ry - 262), "ゼーファン（巣の上に滞空）", F(18), fill="white")
 
 # --- bottom notes ---
 notes = [
