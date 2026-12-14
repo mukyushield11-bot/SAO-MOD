@@ -140,6 +140,22 @@ import org.joml.Vector4f;
  * left, thin highlight, and the lower-right cut-away step.
  * Boss rows lengthen to the left with right tips aligned.
  * No arc mapping remains, so the silhouette cannot warp.
+ *
+ * fix324 (user: the HP bar is pretty good now; keep the 2D
+ * HP bar as-is but make it three-dimensional, drawing an
+ * arc): the fix322 straight ribbon is kept exactly as the
+ * 2D design -- same stepped silhouette, thick white border,
+ * near-black track, pale ghost, flat fill anchored right
+ * draining from the left, thin highlight -- but the ribbon
+ * is now bent in depth around a vertical cylinder axis: the
+ * middle bows toward the player and both ends recede, so
+ * from the front it still reads as the same flat 2D bar,
+ * while moving sideways reveals a real 3D arc. This is not
+ * the fix315/318 semicircle (which bent the silhouette in
+ * the screen plane and looked distorted); the bend here is
+ * only in depth, the chord endpoints stay at the old bar
+ * width, and front-face shading falls off gently toward
+ * the ends so the curve reads without warping the design.
  */
 @Mod.EventBusSubscriber(modid = SaoMod.MOD_ID, value = Dist.CLIENT)
 public final class EnemyHpBar {
@@ -368,7 +384,7 @@ public final class EnemyHpBar {
                         .add(cameraRight.scale(
                                 halfW * 0.78 - row * halfW * 0.045))
                         .add(cameraUp.scale(-row * spacing));
-                straightLayers(consumer, matrix, normal, center,
+                curvedLayers(consumer, matrix, normal, center,
                         barHalfW + row * halfW * 0.045,
                         barHeight,
                         clampF((shownHp - i * HP_PER_BAR) / capacity),
@@ -384,12 +400,12 @@ public final class EnemyHpBar {
         Vec3 center = pos.add(0,
                 e.getBbHeight() + 0.34, 0)
                 .subtract(camera);
-        straightLayers(consumer, matrix, normal, center, barHalfW,
+        curvedLayers(consumer, matrix, normal, center, barHalfW,
                 barHeight, clampF(shownHp / maxHp),
                 clampF(ghost / maxHp), alpha);
     }
 
-    // ---- fix322 straight-bar layout helpers (shared with HUD) ----
+    // ---- fix322/fix324 bar layout helpers (shared with HUD) ----
 
     private static int bossBars(float maxHp) {
         return Math.max(1, (int) Math.ceil(maxHp / HP_PER_BAR));
@@ -418,40 +434,47 @@ public final class EnemyHpBar {
     }
 
     /**
-     * fix322 straight HP bar based directly on reference
-     * image-06f90256.png: thick white border, near-black track,
-     * pale ghost and flat vivid fill flush inside the border,
-     * a thin pale highlight near the top edge, and the stepped
-     * lower-right cut-away. Fill is anchored at the player's
-     * right tip and drains from the left (fix310 direction).
-     * The previous semicircle mapping is gone, so the bar's
-     * proportions and step stay undistorted at every angle.
+     * Half-angle of the depth arc (fix324): the ribbon wraps
+     * +/-0.42 rad (~24 degrees) around a vertical cylinder, so
+     * the middle bows toward the player by about 21% of the
+     * half width while the chord endpoints keep the fix322
+     * bar width. Gentle enough that the 2D design does not
+     * warp, deep enough to read as a 3D arc from the side.
      */
-    private static void straightLayers(VertexConsumer consumer,
-                                       Matrix4f matrix,
-                                       Matrix3f normal,
-                                       Vec3 center, double halfW,
-                                       double height, float frac,
-                                       float ghostFrac,
-                                       float alpha) {
+    private static final double ARC_HALF_ANGLE = 0.42;
+
+    /**
+     * fix324: the fix322 straight 2D bar, bent only in depth.
+     * Layer order and offsets are unchanged: thick white
+     * border behind, near-black track, pale ghost, flat vivid
+     * fill anchored at the player's right tip draining from
+     * the left, thin highlight, stepped lower-right cut-away.
+     */
+    private static void curvedLayers(VertexConsumer consumer,
+                                     Matrix4f matrix,
+                                     Matrix3f normal,
+                                     Vec3 center, double halfW,
+                                     double height, float frac,
+                                     float ghostFrac,
+                                     float alpha) {
         double thick = 0.045;
         // Thick white border, expanded on every edge.
-        straightBand(consumer, matrix, normal,
+        curvedBand(consumer, matrix, normal,
                 center.add(cameraForward.scale(0.014)),
                 halfW, height, -0.030, 1.0F, 0xFFFFFF, alpha,
                 thick, false);
         // Near-black empty track.
-        straightBand(consumer, matrix, normal, center, halfW,
+        curvedBand(consumer, matrix, normal, center, halfW,
                 height, 0.0, 1.0F, 0x23272C, alpha * 0.97F,
                 thick, false);
         if (ghostFrac > frac) {
-            straightBand(consumer, matrix, normal,
+            curvedBand(consumer, matrix, normal,
                     center.add(cameraForward.scale(-0.007)),
                     halfW, height, 0.014, ghostFrac, 0xD7E3EA,
                     alpha * 0.95F, thick, false);
         }
         if (frac > 0.0F) {
-            straightBand(consumer, matrix, normal,
+            curvedBand(consumer, matrix, normal,
                     center.add(cameraForward.scale(-0.014)),
                     halfW, height, 0.014, frac,
                     hpColor(frac) & 0x00FFFFFF, alpha, thick, true);
@@ -459,23 +482,24 @@ public final class EnemyHpBar {
     }
 
     /**
-     * One straight stepped band clipped to frac. Coordinates
-     * are normalized: x -1 (left) to 1 (right), y -0.5 (bottom
-     * of the thick left half) to 0.5 (top). The kept part starts
+     * One stepped band clipped to frac, tessellated along x
+     * and wrapped onto the depth arc. Coordinates are
+     * normalized: x -1 (left) to 1 (right), y -0.5 (bottom of
+     * the thick left half) to 0.5 (top). The kept part starts
      * at x = 1 - 2*frac, anchoring the fill at the right tip.
      * The bottom edge steps diagonally up between x -0.04 and
      * x 0.20, leaving the right half thin, exactly as in the
      * straight reference. Inset is in blocks and shrinks the
      * silhouette on all edges (negative expands the border).
      */
-    private static void straightBand(VertexConsumer consumer,
-                                     Matrix4f matrix,
-                                     Matrix3f normal, Vec3 center,
-                                     double halfW, double height,
-                                     double inset, float frac,
-                                     int rgb, float alpha,
-                                     double thick,
-                                     boolean decorated) {
+    private static void curvedBand(VertexConsumer consumer,
+                                   Matrix4f matrix,
+                                   Matrix3f normal, Vec3 center,
+                                   double halfW, double height,
+                                   double inset, float frac,
+                                   int rgb, float alpha,
+                                   double thick,
+                                   boolean decorated) {
         if (frac <= 0.0F || alpha <= 0.01F) {
             return;
         }
@@ -489,104 +513,142 @@ public final class EnemyHpBar {
         if (start >= right) {
             return;
         }
-        java.util.List<double[]> outline = new ArrayList<>();
-        outline.add(new double[] { start, top });
-        outline.add(new double[] { right, top });
-        outline.add(new double[] { right,
-                straightBottom(1.0) + iy });
-        if (start < 0.20) {
-            outline.add(new double[] { Math.max(start, 0.20),
-                    straightBottom(0.20) + iy });
+        double[] xs = sampleXs(start, right);
+        double[] tops = new double[xs.length];
+        double[] bottoms = new double[xs.length];
+        for (int i = 0; i < xs.length; i++) {
+            tops[i] = top;
+            bottoms[i] = steppedBottom(xs[i]) + iy;
         }
-        if (start < -0.04) {
-            outline.add(new double[] { -0.04,
-                    straightBottom(-0.04) + iy });
-        }
-        outline.add(new double[] { start,
-                straightBottom((start - ix)) + iy });
-        polyPrism(consumer, matrix, normal, center, halfW, height,
-                outline.toArray(new double[0][]), rgb, alpha, thick,
-                1.0, 1.0);
+        curvedStrip(consumer, matrix, normal, center, halfW,
+                height, xs, tops, bottoms, rgb, alpha, thick);
         if (decorated) {
             // Thin pale highlight just under the top edge,
-            // running through the fill like the reference.
+            // running through the fill like the reference,
+            // following the same depth arc.
             double hx0 = Math.max(start + 0.10, -0.84);
             double hx1 = Math.min(right - 0.08, 0.92);
             if (hx1 > hx0) {
-                double[][] gloss = {
-                        { hx0, 0.30 }, { hx1, 0.30 },
-                        { hx1, 0.39 }, { hx0, 0.39 } };
-                polyPrism(consumer, matrix, normal,
+                double[] gxs = sampleXs(hx0, hx1);
+                double[] gtops = new double[gxs.length];
+                double[] gbottoms = new double[gxs.length];
+                for (int i = 0; i < gxs.length; i++) {
+                    gtops[i] = 0.39;
+                    gbottoms[i] = 0.30;
+                }
+                curvedStrip(consumer, matrix, normal,
                         center.add(cameraForward.scale(-0.006)),
-                        halfW, height, gloss, 0xFFFFFF,
-                        alpha * 0.55F, thick * 0.5, 1.0, 1.0);
+                        halfW, height, gxs, gtops, gbottoms,
+                        0xFFFFFF, alpha * 0.55F, thick * 0.5);
             }
         }
     }
 
+    /** Sample points along a band, keeping the step corners. */
+    private static double[] sampleXs(double start, double right) {
+        java.util.List<Double> xs = new ArrayList<>();
+        xs.add(start);
+        for (double x = Math.ceil(start / 0.08) * 0.08;
+                x < right - 1.0E-6; x += 0.08) {
+            if (x > start + 1.0E-6) {
+                xs.add(x);
+            }
+        }
+        for (double corner : new double[] { -0.04, 0.20 }) {
+            if (corner > start + 1.0E-6 && corner < right - 1.0E-6) {
+                xs.add(corner);
+            }
+        }
+        xs.add(right);
+        xs.sort(Double::compare);
+        double[] out = new double[xs.size()];
+        for (int i = 0; i < xs.size(); i++) {
+            out[i] = xs.get(i);
+        }
+        return out;
+    }
+
     /** Bottom edge y at normalized x (stepped right half). */
-    private static double straightBottom(double x) {
+    private static double steppedBottom(double x) {
         double t = clamp((x + 0.04) / 0.24, 0.0, 1.0);
         return -0.5 + 0.58 * t;
     }
 
-    /** Extruded polygon prism in the camera right/up plane. */
-    private static void polyPrism(VertexConsumer consumer,
-                                  Matrix4f matrix, Matrix3f normal,
-                                  Vec3 center, double halfW,
-                                  double halfH, double[][] pts, int rgb,
-                                  float alpha, double thick,
-                                  double expandX, double expandY) {
+    /**
+     * A ribbon strip wrapped on the depth arc (fix324): each
+     * normalized x maps to angle x*ARC_HALF_ANGLE on a
+     * cylinder of radius halfW/sin(ARC_HALF_ANGLE), so the
+     * endpoints keep the old chord width, the middle bows
+     * toward the player, and the ends recede. Thickness is
+     * extruded along the local outward normal. Front shading
+     * falls off gently toward the ends (cosine), the top edge
+     * is lighter and the bottom edge darker, so the curve
+     * reads as a solid 3D arc while the front view keeps the
+     * flat 2D design.
+     */
+    private static void curvedStrip(VertexConsumer consumer,
+                                    Matrix4f matrix,
+                                    Matrix3f normal, Vec3 center,
+                                    double halfW, double height,
+                                    double[] xs, double[] tops,
+                                    double[] bottoms, int rgb,
+                                    float alpha, double thick) {
         int a = (int) Math.round(255 * Math.min(1.0F, alpha));
         int r = (rgb >> 16) & 0xFF;
         int gr = (rgb >> 8) & 0xFF;
         int b = rgb & 0xFF;
-        int n = pts.length;
-        Vec3[] front = new Vec3[n];
-        Vec3[] back = new Vec3[n];
+        int n = xs.length;
+        double radius = halfW / Math.sin(ARC_HALF_ANGLE);
+        double cosHalf = Math.cos(ARC_HALF_ANGLE);
+        Vec3[] frontTop = new Vec3[n];
+        Vec3[] frontBottom = new Vec3[n];
+        Vec3[] backTop = new Vec3[n];
+        Vec3[] backBottom = new Vec3[n];
         for (int i = 0; i < n; i++) {
-            double x = pts[i][0] * expandX
-                    + Math.signum(pts[i][0]) * (expandX - 1.0) * 0.4;
-            double y = pts[i][1] * expandY;
-            Vec3 base = center.add(cameraRight.scale(x * halfW))
-                    .add(cameraUp.scale(y * halfH));
-            front[i] = base.add(cameraForward.scale(-thick / 2.0));
-            back[i] = base.add(cameraForward.scale(thick / 2.0));
+            double angle = xs[i] * ARC_HALF_ANGLE;
+            double sin = Math.sin(angle);
+            double cos = Math.cos(angle);
+            // Depth: 0 at the chord endpoints, negative
+            // (toward the player) at the middle.
+            double depth = -(cos - cosHalf) * radius;
+            Vec3 base = center
+                    .add(cameraRight.scale(sin * radius))
+                    .add(cameraForward.scale(depth));
+            Vec3 outward = cameraRight.scale(sin)
+                    .subtract(cameraForward.scale(cos));
+            Vec3 topBase = base.add(cameraUp.scale(tops[i] * height));
+            Vec3 bottomBase = base
+                    .add(cameraUp.scale(bottoms[i] * height));
+            frontTop[i] = topBase.add(outward.scale(thick / 2.0));
+            backTop[i] = topBase.add(outward.scale(-thick / 2.0));
+            frontBottom[i] = bottomBase
+                    .add(outward.scale(thick / 2.0));
+            backBottom[i] = bottomBase
+                    .add(outward.scale(-thick / 2.0));
         }
-        for (int i = 1; i + 1 < n; i++) {
-            tri(consumer, matrix, normal, front[0], front[i],
-                    front[i + 1], r, gr, b, a, 1.0F);
-            tri(consumer, matrix, normal, back[0], back[i + 1],
-                    back[i], r, gr, b, a, 0.40F);
+        for (int i = 0; i + 1 < n; i++) {
+            double midAngle = (xs[i] + xs[i + 1]) * 0.5
+                    * ARC_HALF_ANGLE;
+            float frontShade = (float) (0.88
+                    + 0.12 * Math.cos(midAngle));
+            quad(consumer, matrix, normal, frontTop[i],
+                    frontTop[i + 1], frontBottom[i + 1],
+                    frontBottom[i], r, gr, b, a, frontShade);
+            quad(consumer, matrix, normal, backTop[i + 1],
+                    backTop[i], backBottom[i], backBottom[i + 1],
+                    r, gr, b, a, 0.40F);
+            quad(consumer, matrix, normal, frontTop[i], backTop[i],
+                    backTop[i + 1], frontTop[i + 1],
+                    r, gr, b, a, 0.78F);
+            quad(consumer, matrix, normal, frontBottom[i + 1],
+                    backBottom[i + 1], backBottom[i],
+                    frontBottom[i], r, gr, b, a, 0.55F);
         }
-        for (int i = 0; i < n; i++) {
-            int j = (i + 1) % n;
-            quad(consumer, matrix, normal, front[i], front[j], back[j],
-                    back[i], r, gr, b, a, 0.65F);
-        }
-    }
-
-    /** One shaded triangle, both windings. */
-    private static void tri(VertexConsumer consumer, Matrix4f matrix,
-                            Matrix3f normal, Vec3 v0, Vec3 v1, Vec3 v2,
-                            int r, int gr, int b, int alpha, float shade) {
-        int sr = Math.min(255, (int) (r * shade));
-        int sg = Math.min(255, (int) (gr * shade));
-        int sb = Math.min(255, (int) (b * shade));
-        Vec3[] tri = { v0, v1, v2 };
-        for (int flip = 0; flip < 2; flip++) {
-            for (int v = 0; v < 3; v++) {
-                Vec3 c = tri[flip == 0 ? v : 2 - v];
-                consumer.vertex(matrix, (float) c.x, (float) c.y,
-                                (float) c.z)
-                        .color(sr, sg, sb, alpha)
-                        .uv(0.0F, 0.0F)
-                        .overlayCoords(OverlayTexture.NO_OVERLAY)
-                        .uv2(0xF000F0)
-                        .normal(normal, 0.0F, 1.0F, 0.0F)
-                        .endVertex();
-            }
-        }
+        quad(consumer, matrix, normal, frontTop[0], frontBottom[0],
+                backBottom[0], backTop[0], r, gr, b, a, 0.65F);
+        quad(consumer, matrix, normal, frontBottom[n - 1],
+                frontTop[n - 1], backTop[n - 1], backBottom[n - 1],
+                r, gr, b, a, 0.65F);
     }
 
     /** One shaded quad, both windings (no culling surprises). */
