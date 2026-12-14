@@ -1,0 +1,7 @@
+{
+  "parent": "saomod:item/r93_tactical2_3d",
+  "textures": {
+    "all": "saomod:item/skin/rogue",
+    "particle": "saomod:item/skin/rogue"
+  }
+}

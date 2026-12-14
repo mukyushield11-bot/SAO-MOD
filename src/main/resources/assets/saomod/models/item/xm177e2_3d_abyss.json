@@ -1,0 +1,7 @@
+{
+  "parent": "saomod:item/xm177e2_3d",
+  "textures": {
+    "all": "saomod:item/skin/abyss",
+    "particle": "saomod:item/skin/abyss"
+  }
+}

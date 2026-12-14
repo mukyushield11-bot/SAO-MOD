@@ -1,0 +1,7 @@
+{
+  "parent": "saomod:item/mgl_140_3d",
+  "textures": {
+    "all": "saomod:item/skin/rogue",
+    "particle": "saomod:item/skin/rogue"
+  }
+}
