@@ -2,6 +2,7 @@ package com.example.saomod.ability;
 
 import com.example.saomod.ModSaopItems;
 import com.example.saomod.SaoMod;
+import com.example.saomod.fx.SlashFx;
 import com.example.saomod.item.GunItem;
 import java.util.HashMap;
 import java.util.Map;
@@ -204,13 +205,10 @@ public class SaopSkills {
                         net.minecraft.world.phys.Vec3 dir = p.getLookAngle();
                         net.minecraft.world.phys.Vec3 start =
                                 p.getEyePosition();
-                        for (double d = 1.0; d <= 9.0; d += 0.5) {
-                            net.minecraft.world.phys.Vec3 pos =
-                                    start.add(dir.scale(d));
-                            p.serverLevel().sendParticles(
-                                    ParticleTypes.CRIT, pos.x, pos.y, pos.z,
-                                    2, 0.05, 0.05, 0.05, 0.0);
-                        }
+                        // fix453: thick rosario-style thrust line.
+                        SlashFx.thrust(p.serverLevel(),
+                                start.add(dir.scale(0.8)),
+                                start.add(dir.scale(9.0)), 0.10);
                         AbilityManager.skillConeDamage(p, 9.0, 0.97, 22.0F,
                                 ParticleTypes.CRIT);
                         AbilityManager.sound(p,
@@ -220,27 +218,25 @@ public class SaopSkills {
         };
     }
 
-    /** Vertical slash-arc particles in front, one arc per combo hit
-     *  (alternating down/up so V字 / 3連 / 4連 read differently). */
+    /** fix453: crescent light arcs in front, one per combo hit
+     *  (alternating direction so V字 / 3連 / 4連 read differently). */
     private static void slashArc(ServerPlayer player, int arcs) {
         net.minecraft.world.phys.Vec3 dir = player.getLookAngle();
-        net.minecraft.world.phys.Vec3 side =
-                dir.cross(new net.minecraft.world.phys.Vec3(0, 1, 0));
-        if (side.lengthSqr() > 0.001) {
-            side = side.normalize();
+        net.minecraft.world.phys.Vec3 flat =
+                new net.minecraft.world.phys.Vec3(dir.x, 0, dir.z);
+        if (flat.lengthSqr() < 0.001) {
+            flat = new net.minecraft.world.phys.Vec3(0, 0, 1);
         }
+        flat = flat.normalize();
+        net.minecraft.world.phys.Vec3 side =
+                new net.minecraft.world.phys.Vec3(-flat.z, 0, flat.x);
         for (int a = 0; a < arcs; a++) {
             double offset = (a - (arcs - 1) / 2.0) * 0.45;
-            boolean down = a % 2 == 0;
-            for (int i = 0; i < 8; i++) {
-                double f = i / 7.0;
-                double y = down ? 2.3 - f * 1.9 : 0.4 + f * 1.9;
-                net.minecraft.world.phys.Vec3 pos = player.position()
-                        .add(dir.x * 2.2 + side.x * offset, y,
-                                dir.z * 2.2 + side.z * offset);
-                player.serverLevel().sendParticles(ParticleTypes.CRIT,
-                        pos.x, pos.y, pos.z, 2, 0.08, 0.08, 0.08, 0.0);
-            }
+            net.minecraft.world.phys.Vec3 centre = player.position()
+                    .add(flat.scale(2.2)).add(side.scale(offset))
+                    .add(0, 1.35, 0);
+            SlashFx.arc(player.serverLevel(), centre, flat, a,
+                    1.05, false);
         }
     }
 
@@ -374,16 +370,13 @@ public class SaopSkills {
         };
     }
 
-    /** Straight thrust particle line at the given height. */
+    /** fix453: straight thrust light line at the given height. */
     private static void thrustTrail(ServerPlayer player, double height) {
         net.minecraft.world.phys.Vec3 dir = player.getLookAngle();
         net.minecraft.world.phys.Vec3 start =
                 player.position().add(0, height, 0);
-        for (double d = 0.5; d <= 4.0; d += 0.5) {
-            net.minecraft.world.phys.Vec3 pos = start.add(dir.scale(d));
-            player.serverLevel().sendParticles(ParticleTypes.CRIT,
-                    pos.x, pos.y, pos.z, 1, 0.03, 0.03, 0.03, 0.0);
-        }
+        SlashFx.thrust(player.serverLevel(), start.add(dir.scale(0.5)),
+                start.add(dir.scale(4.0)), 0.05);
     }
 
     // ---- fix119: 刀ソードスキル割当 ----
@@ -444,7 +437,7 @@ public class SaopSkills {
                             }
                         }
                         AbilityManager.ring(p, p.position().add(dir.scale(3.0)),
-                                2.4, ParticleTypes.CLOUD);
+                                2.4, SlashFx.SKILL);
                         AbilityManager.sound(p,
                                 SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 1.9F);
                     });
@@ -668,7 +661,7 @@ public class SaopSkills {
                         }
                         AbilityManager.ring(p,
                                 p.position().add(dir.scale(2.5)), 3.4,
-                                ParticleTypes.CLOUD);
+                                SlashFx.SKILL);
                         AbilityManager.sound(p,
                                 SoundEvents.PLAYER_ATTACK_KNOCKBACK, 1.0F, 0.55F);
                     });
@@ -709,7 +702,7 @@ public class SaopSkills {
                         greatSlashArc(p, 1);
                         AbilityManager.ring(p,
                                 p.position().add(p.getLookAngle().scale(3.5)),
-                                4.0, ParticleTypes.CLOUD);
+                                4.0, SlashFx.SKILL);
                         AbilityManager.sound(p,
                                 SoundEvents.PLAYER_ATTACK_CRIT, 1.0F, 0.5F);
                     });
@@ -717,29 +710,25 @@ public class SaopSkills {
         };
     }
 
-    /** fix448: 大剣用の大きな斬撃弧 (slashArc より遠く・高く・太く). */
+    /** fix448/fix453: 大剣用の大きな斬撃弧 (slashArc より遠く・
+     *  高く・太い三日月の光跡). */
     private static void greatSlashArc(ServerPlayer player, int arcs) {
         net.minecraft.world.phys.Vec3 dir = player.getLookAngle();
-        net.minecraft.world.phys.Vec3 side =
-                dir.cross(new net.minecraft.world.phys.Vec3(0, 1, 0));
-        if (side.lengthSqr() > 0.001) {
-            side = side.normalize();
+        net.minecraft.world.phys.Vec3 flat =
+                new net.minecraft.world.phys.Vec3(dir.x, 0, dir.z);
+        if (flat.lengthSqr() < 0.001) {
+            flat = new net.minecraft.world.phys.Vec3(0, 0, 1);
         }
+        flat = flat.normalize();
+        net.minecraft.world.phys.Vec3 side =
+                new net.minecraft.world.phys.Vec3(-flat.z, 0, flat.x);
         for (int a = 0; a < arcs; a++) {
             double offset = (a - (arcs - 1) / 2.0) * 0.9;
-            boolean down = a % 2 == 0;
-            for (int i = 0; i < 14; i++) {
-                double f = i / 13.0;
-                double y = down ? 3.4 - f * 3.0 : 0.4 + f * 3.0;
-                net.minecraft.world.phys.Vec3 pos = player.position()
-                        .add(dir.x * 3.2 + side.x * offset, y,
-                                dir.z * 3.2 + side.z * offset);
-                player.serverLevel().sendParticles(ParticleTypes.CRIT,
-                        pos.x, pos.y, pos.z, 3, 0.12, 0.12, 0.12, 0.0);
-                player.serverLevel().sendParticles(
-                        ParticleTypes.SWEEP_ATTACK,
-                        pos.x, pos.y, pos.z, 1, 0.05, 0.05, 0.05, 0.0);
-            }
+            net.minecraft.world.phys.Vec3 centre = player.position()
+                    .add(flat.scale(3.2)).add(side.scale(offset))
+                    .add(0, 1.9, 0);
+            SlashFx.arc(player.serverLevel(), centre, flat, a,
+                    1.75, arcs > 1 && a == arcs - 1);
         }
     }
 
@@ -782,7 +771,7 @@ public class SaopSkills {
                                 .add(0.0, 1.2, 0.0);
                         for (double r = 0.8; r <= 3.2; r += 0.8) {
                             AbilityManager.ring(p, tip, r,
-                                    ParticleTypes.CLOUD);
+                                    SlashFx.SKILL);
                         }
                         AbilityManager.sound(p,
                                 SoundEvents.PLAYER_ATTACK_CRIT, 1.0F, 0.9F);
@@ -846,7 +835,7 @@ public class SaopSkills {
                         }
                         AbilityManager.ring(p,
                                 p.position().add(dir.scale(3.0)), 3.0,
-                                ParticleTypes.CLOUD);
+                                SlashFx.SKILL);
                         AbilityManager.sound(p,
                                 SoundEvents.PLAYER_ATTACK_CRIT, 1.0F, 0.6F);
                     });
@@ -923,24 +912,16 @@ public class SaopSkills {
      *  （蒼風） via END_ROD + SWEEP_ATTACK. */
     private static void diagonalArc(ServerPlayer player, boolean rising) {
         net.minecraft.world.phys.Vec3 dir = player.getLookAngle();
-        net.minecraft.world.phys.Vec3 side =
-                dir.cross(new net.minecraft.world.phys.Vec3(0, 1, 0));
-        if (side.lengthSqr() > 0.001) {
-            side = side.normalize();
+        net.minecraft.world.phys.Vec3 flat =
+                new net.minecraft.world.phys.Vec3(dir.x, 0, dir.z);
+        if (flat.lengthSqr() < 0.001) {
+            flat = new net.minecraft.world.phys.Vec3(0, 0, 1);
         }
-        for (int i = 0; i < 12; i++) {
-            double f = i / 11.0;
-            double along = rising ? f : 1.0 - f;
-            double lateral = (along - 0.5) * 3.2;
-            double y = 0.3 + along * 2.2;
-            net.minecraft.world.phys.Vec3 pos = player.position()
-                    .add(dir.x * 2.4 + side.x * lateral, y,
-                            dir.z * 2.4 + side.z * lateral);
-            player.serverLevel().sendParticles(ParticleTypes.SWEEP_ATTACK,
-                    pos.x, pos.y, pos.z, 1, 0.05, 0.05, 0.05, 0.0);
-            player.serverLevel().sendParticles(ParticleTypes.END_ROD,
-                    pos.x, pos.y, pos.z, 1, 0.05, 0.05, 0.05, 0.01);
-        }
+        flat = flat.normalize();
+        net.minecraft.world.phys.Vec3 centre = player.position()
+                .add(flat.scale(2.4)).add(0, 1.4, 0);
+        SlashFx.arc(player.serverLevel(), centre, flat,
+                rising ? 1 : 0, 1.2, false);
     }
 
     /** fix127 hammer skill: 鍛冶撃. After the long 2 s wind-up the
@@ -984,12 +965,11 @@ public class SaopSkills {
                                         .MOVEMENT_SLOWDOWN, 40, 1);
                     }
                     AbilityManager.ring(p, impact, 2.0,
-                            ParticleTypes.CLOUD);
+                            SlashFx.SKILL);
                     AbilityManager.ring(p, impact, 3.8,
-                            ParticleTypes.CLOUD);
-                    p.serverLevel().sendParticles(ParticleTypes.EXPLOSION,
-                            impact.x, impact.y + 0.5, impact.z,
-                            3, 0.6, 0.3, 0.6, 0.0);
+                            SlashFx.SKILL);
+                    SlashFx.burst(p.serverLevel(),
+                            impact.add(0, 0.9, 0), flat, 1.6);
                     if (thunder) {
                         AbilityManager.ring(p, impact, 3.0,
                                 ParticleTypes.ELECTRIC_SPARK);
@@ -1107,14 +1087,9 @@ public class SaopSkills {
                     }
                 }
                 // Rising slash arc from low to high in front.
-                for (int i = 0; i < 10; i++) {
-                    double f = i / 9.0;
-                    net.minecraft.world.phys.Vec3 pos = p.position()
-                            .add(dir.x * (1.2 + f * 1.6), 0.2 + f * 2.2,
-                                    dir.z * (1.2 + f * 1.6));
-                    p.serverLevel().sendParticles(ParticleTypes.CRIT,
-                            pos.x, pos.y, pos.z, 2, 0.15, 0.15, 0.15, 0.0);
-                }
+                SlashFx.arc(p.serverLevel(),
+                        p.position().add(dir.x * 2.0, 1.3, dir.z * 2.0),
+                        dir, 1, 1.2, false);
                 AbilityManager.sound(p, SoundEvents.PLAYER_ATTACK_CRIT, 1.0F, 1.6F);
             });
             // fix121: listed curved blades are routed by assignment

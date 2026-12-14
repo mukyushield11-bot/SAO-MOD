@@ -2,6 +2,7 @@ package com.example.saomod.ability;
 
 import com.example.saomod.fx.Arts;
 import com.example.saomod.fx.Cast;
+import com.example.saomod.fx.SlashFx;
 import com.example.saomod.ModEntities;
 import com.example.saomod.ModItems;
 import com.example.saomod.entity.BossEntity;
@@ -984,10 +985,11 @@ public class AbilityManager {
         comboSlashArc(player, null, 0, true);
     }
 
-    /** fix389: one big diagonal slash arc in front of the player
-     *  (or across the target), alternating direction per hit like
-     *  スターバースト's alternating arcs. finalHit draws the
-     *  crossed double arc. */
+    /** fix389/fix453: one big diagonal slash arc in front of the
+     *  player (or across the target), alternating direction per
+     *  hit like スターバースト's alternating arcs, drawn as a
+     *  crescent light trail (SlashFx) instead of square smoke.
+     *  finalHit draws the crossed double arc + cross burst. */
     private static void comboSlashArc(ServerPlayer player,
                                       LivingEntity target, int hitIndex,
                                       boolean finalHit) {
@@ -997,29 +999,17 @@ public class AbilityManager {
             flat = new Vec3(0, 0, 1);
         }
         flat = flat.normalize();
-        Vec3 side = new Vec3(-flat.z, 0, flat.x);
         Vec3 centre = target != null
                 ? target.position().add(0, target.getBbHeight() * 0.55, 0)
                 : player.position().add(flat.scale(2.1)).add(0, 1.25, 0);
-        int arcs = finalHit ? 2 : 1;
-        for (int a = 0; a < arcs; a++) {
-            boolean downRight = (hitIndex + a) % 2 == 0;
-            for (int i = 0; i <= 10; i++) {
-                double f = i / 10.0;
-                double sx = (downRight ? -1.15 + f * 2.3 : 1.15 - f * 2.3);
-                double sy = 1.15 - f * 2.3;
-                Vec3 pos = centre.add(side.scale(sx)).add(0, sy, 0)
-                        .add(flat.scale(Math.sin(f * Math.PI) * 0.35));
-                player.serverLevel().sendParticles(
-                        ParticleTypes.SWEEP_ATTACK,
-                        pos.x, pos.y, pos.z, 1, 0.04, 0.04, 0.04, 0.0);
-                if (i % 2 == 0) {
-                    player.serverLevel().sendParticles(ParticleTypes.CRIT,
-                            pos.x, pos.y, pos.z, 1, 0.05, 0.05, 0.05, 0.02);
-                    player.serverLevel().sendParticles(ParticleTypes.END_ROD,
-                            pos.x, pos.y, pos.z, 1, 0.03, 0.03, 0.03, 0.01);
-                }
-            }
+        double scale = target != null
+                ? Math.max(0.9, Math.min(1.8, target.getBbWidth() * 1.1))
+                : 1.1;
+        SlashFx.arc(player.serverLevel(), centre, flat, hitIndex,
+                scale, finalHit);
+        if (finalHit) {
+            SlashFx.burst(player.serverLevel(), centre, flat,
+                    scale * 0.8);
         }
     }
 
@@ -1542,14 +1532,18 @@ public class AbilityManager {
             if (side.lengthSqr() > 0.001) {
                 side = side.normalize().scale(mainHandSwing ? 0.5 : -0.5);
             }
-            combo.level.sendParticles(
+            // fix453: crescent light arc in the swinging weapon's
+            // colour (teal / dark violet), crossed on the final hit.
+            SlashFx.arc(combo.level,
+                    centre.add(side.x, 0, side.z),
+                    player.getLookAngle(), combo.hitsDone,
+                    finalHit ? 1.35 : 1.1, finalHit,
                     starburstParticle(swingStack, mainHandSwing),
-                    centre.x + side.x, centre.y, centre.z + side.z,
-                    10, 0.35, 0.45, 0.35, 0.08);
-            combo.level.sendParticles(ParticleTypes.SWEEP_ATTACK,
-                    centre.x, centre.y, centre.z, 1, 0, 0, 0, 0.0);
-            combo.level.sendParticles(ParticleTypes.CRIT,
-                    centre.x, centre.y, centre.z, 4, 0.3, 0.4, 0.3, 0.15);
+                    starburstParticle(swingStack, !mainHandSwing));
+            if (finalHit) {
+                SlashFx.burst(combo.level, centre,
+                        player.getLookAngle(), 1.0);
+            }
             sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 0.9F,
                     1.4F + combo.hitsDone * 0.05F);
             if (target != null) {
@@ -2366,14 +2360,12 @@ public class AbilityManager {
         }
     }
 
+    /** fix453: light ring (SlashFx) instead of the old sparse
+     *  particle circle; square-smoke particles are swapped for
+     *  sword-skill light inside SlashFx.ring. */
     static void ring(ServerPlayer player, Vec3 center, double radius, ParticleOptions particle) {
-        ServerLevel level = player.serverLevel();
-        for (int i = 0; i < 24; i++) {
-            double angle = Math.PI * 2 * i / 24;
-            level.sendParticles(particle,
-                    center.x + Math.cos(angle) * radius, center.y + 1.0,
-                    center.z + Math.sin(angle) * radius, 1, 0, 0.2, 0, 0.0);
-        }
+        SlashFx.ring(player.serverLevel(), center.add(0, 1.0, 0),
+                radius, particle);
     }
 
     private static void pillar(ServerPlayer player, Vec3 pos, ParticleOptions particle) {
@@ -4352,7 +4344,7 @@ public class AbilityManager {
             }
             combo.level.sendParticles(ParticleTypes.END_ROD,
                     pos.x, pos.y, pos.z, 2, 0.03, 0.03, 0.03, 0.01);
-            combo.level.sendParticles(ParticleTypes.CRIT,
+            combo.level.sendParticles(SlashFx.SKILL,
                     pos.x, pos.y, pos.z, 1, 0.03, 0.03, 0.03, 0.01);
         }
     }
@@ -4844,13 +4836,7 @@ public class AbilityManager {
                 Vec3 from = player.position().add(0, 1.35, 0)
                         .add(side.scale(offset));
                 Vec3 to = center.add(side.scale(offset)).add(0, y, 0);
-                for (int i = 0; i <= 10; i++) {
-                    Vec3 pos = from.lerp(to, i / 10.0);
-                    level.sendParticles(ParticleTypes.END_ROD,
-                            pos.x, pos.y, pos.z, 1, 0.02, 0.02, 0.02, 0.0);
-                }
-                level.sendParticles(ParticleTypes.CRIT,
-                        to.x, to.y, to.z, 5, 0.12, 0.12, 0.12, 0.02);
+                SlashFx.thrust(level, from, to, 0.05);
             }
             case 3, 4 -> {
                 // 下段切り払い往復: low horizontal arc, direction
@@ -4895,7 +4881,7 @@ public class AbilityManager {
         boolean started = startCombo(player, now, 8 * 20,
                 "ソードスキル「ラピッドバイト」", 5, attack, 6);
         if (started) {
-            ring(player, player.position(), 2.0, ParticleTypes.SMOKE);
+            ring(player, player.position(), 2.0, NIGHT_DEEP);
             sound(player, SoundEvents.PLAYER_ATTACK_CRIT, 1.0F, 0.6F);
         }
         return started;
