@@ -50,6 +50,16 @@ import org.joml.Vector4f;
  * cursor diamond floats over the gauge (screen overlay). The
  * vanilla ServerBossEvent bar was removed from BossEntity. Pure
  * client display; no packets, no protocol change.
+ *
+ * fix308 (user: make the enemy HP gauge face the player): the
+ * arc used to lie in a near-horizontal ring plane over the head,
+ * so at eye level it read as a thin sliver. It is now a
+ * camera-facing billboard arc: the ribbon plane is spanned by
+ * the camera's right/up vectors, so the full arc always faces
+ * the player from any angle or height, still extruded in 3D
+ * (thickness along the camera forward) and occluded by terrain
+ * and bodies. Boss bars become concentric arcs instead of a
+ * vertical stack, since upright arcs would overlap.
  */
 @Mod.EventBusSubscriber(modid = SaoMod.MOD_ID, value = Dist.CLIENT)
 public final class EnemyHpBar {
@@ -62,9 +72,9 @@ public final class EnemyHpBar {
     /** Total angle of the 3D arc ribbon (radians). */
     private static final double ARC_SPAN = 2.6;
     private static final double BOSS_ARC_SPAN = 2.4;
-    /** Ring-plane tilt toward the camera, so the top face stays
-     *  visible even at eye level (far side raised by radius*TILT). */
-    private static final double TILT = 0.38;
+    /** Vertical squash of the facing arc (height = radius * this),
+     *  so it stays a shallow SAO arc instead of a tall rainbow. */
+    private static final double ARC_RISE = 0.62;
     private static final ResourceLocation WHITE_TEXTURE =
             new ResourceLocation("minecraft",
                     "textures/block/white_concrete.png");
@@ -72,6 +82,10 @@ public final class EnemyHpBar {
     private static Matrix4f projection;
     private static Matrix4f modelView;
     private static Vec3 cameraPos = Vec3.ZERO;
+    /** Camera basis for the facing (billboard) arc, fix308. */
+    private static Vec3 cameraRight = new Vec3(1, 0, 0);
+    private static Vec3 cameraUp = new Vec3(0, 1, 0);
+    private static Vec3 cameraForward = new Vec3(0, 0, 1);
     /** Trailing ghost HP per entity id (damage just taken). */
     private static final Map<Integer, Float> GHOST = new HashMap<>();
     /** Eased display HP per entity id, so the fill drains smoothly. */
@@ -89,6 +103,12 @@ public final class EnemyHpBar {
         projection = new Matrix4f(event.getProjectionMatrix());
         modelView = new Matrix4f(event.getPoseStack().last().pose());
         cameraPos = event.getCamera().getPosition();
+        cameraForward = new Vec3(event.getCamera().getLookVector())
+                .normalize();
+        cameraUp = new Vec3(event.getCamera().getUpVector())
+                .normalize();
+        cameraRight = new Vec3(event.getCamera().getLeftVector())
+                .scale(-1.0).normalize();
         renderWorldGauges(event);
     }
 
@@ -227,15 +247,12 @@ public final class EnemyHpBar {
                 s.boss ? 2.4 : 0.95);
         double band = clamp(radius * 0.20, 0.085, 0.30);
         double thick = clamp(radius * 0.11, 0.05, 0.13);
-        // Arc on the far side of the enemy from the camera, like
-        // the reference: it reads as a halo segment over the head
-        // and never covers the body.
-        Vec3 toCam = camera.subtract(pos);
-        double camAngle = Math.atan2(toCam.z, toCam.x);
-        double centerAngle = camAngle + Math.PI;
+        // fix308: billboard arc facing the player -- the ribbon
+        // plane is the camera's right/up plane, centred just over
+        // the head, so the gauge always presents its full face.
         double span = s.boss ? BOSS_ARC_SPAN : ARC_SPAN;
-        double baseY = pos.y + e.getBbHeight()
-                + (s.boss ? 0.45 : 0.30) + bob;
+        Vec3 center = pos.add(0, e.getBbHeight()
+                + (s.boss ? 0.30 : 0.22) + bob, 0).subtract(camera);
 
         int bars = s.boss
                 ? Math.max(1, (int) Math.ceil(maxHp / HP_PER_BAR)) : 1;
@@ -248,10 +265,11 @@ public final class EnemyHpBar {
             float ghostFrac = s.boss
                     ? clampF((ghost - i * HP_PER_BAR) / capacity)
                     : clampF(ghost / maxHp);
-            Vec3 center = new Vec3(pos.x, baseY + i * 0.17, pos.z)
-                    .subtract(camera);
-            gaugeLayers(consumer, matrix, normal, center, radius, band,
-                    thick, centerAngle, span, frac, ghostFrac, alpha);
+            // Boss bars are concentric arcs (outer = later bars).
+            double radiusH = radius + i * (band + 0.05);
+            gaugeLayers(consumer, matrix, normal, center, radiusH,
+                    radiusH * ARC_RISE, band, thick, span, frac,
+                    ghostFrac, alpha);
         }
     }
 
@@ -262,44 +280,47 @@ public final class EnemyHpBar {
      */
     private static void gaugeLayers(VertexConsumer consumer,
                                     Matrix4f matrix, Matrix3f normal,
-                                    Vec3 center, double radius,
-                                    double band, double thick,
-                                    double centerAngle, double span,
+                                    Vec3 center, double radiusH,
+                                    double radiusV, double band,
+                                    double thick, double span,
                                     float frac, float ghostFrac,
                                     float alpha) {
+        // Layers step toward the camera (outline farthest, fill
+        // nearest) so the facing faces never z-fight.
         arcRibbon3D(consumer, matrix, normal,
-                center.add(0, -0.012, 0), radius, band + 0.035,
-                thick + 0.02, centerAngle, span, 1.0F,
+                center.add(cameraForward.scale(0.012)), radiusH,
+                radiusV, band + 0.035, thick + 0.02, span, 1.0F,
                 0xFFFFFF, alpha * 0.95F);
-        arcRibbon3D(consumer, matrix, normal, center, radius, band,
-                thick, centerAngle, span, 1.0F,
+        arcRibbon3D(consumer, matrix, normal, center, radiusH,
+                radiusV, band, thick, span, 1.0F,
                 0x20262B, alpha * 0.88F);
         if (ghostFrac > frac) {
             arcRibbon3D(consumer, matrix, normal,
-                    center.add(0, 0.006, 0), radius, band * 0.92,
-                    thick, centerAngle, span, ghostFrac,
+                    center.add(cameraForward.scale(-0.006)), radiusH,
+                    radiusV, band * 0.92, thick, span, ghostFrac,
                     0xD8E8EC, alpha * 0.9F);
         }
         if (frac > 0.0F) {
             arcRibbon3D(consumer, matrix, normal,
-                    center.add(0, 0.012, 0), radius, band * 0.92,
-                    thick, centerAngle, span, frac,
+                    center.add(cameraForward.scale(-0.012)), radiusH,
+                    radiusV, band * 0.92, thick, span, frac,
                     hpColor(frac) & 0x00FFFFFF, alpha);
         }
     }
 
     /**
-     * Extruded annulus segment in world space: top, bottom, outer
-     * and inner faces with simple per-face shading, band width and
-     * thickness tapering toward both ends of the full arc. Fill
-     * runs from the screen-left end of the far arc to the right.
-     * {@code frac} 1 = whole arc.
+     * Extruded annulus segment in the camera-facing plane
+     * (fix308): front, back, outer and inner faces with simple
+     * per-face shading, band width and thickness tapering toward
+     * both ends of the full arc. The arc is centred on the
+     * camera-up direction and fill runs from the player's left
+     * to right. {@code frac} 1 = whole arc.
      */
     private static void arcRibbon3D(VertexConsumer consumer,
                                     Matrix4f matrix, Matrix3f normal,
-                                    Vec3 center, double radius,
-                                    double band, double thick,
-                                    double centerAngle, double span,
+                                    Vec3 center, double radiusH,
+                                    double radiusV, double band,
+                                    double thick, double span,
                                     float frac, int rgb, float alpha) {
         if (frac <= 0.0F || alpha <= 0.01F) {
             return;
@@ -308,11 +329,13 @@ public final class EnemyHpBar {
         int r = (rgb >> 16) & 0xFF;
         int gr = (rgb >> 8) & 0xFF;
         int b = rgb & 0xFF;
-        double start = centerAngle - span / 2.0;
-        double end = start + span * Math.min(1.0F, frac);
+        // Angle in the right/up plane, 90 degrees = straight up
+        // on screen; start at the left end, fill toward the right.
+        double start = Math.PI / 2.0 + span / 2.0;
+        double end = start - span * Math.min(1.0F, frac);
         int segments = Math.max(6, (int) Math.round(40 * frac));
-        // Ring points per step: outer-top, inner-top, outer-bottom,
-        // inner-bottom.
+        // Ring points per step: outer-front, inner-front,
+        // outer-back, inner-back (front = toward the player).
         Vec3[][] ring = new Vec3[segments + 1][4];
         for (int i = 0; i <= segments; i++) {
             double t = (double) i / segments;
@@ -324,27 +347,31 @@ public final class EnemyHpBar {
             double halfThick = thick * taper / 2.0;
             double cos = Math.cos(angle);
             double sin = Math.sin(angle);
-            double lift = Math.cos(angle - centerAngle) * radius * TILT;
-            ring[i][0] = center.add(cos * (radius + halfBand),
-                    lift + halfThick, sin * (radius + halfBand));
-            ring[i][1] = center.add(cos * (radius - halfBand),
-                    lift + halfThick, sin * (radius - halfBand));
-            ring[i][2] = center.add(cos * (radius + halfBand),
-                    lift - halfThick, sin * (radius + halfBand));
-            ring[i][3] = center.add(cos * (radius - halfBand),
-                    lift - halfThick, sin * (radius - halfBand));
+            Vec3 base = center
+                    .add(cameraRight.scale(cos * radiusH))
+                    .add(cameraUp.scale(sin * radiusV));
+            Vec3 radial = cameraRight.scale(cos)
+                    .add(cameraUp.scale(sin)).normalize();
+            Vec3 outer = base.add(radial.scale(halfBand));
+            Vec3 inner = base.add(radial.scale(-halfBand));
+            Vec3 front = cameraForward.scale(-halfThick);
+            Vec3 back = cameraForward.scale(halfThick);
+            ring[i][0] = outer.add(front);
+            ring[i][1] = inner.add(front);
+            ring[i][2] = outer.add(back);
+            ring[i][3] = inner.add(back);
         }
         for (int i = 0; i < segments; i++) {
             Vec3[] p = ring[i];
             Vec3[] q = ring[i + 1];
             quad(consumer, matrix, normal, p[0], q[0], q[1], p[1],
-                    r, gr, b, a, 1.0F);   // top, brightest
+                    r, gr, b, a, 1.0F);   // front, brightest
             quad(consumer, matrix, normal, p[2], q[2], q[0], p[0],
                     r, gr, b, a, 0.72F);  // outer side
             quad(consumer, matrix, normal, p[1], q[1], q[3], p[3],
                     r, gr, b, a, 0.55F);  // inner side
             quad(consumer, matrix, normal, p[3], q[3], q[2], p[2],
-                    r, gr, b, a, 0.40F);  // bottom
+                    r, gr, b, a, 0.40F);  // back
         }
         // End caps.
         Vec3[] first = ring[0];
@@ -397,9 +424,14 @@ public final class EnemyHpBar {
                     Math.max(1.0F, e.getMaxHealth()) / HP_PER_BAR)) : 1;
             double radius = clamp(e.getBbWidth() * 0.78, 0.45,
                     s.boss ? 2.4 : 0.95);
-            double above = e.getBbHeight() + (s.boss ? 0.45 : 0.30)
-                    + (bars - 1) * 0.17 + radius * TILT + 0.30;
-            double[] top = project(pos.add(0, above, 0),
+            double band = clamp(radius * 0.20, 0.085, 0.30);
+            // Top of the outermost facing arc, along camera up.
+            double arcTop = (radius + (bars - 1) * (band + 0.05))
+                    * ARC_RISE + 0.28;
+            Vec3 topWorld = pos.add(0, e.getBbHeight()
+                    + (s.boss ? 0.30 : 0.22), 0)
+                    .add(cameraUp.scale(arcTop));
+            double[] top = project(topWorld,
                     screenWidth, screenHeight);
             if (top == null || top[0] < -40 || top[0] > screenWidth + 40
                     || top[1] < -40 || top[1] > screenHeight + 40) {
