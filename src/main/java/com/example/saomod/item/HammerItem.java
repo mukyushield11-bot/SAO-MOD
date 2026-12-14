@@ -117,7 +117,7 @@ public class HammerItem extends AbilitySwordItem {
     public void appendHoverText(ItemStack stack, @Nullable Level level,
                                 List<Component> tooltip, TooltipFlag flag) {
         super.appendHoverText(stack, level, tooltip, flag);
-        tooltip.add(Component.literal("鍛冶道具。リズベットの金床の加工に必要")
+        tooltip.add(Component.literal("鍛冶道具。リズベットの鍛冶台でのSAO武器クラフトに必要")
                 .withStyle(ChatFormatting.GOLD));
         tooltip.add(Component.literal(
                 "（金床にアイテムと素材を置き、ハンマーで右クリック。3回叩くと作成・耐久-1）")

@@ -7,7 +7,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 
 /**
- * fix131 リズベットの金床専用UI screen; fix135 puts it on the
+ * fix131 リズベットの鍛冶台専用UI screen; fix135 puts it on the
  * リズベットの鍛冶屋 background image (LisbethUi, layout after
  * the user's reference mock): banner on top, craft panel lower
  * left (left item + right material = result preview), player
@@ -60,7 +60,7 @@ public class LisbethAnvilScreen extends AbstractContainerScreen<LisbethAnvilMenu
                 LisbethAnvilMenu.TOP_Y + 4, TEXT, true);
         // fix342: no hammer slot -- guidance for the in-world
         // forging motion instead.
-        g.drawString(font, Component.literal("置いた物は金床の上に表示"),
+        g.drawString(font, Component.literal("SAO武器クラフトはこの鍛冶台で"),
                 20, 122, DIM, true);
         g.drawString(font, Component.literal("スニーク+右クリックで回収"),
                 20, 134, DIM, true);

@@ -132,7 +132,7 @@ public class LisbethAnvilBlock extends AnvilBlock implements EntityBlock {
                         SoundSource.BLOCKS, 0.4F, 0.6F);
                 player.displayClientMessage(Component.literal(
                         anvil.isEmpty()
-                                ? "アイテムと素材を金床に置いて"
+                                ? "アイテムと素材を鍛冶台に置いて"
                                 : "この組み合わせでは作れない"), true);
             }
             return InteractionResult.CONSUME;

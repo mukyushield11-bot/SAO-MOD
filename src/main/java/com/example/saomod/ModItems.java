@@ -15,7 +15,13 @@ import com.example.saomod.item.RedRoseSwordItem;
 import com.example.saomod.item.SilvaryEternityItem;
 import com.example.saomod.item.ReturningThrowingWeaponItem;
 import com.example.saomod.item.ThrowingWeaponItem;
+import java.util.List;
+import net.minecraft.network.chat.Component;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.level.Level;
+import org.jetbrains.annotations.Nullable;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
@@ -160,8 +166,17 @@ public class ModItems {
             simple("white_wyrm_dung");
 
     // ---- Block items ----
+    // fix459: display name リズベットの鍛冶台 (id kept for save
+    // compatibility). SAO weapon crafting is done at this table.
     public static final RegistryObject<Item> LISBETH_ANVIL = ITEMS.register("lisbeth_anvil",
-            () -> new BlockItem(ModBlocks.LISBETH_ANVIL.get(), new Item.Properties()));
+            () -> new BlockItem(ModBlocks.LISBETH_ANVIL.get(), new Item.Properties()) {
+                @Override
+                public void appendHoverText(ItemStack stack, @Nullable Level level,
+                                            List<Component> tooltip, TooltipFlag flag) {
+                    tooltip.add(Component.literal("SAO武器のクラフトはこの鍛冶台で")
+                            .withStyle(net.minecraft.ChatFormatting.GRAY));
+                }
+            });
     public static final RegistryObject<Item> LISBETH_FURNACE = ITEMS.register("lisbeth_furnace",
             () -> new BlockItem(ModBlocks.LISBETH_FURNACE.get(), new Item.Properties()));
     // fix171: 総督府 equipment workbench （装備強化施設）.
