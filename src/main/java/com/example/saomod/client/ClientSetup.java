@@ -54,6 +54,7 @@ import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
@@ -824,6 +825,12 @@ public class ClientSetup {
             // shield (vanilla registers it only for minecraft:shield),
             // so holding right-click swaps to the raised blocking model.
             ItemProperties.register(ModSaopItems.LIBERATOR_SHIELD.get(), held,
+                    ClientSetup::heldPredicate);
+            // fix395: the conventional (vanilla) shield uses the same
+            // Liberator design (assets/minecraft shield model override);
+            // register saomod:held for it too. minecraft:blocking is
+            // already registered by vanilla for Items.SHIELD.
+            ItemProperties.register(Items.SHIELD, held,
                     ClientSetup::heldPredicate);
             // fix134: variable sickle held = 1024 full-view art
             // (SCYTHE category is not in heldCats, register explicitly).
