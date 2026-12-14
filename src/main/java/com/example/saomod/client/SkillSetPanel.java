@@ -77,7 +77,18 @@ public class SkillSetPanel {
     private static final int SEL_X = SWORD_X - 32;
     private static final int SEL_W = SWORD_W + 64;
 
-    private final Font font;
+    /** fix431: resolved lazily in render -- Screen.font is
+     *  still null in the screen constructor (it is assigned
+     *  in Screen.init), so capturing it there crashed the
+     *  skill-set tab with an NPE in Font.width. */
+    private Font font;
+
+    private Font font() {
+        if (font == null) {
+            font = Minecraft.getInstance().font;
+        }
+        return font;
+    }
     /** Skill being dragged (from the tray or a set chip). */
     private SwordSkill dragSkill;
     private SkillTree.MotionSlot dragFromSlot;
@@ -90,8 +101,7 @@ public class SkillSetPanel {
      *  with the ◀ ▶ arrows under it (-1 = first set slot). */
     private int previewSlot = -1;
 
-    public SkillSetPanel(Font font) {
-        this.font = font;
+    public SkillSetPanel() {
     }
 
     public boolean dragging() {
@@ -321,10 +331,10 @@ public class SkillSetPanel {
         g.fill(x, y, x + W, y + H, PANEL);
         frame(g, x, y, W, H, FRAME_DIM, 1);
         cornerBrackets(g, x, y, W, H);
-        g.drawString(font, "SWORD SKILL SET / ソードスキルセット",
+        g.drawString(font(), "SWORD SKILL SET / ソードスキルセット",
                 x + 8, y + 5, TEXT, false);
         String hint = "アイコンをドラッグ→動作枠";
-        g.drawString(font, hint, x + W - 8 - font.width(hint),
+        g.drawString(font(), hint, x + W - 8 - font().width(hint),
                 y + 5, TEXT_DIM, false);
 
         // Motion slots, 2x2 on the left: icon box holding
@@ -403,8 +413,8 @@ public class SkillSetPanel {
             g.renderItem(swordStack, -8, -8);
             g.pose().popPose();
             String name = swordStack.getHoverName().getString();
-            if (font.width(name) > SWORD_W - 6) {
-                name = font.plainSubstrByWidth(name, SWORD_W - 12) + "…";
+            if (font().width(name) > SWORD_W - 6) {
+                name = font().plainSubstrByWidth(name, SWORD_W - 12) + "…";
             }
             drawCentered(g, name, bx + SWORD_W / 2, by + 54, TEXT);
         } else {
@@ -416,8 +426,8 @@ public class SkillSetPanel {
             // around where the sword is, not the tray icon.
             drawSkillMotion(g, preview, bx + SWORD_W / 2, by + 34);
             String name = "《" + preview.displayName + "》";
-            if (font.width(name) > SWORD_W - 4) {
-                name = font.plainSubstrByWidth(name, SWORD_W - 10) + "…";
+            if (font().width(name) > SWORD_W - 4) {
+                name = font().plainSubstrByWidth(name, SWORD_W - 10) + "…";
             }
             drawCentered(g, name, bx + SWORD_W / 2, by + 72, GOLD);
             String sub = preview.category.label
@@ -455,8 +465,8 @@ public class SkillSetPanel {
         frame(g, selX, selY, SEL_W, SEL_H, FRAME_DIM, 1);
         String selText = !anySet ? "未セット"
                 : shownSlot.label + " 《" + preview.displayName + "》";
-        if (font.width(selText) > SEL_W - 6) {
-            selText = font.plainSubstrByWidth(selText, SEL_W - 12) + "…";
+        if (font().width(selText) > SEL_W - 6) {
+            selText = font().plainSubstrByWidth(selText, SEL_W - 12) + "…";
         }
         drawCentered(g, selText, selX + SEL_W / 2, selY + 2,
                 anySet ? GOLD : TEXT_DIM);
@@ -468,7 +478,7 @@ public class SkillSetPanel {
                 + (trayMaxScroll() > 0
                         ? " ▼" + (trayScroll + 1) + "/"
                                 + (trayMaxScroll() + 1) : "");
-        g.drawString(font, count, x + W - 8 - font.width(count),
+        g.drawString(font(), count, x + W - 8 - font().width(count),
                 topPos + 40, FRAME, false);
         if (skills.isEmpty()) {
             drawCentered(g, "開放済みなし",
@@ -500,7 +510,7 @@ public class SkillSetPanel {
             String status = dragStatus(dragTarget);
             if (!status.isEmpty()) {
                 int color = dragStatusColor(dragTarget);
-                int bw = Math.max(200, font.width(status) + 20);
+                int bw = Math.max(200, font().width(status) + 20);
                 int bx2 = x + (W - bw) / 2;
                 g.fill(bx2, y + H - 15, bx2 + bw, y + H - 2,
                         0xE8141D24);
@@ -530,7 +540,7 @@ public class SkillSetPanel {
         SkillTree.MotionSlot slot = chipAt(rx, ry);
         if (slot != null) {
             SwordSkill set = SkillClientState.setSkill(slot);
-            g.renderTooltip(font, List.of(
+            g.renderTooltip(font(), List.of(
                     Component.literal("動作枠: " + slot.label
                             + (slot == SkillTree.MotionSlot.NORMAL
                                     ? "（右長押し）" : "（左クリック）")),
@@ -558,7 +568,7 @@ public class SkillSetPanel {
             lines.add(Component.literal("ドラッグして動作枠へ"
                     + "（クリック選択→枠クリックでも可）")
                     .withStyle(ChatFormatting.DARK_GRAY));
-            g.renderTooltip(font, lines, java.util.Optional.empty(),
+            g.renderTooltip(font(), lines, java.util.Optional.empty(),
                     mouseX, mouseY);
         }
     }
@@ -600,7 +610,7 @@ public class SkillSetPanel {
         String name = "《" + dragSkill.displayName + "》";
         String status = dragStatus(target);
         int color = dragStatusColor(target);
-        int tw = Math.max(font.width(name), font.width(status));
+        int tw = Math.max(font().width(name), font().width(status));
         int px = ix + ICON / 2 - tw / 2 - 3;
         // fix323: empty status (reset) shows the name only.
         int boxH = status.isEmpty() ? 12 : 23;
@@ -786,7 +796,7 @@ public class SkillSetPanel {
 
     private void drawCentered(GuiGraphics g, String text, int cx, int y,
                               int color) {
-        g.drawString(font, text, cx - font.width(text) / 2, y, color, false);
+        g.drawString(font(), text, cx - font().width(text) / 2, y, color, false);
     }
 
     private static void frame(GuiGraphics g, int x, int y, int w, int h,

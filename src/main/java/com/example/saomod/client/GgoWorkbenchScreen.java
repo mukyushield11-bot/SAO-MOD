@@ -165,7 +165,9 @@ public class GgoWorkbenchScreen
         imageWidth = 380;
         imageHeight = 276;
         skillTab = menu.openSkillTab();
-        skillPanel = new SkillSetPanel(font);
+        // fix431: Screen.font is null here (set in init);
+        // the panel resolves Minecraft.font lazily.
+        skillPanel = new SkillSetPanel();
     }
 
     @Override
