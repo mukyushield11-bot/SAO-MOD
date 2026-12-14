@@ -1,1 +1,19 @@
-{"id":"mk_spider_6ca9362ac7","name":"《砂丘の災厄》砂蠍","template":"spider","source":{"category":"昆虫・節足動物","floor":21,"area":"砂丘","base":"砂蠍","variant":3},"health":181,"damage":18,"speed":0.286,"xp":192,"eyeStyle":"vanilla","width":4.2,"height":3.0}
+{
+  "id": "mk_spider_6ca9362ac7",
+  "name": "《砂丘の災厄》砂蠍",
+  "template": "spider",
+  "source": {
+    "category": "昆虫・節足動物",
+    "floor": 21,
+    "area": "砂丘",
+    "base": "砂蠍",
+    "variant": 3
+  },
+  "health": 181,
+  "damage": 18,
+  "speed": 0.286,
+  "xp": 192,
+  "eyeStyle": "vanilla",
+  "width": 4.2,
+  "height": 3.0
+}

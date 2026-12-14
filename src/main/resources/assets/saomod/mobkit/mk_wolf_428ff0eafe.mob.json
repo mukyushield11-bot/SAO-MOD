@@ -1,1 +1,19 @@
-{"id":"mk_wolf_428ff0eafe","name":"《枯骨平原の災厄》鎌脚虫","template":"wolf","source":{"category":"昆虫・節足動物","floor":75,"area":"枯骨平原","base":"鎌脚虫","variant":3},"health":478,"damage":36,"speed":0.347,"xp":516,"eyeStyle":"vanilla","width":3.9,"height":4.5}
+{
+  "id": "mk_wolf_428ff0eafe",
+  "name": "《枯骨平原の災厄》鎌脚虫",
+  "template": "wolf",
+  "source": {
+    "category": "昆虫・節足動物",
+    "floor": 75,
+    "area": "枯骨平原",
+    "base": "鎌脚虫",
+    "variant": 3
+  },
+  "health": 478,
+  "damage": 36,
+  "speed": 0.347,
+  "xp": 516,
+  "eyeStyle": "vanilla",
+  "width": 3.9,
+  "height": 4.5
+}

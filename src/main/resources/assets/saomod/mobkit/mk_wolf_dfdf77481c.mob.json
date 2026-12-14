@@ -1,1 +1,19 @@
-{"id":"mk_wolf_dfdf77481c","name":"《葦原の覇者》大水黽","template":"wolf","source":{"category":"昆虫・節足動物","floor":11,"area":"葦原","base":"大水黽","variant":3},"health":109,"damage":8,"speed":0.367,"xp":132,"eyeStyle":"vanilla","width":4.5,"height":2.4}
+{
+  "id": "mk_wolf_dfdf77481c",
+  "name": "《葦原の覇者》大水黽",
+  "template": "wolf",
+  "source": {
+    "category": "昆虫・節足動物",
+    "floor": 11,
+    "area": "葦原",
+    "base": "大水黽",
+    "variant": 3
+  },
+  "health": 109,
+  "damage": 8,
+  "speed": 0.367,
+  "xp": 132,
+  "eyeStyle": "vanilla",
+  "width": 4.5,
+  "height": 2.4
+}

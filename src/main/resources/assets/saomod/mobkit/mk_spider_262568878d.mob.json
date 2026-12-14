@@ -1,1 +1,19 @@
-{"id":"mk_spider_262568878d","name":"《血晶野の災厄》血晶蜘蛛","template":"spider","source":{"category":"昆虫・節足動物","floor":94,"area":"血晶野","base":"血晶蜘蛛","variant":3},"health":610,"damage":44,"speed":0.347,"xp":636,"eyeStyle":"vanilla","width":5.1,"height":3.9}
+{
+  "id": "mk_spider_262568878d",
+  "name": "《血晶野の災厄》血晶蜘蛛",
+  "template": "spider",
+  "source": {
+    "category": "昆虫・節足動物",
+    "floor": 94,
+    "area": "血晶野",
+    "base": "血晶蜘蛛",
+    "variant": 3
+  },
+  "health": 610,
+  "damage": 44,
+  "speed": 0.347,
+  "xp": 636,
+  "eyeStyle": "vanilla",
+  "width": 5.1,
+  "height": 3.9
+}

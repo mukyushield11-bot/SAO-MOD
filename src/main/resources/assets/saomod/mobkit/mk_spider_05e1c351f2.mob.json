@@ -1,1 +1,19 @@
-{"id":"mk_spider_05e1c351f2","name":"《黒曜洞の災厄》黒曜蜘蛛","template":"spider","source":{"category":"昆虫・節足動物","floor":39,"area":"黒曜洞","base":"黒曜蜘蛛","variant":3},"health":295,"damage":25,"speed":0.326,"xp":300,"eyeStyle":"vanilla","width":4.8,"height":3.6}
+{
+  "id": "mk_spider_05e1c351f2",
+  "name": "《黒曜洞の災厄》黒曜蜘蛛",
+  "template": "spider",
+  "source": {
+    "category": "昆虫・節足動物",
+    "floor": 39,
+    "area": "黒曜洞",
+    "base": "黒曜蜘蛛",
+    "variant": 3
+  },
+  "health": 295,
+  "damage": 25,
+  "speed": 0.326,
+  "xp": 300,
+  "eyeStyle": "vanilla",
+  "width": 4.8,
+  "height": 3.6
+}

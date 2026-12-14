@@ -1,1 +1,19 @@
-{"id":"mk_bee_1a7da4e5f4","name":"《廃線の災厄》爆弾甲虫","template":"bee","source":{"category":"昆虫・節足動物","floor":38,"area":"廃線","base":"爆弾甲虫","variant":3},"health":244,"damage":25,"speed":0.265,"xp":300,"eyeStyle":"vanilla","width":3.6,"height":3.3}
+{
+  "id": "mk_bee_1a7da4e5f4",
+  "name": "《廃線の災厄》爆弾甲虫",
+  "template": "bee",
+  "source": {
+    "category": "昆虫・節足動物",
+    "floor": 38,
+    "area": "廃線",
+    "base": "爆弾甲虫",
+    "variant": 3
+  },
+  "health": 244,
+  "damage": 25,
+  "speed": 0.265,
+  "xp": 300,
+  "eyeStyle": "vanilla",
+  "width": 3.6,
+  "height": 3.3
+}

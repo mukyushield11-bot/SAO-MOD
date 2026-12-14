@@ -1,1 +1,19 @@
-{"id":"mk_wolf_1a8f776cb8","name":"《菌糸洞の災厄》大ヤスデ","template":"wolf","source":{"category":"昆虫・節足動物","floor":13,"area":"菌糸洞","base":"大ヤスデ","variant":3},"health":151,"damage":10,"speed":0.245,"xp":144,"eyeStyle":"vanilla","width":3.0,"height":2.4}
+{
+  "id": "mk_wolf_1a8f776cb8",
+  "name": "《菌糸洞の災厄》大ヤスデ",
+  "template": "wolf",
+  "source": {
+    "category": "昆虫・節足動物",
+    "floor": 13,
+    "area": "菌糸洞",
+    "base": "大ヤスデ",
+    "variant": 3
+  },
+  "health": 151,
+  "damage": 10,
+  "speed": 0.245,
+  "xp": 144,
+  "eyeStyle": "vanilla",
+  "width": 3.0,
+  "height": 2.4
+}

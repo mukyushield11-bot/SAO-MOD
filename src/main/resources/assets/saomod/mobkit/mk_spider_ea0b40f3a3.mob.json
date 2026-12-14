@@ -1,1 +1,19 @@
-{"id":"mk_spider_ea0b40f3a3","name":"《石窟の災厄》甲殻ムカデ","template":"spider","source":{"category":"昆虫・節足動物","floor":24,"area":"石窟","base":"甲殻ムカデ","variant":3},"health":219,"damage":18,"speed":0.265,"xp":216,"eyeStyle":"vanilla","width":3.3,"height":2.7}
+{
+  "id": "mk_spider_ea0b40f3a3",
+  "name": "《石窟の災厄》甲殻ムカデ",
+  "template": "spider",
+  "source": {
+    "category": "昆虫・節足動物",
+    "floor": 24,
+    "area": "石窟",
+    "base": "甲殻ムカデ",
+    "variant": 3
+  },
+  "health": 219,
+  "damage": 18,
+  "speed": 0.265,
+  "xp": 216,
+  "eyeStyle": "vanilla",
+  "width": 3.3,
+  "height": 2.7
+}

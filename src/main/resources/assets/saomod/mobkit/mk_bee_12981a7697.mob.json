@@ -1,1 +1,19 @@
-{"id":"mk_bee_12981a7697","name":"《雨林の災厄》ブレードマンティス","template":"bee","source":{"category":"昆虫・節足動物","floor":12,"area":"雨林","base":"ブレードマンティス","variant":3},"health":126,"damage":14,"speed":0.306,"xp":144,"eyeStyle":"vanilla","width":2.7,"height":5.1}
+{
+  "id": "mk_bee_12981a7697",
+  "name": "《雨林の災厄》ブレードマンティス",
+  "template": "bee",
+  "source": {
+    "category": "昆虫・節足動物",
+    "floor": 12,
+    "area": "雨林",
+    "base": "ブレードマンティス",
+    "variant": 3
+  },
+  "health": 126,
+  "damage": 14,
+  "speed": 0.306,
+  "xp": 144,
+  "eyeStyle": "vanilla",
+  "width": 2.7,
+  "height": 5.1
+}

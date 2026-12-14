@@ -1,1 +1,19 @@
-{"id":"mk_bee_ee71817a7e","name":"《噴気谷の災厄》蒸気甲虫","template":"bee","source":{"category":"昆虫・節足動物","floor":54,"area":"噴気谷","base":"蒸気甲虫","variant":3},"health":365,"damage":25,"speed":0.245,"xp":396,"eyeStyle":"vanilla","width":3.9,"height":3.6}
+{
+  "id": "mk_bee_ee71817a7e",
+  "name": "《噴気谷の災厄》蒸気甲虫",
+  "template": "bee",
+  "source": {
+    "category": "昆虫・節足動物",
+    "floor": 54,
+    "area": "噴気谷",
+    "base": "蒸気甲虫",
+    "variant": 3
+  },
+  "health": 365,
+  "damage": 25,
+  "speed": 0.245,
+  "xp": 396,
+  "eyeStyle": "vanilla",
+  "width": 3.9,
+  "height": 3.6
+}

@@ -1,1 +1,19 @@
-{"id":"mk_wolf_74d1543a32","name":"《銅脈の災厄》銅殻ダンゴムシ","template":"wolf","source":{"category":"昆虫・節足動物","floor":32,"area":"銅脈","base":"銅殻ダンゴムシ","variant":3},"health":242,"damage":15,"speed":0.204,"xp":264,"eyeStyle":"vanilla","width":3.6,"height":2.7}
+{
+  "id": "mk_wolf_74d1543a32",
+  "name": "《銅脈の災厄》銅殻ダンゴムシ",
+  "template": "wolf",
+  "source": {
+    "category": "昆虫・節足動物",
+    "floor": 32,
+    "area": "銅脈",
+    "base": "銅殻ダンゴムシ",
+    "variant": 3
+  },
+  "health": 242,
+  "damage": 15,
+  "speed": 0.204,
+  "xp": 264,
+  "eyeStyle": "vanilla",
+  "width": 3.6,
+  "height": 2.7
+}

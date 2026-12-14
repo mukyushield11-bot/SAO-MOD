@@ -1,1 +1,19 @@
-{"id":"mk_bee_35df71097f","name":"《星喰いの巣の主》星喰い蛾","template":"bee","source":{"category":"昆虫・節足動物","floor":96,"area":"星喰いの巣","base":"星喰い蛾","variant":3},"health":645,"damage":46,"speed":0.326,"xp":648,"eyeStyle":"vanilla","width":4.8,"height":4.2}
+{
+  "id": "mk_bee_35df71097f",
+  "name": "《星喰いの巣の主》星喰い蛾",
+  "template": "bee",
+  "source": {
+    "category": "昆虫・節足動物",
+    "floor": 96,
+    "area": "星喰いの巣",
+    "base": "星喰い蛾",
+    "variant": 3
+  },
+  "health": 645,
+  "damage": 46,
+  "speed": 0.326,
+  "xp": 648,
+  "eyeStyle": "vanilla",
+  "width": 4.8,
+  "height": 4.2
+}
