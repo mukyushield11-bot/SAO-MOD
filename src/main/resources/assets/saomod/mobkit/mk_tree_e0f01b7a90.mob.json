@@ -1,0 +1,19 @@
+{
+  "id": "mk_tree_e0f01b7a90",
+  "name": "《雲上庭園の災厄》天空花",
+  "template": "tree",
+  "source": {
+    "category": "植物・菌類",
+    "floor": 70,
+    "area": "雲上庭園",
+    "base": "天空花",
+    "variant": 3
+  },
+  "health": 587,
+  "damage": 35,
+  "speed": 0.3,
+  "xp": 504,
+  "eyeStyle": "vanilla",
+  "width": 4.2,
+  "height": 4.8
+}

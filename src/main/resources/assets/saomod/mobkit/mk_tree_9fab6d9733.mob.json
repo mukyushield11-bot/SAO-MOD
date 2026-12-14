@@ -1,0 +1,19 @@
+{
+  "id": "mk_tree_9fab6d9733",
+  "name": "《灰の森の覇者》炭化樹",
+  "template": "tree",
+  "source": {
+    "category": "植物・菌類",
+    "floor": 53,
+    "area": "灰の森",
+    "base": "炭化樹",
+    "variant": 3
+  },
+  "health": 565,
+  "damage": 34,
+  "speed": 0.18,
+  "xp": 396,
+  "eyeStyle": "vanilla",
+  "width": 3.9,
+  "height": 7.2
+}

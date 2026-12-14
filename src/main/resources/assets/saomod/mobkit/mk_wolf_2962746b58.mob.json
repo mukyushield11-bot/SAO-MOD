@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_2962746b58",
+  "name": "《呪いの森の災厄》呪木",
+  "template": "wolf",
+  "source": {
+    "category": "植物・菌類",
+    "floor": 76,
+    "area": "呪いの森",
+    "base": "呪木",
+    "variant": 3
+  },
+  "health": 701,
+  "damage": 43,
+  "speed": 0.18,
+  "xp": 540,
+  "eyeStyle": "vanilla",
+  "width": 3.9,
+  "height": 7.5
+}

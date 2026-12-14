@@ -1,0 +1,19 @@
+{
+  "id": "mk_tree_b64bffae46",
+  "name": "《逆さの森の災厄》逆さ樹",
+  "template": "tree",
+  "source": {
+    "category": "植物・菌類",
+    "floor": 92,
+    "area": "逆さの森",
+    "base": "逆さ樹",
+    "variant": 3
+  },
+  "health": 827,
+  "damage": 48,
+  "speed": 0.18,
+  "xp": 636,
+  "eyeStyle": "vanilla",
+  "width": 3.9,
+  "height": 7.5
+}

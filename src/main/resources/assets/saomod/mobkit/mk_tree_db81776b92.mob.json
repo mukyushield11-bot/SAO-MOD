@@ -1,0 +1,19 @@
+{
+  "id": "mk_tree_db81776b92",
+  "name": "《毒沼の覇者》マンイーター",
+  "template": "tree",
+  "source": {
+    "category": "植物・菌類",
+    "floor": 8,
+    "area": "毒沼",
+    "base": "マンイーター",
+    "variant": 3
+  },
+  "health": 160,
+  "damage": 20,
+  "speed": 0.18,
+  "xp": 132,
+  "eyeStyle": "vanilla",
+  "width": 3.6,
+  "height": 5.4
+}
