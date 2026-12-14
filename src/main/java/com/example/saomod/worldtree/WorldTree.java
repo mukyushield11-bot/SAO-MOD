@@ -1,5 +1,6 @@
 package com.example.saomod.worldtree;
 
+import com.example.saomod.ModEntities;
 import com.example.saomod.ModItems;
 import com.example.saomod.SaoMod;
 import com.example.saomod.mobkit.KitMobs;
@@ -15,7 +16,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -47,8 +47,9 @@ import net.minecraftforge.fml.common.Mod;
  * spiral ramp inside the hollow trunk (about 13 turns, 120
  * blocks up), past three landing platforms with chests and
  * plant-monster spawners, to the boss chamber at the top where
- * the guardian 《千枝の老王オルム》 (the catalog tree boss)
- * waits. Defeating it respawns it after 20 minutes.
+ * 妖精王オベイロン waits (fix396; formerly the catalog tree
+ * boss 《千枝の老王オルム》). Defeating him respawns him after
+ * 20 minutes.
  *
  * <p>Built once, on visit: the first time a player is in the
  * fairy forest, a flat spot 56-104 blocks away inside the biome
@@ -158,7 +159,7 @@ public final class WorldTree {
                 ServerPlayer.class,
                 event.getEntity().getBoundingBox().inflate(96.0))) {
             nearby.sendSystemMessage(Component.literal(
-                    "§a世界樹の守護者を倒した！　世界樹の頂に静けさが戻った"));
+                    "§a妖精王オベイロンを倒した！　世界樹の頂に静けさが戻った"));
         }
     }
 
@@ -840,34 +841,32 @@ public final class WorldTree {
             return;
         }
         BlockPos arena = c.offset(0, BOSS_FLOOR_Y + 1, 0);
-        boolean alive = !level.getEntitiesOfClass(Mob.class,
+        // fix396: 最上階ボスは妖精王オベイロン。旧守護者オルムが
+        // 残っている既存ワールドでは、入室時に退場させて差し替える。
+        boolean alive = false;
+        for (Mob e : level.getEntitiesOfClass(Mob.class,
                 new AABB(arena).inflate(48.0),
                 e -> e.isAlive() && e.getPersistentData()
-                        .getBoolean(BOSS_TAG)).isEmpty();
+                        .getBoolean(BOSS_TAG))) {
+            if (e instanceof com.example.saomod.entity.SaoCharacterEntity ch
+                    && ch.kind() == com.example.saomod.entity
+                            .SaoCharacterEntity.Kind.OBERON) {
+                alive = true;
+            } else {
+                e.discard();
+            }
+        }
         if (alive) {
             return;
         }
-        KitMobs.Spec spec = KitMobs.bossForFloor(3);
-        if (spec == null) {
-            return;
-        }
-        Mob boss = spec.type().get().create(level);
+        Mob boss = ModEntities.OBERON.get().create(level);
         if (boss == null) {
             return;
         }
         boss.moveTo(c.getX() + 0.5, c.getY() + BOSS_FLOOR_Y + 1,
                 c.getZ() + 0.5, 180.0F, 0.0F);
-        var health = boss.getAttribute(Attributes.MAX_HEALTH);
-        if (health != null) {
-            health.setBaseValue(Math.max(health.getBaseValue(), 900.0));
-        }
-        var attack = boss.getAttribute(Attributes.ATTACK_DAMAGE);
-        if (attack != null) {
-            attack.setBaseValue(Math.max(attack.getBaseValue(), 18.0));
-        }
         boss.setHealth(boss.getMaxHealth());
-        boss.setCustomName(Component.literal(
-                "世界樹の守護者《千枝の老王オルム》"));
+        boss.setCustomName(Component.literal("妖精王オベイロン"));
         boss.setCustomNameVisible(true);
         boss.getPersistentData().putBoolean(BOSS_TAG, true);
         boss.setPersistenceRequired();
@@ -876,7 +875,7 @@ public final class WorldTree {
         for (ServerPlayer nearby : level.getEntitiesOfClass(
                 ServerPlayer.class, new AABB(arena).inflate(64.0))) {
             nearby.sendSystemMessage(Component.literal(
-                    "§4《世界樹の守護者・千枝の老王オルム》が出現した"));
+                    "§4《妖精王オベイロン》が出現した"));
         }
     }
 

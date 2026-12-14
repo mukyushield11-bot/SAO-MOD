@@ -68,6 +68,11 @@ public class ModEntities {
             registerCharacter("heathcliff", SaoCharacterEntity.Kind.HEATHCLIFF);
     public static final RegistryObject<EntityType<SaoCharacterEntity>> YUUKI =
             registerCharacter("yuuki", SaoCharacterEntity.Kind.YUUKI);
+    /** fix396: 妖精王オベイロン — 世界樹ダンジョン最上階ボス
+     *  (敵対、自然スポーンなし、1.4倍サイズ)。 */
+    public static final RegistryObject<EntityType<SaoCharacterEntity>> OBERON =
+            registerCharacter("oberon", SaoCharacterEntity.Kind.OBERON,
+                    0.84F, 2.52F);
 
     /** fix228: floor-1 field mobs (FieldMobs.zip). No natural spawn
      *  placement / biome modifier: ダイアウルフ is spawned by
@@ -368,11 +373,16 @@ public class ModEntities {
 
     private static RegistryObject<EntityType<SaoCharacterEntity>> registerCharacter(
             String id, SaoCharacterEntity.Kind kind) {
+        return registerCharacter(id, kind, 0.6F, 1.8F);
+    }
+
+    private static RegistryObject<EntityType<SaoCharacterEntity>> registerCharacter(
+            String id, SaoCharacterEntity.Kind kind, float width, float height) {
         return ENTITIES.register(id, () ->
                 EntityType.Builder.<SaoCharacterEntity>of(
                                 (type, level) -> new SaoCharacterEntity(type, level, kind),
                                 MobCategory.CREATURE)
-                        .sized(0.6F, 1.8F).clientTrackingRange(10).build(id));
+                        .sized(width, height).clientTrackingRange(10).build(id));
     }
 
     /** Thrown weapon projectile (all throwing weapons share one type). */
@@ -413,6 +423,9 @@ public class ModEntities {
                 SaoCharacterEntity.attributes(600.0, 22.0, 0.32, 16.0, 8.0, 0.8).build());
         event.put(YUUKI.get(),
                 SaoCharacterEntity.attributes(400.0, 18.0, 0.46, 6.0, 2.0, 0.4).build());
+        // fix396: オベイロン HP1200・攻撃20・防御10 (仮)。
+        event.put(OBERON.get(),
+                SaoCharacterEntity.attributes(1200.0, 20.0, 0.38, 10.0, 4.0, 1.0).build());
         // fix228: floor-1 stats (placeholders); Aincrad scaling adds
         // +6% HP / +3% attack per floor on top when spawned there.
         event.put(KOBOLD_WARRIOR.get(),

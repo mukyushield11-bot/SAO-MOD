@@ -210,6 +210,9 @@ public class ModBossItems {
             characterEgg("heathcliff_spawn_egg", ModEntities.HEATHCLIFF, 0xB02020, 0xE8E0D0);
     public static final RegistryObject<Item> YUUKI_SPAWN_EGG =
             characterEgg("yuuki_spawn_egg", ModEntities.YUUKI, 0x5A2A7A, 0xC8A0E0);
+    // fix396: 妖精王オベイロン spawn egg (debug / placement)。
+    public static final RegistryObject<Item> OBERON_SPAWN_EGG =
+            characterEgg("oberon_spawn_egg", ModEntities.OBERON, 0x1E4D2B, 0xD8C86A);
     // fix165: ユイ spawn egg (debug / placement).
     public static final RegistryObject<Item> YUI_SPAWN_EGG = npcEgg();
 

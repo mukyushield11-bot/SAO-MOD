@@ -1211,6 +1211,10 @@ public class ClientSetup {
         event.registerEntityRenderer(ModEntities.YUUKI.get(),
                 ctx -> new SaoCharacterRenderer(ctx,
                         com.example.saomod.entity.SaoCharacterEntity.Kind.YUUKI));
+        // fix396: 妖精王オベイロン (世界樹最上階ボス)。
+        event.registerEntityRenderer(ModEntities.OBERON.get(),
+                ctx -> new SaoCharacterRenderer(ctx,
+                        com.example.saomod.entity.SaoCharacterEntity.Kind.OBERON));
         // fix165: 特殊NPC ユイ.
         event.registerEntityRenderer(ModEntities.YUI.get(), YuiRenderer::new);
         // fix166: 総督府 GGO merchant.

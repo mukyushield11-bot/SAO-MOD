@@ -1,5 +1,6 @@
 package com.example.saomod.entity;
 
+import com.example.saomod.ModItems;
 import com.example.saomod.ModSaopItems;
 import com.example.saomod.ability.AbilityManager;
 import java.util.UUID;
@@ -64,7 +65,7 @@ import org.joml.Vector3f;
  */
 public class SaoCharacterEntity extends PathfinderMob implements NeutralMob {
 
-    public enum Kind { HEATHCLIFF, YUUKI }
+    public enum Kind { HEATHCLIFF, YUUKI, OBERON }
 
     private static final EntityDataAccessor<Integer> DATA_REMAINING_ANGER_TIME =
             SynchedEntityData.defineId(SaoCharacterEntity.class,
@@ -83,6 +84,8 @@ public class SaoCharacterEntity extends PathfinderMob implements NeutralMob {
     private int skillCooldown = 40;
     private int counterStanceTicks;
     private boolean counterNext = true;
+    // fix396: オベイロン alternates 《重力魔法》 / 大剣の斬撃.
+    private boolean gravityNext = true;
     private int incarnationMsgCooldown;
     private static final DustParticleOptions YUUKI_PURPLE =
             new DustParticleOptions(new Vector3f(0.72F, 0.35F, 1.0F), 1.4F);
@@ -127,16 +130,40 @@ public class SaoCharacterEntity extends PathfinderMob implements NeutralMob {
     /** fix381: 既存ワールドに居る個体にも新ステータスを反映する
      *  (属性の基礎値はセーブに残るため)。HPは割合を保つ。 */
     private void applyStats() {
-        double health = kind == Kind.HEATHCLIFF ? 600.0 : 400.0;
+        // fix396: オベイロン = 世界樹最上階ボス (HP1200・攻撃20は仮)。
+        double health = switch (kind) {
+            case HEATHCLIFF -> 600.0;
+            case YUUKI -> 400.0;
+            case OBERON -> 1200.0;
+        };
         double ratio = getMaxHealth() > 0
                 ? getHealth() / getMaxHealth() : 1.0;
         setBase(Attributes.MAX_HEALTH, health);
-        setBase(Attributes.ATTACK_DAMAGE, kind == Kind.HEATHCLIFF ? 22.0 : 18.0);
-        setBase(Attributes.MOVEMENT_SPEED, kind == Kind.HEATHCLIFF ? 0.32 : 0.46);
-        setBase(Attributes.ARMOR, kind == Kind.HEATHCLIFF ? 16.0 : 6.0);
-        setBase(Attributes.ARMOR_TOUGHNESS, kind == Kind.HEATHCLIFF ? 8.0 : 2.0);
-        setBase(Attributes.KNOCKBACK_RESISTANCE,
-                kind == Kind.HEATHCLIFF ? 0.8 : 0.4);
+        setBase(Attributes.ATTACK_DAMAGE, switch (kind) {
+            case HEATHCLIFF -> 22.0;
+            case YUUKI -> 18.0;
+            case OBERON -> 20.0;
+        });
+        setBase(Attributes.MOVEMENT_SPEED, switch (kind) {
+            case HEATHCLIFF -> 0.32;
+            case YUUKI -> 0.46;
+            case OBERON -> 0.38;
+        });
+        setBase(Attributes.ARMOR, switch (kind) {
+            case HEATHCLIFF -> 16.0;
+            case YUUKI -> 6.0;
+            case OBERON -> 10.0;
+        });
+        setBase(Attributes.ARMOR_TOUGHNESS, switch (kind) {
+            case HEATHCLIFF -> 8.0;
+            case YUUKI -> 2.0;
+            case OBERON -> 4.0;
+        });
+        setBase(Attributes.KNOCKBACK_RESISTANCE, switch (kind) {
+            case HEATHCLIFF -> 0.8;
+            case YUUKI -> 0.4;
+            case OBERON -> 1.0;
+        });
         setHealth((float) Math.max(1.0, health * ratio));
     }
 
@@ -156,9 +183,14 @@ public class SaoCharacterEntity extends PathfinderMob implements NeutralMob {
                     new ItemStack(ModSaopItems.LIBERATOR_SWORD.get()));
             setItemSlot(EquipmentSlot.OFFHAND,
                     new ItemStack(ModSaopItems.LIBERATOR_SHIELD.get()));
-        } else {
+        } else if (kind == Kind.YUUKI) {
             setItemSlot(EquipmentSlot.MAINHAND,
                     new ItemStack(ModSaopItems.MACUAHUITL.get()));
+            setItemSlot(EquipmentSlot.OFFHAND, ItemStack.EMPTY);
+        } else {
+            // fix396: オベイロンは大剣を構える (ドロップしない)。
+            setItemSlot(EquipmentSlot.MAINHAND,
+                    new ItemStack(ModSaopItems.GREATSWORD.get()));
             setItemSlot(EquipmentSlot.OFFHAND, ItemStack.EMPTY);
         }
     }
@@ -174,8 +206,16 @@ public class SaoCharacterEntity extends PathfinderMob implements NeutralMob {
         // the target; the anger timer keeps them hostile for a while
         // even if line of sight is broken.
         targetSelector.addGoal(1, new HurtByTargetGoal(this));
+        // fix396: オベイロンは敵対ボス — 近くのプレイヤーを常時狙う
+        // (kind は super() 中は未設定なので述語で遅延判定する)。
         targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this,
-                Player.class, 10, true, false, this::isAngryAt));
+                Player.class, 10, true, false,
+                target -> kind == Kind.OBERON
+                        && !(target instanceof Player p
+                                && (p.isCreative() || p.isSpectator()))));
+        targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this,
+                Player.class, 10, true, false,
+                target -> kind != Kind.OBERON && isAngryAt(target)));
     }
 
     @Nullable
@@ -189,7 +229,7 @@ public class SaoCharacterEntity extends PathfinderMob implements NeutralMob {
                 spawnData, dataTag);
         equipFixedGear();
         applyStats();
-        if (kind == Kind.HEATHCLIFF) {
+        if (kind != Kind.YUUKI) {
             // No natural spawn; once placed he stays.
             setPersistenceRequired();
         }
@@ -260,6 +300,8 @@ public class SaoCharacterEntity extends PathfinderMob implements NeutralMob {
             faceTarget(target);
             if (kind == Kind.YUUKI) {
                 tickRosario(target);
+            } else if (kind == Kind.OBERON) {
+                tickOberonSkill(target);
             } else {
                 tickVorpalStrike(target);
             }
@@ -270,7 +312,14 @@ public class SaoCharacterEntity extends PathfinderMob implements NeutralMob {
             return;
         }
         double distSq = distanceToSqr(target);
-        if (kind == Kind.YUUKI) {
+        if (kind == Kind.OBERON) {
+            // 《重力魔法》と大剣の斬撃を交互に使う。
+            if (distSq < 256.0) {
+                startSkill(target, gravityNext
+                        ? "オベイロン 《重力魔法》"
+                        : "オベイロン 《妖精王の大剣》");
+            }
+        } else if (kind == Kind.YUUKI) {
             // マザーズ・ロザリオ: 14m以内で発動、突きごとに踏み込む。
             if (distSq < 196.0) {
                 startSkill(target, "ユウキ 《マザーズ・ロザリオ》");
@@ -296,7 +345,10 @@ public class SaoCharacterEntity extends PathfinderMob implements NeutralMob {
     private void startSkill(LivingEntity target, String name) {
         skillTicks = 0;
         skillStep = 0;
-        skillCooldown = kind == Kind.YUUKI ? 14 * 20 : 12 * 20;
+        skillCooldown = kind == Kind.YUUKI ? 14 * 20
+                : kind == Kind.OBERON
+                        ? (getHealth() < getMaxHealth() * 0.5F ? 8 : 11) * 20
+                        : 12 * 20;
         announce(target, name);
         playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 1.5F);
     }
@@ -370,6 +422,64 @@ public class SaoCharacterEntity extends PathfinderMob implements NeutralMob {
         skillTicks++;
         if (skillTicks > 20) {
             skillTicks = -1;
+        }
+    }
+
+    /** fix396: オベイロン — 《重力魔法》は周囲のプレイヤーを
+     *  引き寄せて鈍足+ダメージ、大剣の斬撃は踏み込んで重い一撃。
+     *  HP半分以下で発動間隔が短くなる。数値は仮。 */
+    private void tickOberonSkill(LivingEntity target) {
+        if (gravityNext) {
+            if (skillTicks == 10) {
+                playSound(SoundEvents.ILLUSIONER_CAST_SPELL, 1.2F, 0.6F);
+                particles(ParticleTypes.PORTAL, 80, 2.2);
+                particles(ParticleTypes.END_ROD, 30, 1.6);
+                if (level() instanceof ServerLevel server) {
+                    for (ServerPlayer player : server.getEntitiesOfClass(
+                            ServerPlayer.class,
+                            getBoundingBox().inflate(16.0),
+                            p -> p.isAlive() && !p.isCreative()
+                                    && !p.isSpectator())) {
+                        Vec3 pull = position().subtract(player.position())
+                                .multiply(1.0, 0.0, 1.0);
+                        if (pull.lengthSqr() > 0.01) {
+                            pull = pull.normalize().scale(0.85);
+                            player.setDeltaMovement(pull.x, -0.45, pull.z);
+                            player.hurtMarked = true;
+                        }
+                        player.addEffect(new net.minecraft.world.effect
+                                .MobEffectInstance(net.minecraft.world.effect
+                                        .MobEffects.MOVEMENT_SLOWDOWN,
+                                        70, 2));
+                        player.invulnerableTime = 0;
+                        player.hurt(damageSources().mobAttack(this), 6.0F);
+                    }
+                }
+            }
+        } else {
+            if (skillTicks == 6) {
+                Vec3 dir = target.position().subtract(position())
+                        .multiply(1.0, 0.0, 1.0).normalize();
+                setDeltaMovement(dir.x * 1.15, 0.34, dir.z * 1.15);
+                playSound(SoundEvents.PLAYER_ATTACK_STRONG, 1.1F, 0.7F);
+            }
+            if (skillTicks == 13) {
+                swing(InteractionHand.MAIN_HAND);
+                particles(ParticleTypes.SWEEP_ATTACK, 10, 1.1);
+                particles(ParticleTypes.END_ROD, 20, 0.9);
+                if (distanceToSqr(target) < 25.0) {
+                    target.invulnerableTime = 0;
+                    target.hurt(damageSources().mobAttack(this), 24.0F);
+                    Vec3 dir = target.position().subtract(position())
+                            .multiply(1.0, 0.0, 1.0).normalize();
+                    target.push(dir.x * 1.1, 0.4, dir.z * 1.1);
+                }
+            }
+        }
+        skillTicks++;
+        if (skillTicks > 24) {
+            skillTicks = -1;
+            gravityNext = !gravityNext;
         }
     }
 
@@ -477,8 +587,11 @@ public class SaoCharacterEntity extends PathfinderMob implements NeutralMob {
         if (kind == Kind.HEATHCLIFF) {
             spawnAtLocation(new ItemStack(ModSaopItems.LIBERATOR_SWORD.get()));
             spawnAtLocation(new ItemStack(ModSaopItems.LIBERATOR_SHIELD.get()));
-        } else {
+        } else if (kind == Kind.YUUKI) {
             spawnAtLocation(new ItemStack(ModSaopItems.MACUAHUITL.get()));
+        } else {
+            // fix396: オベイロンはSAコアを落とす (大剣は落とさない)。
+            spawnAtLocation(new ItemStack(ModItems.SA_CORE.get()));
         }
     }
 

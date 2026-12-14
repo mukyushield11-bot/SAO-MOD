@@ -21,6 +21,9 @@ public class SaoCharacterRenderer
             SaoMod.MOD_ID, "textures/entity/heathcliff.png");
     private static final ResourceLocation YUUKI_TEXTURE = new ResourceLocation(
             SaoMod.MOD_ID, "textures/entity/yuuki.png");
+    // fix396: 供給スキン Oberon.png そのまま (改変なし)。
+    private static final ResourceLocation OBERON_TEXTURE = new ResourceLocation(
+            SaoMod.MOD_ID, "textures/entity/oberon.png");
 
     private final SaoCharacterEntity.Kind kind;
 
@@ -29,13 +32,36 @@ public class SaoCharacterRenderer
         super(context, new PlayerModel<>(context.bakeLayer(
                 kind == SaoCharacterEntity.Kind.YUUKI
                         ? ModelLayers.PLAYER_SLIM : ModelLayers.PLAYER),
-                kind == SaoCharacterEntity.Kind.YUUKI), 0.5F);
+                kind == SaoCharacterEntity.Kind.YUUKI),
+                kind == SaoCharacterEntity.Kind.OBERON ? 0.7F : 0.5F);
         this.kind = kind;
     }
 
     @Override
     public ResourceLocation getTextureLocation(SaoCharacterEntity entity) {
-        return kind == SaoCharacterEntity.Kind.YUUKI
-                ? YUUKI_TEXTURE : HEATHCLIFF_TEXTURE;
+        return switch (kind) {
+            case YUUKI -> YUUKI_TEXTURE;
+            case OBERON -> OBERON_TEXTURE;
+            case HEATHCLIFF -> HEATHCLIFF_TEXTURE;
+        };
+    }
+
+    /** fix396: オベイロンは1.4倍サイズで描く (当たり判定と一致)。 */
+    @Override
+    public void render(SaoCharacterEntity entity, float entityYaw,
+                       float partialTicks,
+                       com.mojang.blaze3d.vertex.PoseStack poseStack,
+                       net.minecraft.client.renderer.MultiBufferSource buffer,
+                       int packedLight) {
+        if (kind == SaoCharacterEntity.Kind.OBERON) {
+            poseStack.pushPose();
+            poseStack.scale(1.4F, 1.4F, 1.4F);
+            super.render(entity, entityYaw, partialTicks, poseStack,
+                    buffer, packedLight);
+            poseStack.popPose();
+        } else {
+            super.render(entity, entityYaw, partialTicks, poseStack,
+                    buffer, packedLight);
+        }
     }
 }
