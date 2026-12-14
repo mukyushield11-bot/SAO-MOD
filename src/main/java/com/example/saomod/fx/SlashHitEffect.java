@@ -37,10 +37,10 @@ public final class SlashHitEffect {
             new DustParticleOptions(new Vector3f(1.0F, 0.16F, 0.14F), 1.7F);
     /** 赤: 破片の主色。 */
     private static final DustParticleOptions SHARD_RED =
-            new DustParticleOptions(new Vector3f(0.82F, 0.05F, 0.07F), 2.1F);
+            new DustParticleOptions(new Vector3f(0.82F, 0.05F, 0.07F), 1.35F);
     /** 暗赤: 大きめの破片・飛沫。 */
     private static final DustParticleOptions SHARD_DARK =
-            new DustParticleOptions(new Vector3f(0.48F, 0.02F, 0.05F), 2.5F);
+            new DustParticleOptions(new Vector3f(0.48F, 0.02F, 0.05F), 1.6F);
     /** 淡い赤: 小さな飛沫のアクセント。 */
     private static final DustParticleOptions DROP_PALE =
             new DustParticleOptions(new Vector3f(1.0F, 0.38F, 0.34F), 1.1F);
@@ -129,9 +129,9 @@ public final class SlashHitEffect {
             }
         }
 
-        // 2) 破片・飛沫: 胴体周りから攻撃と反対側＋横へ飛び散る
-        //    大きめの暗赤シャード（参考画像の塊感）。
-        int shards = (int) Math.round(16 + intensity * 22);
+        // 2) 破片・飛沫: fix462で激減（連撃で画面が赤い四角で
+        //    埋まる「わちゃわちゃ」対策）。線で読ませる。
+        int shards = (int) Math.round(5 + intensity * 7);
         for (int i = 0; i < shards; i++) {
             Vec3 pos = centre
                     .add(side.scale((random.nextDouble() - 0.5)
@@ -155,7 +155,7 @@ public final class SlashHitEffect {
         }
 
         // 3) 垂れる飛沫: 斬撃線の下から小さく落ちる暗赤の粒。
-        int drops = (int) Math.round(6 + intensity * 8);
+        int drops = (int) Math.round(3 + intensity * 4);
         for (int i = 0; i < drops; i++) {
             double f = random.nextDouble() - 0.5;
             Vec3 pos = surface

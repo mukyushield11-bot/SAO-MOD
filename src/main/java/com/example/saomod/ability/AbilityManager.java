@@ -993,6 +993,14 @@ public class AbilityManager {
     private static void comboSlashArc(ServerPlayer player,
                                       LivingEntity target, int hitIndex,
                                       boolean finalHit) {
+        comboSlashArc(player, target, hitIndex, finalHit,
+                finalHit ? hitIndex + 1 : hitIndex + 2);
+    }
+
+    /** fix462: totalHits で要素が増える連撃演出（SlashFx.combo）。 */
+    private static void comboSlashArc(ServerPlayer player,
+                                      LivingEntity target, int hitIndex,
+                                      boolean finalHit, int totalHits) {
         Vec3 dir = player.getLookAngle();
         Vec3 flat = new Vec3(dir.x, 0, dir.z);
         if (flat.lengthSqr() < 0.001) {
@@ -1005,12 +1013,28 @@ public class AbilityManager {
         double scale = target != null
                 ? Math.max(0.9, Math.min(1.8, target.getBbWidth() * 1.1))
                 : 1.1;
-        SlashFx.arc(player.serverLevel(), centre, flat, hitIndex,
-                scale, finalHit);
-        if (finalHit) {
-            SlashFx.burst(player.serverLevel(), centre, flat,
-                    scale * 0.8);
+        SlashFx.combo(player.serverLevel(), centre, flat, hitIndex,
+                totalHits, scale, finalHit);
+    }
+
+
+    /** fix462: 専用連撃（ロザリオ11連/スター・スプラッシュ8連）に
+     *  B〜Eを上乗せ。専用演出自体はそのまま。 */
+    private static void dedicatedComboOverlay(ServerPlayer player,
+                                              LivingEntity target,
+                                              int hitIndex, Combo combo) {
+        Vec3 dir = player.getLookAngle();
+        Vec3 flat = new Vec3(dir.x, 0, dir.z);
+        if (flat.lengthSqr() < 0.001) {
+            flat = new Vec3(0, 0, 1);
         }
+        flat = flat.normalize();
+        Vec3 centre = target != null
+                ? target.position().add(0, target.getBbHeight() * 0.55, 0)
+                : player.position().add(flat.scale(2.1)).add(0, 1.25, 0);
+        SlashFx.overlay(player.serverLevel(), centre, flat, hitIndex,
+                combo.totalHits, 1.05, combo.hitsLeft <= 0,
+                SlashFx.SKILL, SlashFx.SKILL_DEEP, SlashFx.ACCENT);
     }
 
     /** Nearest targetable enemy (fix260: animals included for sword
@@ -1534,16 +1558,14 @@ public class AbilityManager {
             }
             // fix453: crescent light arc in the swinging weapon's
             // colour (teal / dark violet), crossed on the final hit.
-            SlashFx.arc(combo.level,
+            // fix462: 16連なので後半はA〜E全部入り、二色は武器色。
+            SlashFx.combo(combo.level,
                     centre.add(side.x, 0, side.z),
-                    player.getLookAngle(), combo.hitsDone,
-                    finalHit ? 1.35 : 1.1, finalHit,
+                    player.getLookAngle(), combo.hitsDone - 1,
+                    STARBURST_HITS, finalHit ? 1.35 : 1.1, finalHit,
                     starburstParticle(swingStack, mainHandSwing),
+                    starburstParticle(swingStack, !mainHandSwing),
                     starburstParticle(swingStack, !mainHandSwing));
-            if (finalHit) {
-                SlashFx.burst(combo.level, centre,
-                        player.getLookAngle(), 1.0);
-            }
             sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 0.9F,
                     1.4F + combo.hitsDone * 0.05F);
             if (target != null) {
@@ -4128,13 +4150,15 @@ public class AbilityManager {
                 // Whiff sequence in front of the player.
                 if (combo.style == ComboStyle.LAMBENT_STAR_SPLASH) {
                     lambentStarSplashFx(player, null, hitIndex);
+                    dedicatedComboOverlay(player, null, hitIndex, combo);
                 } else if (combo.style == ComboStyle.MOTHERS_ROSARIO) {
                     mothersRosarioFx(player, null, hitIndex);
+                    dedicatedComboOverlay(player, null, hitIndex, combo);
                 } else {
                     // fix389: whiff hits also get the alternating
                     // slash arcs and sidestep footwork.
                     comboSlashArc(player, null, hitIndex,
-                            combo.hitsLeft <= 0);
+                            combo.hitsLeft <= 0, combo.totalHits);
                     comboFootwork(player, null, hitIndex,
                             combo.hitsLeft <= 0);
                 }
@@ -4216,13 +4240,15 @@ public class AbilityManager {
             }
             if (combo.style == ComboStyle.LAMBENT_STAR_SPLASH) {
                 lambentStarSplashFx(player, target, hitIndex);
+                dedicatedComboOverlay(player, target, hitIndex, combo);
             } else if (combo.style == ComboStyle.MOTHERS_ROSARIO) {
                 mothersRosarioFx(player, target, hitIndex);
+                dedicatedComboOverlay(player, target, hitIndex, combo);
             } else {
                 // fix389: alternating diagonal slash arc per hit,
                 // crossed double arc + launch on the final hit.
                 comboSlashArc(player, target, hitIndex,
-                        combo.hitsLeft <= 0);
+                        combo.hitsLeft <= 0, combo.totalHits);
                 if (combo.hitsLeft <= 0 && target.isAlive()) {
                     knockback(target, player.position(),
                             isBoss(target) ? 0.2 : 0.55);

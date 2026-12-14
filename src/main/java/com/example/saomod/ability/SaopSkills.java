@@ -235,8 +235,9 @@ public class SaopSkills {
             net.minecraft.world.phys.Vec3 centre = player.position()
                     .add(flat.scale(2.2)).add(side.scale(offset))
                     .add(0, 1.35, 0);
-            SlashFx.arc(player.serverLevel(), centre, flat, a,
-                    1.05, false);
+            // fix462: 連撃数で要素が増える（最終打でリング+十字）。
+            SlashFx.combo(player.serverLevel(), centre, flat, a,
+                    arcs, 1.05, a == arcs - 1);
         }
     }
 
@@ -727,8 +728,8 @@ public class SaopSkills {
             net.minecraft.world.phys.Vec3 centre = player.position()
                     .add(flat.scale(3.2)).add(side.scale(offset))
                     .add(0, 1.9, 0);
-            SlashFx.arc(player.serverLevel(), centre, flat, a,
-                    1.75, arcs > 1 && a == arcs - 1);
+            SlashFx.combo(player.serverLevel(), centre, flat, a,
+                    arcs, 1.75, a == arcs - 1);
         }
     }
 
