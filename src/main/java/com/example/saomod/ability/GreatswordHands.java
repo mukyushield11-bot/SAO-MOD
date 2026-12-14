@@ -43,6 +43,13 @@ import net.minecraftforge.fml.common.Mod;
  * Applies in creative too, so the rule is testable there. No protocol
  * change: enforcement is server-side, the interact cancels also run
  * on the client for prediction.
+ *
+ * <p>fix429: main-hand-only weapons (An Incarnate of the Radius --
+ * one-handed sword category, but オフハンド不可／二刀流不可) share
+ * the bounce-back: the weapon itself cannot sit in the offhand, and
+ * while it is in the main hand a sword-like offhand weapon (which
+ * would be dual wielding) is bounced back too. Unlike a greatsword
+ * it does not disable the whole offhand: a shield etc. stays usable.
  */
 @Mod.EventBusSubscriber(modid = SaoMod.MOD_ID)
 public final class GreatswordHands {
@@ -69,7 +76,21 @@ public final class GreatswordHands {
         }
         // 大剣はオフハンドに持てない: bounce it back to the inventory.
         if (WeaponCategories.isGreatsword(player.getOffhandItem())) {
-            relocateOffhandGreatsword(player);
+            relocateOffhandItem(player, "大剣はオフハンドに持てない",
+                    true);
+        } else if (WeaponCategories.isMainHandOnly(
+                player.getOffhandItem())) {
+            // fix429: Radius は片手剣だがオフハンド不可.
+            relocateOffhandItem(player,
+                    "An Incarnate of the Radiusはオフハンドに持てない",
+                    !DualWield.isSwordLike(player.getMainHandItem()));
+        } else if (WeaponCategories.isMainHandOnly(
+                        player.getMainHandItem())
+                && DualWield.isSwordLike(player.getOffhandItem())) {
+            // fix429: Radius 装備中は二刀流不可 (盾などは可).
+            relocateOffhandItem(player,
+                    "An Incarnate of the Radius装備中は二刀流不可",
+                    false);
         }
         // メインハンドの大剣でオフハンド無効: stop any offhand use
         // already in progress (shield raised before the swap, food,
@@ -81,17 +102,26 @@ public final class GreatswordHands {
         }
     }
 
-    private static void relocateOffhandGreatsword(ServerPlayer player) {
+    /**
+     * Bounce the offhand stack back into the inventory. With a full
+     * inventory it moves to an empty main hand; {@code maySwapToMain}
+     * also allows swapping with a non-greatsword main hand rather
+     * than dropping (the old main-hand item lands in the offhand).
+     * fix429 passes false where a swap would recreate the forbidden
+     * pair (Radius + sword), so those drop at the feet instead.
+     */
+    private static void relocateOffhandItem(ServerPlayer player,
+                                            String text,
+                                            boolean maySwapToMain) {
         ItemStack moving = player.getOffhandItem().copy();
         player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
         if (!player.getInventory().add(moving) && !moving.isEmpty()) {
             ItemStack main = player.getMainHandItem();
             if (main.isEmpty()) {
                 player.setItemInHand(InteractionHand.MAIN_HAND, moving);
-            } else if (!WeaponCategories.isGreatsword(main)) {
-                // Full inventory: swap hands rather than drop the
-                // greatsword. The old main-hand item lands in the
-                // offhand, disabled by the greatsword now in main.
+            } else if (maySwapToMain
+                    && !WeaponCategories.isGreatsword(main)
+                    && !WeaponCategories.isMainHandOnly(main)) {
                 player.setItemInHand(InteractionHand.MAIN_HAND, moving);
                 player.setItemInHand(InteractionHand.OFF_HAND, main);
             } else {
@@ -103,7 +133,7 @@ public final class GreatswordHands {
         if (player.containerMenu != player.inventoryMenu) {
             player.containerMenu.broadcastChanges();
         }
-        message(player, "大剣はオフハンドに持てない");
+        message(player, text);
     }
 
     // ---- オフハンド無効: no use / placement / interaction ----

@@ -63,6 +63,10 @@ public class AbilitySwordItem extends SwordItem implements ChargeAbilityItem {
         if (WeaponCategories.isGreatsword(stack)) {
             tooltip.add(WeaponCategories.greatswordLine());
         }
+        // fix429: Radius は片手剣だがオフハンド・二刀流不可.
+        if (WeaponCategories.isMainHandOnly(stack)) {
+            tooltip.add(WeaponCategories.mainHandOnlyLine());
+        }
         // fix378: ギルティソーンは剣。説明欄に製作者を表示.
         if ("item.saomod.guilty_thorn".equals(stack.getItem()
                 .getDescriptionId())) {

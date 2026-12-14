@@ -84,10 +84,16 @@ public final class DualWield {
      *  greatsword in either hand never dual-wields -- it cannot be
      *  held in the offhand at all, and in the main hand it disables
      *  the offhand, so alternating attacks never use the other
-     *  hand's weapon. */
+     *  hand's weapon. fix429: a main-hand-only weapon (An
+     *  Incarnate of the Radius, one-handed sword category) likewise
+     *  never dual-wields in either hand. */
     public static boolean isDualWielding(Player player) {
         return !WeaponCategories.isGreatsword(player.getMainHandItem())
                 && !WeaponCategories.isGreatsword(player.getOffhandItem())
+                && !WeaponCategories.isMainHandOnly(
+                        player.getMainHandItem())
+                && !WeaponCategories.isMainHandOnly(
+                        player.getOffhandItem())
                 && isSwordLike(player.getMainHandItem())
                 && isSwordLike(player.getOffhandItem());
     }

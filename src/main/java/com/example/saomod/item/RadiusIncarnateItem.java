@@ -20,7 +20,9 @@ import net.minecraftforge.fml.common.Mod;
 
 /**
  * fix416: 「An Incarnate of the Radius」(ユニークアイテム).
- * fix426: 大剣ではなく片手剣扱い (カテゴリSWORD、両手制限なし).
+ * fix426: 大剣ではなく片手剣扱い (カテゴリSWORD).
+ * fix429: ただしオフハンド・二刀流不可 (メインハンド専用.
+ * 両手剣枠ではないので盾などオフハンド全体は無効にならない).
  * Same erase effect as the Object Eraser Tool, but usable in
  * survival -- and only against Aincrad boss monsters: the canonical
  * BossEntity roster (allied Sword Golem summons excluded) and the

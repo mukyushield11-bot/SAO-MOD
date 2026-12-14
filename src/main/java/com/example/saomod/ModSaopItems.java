@@ -183,7 +183,8 @@ public class ModSaopItems {
     public static final RegistryObject<Item> EXCALIBUR = weapon("excalibur", "SWORD", 10.0F, -2.4F);
     // fix414: 「An Incarnate of the Radius」(ユニークアイテム)。
     // fix426: 大剣ではなく片手剣扱い (カテゴリSWORD・片手剣
-    // 熟練度・二刀流可・オフハンド可)。攻撃力12 (仮)、
+    // 熟練度)。fix429: ただしオフハンド・二刀流不可。
+    // 攻撃力12 (仮)、
     // 入手経路未定・レシピなし。
     // ソードスキルはアバランシュ (SaopSkills)。
     // fix416: 効果はオブジェクト・イレイサー・ツールと同じ消去だが

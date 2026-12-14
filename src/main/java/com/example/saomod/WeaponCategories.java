@@ -102,10 +102,40 @@ public final class WeaponCategories {
             "golden_greatsword", "diamond_greatsword",
             "netherite_greatsword",
             // fix426: An Incarnate of the Radius は片手剣扱いに
-            // 変更し、両手剣枠から外した (オフハンド可・二刀流可).
+            // 変更し、両手剣枠から外した.
             "object_eraser_tool");
 
+    /** メインハンド専用 (fix429): カテゴリは片手剣 (SWORD) の
+     *  ままだが、オフハンドに持てず二刀流もできない例外。
+     *  An Incarnate of the Radius だけ。両手剣枠ではないので
+     *  メインハンド装備中にオフハンド全体は無効にならない
+     *  (盾などは使える)。ただしオフハンドの剣系武器は
+     *  二刀流になるため保持できない
+     *  (see ability.GreatswordHands / ability.DualWield). */
+    public static final Set<String> MAIN_HAND_ONLY_IDS = Set.of(
+            "an_incarnate_of_the_radius");
+
     private WeaponCategories() {
+    }
+
+    /** True for a main-hand-only weapon (fix429): one-handed sword
+     *  category, but never in the offhand and never dual-wielded. */
+    public static boolean isMainHandOnly(ItemStack stack) {
+        return stack != null && !stack.isEmpty()
+                && isMainHandOnly(stack.getItem());
+    }
+
+    public static boolean isMainHandOnly(Item item) {
+        ResourceLocation id = ForgeRegistries.ITEMS.getKey(item);
+        return id != null && SaoMod.MOD_ID.equals(id.getNamespace())
+                && MAIN_HAND_ONLY_IDS.contains(id.getPath());
+    }
+
+    /** Tooltip line for the main-hand-only restriction (fix429). */
+    public static Component mainHandOnlyLine() {
+        return Component.literal(
+                        "片手剣：オフハンド不可／二刀流不可")
+                .withStyle(ChatFormatting.GOLD);
     }
 
     /** True for a 大剣枠 two-handed greatsword (fix273). */
