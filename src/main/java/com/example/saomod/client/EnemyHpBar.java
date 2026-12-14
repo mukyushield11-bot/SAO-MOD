@@ -121,6 +121,15 @@ import org.joml.Vector4f;
  * is cut away to a thin band (diagonal step at ~55% along the
  * arc, not just at the tip). Boss rows lengthen to the left
  * with their right tips aligned, like the straight reference.
+ *
+ * fix320 (user: the HP bar wobbles and looks creepy): the
+ * gauge no longer bobs up and down on a sine wave (world bars,
+ * boss name and cursor alike), and the billboard basis is
+ * stabilized -- yaw-only right vector with the pitch tilt
+ * damped to 35% and capped, so moving the mouse up/down no
+ * longer rolls and swings the bar. The HP/ghost easing is now
+ * time-based instead of per-frame, so the drain speed does
+ * not change with frame rate.
  */
 @Mod.EventBusSubscriber(modid = SaoMod.MOD_ID, value = Dist.CLIENT)
 public final class EnemyHpBar {
@@ -145,6 +154,8 @@ public final class EnemyHpBar {
     private static final Map<Integer, Float> GHOST = new HashMap<>();
     /** Eased display HP per entity id, so the fill drains smoothly. */
     private static final Map<Integer, Float> DISPLAY = new HashMap<>();
+    /** Last render time in ticks, for frame-rate independent easing. */
+    private static double lastRenderTick = -1.0;
 
     private EnemyHpBar() {
     }
@@ -158,12 +169,32 @@ public final class EnemyHpBar {
         projection = new Matrix4f(event.getProjectionMatrix());
         modelView = new Matrix4f(event.getPoseStack().last().pose());
         cameraPos = event.getCamera().getPosition();
-        cameraForward = new Vec3(event.getCamera().getLookVector())
+        // fix320: stabilized billboard basis. Using the raw
+        // camera right/up vectors made the gauge roll and swing
+        // with every mouse movement (the "wobble"). The right
+        // vector is now yaw-only (always horizontal) and the
+        // pitch tilt is damped to 35% and capped, so the bar
+        // stays level and only turns to face the player.
+        Vec3 look = new Vec3(event.getCamera().getLookVector())
                 .normalize();
-        cameraUp = new Vec3(event.getCamera().getUpVector())
-                .normalize();
-        cameraRight = new Vec3(event.getCamera().getLeftVector())
-                .scale(-1.0).normalize();
+        double horiz = Math.hypot(look.x, look.z);
+        Vec3 fwdH;
+        if (horiz > 1.0E-4) {
+            fwdH = new Vec3(look.x / horiz, 0.0, look.z / horiz);
+        } else {
+            double prev = Math.hypot(cameraForward.x, cameraForward.z);
+            fwdH = prev > 1.0E-4
+                    ? new Vec3(cameraForward.x / prev, 0.0,
+                            cameraForward.z / prev)
+                    : new Vec3(0.0, 0.0, -1.0);
+        }
+        double pitch = Math.asin(clamp(look.y, -1.0, 1.0));
+        double tilt = clamp(-pitch * 0.35, -0.30, 0.30);
+        double sinT = Math.sin(tilt);
+        double cosT = Math.cos(tilt);
+        cameraRight = new Vec3(-fwdH.z, 0.0, fwdH.x);
+        cameraUp = new Vec3(-fwdH.x * sinT, cosT, -fwdH.z * sinT);
+        cameraForward = new Vec3(fwdH.x * cosT, sinT, fwdH.z * cosT);
         renderWorldGauges(event);
     }
 
@@ -245,6 +276,13 @@ public final class EnemyHpBar {
             return;
         }
         float partialTick = event.getPartialTick();
+        // fix320: elapsed ticks since the last frame, so the
+        // HP/ghost easing runs at the same speed at any fps
+        // instead of stepping per rendered frame.
+        double nowTick = mc.level.getGameTime() + partialTick;
+        double dt = lastRenderTick < 0.0 ? 1.0 / 3.0
+                : clamp(nowTick - lastRenderTick, 0.0, 2.0);
+        lastRenderTick = nowTick;
         Vec3 camera = event.getCamera().getPosition();
         PoseStack pose = event.getPoseStack();
         Matrix4f matrix = pose.last().pose();
@@ -256,7 +294,7 @@ public final class EnemyHpBar {
         // Far to near so nearer translucent gauges sit on top.
         for (int i = shown.size() - 1; i >= 0; i--) {
             drawGauge3D(consumer, matrix, normal, mc, shown.get(i),
-                    partialTick, camera);
+                    partialTick, camera, dt);
         }
         buffers.endBatch(type);
         if (GHOST.size() > 128) {
@@ -268,7 +306,8 @@ public final class EnemyHpBar {
     private static void drawGauge3D(VertexConsumer consumer,
                                     Matrix4f matrix, Matrix3f normal,
                                     Minecraft mc, Shown s,
-                                    float partialTick, Vec3 camera) {
+                                    float partialTick, Vec3 camera,
+                                    double dt) {
         LivingEntity e = s.entity;
         float alpha = fade(s);
         if (alpha <= 0.02F) {
@@ -282,14 +321,15 @@ public final class EnemyHpBar {
         if (hp >= shownHp) {
             shownHp = hp;
         } else {
-            shownHp += (hp - shownHp) * 0.22F;
+            shownHp += (hp - shownHp)
+                    * (float) (1.0 - Math.exp(-dt * 0.75));
             if (shownHp - hp < 0.05F) {
                 shownHp = hp;
             }
         }
         DISPLAY.put(e.getId(), shownHp);
         float ghost = GHOST.getOrDefault(e.getId(), hp);
-        ghost += (hp - ghost) * 0.05F;
+        ghost += (hp - ghost) * (float) (1.0 - Math.exp(-dt * 0.155));
         if (Math.abs(hp - ghost) < 0.05F || ghost < hp) {
             ghost = hp;
         }
@@ -305,11 +345,8 @@ public final class EnemyHpBar {
             double radiusY = bossRadiusY(halfW);
             double band = clamp(radiusX * 0.11, 0.12, 0.22);
             double spacing = bossSpacing(halfW);
-            double bob = Math.sin((mc.level.getGameTime()
-                    + partialTick) * 0.15 + e.getId()) * 0.02;
             Vec3 base = e.getPosition(partialTick)
-                    .add(0, e.getBbHeight() + bossBaseLift(maxHp, e)
-                            + bob, 0)
+                    .add(0, e.getBbHeight() + bossBaseLift(maxHp, e), 0)
                     .subtract(camera);
             for (int row = 0; row < bars; row++) {
                 int i = bars - 1 - row;
@@ -332,8 +369,6 @@ public final class EnemyHpBar {
             return;
         }
         Vec3 pos = e.getPosition(partialTick);
-        double bob = Math.sin((mc.level.getGameTime() + partialTick)
-                * 0.15 + e.getId()) * 0.02;
         double halfW = clamp(e.getBbWidth() * 0.85, 0.50, 1.05);
         double radiusX = halfW * 0.92;
         double radiusY = normalRadiusY(halfW);
@@ -342,7 +377,7 @@ public final class EnemyHpBar {
         // semicircle dips radiusY below it: lift the center so
         // the belly clears the head.
         Vec3 center = pos.add(0,
-                e.getBbHeight() + 0.28 + radiusY + bob, 0)
+                e.getBbHeight() + 0.28 + radiusY, 0)
                 .subtract(camera);
         arcLayers(consumer, matrix, normal, center, radiusX, radiusY,
                 band, clampF(shownHp / maxHp),
@@ -611,10 +646,8 @@ public final class EnemyHpBar {
                     || top[1] < -40 || top[1] > screenHeight + 40) {
                 continue;
             }
-            double bob = Math.sin((mc.level.getGameTime() + partialTick)
-                    * 0.15 + e.getId()) * 1.0;
             diamond(g, (int) Math.round(top[0]),
-                    (int) Math.round(top[1] + bob), 3, alpha);
+                    (int) Math.round(top[1]), 3, alpha);
         }
     }
 
@@ -632,11 +665,9 @@ public final class EnemyHpBar {
             return;
         }
         Vec3 pos = e.getPosition(partialTick);
-        double bob = Math.sin((mc.level.getGameTime() + partialTick)
-                * 0.15 + e.getId()) * 0.02;
         float maxHp = Math.max(1.0F, e.getMaxHealth());
         Vec3 nameWorld = pos.add(0, e.getBbHeight()
-                + bossBaseLift(maxHp, e) + 0.42 + bob, 0);
+                + bossBaseLift(maxHp, e) + 0.42, 0);
         double[] at = project(nameWorld, screenWidth,
                 mc.getWindow().getGuiScaledHeight());
         if (at == null) {
