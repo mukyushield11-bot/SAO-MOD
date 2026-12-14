@@ -1755,6 +1755,7 @@ public class Aincrad {
             ensureWhiteWyrmNest(level, floor, data);
             // fix334: small buildings + labyrinth dressing (once).
             ensureFloorDecor(level, floor, data);
+            ensureValley444(level, floor, data);
             // fix335: small item props (once).
             ensureSmallProps(level, floor, data);
             keepGateChunksLoaded(level, data, floor);
@@ -1782,6 +1783,7 @@ public class Aincrad {
             ensureWhiteWyrmNest(level, floor, data);
             ensureMemoryHill(level, floor, data);
             ensureFloorDecor(level, floor, data);
+            ensureValley444(level, floor, data);
             // fix335: small item props (once).
             ensureSmallProps(level, floor, data);
             keepGateChunksLoaded(level, data, floor);
@@ -1943,6 +1945,8 @@ public class Aincrad {
         if (!whole && !ruby) {
             spawnAmbient(level, floor, cx, cz, s);
         }
+        // fix444: valley scenery last, on clear plots only.
+        ensureValley444(level, floor, data);
         // fix223: record it so no later teleport rebuilds it.
         data.markGenerated(floor);
         data.markLayout427(floor);
@@ -8696,6 +8700,498 @@ public class Aincrad {
                 set(level, x, SURFACE_Y + 1, z + d, carpet);
             }
         }
+    }
+
+
+    // ---- fix444: valley scenery (video world) ------------------
+    // Terraced green hills, cherry / pink trees, conifers, snow
+    // peaks, red-roof half-timber houses, floating islets, snow
+    // cabins and red-wasteland ruin pillars, scattered over each
+    // floor's field as a one-time pass (fresh build or retrofit
+    // on next visit). Plots must be clear natural ground with
+    // open sky above, so towns, settlements, the labyrinth, the
+    // boss arena, landmarks and player builds are never
+    // overwritten. Whole-dungeon floors and floor 100 (boss room
+    // only) have no field and are skipped.
+
+    private static void ensureValley444(ServerLevel level, int floor,
+                                        AincradFloorData data) {
+        if (data.hasDecor444(floor)) {
+            return;
+        }
+        BlockPos c = center(floor);
+        int placed = buildValley444(level, floor, c.getX(), c.getZ(),
+                styleFor(floor));
+        data.markDecor444(floor);
+        SaoMod.LOGGER.info(
+                "Aincrad floor {} valley scenery (fix444): {} builds",
+                floor, placed);
+    }
+
+    /** Motif ids: 0 terrace, 1 half-timber, 2 floating islet,
+     *  3 snow cabin, 4 red ruin. Order follows the floor's
+     *  world so snow floors read snowy, red floors ruined, and
+     *  green floors terraced with cherry trees. */
+    private static int[] valleyMotifs444(int floor) {
+        if (wideFieldFloor(floor)) {
+            return switch (wideFieldBiome(floor)) {
+                case W_SNOW -> new int[]{3, 2, 0, 3};
+                case W_DESERT, W_VOLCANO, W_WOLF ->
+                        new int[]{4, 2, 1, 4};
+                case W_SAVANNA -> new int[]{0, 1, 2, 4};
+                default -> new int[]{0, 1, 2, 0}; // jungle
+            };
+        }
+        int theme = themeForQuadrant(floor, 0);
+        // BAND themes: 0 grass 1 rocky 2 jungle 3 water 4 ice
+        // 5 stone 6 red/desert 7 dark 8 autumn 9 black/red.
+        return switch (theme) {
+            case 4 -> new int[]{3, 2, 0, 3};
+            case 6, 9 -> new int[]{4, 2, 1, 4};
+            case 1, 5, 7 -> new int[]{1, 4, 2, 3};
+            default -> new int[]{0, 1, 2, 0};
+        };
+    }
+
+    private static int buildValley444(ServerLevel level, int floor,
+                                      int cx, int cz, Style s) {
+        if (wholeDungeonFloor(floor) || floor == 100) {
+            return 0;
+        }
+        boolean wide = wideFieldFloor(floor);
+        Random random = new Random(0x444A11L + floor * 2654435761L);
+        int radius = radiusFor(floor);
+        int[] motifs = valleyMotifs444(floor);
+        int target = floor <= 20 ? 4 : 3;
+        int[] feature = featureCenter(floor, cx, cz);
+        int[] arena = arenaCenter(floor, cx, cz);
+        int[] nest = whiteWyrmNestCenter(cx, cz);
+        List<int[]> placedAt = new ArrayList<>();
+        int placed = 0;
+        for (int attempt = 0; attempt < 9000 && placed < target;
+                attempt++) {
+            double angle = random.nextDouble() * Math.PI * 2;
+            double dist = 26 + random.nextDouble()
+                    * Math.max(10, radius - 44);
+            int x = cx + (int) Math.round(Math.cos(angle) * dist);
+            int z = cz + (int) Math.round(Math.sin(angle) * dist);
+            int dx = x - cx;
+            int dz = z - cz;
+            if (Math.hypot(dx, dz) + 10 > radius - 3
+                    || isSafeZone(floor, cx, cz, x, z)
+                    || Math.abs(dx) <= 12 || Math.abs(dz) <= 12
+                    || Math.abs(Math.abs(dx) - Math.abs(dz)) <= 10
+                    || Math.hypot(x - arena[0], z - arena[1]) < 38
+                    || Math.hypot(x - feature[0], z - feature[1])
+                            < (floor == 47 ? 40 : 26)
+                    || (floor == 55
+                            && Math.hypot(x - nest[0], z - nest[1]) < 34)
+                    || (!wide
+                            && quadrantOf(dx, dz)
+                                    == dungeonQuadrant(floor))) {
+                continue;
+            }
+            boolean separated = true;
+            for (int[] p : placedAt) {
+                if (Math.hypot(x - p[0], z - p[1]) < 34) {
+                    separated = false;
+                    break;
+                }
+            }
+            if (!separated) {
+                continue;
+            }
+            int baseY = wide ? groundY(level, x, z) - 1 : SURFACE_Y;
+            if (baseY < SURFACE_Y - 1
+                    || !valleyPlotClear444(level, floor, cx, cz, s,
+                            x, z, baseY, wide)) {
+                continue;
+            }
+            int motif = motifs[(placed + floor) % motifs.length];
+            switch (motif) {
+                case 0 -> buildTerrace444(level, x, baseY, z, random);
+                case 1 -> buildHalfTimber444(level, x, baseY, z, random);
+                case 2 -> buildFloatingIslet444(level, x, baseY, z, random);
+                case 3 -> buildSnowCabin444(level, x, baseY, z, random);
+                default -> buildRedRuin444(level, x, baseY, z, random);
+            }
+            placedAt.add(new int[]{x, z});
+            placed++;
+        }
+        return placed;
+    }
+
+    /** Clear natural plot, open sky to +19 (floating islet). */
+    private static boolean valleyPlotClear444(ServerLevel level,
+                                              int floor, int cx, int cz,
+                                              Style s, int x, int z,
+                                              int baseY, boolean wide) {
+        for (int ox = -9; ox <= 9; ox++) {
+            for (int oz = -9; oz <= 9; oz++) {
+                if (Math.hypot(ox, oz) > 9.5) {
+                    continue;
+                }
+                int px = x + ox;
+                int pz = z + oz;
+                if (isSafeZone(floor, cx, cz, px, pz)) {
+                    return false;
+                }
+                if (wide) {
+                    int gy = groundY(level, px, pz);
+                    if (gy < 0 || Math.abs(gy - 1 - baseY) > 3) {
+                        return false;
+                    }
+                } else if (!naturalGround(level, s, px, pz)) {
+                    return false;
+                }
+                for (int y = baseY + 1; y <= baseY + 19; y++) {
+                    BlockPos pos = new BlockPos(px, y, pz);
+                    var state = level.getBlockState(pos);
+                    if (!state.isAir() && !state
+                            .getCollisionShape(level, pos).isEmpty()) {
+                        return false;
+                    }
+                }
+            }
+        }
+        return true;
+    }
+
+    /** Cherry / pink tree or conifer, trunk from baseY+1. */
+    private static void valleyTree444(ServerLevel level, int x,
+                                      int baseY, int z, boolean cherry,
+                                      Random random) {
+        Block log = cherry ? Blocks.CHERRY_LOG : Blocks.SPRUCE_LOG;
+        Block leaves = cherry ? Blocks.CHERRY_LEAVES
+                : Blocks.SPRUCE_LEAVES;
+        int trunk = cherry ? 4 + random.nextInt(2)
+                : 6 + random.nextInt(3);
+        for (int y = 1; y <= trunk; y++) {
+            set(level, x, baseY + y, z, log);
+        }
+        if (cherry) {
+            for (int layer = 0; layer < 3; layer++) {
+                int rad = layer == 1 ? 2 : 1;
+                for (int ox = -rad; ox <= rad; ox++) {
+                    for (int oz = -rad; oz <= rad; oz++) {
+                        if (ox == 0 && oz == 0 && layer < 2) {
+                            continue;
+                        }
+                        if (Math.abs(ox) == rad && Math.abs(oz) == rad
+                                && random.nextBoolean()) {
+                            continue;
+                        }
+                        setState(level, x + ox, baseY + trunk + layer,
+                                z + oz, propLeaves(leaves));
+                    }
+                }
+            }
+            for (int i = 0; i < 6; i++) {
+                int px = x - 2 + random.nextInt(5);
+                int pz = z - 2 + random.nextInt(5);
+                if (airAt(level, px, baseY + 1, pz)) {
+                    set(level, px, baseY + 1, pz, Blocks.PINK_PETALS);
+                }
+            }
+        } else {
+            for (int layer = 0; layer < 4; layer++) {
+                int rad = Math.max(0, 2 - layer / 2);
+                int y = baseY + trunk - 2 + layer;
+                for (int ox = -rad; ox <= rad; ox++) {
+                    for (int oz = -rad; oz <= rad; oz++) {
+                        if (ox == 0 && oz == 0) {
+                            continue;
+                        }
+                        setState(level, x + ox, y, z + oz,
+                                propLeaves(leaves));
+                    }
+                }
+            }
+            setState(level, x, baseY + trunk + 2, z,
+                    propLeaves(leaves));
+        }
+    }
+
+    /** 段々畑の緑丘陵: stepped crop terraces + cherry trees. */
+    private static void buildTerrace444(ServerLevel level, int x,
+                                        int baseY, int z, Random random) {
+        Block[] crops = {Blocks.WHEAT, Blocks.CARROTS,
+                Blocks.POTATOES, Blocks.BEETROOTS};
+        for (int dx = -8; dx <= 8; dx++) {
+            for (int dz = -8; dz <= 8; dz++) {
+                double r = Math.hypot(dx, dz);
+                if (r > 8.5) {
+                    continue;
+                }
+                int step = r > 6.5 ? 1 : r > 4.5 ? 2 : r > 2.5 ? 3 : 4;
+                for (int y = 1; y <= step; y++) {
+                    set(level, x + dx, baseY + y, z + dz,
+                            y == step ? Blocks.GRASS_BLOCK
+                                    : Blocks.DIRT);
+                }
+                // Crop rows on the flat of each terrace ring.
+                if (step <= 3 && (dx + dz) % 2 == 0
+                        && Math.abs(dx) > 1) {
+                    set(level, x + dx, baseY + step, z + dz,
+                            Blocks.FARMLAND);
+                    set(level, x + dx, baseY + step + 1, z + dz,
+                            crops[Math.floorMod(step + dx, crops.length)]);
+                }
+                if (dz == 0 && dx > 2) { // irrigation channel
+                    set(level, x + dx, baseY + step, z + dz,
+                            Blocks.WATER);
+                }
+            }
+        }
+        valleyTree444(level, x, baseY + 4, z, true, random);
+        valleyTree444(level, x - 6, baseY + 1, z + 5, true, random);
+        valleyTree444(level, x + 6, baseY + 1, z - 5, false, random);
+        set(level, x + 3, baseY + 2, z + 6, Blocks.LANTERN);
+        set(level, x - 3, baseY + 2, z - 6, Blocks.LANTERN);
+    }
+
+    /** 赤屋根ハーフティンバー家: white walls, dark beams. */
+    private static void buildHalfTimber444(ServerLevel level, int x,
+                                           int baseY, int z,
+                                           Random random) {
+        for (int dx = -5; dx <= 5; dx++) {
+            for (int dz = -4; dz <= 4; dz++) {
+                set(level, x + dx, baseY, z + dz,
+                        Blocks.COBBLESTONE);
+            }
+        }
+        for (int y = 1; y <= 4; y++) {
+            for (int dx = -4; dx <= 4; dx++) {
+                for (int dz : new int[]{-3, 3}) {
+                    boolean beam = dx == -4 || dx == 4 || dx == 0
+                            || y == 1 || y == 4;
+                    boolean window = y == 2 && Math.abs(dx) == 2;
+                    boolean door = dz == 3 && dx == 0 && y <= 2;
+                    if (!door) {
+                        set(level, x + dx, baseY + y, z + dz,
+                                window ? Blocks.GLASS
+                                        : beam ? Blocks.DARK_OAK_LOG
+                                                : Blocks.WHITE_CONCRETE);
+                    }
+                }
+            }
+            for (int dz = -2; dz <= 2; dz++) {
+                for (int dx : new int[]{-4, 4}) {
+                    boolean beam = dz == 0 || y == 1 || y == 4;
+                    set(level, x + dx, baseY + y, z + dz,
+                            y == 2 && Math.abs(dz) == 1
+                                    ? Blocks.GLASS
+                                    : beam ? Blocks.DARK_OAK_LOG
+                                            : Blocks.WHITE_CONCRETE);
+                }
+            }
+        }
+        // Steep red roof, ridge along X, overhanging eaves.
+        for (int layer = 0; layer <= 3; layer++) {
+            int inset = layer;
+            for (int dx = -5; dx <= 5; dx++) {
+                for (int side : new int[]{-1, 1}) {
+                    int dz = side * (4 - inset);
+                    set(level, x + dx, baseY + 5 + layer, z + dz,
+                            layer % 2 == 0 ? Blocks.RED_TERRACOTTA
+                                    : Blocks.TERRACOTTA);
+                }
+                if (layer == 3) {
+                    set(level, x + dx, baseY + 8, z,
+                            Blocks.DARK_OAK_PLANKS);
+                }
+            }
+            // Gable ends fill in as the roof rises.
+            if (layer > 0) {
+                for (int dx : new int[]{-4, 4}) {
+                    for (int dz = -(3 - layer); dz <= 3 - layer; dz++) {
+                        set(level, x + dx, baseY + 4 + layer, z + dz,
+                                dz == 0 ? Blocks.DARK_OAK_LOG
+                                        : Blocks.WHITE_CONCRETE);
+                    }
+                }
+            }
+        }
+        for (int y = 5; y <= 8; y++) { // chimney
+            set(level, x + 3, baseY + y, z - 1, Blocks.BRICKS);
+        }
+        set(level, x + 3, baseY + 9, z - 1, Blocks.CAMPFIRE);
+        set(level, x, baseY + 1, z + 4, Blocks.COBBLESTONE);
+        set(level, x - 2, baseY + 1, z + 4, Blocks.FLOWER_POT);
+        set(level, x + 2, baseY + 1, z + 4, Blocks.FLOWER_POT);
+        valleyTree444(level, x - 7, baseY, z + 3, true, random);
+        valleyTree444(level, x + 7, baseY, z - 3, false, random);
+    }
+
+    /** 浮島: inverted-cone islet with a small shrine. */
+    private static void buildFloatingIslet444(ServerLevel level, int x,
+                                              int baseY, int z,
+                                              Random random) {
+        int topY = baseY + 12;
+        for (int layer = 0; layer <= 5; layer++) {
+            int rad = 5 - layer;
+            int y = topY - layer;
+            for (int dx = -rad; dx <= rad; dx++) {
+                for (int dz = -rad; dz <= rad; dz++) {
+                    if (Math.hypot(dx, dz) > rad + 0.4) {
+                        continue;
+                    }
+                    set(level, x + dx, y, z + dz,
+                            layer == 0 ? Blocks.GRASS_BLOCK
+                                    : layer <= 2 ? Blocks.DIRT
+                                            : Blocks.STONE);
+                }
+            }
+        }
+        set(level, x, topY - 6, z, Blocks.STONE);
+        set(level, x, topY - 7, z, Blocks.END_ROD);
+        // Chain + lantern hanging below the tip.
+        for (int y = topY - 10; y <= topY - 8; y++) {
+            set(level, x, y, z, Blocks.CHAIN);
+        }
+        set(level, x, topY - 11, z, Blocks.LANTERN);
+        valleyTree444(level, x - 2, topY, z - 2, true, random);
+        valleyTree444(level, x + 3, topY, z + 2, false, random);
+        // Small shrine: quartz pillars + red lintel.
+        for (int[] p : new int[][]{{2, -2}, {4, -2}}) {
+            for (int y = 1; y <= 3; y++) {
+                set(level, x + p[0], topY + y, z + p[1],
+                        Blocks.RED_TERRACOTTA);
+            }
+        }
+        for (int dx = 1; dx <= 5; dx++) {
+            set(level, x + dx, topY + 4, z - 2,
+                    Blocks.DARK_OAK_PLANKS);
+        }
+        set(level, x + 3, topY + 1, z - 2, Blocks.LANTERN);
+        for (int i = 0; i < 5; i++) {
+            int px = x - 4 + random.nextInt(9);
+            int pz = z - 4 + random.nextInt(9);
+            if (Math.hypot(px - x, pz - z) <= 4.5
+                    && airAt(level, px, topY + 1, pz)) {
+                set(level, px, topY + 1, pz,
+                        FLOWERS[random.nextInt(FLOWERS.length)]);
+            }
+        }
+    }
+
+    /** 雪原小屋 + 針葉樹 + 小さな雪峰. */
+    private static void buildSnowCabin444(ServerLevel level, int x,
+                                          int baseY, int z,
+                                          Random random) {
+        for (int dx = -8; dx <= 8; dx++) {
+            for (int dz = -8; dz <= 8; dz++) {
+                if (Math.hypot(dx, dz) <= 8.5) {
+                    set(level, x + dx, baseY, z + dz,
+                            Blocks.SNOW_BLOCK);
+                }
+            }
+        }
+        // Snow peak behind the cabin.
+        for (int layer = 0; layer <= 4; layer++) {
+            int rad = 4 - layer;
+            for (int dx = -rad; dx <= rad; dx++) {
+                for (int dz = -rad; dz <= rad; dz++) {
+                    if (Math.hypot(dx, dz) <= rad + 0.4) {
+                        set(level, x - 5 + dx, baseY + 1 + layer,
+                                z - 5 + dz,
+                                layer >= 3 ? Blocks.SNOW_BLOCK
+                                        : Blocks.STONE);
+                    }
+                }
+            }
+        }
+        for (int y = 1; y <= 3; y++) {
+            for (int dx = -3; dx <= 3; dx++) {
+                for (int dz : new int[]{-2, 2}) {
+                    boolean door = dz == 2 && dx == 0 && y <= 2;
+                    if (!door) {
+                        set(level, x + dx, baseY + y, z + dz,
+                                y == 2 && Math.abs(dx) == 2
+                                        ? Blocks.GLASS
+                                        : Blocks.SPRUCE_LOG);
+                    }
+                }
+            }
+            for (int dz = -1; dz <= 1; dz++) {
+                for (int dx : new int[]{-3, 3}) {
+                    set(level, x + dx, baseY + y, z + dz,
+                            Blocks.SPRUCE_PLANKS);
+                }
+            }
+        }
+        for (int layer = 0; layer <= 2; layer++) {
+            for (int dx = -4; dx <= 4; dx++) {
+                for (int side : new int[]{-1, 1}) {
+                    set(level, x + dx, baseY + 4 + layer,
+                            z + side * (3 - layer),
+                            Blocks.SPRUCE_PLANKS);
+                    set(level, x + dx, baseY + 5 + layer,
+                            z + side * (3 - layer), Blocks.SNOW);
+                }
+                if (layer == 2) {
+                    set(level, x + dx, baseY + 6, z,
+                            Blocks.SPRUCE_LOG);
+                    set(level, x + dx, baseY + 7, z, Blocks.SNOW);
+                }
+            }
+        }
+        for (int y = 4; y <= 7; y++) {
+            set(level, x + 2, baseY + y, z - 1, Blocks.COBBLESTONE);
+        }
+        set(level, x + 2, baseY + 8, z - 1, Blocks.CAMPFIRE);
+        set(level, x, baseY + 1, z + 3, Blocks.LANTERN);
+        valleyTree444(level, x + 6, baseY, z + 4, false, random);
+        valleyTree444(level, x - 6, baseY, z + 5, false, random);
+        valleyTree444(level, x + 6, baseY, z - 5, false, random);
+    }
+
+    /** 赤い荒野と遺跡柱: broken pillars on red ground. */
+    private static void buildRedRuin444(ServerLevel level, int x,
+                                        int baseY, int z, Random random) {
+        for (int dx = -8; dx <= 8; dx++) {
+            for (int dz = -8; dz <= 8; dz++) {
+                double r = Math.hypot(dx, dz);
+                if (r > 8.5) {
+                    continue;
+                }
+                set(level, x + dx, baseY, z + dz,
+                        r > 6.5 ? Blocks.RED_SAND
+                                : (dx + dz) % 2 == 0
+                                        ? Blocks.RED_TERRACOTTA
+                                        : Blocks.TERRACOTTA);
+            }
+        }
+        int[][] pillars = {{-5, -5, 7}, {5, -5, 5}, {-5, 5, 4},
+                {5, 5, 8}, {0, -6, 3}, {-6, 0, 6}};
+        for (int[] p : pillars) {
+            for (int y = 1; y <= p[2]; y++) {
+                set(level, x + p[0], baseY + y, z + p[1],
+                        y % 3 == 0 ? Blocks.CHISELED_SANDSTONE
+                                : Blocks.SMOOTH_SANDSTONE);
+            }
+            set(level, x + p[0], baseY + p[2] + 1, z + p[1],
+                    Blocks.RED_SANDSTONE);
+            // Fallen drum beside each pillar.
+            set(level, x + p[0] + 1, baseY + 1, z + p[1],
+                    Blocks.SMOOTH_SANDSTONE);
+        }
+        // Surviving lintel between the two tall back pillars.
+        for (int dx = -5; dx <= 5; dx++) {
+            if (dx != 0) {
+                set(level, x + dx, baseY + 9, z - 5,
+                        Blocks.SMOOTH_SANDSTONE);
+            }
+        }
+        box(level, x - 2, baseY + 1, z - 2, x + 2, baseY + 1, z + 2,
+                Blocks.RED_SANDSTONE);
+        set(level, x, baseY + 2, z, Blocks.CRYING_OBSIDIAN);
+        set(level, x, baseY + 3, z, Blocks.SOUL_LANTERN);
+        for (int[] p : new int[][]{{-7, 2}, {7, -2}, {2, 7}, {-2, -7}}) {
+            set(level, x + p[0], baseY + 1, z + p[1],
+                    Blocks.DEAD_BUSH);
+        }
+        valleyTree444(level, x + 7, baseY, z + 6, false, random);
     }
 
     /**

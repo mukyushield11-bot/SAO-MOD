@@ -43,6 +43,10 @@ public class AincradFloorData extends SavedData {
     /** fix335: floors that already received the small-prop
      *  (planter / lantern / hanging decor) pass. */
     private final BitSet decor335 = new BitSet(100);
+    /** fix444: floors that received the valley-scenery pass
+     *  (terraced hills / half-timber houses / floating islets /
+     *  snow cabins / red-wasteland ruins), once only. */
+    private final BitSet decor444 = new BitSet(100);
     /** fix427: floors generated at the doubled size on the
      *  1024 grid. A generated floor without this bit was built
      *  at the old size/centre and regenerates once on visit. */
@@ -188,6 +192,7 @@ public class AincradFloorData extends SavedData {
         peripheralLayout.clear(floor - 1);
         decor334.clear(floor - 1);
         decor335.clear(floor - 1);
+        decor444.clear(floor - 1);
         if (floor == 47) {
             memoryHillBuilt = false;
         }
@@ -275,6 +280,18 @@ public class AincradFloorData extends SavedData {
     public void markDecor335(int floor) {
         if (floor >= 1 && floor <= 100 && !decor335.get(floor - 1)) {
             decor335.set(floor - 1);
+            setDirty();
+        }
+    }
+
+    /** fix444: has this floor had the valley-scenery pass? */
+    public boolean hasDecor444(int floor) {
+        return floor >= 1 && floor <= 100 && decor444.get(floor - 1);
+    }
+
+    public void markDecor444(int floor) {
+        if (floor >= 1 && floor <= 100 && !decor444.get(floor - 1)) {
+            decor444.set(floor - 1);
             setDirty();
         }
     }
@@ -374,6 +391,7 @@ public class AincradFloorData extends SavedData {
                 BitSet.valueOf(tag.getLongArray("peripheral_layout")));
         data.decor334.or(BitSet.valueOf(tag.getLongArray("decor334")));
         data.decor335.or(BitSet.valueOf(tag.getLongArray("decor335")));
+        data.decor444.or(BitSet.valueOf(tag.getLongArray("decor444")));
         data.layout427.or(BitSet.valueOf(tag.getLongArray("layout427")));
         data.layout432.or(BitSet.valueOf(tag.getLongArray("layout432")));
         data.layout434.or(BitSet.valueOf(tag.getLongArray("layout434")));
@@ -405,6 +423,7 @@ public class AincradFloorData extends SavedData {
                 peripheralLayout.toLongArray());
         tag.putLongArray("decor334", decor334.toLongArray());
         tag.putLongArray("decor335", decor335.toLongArray());
+        tag.putLongArray("decor444", decor444.toLongArray());
         tag.putLongArray("layout427", layout427.toLongArray());
         tag.putLongArray("layout432", layout432.toLongArray());
         tag.putLongArray("layout434", layout434.toLongArray());
