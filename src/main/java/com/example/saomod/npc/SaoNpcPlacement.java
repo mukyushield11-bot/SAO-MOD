@@ -63,6 +63,8 @@ public final class SaoNpcPlacement {
             placeFairyVillageNpcs(level, player);
             placeGlockenDeathGun(level, player);
             placeGlockenHelperRobots(level, player);
+            // fix350: Untouchable! mini-game lane by the merchants.
+            com.example.saomod.ggo.UntouchableArena.ensure(level, player);
         }
     }
 

@@ -12,6 +12,7 @@ import com.example.saomod.entity.SaoNpcEntity;
 import com.example.saomod.entity.SinonEntity;
 import com.example.saomod.entity.YuiEntity;
 import com.example.saomod.entity.ThrownWeaponEntity;
+import com.example.saomod.entity.UntouchableGunmanEntity;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
@@ -340,6 +341,18 @@ public class ModEntities {
                             .sized(0.6F, 1.8F).clientTrackingRange(10)
                             .build("ggo_merchant"));
 
+    /** fix350: 総督府ミニゲーム「Untouchable!」のガンマン.
+     *  Placed with its lane by UntouchableArena near the merchants;
+     *  no natural spawn. */
+    public static final RegistryObject<EntityType<UntouchableGunmanEntity>>
+            UNTOUCHABLE_GUNMAN =
+            ENTITIES.register("untouchable_gunman", () ->
+                    EntityType.Builder.<UntouchableGunmanEntity>of(
+                                    UntouchableGunmanEntity::new,
+                                    MobCategory.CREATURE)
+                            .sized(0.6F, 1.8F).clientTrackingRange(10)
+                            .build("untouchable_gunman"));
+
     private static RegistryObject<EntityType<SaoCharacterEntity>> registerCharacter(
             String id, SaoCharacterEntity.Kind kind) {
         return ENTITIES.register(id, () ->
@@ -449,6 +462,8 @@ public class ModEntities {
         }
         event.put(YUI.get(), YuiEntity.attributes().build());
         event.put(GGO_MERCHANT.get(), GgoMerchantEntity.attributes().build());
+        event.put(UNTOUCHABLE_GUNMAN.get(),
+                UntouchableGunmanEntity.attributes().build());
         event.put(SINON.get(), SinonEntity.attributes().build());
         // fix280: SAO NPC stats from the Kind table (placeholders).
         for (SaoNpcEntity.Kind kind : SaoNpcEntity.Kind.values()) {

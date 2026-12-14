@@ -260,6 +260,20 @@ public class ModBossItems {
         return obj;
     }
 
+    // fix350: Untouchable! gunman spawn egg (debug / placement).
+    public static final RegistryObject<Item> UNTOUCHABLE_GUNMAN_SPAWN_EGG =
+            gunmanEgg();
+
+    private static RegistryObject<Item> gunmanEgg() {
+        RegistryObject<Item> obj = ITEMS.register(
+                "untouchable_gunman_spawn_egg",
+                () -> new ForgeSpawnEggItem(
+                        ModEntities.UNTOUCHABLE_GUNMAN,
+                        0x6B4A2A, 0xE8E0D0, new Item.Properties()));
+        ALL.add(obj);
+        return obj;
+    }
+
     private static RegistryObject<Item> npcEgg() {
         RegistryObject<Item> obj = ITEMS.register("yui_spawn_egg",
                 () -> new ForgeSpawnEggItem(ModEntities.YUI,
