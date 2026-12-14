@@ -277,10 +277,20 @@ public final class EnemyHpBar {
             // LivingEntity ones without the Enemy marker) are
             // covered. Hostility only decides cursor colour,
             // range and sort priority.
-            boolean hostile = living instanceof Enemy
-                    || living instanceof Monster
-                    || (living instanceof Mob mob
-                            && mob.getTarget() == mc.player);
+            // fix433: familiars carry a green custom name (synced),
+            // so they do not read as hostiles on the gauge.
+            boolean familiar = living.getCustomName() != null
+                    && living.getCustomName().getStyle().getColor()
+                            != null
+                    && living.getCustomName().getStyle().getColor()
+                            .getValue()
+                            == net.minecraft.ChatFormatting.GREEN
+                                    .getColor();
+            boolean hostile = !familiar
+                    && (living instanceof Enemy
+                            || living instanceof Monster
+                            || (living instanceof Mob mob
+                                    && mob.getTarget() == mc.player));
             boolean boss = (living instanceof BossEntity)
                     // fix330: catalog kit floor bosses get the
                     // name + stacked-bar boss display too.

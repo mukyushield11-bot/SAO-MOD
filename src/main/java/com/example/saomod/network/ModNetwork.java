@@ -84,8 +84,10 @@ public class ModNetwork {
     // (お手伝いロボット card-wall weapon shop); protocol bumped.
     // fix358: RollPacket appended last (sprint + sneak roll);
     // protocol bumped.
+    // fix433: SwitchPacket appended last (H key switch call);
+    // protocol bumped.
     private static final String PROTOCOL_VERSION =
-            "37-roll1";
+            "38-tame-switch1";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(SaoMod.MOD_ID, "main"),
             () -> PROTOCOL_VERSION,
@@ -221,6 +223,12 @@ public class ModNetwork {
                 RollPacket::encode,
                 RollPacket::decode,
                 RollPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        // fix433: switch call (client -> server).
+        CHANNEL.registerMessage(nextId++, SwitchPacket.class,
+                SwitchPacket::encode,
+                SwitchPacket::decode,
+                SwitchPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_SERVER));
     }
 
@@ -1413,6 +1421,33 @@ public class ModNetwork {
                     com.example.saomod.ability.RollManager
                             .handleRoll(player, packet.dirX,
                                     packet.dirZ);
+                }
+            });
+            ctx.setPacketHandled(true);
+        }
+    }
+
+    /** fix433: client -> server, H key switch call. No payload;
+     *  the server picks the enemy / partner and re-validates
+     *  range and cooldown in TameSwitchManager. */
+    public static class SwitchPacket {
+        public SwitchPacket() {}
+
+        public static void encode(SwitchPacket packet,
+                                  FriendlyByteBuf buf) {}
+
+        public static SwitchPacket decode(FriendlyByteBuf buf) {
+            return new SwitchPacket();
+        }
+
+        public static void handle(SwitchPacket packet,
+                                  Supplier<NetworkEvent.Context> ctxSupplier) {
+            NetworkEvent.Context ctx = ctxSupplier.get();
+            ctx.enqueueWork(() -> {
+                ServerPlayer player = ctx.getSender();
+                if (player != null) {
+                    com.example.saomod.ability.TameSwitchManager
+                            .handleSwitch(player);
                 }
             });
             ctx.setPacketHandled(true);

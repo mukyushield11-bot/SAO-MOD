@@ -355,6 +355,7 @@
   "tooltip.saomod.otherworld_hero_shield.gem": "A shield carried by a hero of another world; its green gem glows softly",
   "key.saomod.race_ability": "Race ability (fairy race)",
   "key.saomod.skill_buff": "Skill buff (Shift+B cycles skill)",
+  "key.saomod.switch": "Switch (swap with ally / familiar)",
   "biome.saomod.fairy_forest": "Fairy Forest",
   "entity.saomod.heathcliff": "Heathcliff",
   "item.saomod.heathcliff_spawn_egg": "Heathcliff Spawn Egg",

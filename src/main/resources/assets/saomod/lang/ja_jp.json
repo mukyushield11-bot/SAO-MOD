@@ -355,6 +355,7 @@
   "tooltip.saomod.otherworld_hero_shield.gem": "別世界の勇者が携えた盾。中央の緑の宝玉が静かに光る",
   "key.saomod.race_ability": "種族スキル（妖精種族）",
   "key.saomod.skill_buff": "スキルバフ発動（Shift+Bで対象切替）",
+  "key.saomod.switch": "スイッチ（味方／使い魔と交代）",
   "biome.saomod.fairy_forest": "妖精の森",
   "entity.saomod.heathcliff": "ヒースクリフ",
   "item.saomod.heathcliff_spawn_egg": "ヒースクリフ スポーンエッグ",

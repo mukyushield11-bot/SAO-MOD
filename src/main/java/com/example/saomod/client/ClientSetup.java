@@ -145,6 +145,13 @@ public class ClientSetup {
             GLFW.GLFW_KEY_B,
             "key.categories.saomod");
 
+    /** fix433: switch call with an ally / familiar (H). */
+    public static final KeyMapping SWITCH_KEY = new KeyMapping(
+            "key.saomod.switch",
+            InputConstants.Type.KEYSYM,
+            GLFW.GLFW_KEY_H,
+            "key.categories.saomod");
+
     /** Bullet circle colour: teal between green and cyan.
      *  fix249: the 弾道予測線 alone is red (see renderPredictionLines). */
     public static final int BULLET_CIRCLE_COLOR = 0xCC2EE6C8;
@@ -1029,6 +1036,7 @@ public class ClientSetup {
         event.register(FORM_KEY);
         event.register(RACE_KEY);
         event.register(BUFF_KEY);
+        event.register(SWITCH_KEY);
         MinecraftForge.EVENT_BUS.addListener(ClientSetup::onClientTick);
         MinecraftForge.EVENT_BUS.addListener(ClientSetup::onComputeFov);
         MinecraftForge.EVENT_BUS.addListener(ClientSetup::onRenderHand);
@@ -2188,6 +2196,9 @@ public class ClientSetup {
             while (BUFF_KEY.consumeClick()) {
                 // discard
             }
+            while (SWITCH_KEY.consumeClick()) {
+                // discard
+            }
             adsActive = false;
             adsBlend = 0.0F;
             recoilKick = 0.0F;
@@ -2211,6 +2222,9 @@ public class ClientSetup {
         }
         while (ABILITY_KEY.consumeClick()) {
             ModNetwork.CHANNEL.sendToServer(new ModNetwork.AbilityKeyPacket());
+        }
+        while (SWITCH_KEY.consumeClick()) {
+            ModNetwork.CHANNEL.sendToServer(new ModNetwork.SwitchPacket());
         }
         while (STACIA_KEY.consumeClick()) {
             ModNetwork.CHANNEL.sendToServer(new ModNetwork.OpenStaciaPacket());

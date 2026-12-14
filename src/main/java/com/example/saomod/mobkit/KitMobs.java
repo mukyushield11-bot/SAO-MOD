@@ -1416,7 +1416,10 @@ public final class KitMobs {
 
         @Override
         public boolean removeWhenFarAway(double distanceToClosestPlayer) {
+            // fix433: tamed familiars never despawn.
             return !isFloorBoss()
+                    && !getPersistentData()
+                            .hasUUID("saomod_familiar_owner")
                     && super.removeWhenFarAway(distanceToClosestPlayer);
         }
 
@@ -1432,6 +1435,11 @@ public final class KitMobs {
         protected void dropCustomDeathLoot(DamageSource source,
                                            int looting,
                                            boolean recentlyHit) {
+            // fix433: a dead familiar drops nothing.
+            if (getPersistentData()
+                    .hasUUID("saomod_familiar_owner")) {
+                return;
+            }
             super.dropCustomDeathLoot(source, looting, recentlyHit);
             Spec s = spec();
             if (s == null) {

@@ -2141,6 +2141,9 @@ public class AbilityManager {
         if (e instanceof BossEntity boss && boss.isAlliedSummon()) {
             return false; // allied sword golem is never an enemy
         }
+        if (TameSwitchManager.isFamiliar(e)) {
+            return false; // fix433: a tamed familiar is never an enemy
+        }
         // fix430: SAO hostile mobs that are PathfinderMob, not
         // Monster (武装集団, hostile デスガン -- both registered
         // MobCategory.MONSTER) and the boss characters
