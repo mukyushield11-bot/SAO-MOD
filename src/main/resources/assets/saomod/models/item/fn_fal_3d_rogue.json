@@ -1,0 +1,7 @@
+{
+  "parent": "saomod:item/fn_fal_3d",
+  "textures": {
+    "all": "saomod:item/skin/rogue",
+    "particle": "saomod:item/skin/rogue"
+  }
+}

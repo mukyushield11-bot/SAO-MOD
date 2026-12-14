@@ -1,0 +1,7 @@
+{
+  "parent": "saomod:item/ac_556f_3d",
+  "textures": {
+    "all": "saomod:item/skin/abyss",
+    "particle": "saomod:item/skin/abyss"
+  }
+}

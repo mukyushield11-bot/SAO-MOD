@@ -1,0 +1,7 @@
+{
+  "parent": "saomod:item/pp19_bison_3d",
+  "textures": {
+    "all": "saomod:item/skin/rogue",
+    "particle": "saomod:item/skin/rogue"
+  }
+}

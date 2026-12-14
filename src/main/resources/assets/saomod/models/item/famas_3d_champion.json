@@ -1,0 +1,7 @@
+{
+  "parent": "saomod:item/famas_3d",
+  "textures": {
+    "all": "saomod:item/skin/champion",
+    "particle": "saomod:item/skin/champion"
+  }
+}

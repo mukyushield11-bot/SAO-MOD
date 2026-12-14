@@ -1,0 +1,7 @@
+{
+  "parent": "saomod:item/ptrd1941_3d",
+  "textures": {
+    "all": "saomod:item/skin/abyss",
+    "particle": "saomod:item/skin/abyss"
+  }
+}
