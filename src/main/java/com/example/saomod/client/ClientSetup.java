@@ -231,6 +231,21 @@ public class ClientSetup {
     private static float recoilKick; // decaying hand/camera kick 0..~2
     private static float recoilRecover; // pitch degrees left to recover
 
+    // ---- fix384: 二丁拳銃 recoil (dual pistols) ----
+    // Shots alternate hands every 3 ticks (fix329), but the only
+    // first-person motion was the fix256 cocking cycle on the main
+    // gun: pull back toward the shooter, dip and cant, restarting
+    // every shot, while the offhand pistol sat dead still. That
+    // read as punching, not shooting. Dual pistols now skip the
+    // cocking cycle and each pistol gets its own recoil kick on
+    // its own shot: muzzle flips up, the whole gun jumps up and
+    // back a little, then settles -- alternating left/right like
+    // the shots themselves. Client-only visual, no protocol change.
+    private static float dualMainKick; // main pistol recoil 0..~1.4
+    private static float dualOffKick; // offhand pistol recoil 0..~1.4
+    private static boolean dualNextMain = true; // next shot's hand
+    private static long lastDualShotTick = -1000000L;
+
     // ---- fix256: コッキングモーション (cocking motion per shot) ----
     // Every actual shot (same gate as recoil: one per shot interval,
     // no dry fire) cycles the action once: the gun pulls back toward
@@ -547,11 +562,21 @@ public class ClientSetup {
         }
         long now = mc.level.getGameTime();
         boolean solus = GunItem.isSolus(mc.player.getMainHandItem());
-        if (now - lastRecoilTick < (solus ? 2 : gun.intervalTicks())) {
+        // fix384: dual pistols fire every 3 ticks alternating
+        // hands, so the line cadence and the loaded check follow
+        // both pistols, not the single-pistol interval.
+        boolean dualPistols = GunItem.isDualPistols(mc.player);
+        int interval = solus ? 2 : dualPistols
+                ? GunItem.DUAL_PISTOL_INTERVAL_TICKS
+                : gun.intervalTicks();
+        if (now - lastRecoilTick < interval) {
             return;
         }
-        if (!solus && GunItem.magazineOf(mc.player.getMainHandItem()) <= 0
-                && !mc.player.isCreative()) {
+        int loaded = GunItem.magazineOf(mc.player.getMainHandItem())
+                + (dualPistols
+                        ? GunItem.magazineOf(mc.player.getOffhandItem())
+                        : 0);
+        if (!solus && loaded <= 0 && !mc.player.isCreative()) {
             return; // dry fire: no line
         }
         Vec3 eye = mc.player.getEyePosition();
@@ -1708,8 +1733,21 @@ public class ClientSetup {
                             != GunItem.GunClass.LIGHTBLADE) {
                 float offSide = mc.player.getMainArm()
                         == HumanoidArm.RIGHT ? -1.0F : 1.0F;
+                // fix384: the offhand pistol recoils on its own
+                // shot -- jumps up/back and the muzzle flips up,
+                // instead of sitting dead still while the main
+                // gun did all the moving.
                 event.getPoseStack().translate(
-                        offSide * 0.10, -0.10, -0.08);
+                        offSide * (0.10 + 0.02 * dualOffKick),
+                        -0.10 + 0.055 * dualOffKick,
+                        -0.08 + 0.05 * dualOffKick);
+                if (dualOffKick > 0.01F) {
+                    event.getPoseStack().mulPose(Axis.XP
+                            .rotationDegrees(16.0F * dualOffKick));
+                    event.getPoseStack().mulPose(Axis.ZP
+                            .rotationDegrees(offSide * -5.0F
+                                    * dualOffKick));
+                }
             }
             return;
         }
@@ -1760,11 +1798,24 @@ public class ClientSetup {
         double hipX = handgun ? 0.09 : 0.14;
         double hipY = handgun ? -0.09 : -0.12;
         double inward = handgun ? 0.34 : 0.18;
+        // fix384: dual pistols -- the main pistol jumps up on its
+        // own shot (dualMainKick), on top of the shared recoil
+        // push-back, and flips muzzle-up below.
+        boolean dualPistols = GunItem.isDualPistols(mc.player);
         event.getPoseStack().translate(
-                side * hipX * hip - side * inward * adsBlend,
-                hipY * hip + 0.08 * adsBlend,
+                side * hipX * hip - side * inward * adsBlend
+                        + (dualPistols
+                                ? side * 0.02 * dualMainKick : 0.0),
+                hipY * hip + 0.08 * adsBlend
+                        + (dualPistols ? 0.055 * dualMainKick : 0.0),
                 -0.08 * hip - 0.06 * adsBlend
                         + recoilKick * 0.06F);
+        if (dualPistols && dualMainKick > 0.01F) {
+            event.getPoseStack().mulPose(
+                    Axis.XP.rotationDegrees(16.0F * dualMainKick));
+            event.getPoseStack().mulPose(Axis.ZP.rotationDegrees(
+                    side * 5.0F * dualMainKick));
+        }
         if (cock > 0.01F) {
             // fix256: work the action -- gun pulled back toward the
             // shooter (+z), dipped and canted toward the grip side,
@@ -1870,7 +1921,10 @@ public class ClientSetup {
         pose.translate(
                 side * (0.60 + 0.13 * hip + reload.gripX()),
                 -0.92 + 0.18 * raise - 0.11 * hip
-                        - 0.02 * cock + reload.gripY(),
+                        - 0.02 * cock + reload.gripY()
+                        // fix384: grip arm rides up with the dual
+                        // pistol's recoil flip.
+                        + 0.05 * dualMainKick,
                 -0.58 - 0.10 * raise - 0.06 * hip
                         + recoilKick * 0.04F
                         + 0.05 * cock + reload.gripZ());
@@ -2191,6 +2245,11 @@ public class ClientSetup {
             recoilRecover = 0.0F;
         }
         recoilKick *= 0.72F;
+        // fix384: dual-pistol kicks settle fast so the next
+        // alternating shot (3 ticks later, other hand) reads as
+        // its own flip instead of a constant shake.
+        dualMainKick *= 0.62F;
+        dualOffKick *= 0.62F;
         // fix256: snap-forward clack when the cocking pull starts
         // returning (55% of the cycle).
         if (!cockSnapPlayed && mc.level != null
@@ -2225,12 +2284,47 @@ public class ClientSetup {
             return; // dry fire: no kick
         }
         lastRecoilTick = now;
-        // fix256: one cocking cycle per actual shot (this gate is
-        // the shot interval + dry-fire check, so holding the
-        // trigger cycles once per shot, never on an empty click).
-        startCocking(mc, gun, now);
         float kick = gun.recoilDeg(mc.player.getMainHandItem())
                 * (adsActive ? 0.75F : 1.0F);
+        if (dualPistols) {
+            // fix384: no cocking cycle while dual-wielding -- the
+            // pull-back/dip/cant restarting every 3 ticks was the
+            // "punching" look. Instead the firing pistol recoils:
+            // muzzle flips up and the gun jumps up/back (rendered
+            // in onRenderHand), alternating hands exactly like
+            // the server motion (main first, skipping a dry
+            // pistol outside creative; a pause longer than the
+            // server input lease restarts from the main hand).
+            if (now - lastDualShotTick > 7L) {
+                dualNextMain = true;
+            }
+            boolean mainShot = dualNextMain;
+            if (!mc.player.isCreative()) {
+                int mainMag = GunItem.magazineOf(
+                        mc.player.getMainHandItem());
+                int offMag = GunItem.magazineOf(
+                        mc.player.getOffhandItem());
+                if (mainShot && mainMag <= 0 && offMag > 0) {
+                    mainShot = false;
+                } else if (!mainShot && offMag <= 0 && mainMag > 0) {
+                    mainShot = true;
+                }
+            }
+            float flip = Math.min(1.4F, 0.55F + kick * 0.55F);
+            if (mainShot) {
+                dualMainKick = Math.min(1.4F, dualMainKick + flip);
+            } else {
+                dualOffKick = Math.min(1.4F, dualOffKick + flip);
+            }
+            dualNextMain = !mainShot;
+            lastDualShotTick = now;
+        } else {
+            // fix256: one cocking cycle per actual shot (this
+            // gate is the shot interval + dry-fire check, so
+            // holding the trigger cycles once per shot, never on
+            // an empty click).
+            startCocking(mc, gun, now);
+        }
         mc.player.setXRot(mc.player.getXRot() - kick);
         mc.player.setYRot(mc.player.getYRot()
                 + (mc.level.random.nextFloat() - 0.5F) * kick * 0.35F);
