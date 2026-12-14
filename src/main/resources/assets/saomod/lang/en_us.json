@@ -2734,5 +2734,9 @@
   "item.saomod.gun_skin_ticket": "Gun Skin",
   "item.saomod.silver_eclipse_boomerang": "Silver Eclipse Boomerang",
   "item.saomod.crimson_fang_boomerang": "Crimson Fang Boomerang",
-  "item.saomod.azure_talon_boomerang": "Azure Talon Boomerang"
+  "item.saomod.azure_talon_boomerang": "Azure Talon Boomerang",
+  "item.saomod.pneuma_flower": "Pneuma Flower",
+  "item.saomod.familiar_heart": "Familiar Heart",
+  "tooltip.saomod.pneuma_flower": "Right-click: use a familiar heart within 1 minute to revive it (1 per day at the Floor 47 Hill of Memories monument)",
+  "tooltip.saomod.familiar_heart": "Right-click within 1 minute after using Pneuma Flower: revive the familiar"
 }

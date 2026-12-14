@@ -4,6 +4,8 @@ import com.example.saomod.item.AbilityBowItem;
 import com.example.saomod.item.AbilitySwordItem;
 import com.example.saomod.item.BlueRoseSwordItem;
 import com.example.saomod.item.CrystalItem;
+import com.example.saomod.item.FamiliarHeartItem;
+import com.example.saomod.item.PneumaFlowerItem;
 import com.example.saomod.item.FlameBowItem;
 import com.example.saomod.item.OliveSwordItem;
 import com.example.saomod.item.GunItem;
@@ -140,6 +142,18 @@ public class ModItems {
                     () -> new CrystalItem(new Item.Properties()
                             .stacksTo(16).rarity(Rarity.UNCOMMON),
                             CrystalItem.Kind.ANTIDOTE));
+    // fix435: プネウマの花 (47層思い出の丘の石碑、1日1個) と
+    // ○○の心 (死んだ使い魔。フローラ使用後1分以内に使うと蘇生)。
+    public static final RegistryObject<Item> PNEUMA_FLOWER =
+            ITEMS.register("pneuma_flower",
+                    () -> new PneumaFlowerItem(new Item.Properties()
+                            .stacksTo(16).rarity(Rarity.EPIC)
+                            .fireResistant()));
+    public static final RegistryObject<Item> FAMILIAR_HEART =
+            ITEMS.register("familiar_heart",
+                    () -> new FamiliarHeartItem(new Item.Properties()
+                            .stacksTo(1).rarity(Rarity.EPIC)
+                            .fireResistant()));
     // fix332: 白竜のうんこ -- dropped by breaking the 白竜の排泄物
     // ブロック inside the floor-55 ice dragon's nest.
     public static final RegistryObject<Item> WHITE_WYRM_DUNG =

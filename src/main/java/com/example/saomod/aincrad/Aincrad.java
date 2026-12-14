@@ -49,6 +49,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -275,6 +276,16 @@ import net.minecraftforge.registries.RegistryObject;
  * on the actual terrain height in every quadrant (denser),
  * and already-generated wide floors regenerate once on next
  * visit (layout434 bit, progression kept).
+ *
+ * fix435: floor 47 思い出の丘 (Hill of Memories) at the
+ * landmark-quadrant feature centre: a circular flower garden
+ * (brick cross/ring paths, four fountains, cherry trees, a
+ * quartz colonnade ring with four entrances) with the monument
+ * stele in the middle. Touching / right-clicking the stele
+ * gives one プネウマの花 per in-game day per player
+ * (familiar revival item). The garden is 圏内. Built once,
+ * including a one-time retrofit onto an already-generated
+ * floor 47 (recorded in AincradFloorData).
  *
  * fix332: floor 55's field has the ice dragon's nest
  * (氷のドラゴンの巣) on the west side: a snow / packed-ice bowl
@@ -649,6 +660,13 @@ public class Aincrad {
         for (int[] s : settlementCenters(floor, cx, cz)) {
             if (Math.hypot(x - s[0], z - s[1])
                     < SETTLEMENT_SAFE_RADIUS) {
+                return true;
+            }
+        }
+        // fix435: 思い出の丘 garden is 圏内.
+        if (floor == 47) {
+            int[] hill = featureCenter(floor, cx, cz);
+            if (Math.hypot(x - hill[0], z - hill[1]) <= 27) {
                 return true;
             }
         }
@@ -1544,6 +1562,7 @@ public class Aincrad {
             data.markLayout434(floor);
             retrofitPeripheralLayout(level, floor, data);
             ensureWhiteWyrmNest(level, floor, data);
+            ensureMemoryHill(level, floor, data);
             ensureFloorDecor(level, floor, data);
             // fix335: small item props (once).
             ensureSmallProps(level, floor, data);
@@ -1637,6 +1656,8 @@ public class Aincrad {
         // pavilions / fountains / lamp avenues), last so its
         // plot checks see every earlier structure.
         int grand = buildGrandQuadrants(level, floor, cx, cz, s);
+        // fix435: 思い出の丘 last, so nothing overwrites it.
+        ensureMemoryHill(level, floor, data);
 
         if (mainTownFloor(floor)) {
             // Transfer gate last so landmarks never overwrite it.
@@ -3701,8 +3722,8 @@ public class Aincrad {
 
     private static void buildFeature(ServerLevel level, int floor,
                                      int cx, int cz, Style s, Random random) {
-        if (floor == 1 || floor == 100) {
-            return; // dedicated landmark builds
+        if (floor == 1 || floor == 100 || floor == 47) {
+            return; // dedicated builds (47: 思い出の丘, fix435)
         }
         int[] fc = featureCenter(floor, cx, cz);
         int fx = fc[0];
@@ -3788,6 +3809,291 @@ public class Aincrad {
         box(level, fx - 1, SURFACE_Y, fz + 4, fx + 1, SURFACE_Y, fz + 6, Blocks.BLACK_CONCRETE);
         for (int dx = -1; dx <= 1; dx++) {
             set(level, fx + dx, SURFACE_Y + 1, fz + 3, Blocks.IRON_BARS);
+        }
+    }
+
+    // ---- fix435: 47層 思い出の丘 -----------------------------------
+
+    /** Stele centre of the floor-47 memory hill. */
+    private static int[] memoryHillCenter(int cx, int cz) {
+        return featureCenter(47, cx, cz);
+    }
+
+    /** Build 思い出の丘 once (fresh floor or retrofit). */
+    private static void ensureMemoryHill(ServerLevel level, int floor,
+                                         AincradFloorData data) {
+        if (floor != 47 || data.hasMemoryHill()) {
+            return;
+        }
+        BlockPos c = center(47);
+        int[] hill = memoryHillCenter(c.getX(), c.getZ());
+        buildMemoryHill(level, hill[0], hill[1]);
+        data.markMemoryHill();
+        SaoMod.LOGGER.info(
+                "Aincrad floor 47 思い出の丘 built at {},{}",
+                hill[0], hill[1]);
+    }
+
+    /**
+     * Circular flower garden from the reference images: brick
+     * cross + ring paths, pink/colourful flower beds, four
+     * fountains, cherry trees, a quartz colonnade ring with
+     * four entrances, and the monument stele in the centre.
+     */
+    private static void buildMemoryHill(ServerLevel level,
+                                        int hx, int hz) {
+        int radius = 26;
+        Block[] bedFlowers = {Blocks.PINK_TULIP, Blocks.ALLIUM,
+                Blocks.POPPY, Blocks.CORNFLOWER,
+                Blocks.OXEYE_DAISY, Blocks.RED_TULIP,
+                Blocks.WHITE_TULIP, Blocks.AZURE_BLUET,
+                Blocks.LILY_OF_THE_VALLEY, Blocks.DANDELION};
+        for (int dx = -radius; dx <= radius; dx++) {
+            for (int dz = -radius; dz <= radius; dz++) {
+                double r = Math.hypot(dx, dz);
+                if (r > radius) {
+                    continue;
+                }
+                int x = hx + dx;
+                int z = hz + dz;
+                for (int y = 1; y <= 14; y++) {
+                    set(level, x, SURFACE_Y + y, z, Blocks.AIR);
+                }
+                boolean crossPath = Math.abs(dx) <= 2
+                        || Math.abs(dz) <= 2;
+                boolean ringPath = r >= 15.5 && r <= 18.5;
+                boolean dais = r <= 6.5;
+                Block ground;
+                if (dais) {
+                    ground = r <= 3.5 ? Blocks.SMOOTH_QUARTZ
+                            : Blocks.QUARTZ_BRICKS;
+                } else if (crossPath || ringPath) {
+                    ground = (dx + dz) % 7 == 0
+                            ? Blocks.MOSSY_STONE_BRICKS
+                            : Blocks.BRICKS;
+                } else if (r > 24.5) {
+                    ground = Blocks.SMOOTH_QUARTZ;
+                } else {
+                    ground = Blocks.GRASS_BLOCK;
+                }
+                set(level, x, SURFACE_Y, z, ground);
+                if (!dais && !crossPath && !ringPath
+                        && r > 7.5 && r < 24.5) {
+                    int hash = Math.floorMod(
+                            dx * 31 + dz * 17 + dx * dz, 10);
+                    if (hash < 7) {
+                        Block flower = hash < 3
+                                ? Blocks.PINK_TULIP
+                                : bedFlowers[Math.floorMod(
+                                        dx * 7 + dz * 13,
+                                        bedFlowers.length)];
+                        set(level, x, SURFACE_Y + 1, z, flower);
+                    } else if (hash == 7) {
+                        set(level, x, SURFACE_Y + 1, z,
+                                Blocks.GRASS);
+                    }
+                }
+            }
+        }
+        // Colonnade ring (quartz pillars + beam), entrances at
+        // the four cardinal paths.
+        for (int i = 0; i < 64; i++) {
+            double angle = i * Math.PI / 32.0;
+            int dx = (int) Math.round(Math.cos(angle) * 25);
+            int dz = (int) Math.round(Math.sin(angle) * 25);
+            boolean entrance = Math.abs(dx) <= 3 || Math.abs(dz) <= 3;
+            if (!entrance) {
+                set(level, hx + dx, SURFACE_Y + 6, hz + dz,
+                        Blocks.QUARTZ_BRICKS);
+                set(level, hx + dx, SURFACE_Y + 7, hz + dz,
+                        Blocks.PINK_TERRACOTTA);
+            }
+            if (i % 4 == 0 && !entrance) {
+                for (int y = 1; y <= 5; y++) {
+                    set(level, hx + dx, SURFACE_Y + y, hz + dz,
+                            Blocks.QUARTZ_PILLAR);
+                }
+                set(level, hx + dx, SURFACE_Y + 8, hz + dz,
+                        Blocks.END_ROD);
+            }
+        }
+        // Entrance arches over the four paths.
+        for (int[] dir : new int[][]{{1, 0}, {-1, 0}, {0, 1},
+                {0, -1}}) {
+            for (int side = -3; side <= 3; side += 6) {
+                int px = hx + dir[0] * 25 + dir[1] * side;
+                int pz = hz + dir[1] * 25 + dir[0] * side;
+                for (int y = 1; y <= 7; y++) {
+                    set(level, px, SURFACE_Y + y, pz,
+                            Blocks.QUARTZ_PILLAR);
+                }
+            }
+            for (int side = -3; side <= 3; side++) {
+                int px = hx + dir[0] * 25 + dir[1] * side;
+                int pz = hz + dir[1] * 25 + dir[0] * side;
+                set(level, px, SURFACE_Y + 8, pz,
+                        Blocks.QUARTZ_BRICKS);
+                set(level, px, SURFACE_Y + 9, pz,
+                        Blocks.PINK_TERRACOTTA);
+            }
+            set(level, hx + dir[0] * 25, SURFACE_Y + 10,
+                    hz + dir[1] * 25, Blocks.END_ROD);
+        }
+        // Four fountains between the paths.
+        for (int sx = -1; sx <= 1; sx += 2) {
+            for (int sz = -1; sz <= 1; sz += 2) {
+                int fx = hx + sx * 11;
+                int fz = hz + sz * 11;
+                for (int dx = -3; dx <= 3; dx++) {
+                    for (int dz = -3; dz <= 3; dz++) {
+                        double r = Math.hypot(dx, dz);
+                        if (r > 3.4) {
+                            continue;
+                        }
+                        if (r > 2.4) {
+                            set(level, fx + dx, SURFACE_Y + 1,
+                                    fz + dz, Blocks.SMOOTH_QUARTZ);
+                        } else {
+                            set(level, fx + dx, SURFACE_Y,
+                                    fz + dz, Blocks.SMOOTH_QUARTZ);
+                            set(level, fx + dx, SURFACE_Y + 1,
+                                    fz + dz, Blocks.WATER);
+                        }
+                    }
+                }
+                set(level, fx, SURFACE_Y + 1, fz,
+                        Blocks.QUARTZ_PILLAR);
+                set(level, fx, SURFACE_Y + 2, fz,
+                        Blocks.QUARTZ_PILLAR);
+                set(level, fx, SURFACE_Y + 3, fz,
+                        Blocks.SEA_LANTERN);
+                set(level, fx, SURFACE_Y + 4, fz, Blocks.WATER);
+                set(level, fx, SURFACE_Y + 5, fz, Blocks.END_ROD);
+            }
+        }
+        // Cherry trees around the ring path.
+        for (int i = 0; i < 8; i++) {
+            double angle = (i + 0.5) * Math.PI / 4.0;
+            int tx = hx + (int) Math.round(Math.cos(angle) * 21);
+            int tz = hz + (int) Math.round(Math.sin(angle) * 21);
+            for (int y = 1; y <= 4; y++) {
+                set(level, tx, SURFACE_Y + y, tz,
+                        Blocks.CHERRY_LOG);
+            }
+            for (int dx = -2; dx <= 2; dx++) {
+                for (int dz = -2; dz <= 2; dz++) {
+                    for (int y = 4; y <= 6; y++) {
+                        if (Math.abs(dx) == 2 && Math.abs(dz) == 2
+                                && y != 5) {
+                            continue;
+                        }
+                        if (dx == 0 && dz == 0 && y == 4) {
+                            continue;
+                        }
+                        set(level, tx + dx, SURFACE_Y + y, tz + dz,
+                                Blocks.CHERRY_LEAVES);
+                    }
+                }
+            }
+            set(level, tx, SURFACE_Y + 7, tz, Blocks.CHERRY_LEAVES);
+        }
+        // Monument stele in the centre (touch for プネウマの花).
+        for (int dx = -2; dx <= 2; dx++) {
+            for (int dz = -2; dz <= 2; dz++) {
+                if (Math.max(Math.abs(dx), Math.abs(dz)) == 2) {
+                    set(level, hx + dx, SURFACE_Y + 1, hz + dz,
+                            Blocks.QUARTZ_BRICKS);
+                }
+            }
+        }
+        for (int side = -2; side <= 2; side += 4) {
+            for (int y = 1; y <= 6; y++) {
+                set(level, hx + side, SURFACE_Y + y, hz,
+                        Blocks.QUARTZ_PILLAR);
+            }
+        }
+        for (int dx = -2; dx <= 2; dx++) {
+            set(level, hx + dx, SURFACE_Y + 7, hz,
+                    Blocks.QUARTZ_BRICKS);
+            set(level, hx + dx, SURFACE_Y + 8, hz,
+                    Blocks.PINK_TERRACOTTA);
+        }
+        for (int y = 1; y <= 4; y++) {
+            set(level, hx, SURFACE_Y + y, hz,
+                    y == 4 ? Blocks.CHISELED_QUARTZ_BLOCK
+                            : Blocks.SMOOTH_QUARTZ);
+        }
+        set(level, hx, SURFACE_Y + 5, hz, Blocks.AMETHYST_CLUSTER);
+        set(level, hx, SURFACE_Y + 6, hz, Blocks.END_ROD);
+        for (int[] corner : new int[][]{{-4, -4}, {4, -4},
+                {-4, 4}, {4, 4}}) {
+            set(level, hx + corner[0], SURFACE_Y + 1,
+                    hz + corner[1], Blocks.OAK_FENCE);
+            set(level, hx + corner[0], SURFACE_Y + 2,
+                    hz + corner[1], Blocks.LANTERN);
+        }
+    }
+
+    private static final String TAG_PNEUMA_DAY =
+            "saomod_pneuma_flower_day";
+
+    /** Give one プネウマの花 per in-game day per player. */
+    private static boolean claimPneumaFlower(ServerPlayer player,
+                                           boolean announce) {
+        long day = player.server.overworld().getDayTime() / 24000L;
+        if (player.getPersistentData().contains(TAG_PNEUMA_DAY)
+                && player.getPersistentData().getLong(TAG_PNEUMA_DAY)
+                        == day) {
+            if (announce) {
+                player.displayClientMessage(Component.literal(
+                        "§dプネウマの花は1日1個まで（明日また咲く）"),
+                        true);
+            }
+            return false;
+        }
+        player.getPersistentData().putLong(TAG_PNEUMA_DAY, day);
+        ItemStack flora = new ItemStack(ModItems.PNEUMA_FLOWER.get());
+        if (!player.getInventory().add(flora)) {
+            player.drop(flora, false);
+        }
+        player.displayClientMessage(Component.literal(
+                "§d思い出の丘の石碑からプネウマの花を手に入れた"),
+                true);
+        return true;
+    }
+
+    /** Touching the stele (proximity, once a second). */
+    private static void checkMemoryHillTouch(ServerPlayer player) {
+        if (floorAt(player.blockPosition()) != 47) {
+            return;
+        }
+        BlockPos c = center(47);
+        int[] hill = memoryHillCenter(c.getX(), c.getZ());
+        if (Math.hypot(player.getX() - (hill[0] + 0.5),
+                player.getZ() - (hill[1] + 0.5)) <= 3.2
+                && Math.abs(player.getY() - (SURFACE_Y + 1)) <= 3) {
+            claimPneumaFlower(player, false);
+        }
+    }
+
+    /** Right-clicking the stele also claims the flower. */
+    @SubscribeEvent
+    public static void onMemoryHillInteract(
+            PlayerInteractEvent.RightClickBlock event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)
+                || !isAincrad(player.level())
+                || floorAt(event.getPos()) != 47) {
+            return;
+        }
+        BlockPos c = center(47);
+        int[] hill = memoryHillCenter(c.getX(), c.getZ());
+        BlockPos pos = event.getPos();
+        if (Math.abs(pos.getX() - hill[0]) <= 2
+                && Math.abs(pos.getZ() - hill[1]) <= 2
+                && pos.getY() >= SURFACE_Y + 1
+                && pos.getY() <= SURFACE_Y + 8) {
+            claimPneumaFlower(player, true);
+            event.setCanceled(true);
         }
     }
 
@@ -4265,7 +4571,7 @@ public class Aincrad {
                 }
                 set(level, x, SURFACE_Y + 21, z, Blocks.END_ROD);
             }
-            case 47 -> buildFlowerArch(level, cx, cz + 24, s); // 思い出の丘
+            case 47 -> { } // 思い出の丘: ensureMemoryHill (fix435)
             case 55 -> buildHill(level, cx - 30, cz + 18, s, true); // 西の雪山
             case 57 -> { // fountain
                 buildPond(level, cx + 18, cz + 18, 4, s);
@@ -4976,7 +5282,7 @@ public class Aincrad {
         if (Math.hypot(x - arena[0], z - arena[1]) < footprint + 28
                 || (floor != 1 && floor != 100
                         && Math.hypot(x - feature[0], z - feature[1])
-                                < footprint + 15)
+                                < footprint + (floor == 47 ? 28 : 15))
                 || Math.abs(dx) <= footprint + 3
                 || Math.abs(dz) <= footprint + 3) {
             return false;
@@ -5038,7 +5344,8 @@ public class Aincrad {
                     || isSafeZone(floor, cx, cz, x, z)
                     || Math.abs(dx) <= 5 || Math.abs(dz) <= 5
                     || Math.abs(Math.abs(dx) - Math.abs(dz)) <= 5
-                    || Math.hypot(x - feature[0], z - feature[1]) < 20) {
+                    || Math.hypot(x - feature[0], z - feature[1])
+                            < (floor == 47 ? 30 : 20)) {
                 continue; // maze / safe zone / roads / feature
             }
             if (!plotClear(level, floor, cx, cz, s, x, z, 4, feature)) {
@@ -8927,6 +9234,10 @@ public class Aincrad {
             // player is on the floor (proximity-guarded inside).
             ensureWhiteWyrmNest(tickLevel, tickFloor,
                     AincradFloorData.get(tickLevel));
+            // fix435: memory-hill retrofit + stele touch check.
+            ensureMemoryHill(tickLevel, tickFloor,
+                    AincradFloorData.get(tickLevel));
+            checkMemoryHillTouch(player);
             // fix220: the transfer-gate safe zone is guarded every
             // second; dungeon-field spawning stays every 3 seconds.
             guardGateSafeZone(player);

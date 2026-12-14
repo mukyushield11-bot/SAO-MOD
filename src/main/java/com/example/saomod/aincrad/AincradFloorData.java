@@ -106,6 +106,9 @@ public class AincradFloorData extends SavedData {
         peripheralLayout.clear(floor - 1);
         decor334.clear(floor - 1);
         decor335.clear(floor - 1);
+        if (floor == 47) {
+            memoryHillBuilt = false;
+        }
         if (floor == 55) {
             whiteWyrmNestBuilt = false;
             whiteWyrmRespawnAt = 0;
@@ -123,6 +126,9 @@ public class AincradFloorData extends SavedData {
     /** fix332: game time the nest's dung blocks refill at
      *  (0 = no refill pending). */
     private long whiteWyrmDungRefillAt;
+    /** fix435: floor 47 思い出の丘 has been built (once,
+     *  including the retrofit onto an already-generated floor). */
+    private boolean memoryHillBuilt;
 
     public static AincradFloorData get(ServerLevel level) {
         return level.getDataStorage().computeIfAbsent(
@@ -201,6 +207,18 @@ public class AincradFloorData extends SavedData {
         }
     }
 
+    /** fix435: has the floor-47 memory hill been built? */
+    public boolean hasMemoryHill() {
+        return memoryHillBuilt;
+    }
+
+    public void markMemoryHill() {
+        if (!memoryHillBuilt) {
+            memoryHillBuilt = true;
+            setDirty();
+        }
+    }
+
     public long whiteWyrmDungRefillAt() {
         return whiteWyrmDungRefillAt;
     }
@@ -241,6 +259,7 @@ public class AincradFloorData extends SavedData {
         data.layout432.or(BitSet.valueOf(tag.getLongArray("layout432")));
         data.layout434.or(BitSet.valueOf(tag.getLongArray("layout434")));
         data.whiteWyrmNestBuilt = tag.getBoolean("white_wyrm_nest");
+        data.memoryHillBuilt = tag.getBoolean("memory_hill");
         data.whiteWyrmRespawnAt = tag.getLong("white_wyrm_respawn_at");
         data.whiteWyrmDungRefillAt =
                 tag.getLong("white_wyrm_dung_refill_at");
@@ -264,6 +283,7 @@ public class AincradFloorData extends SavedData {
         tag.putLongArray("layout432", layout432.toLongArray());
         tag.putLongArray("layout434", layout434.toLongArray());
         tag.putBoolean("white_wyrm_nest", whiteWyrmNestBuilt);
+        tag.putBoolean("memory_hill", memoryHillBuilt);
         tag.putLong("white_wyrm_respawn_at", whiteWyrmRespawnAt);
         tag.putLong("white_wyrm_dung_refill_at", whiteWyrmDungRefillAt);
         tag.putIntArray("recent",

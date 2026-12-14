@@ -6,7 +6,14 @@ import com.example.saomod.entity.FieldMobEntity;
 import com.example.saomod.entity.InsectMobEntity;
 import com.example.saomod.entity.MammalMobEntity;
 import com.example.saomod.entity.SlimeMobEntity;
+import com.example.saomod.entity.ArmedGroupEntity;
+import com.example.saomod.entity.DemihumanWarriorEntity;
+import com.example.saomod.entity.GgoMerchantEntity;
+import com.example.saomod.entity.SaoCharacterEntity;
+import com.example.saomod.entity.SaoNpcEntity;
 import com.example.saomod.guild.GuildData;
+import com.example.saomod.item.FamiliarHeartItem;
+import com.example.saomod.ModItems;
 import com.example.saomod.mobkit.KitMobs;
 import java.util.HashMap;
 import java.util.Map;
@@ -24,12 +31,20 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.TamableAnimal;
+import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
+import net.minecraft.world.entity.boss.wither.WitherBoss;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.monster.warden.Warden;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.animal.WaterAnimal;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
@@ -54,6 +69,12 @@ import net.minecraftforge.fml.common.Mod;
  * 所有者が右クリックで待機⇔追従、食料で回復、スニーク+右クリック
  * で解放。味方からは無傷で、ドロップも出ない。死ぬと戻らない。
  *
+ * <p>fix435: 獣系以外（亜人・アンデッド・悪魔・ゴーレム・植物・
+ * 精霊・擬態含む全カテゴリ）もテイム可能。ボス／正史キャラ／NPCは
+ * 不可。テイム用アイテムはカテゴリごとに決まっていて、SAO MOBの
+ * ドロップ（アインクラッド内で入手）を使う。死んだ使い魔は
+ * ○○の心を残し、プネウマの花使用後1分以内に心を使うと蘇生。
+ *
  * <p>スイッチ: SAOのスイッチ式。チームメンバー (同じギルド優先)
  * 同士で、ボスから離れる動作をしているプレイヤーがHキーで叫ぶと、
  * ボスに近づく動作をしているメンバーと交代する。離れる側は大きく
@@ -69,6 +90,10 @@ public final class TameSwitchManager {
     private static final String SITTING_TAG = "saomod_familiar_sitting";
     private static final String FAMILIAR_TAG = "saomod_familiar";
     private static final String TRY_COOLDOWN_TAG = "saomod_tame_try_tick";
+    /** fix435: プネウマの花使用後の蘇生受付期限 (game time). */
+    private static final String REVIVAL_UNTIL_TAG =
+            "saomod_revival_until";
+    private static final int REVIVAL_WINDOW_TICKS = 1200; // 1分
 
     private static final int SWITCH_COOLDOWN_TICKS = 160; // 8s
     private static final int SWITCH_WINDOW_TICKS = 60;    // 3s
@@ -109,10 +134,19 @@ public final class TameSwitchManager {
                 Component.literal(text).withStyle(color), true);
     }
 
-    /** Base tame chance by kind, or -1 when not tameable at all. */
+    /** Base tame chance by kind, or -1 when not tameable at all.
+     *  fix435: every SAO category is tameable; only bosses,
+     *  canonical characters and NPCs / human gunmen are out. */
     private static double baseChance(Mob mob) {
         if (mob instanceof BossEntity
-                || mob instanceof TamableAnimal) {
+                || mob instanceof SaoCharacterEntity
+                || mob instanceof SaoNpcEntity
+                || mob instanceof GgoMerchantEntity
+                || mob instanceof ArmedGroupEntity
+                || mob instanceof TamableAnimal
+                || mob instanceof EnderDragon
+                || mob instanceof WitherBoss
+                || mob instanceof Warden) {
             return -1;
         }
         if (mob instanceof KitMobs.Creature kit) {
@@ -122,15 +156,22 @@ public final class TameSwitchManager {
             return switch (kit.spec().category()) {
                 case "獣・哺乳類" -> 0.35;
                 case "鳥・飛行生物", "爬虫類・両生類",
-                        "水棲生物" -> 0.30;
+                        "水棲生物", "植物・菌類" -> 0.30;
                 case "スライム" -> 0.25;
                 case "昆虫・節足動物" -> 0.20;
+                case "亜人・戦士" -> 0.18;
+                case "アンデッド", "擬態・異形" -> 0.15;
+                case "ゴーレム・機械", "精霊" -> 0.12;
+                case "悪魔・魔獣" -> 0.10;
                 case "ドラゴン", "神獣・天使" -> 0.08;
-                default -> -1; // 亜人/アンデッド/悪魔/ゴーレム/植物/精霊/擬態
+                default -> 0.15;
             };
         }
         if (mob instanceof FieldMobEntity field) {
-            return field.isKobold() ? -1 : 0.35;
+            return field.isKobold() ? 0.18 : 0.35;
+        }
+        if (mob instanceof DemihumanWarriorEntity) {
+            return 0.18;
         }
         if (mob instanceof MammalMobEntity) {
             return 0.35;
@@ -144,7 +185,136 @@ public final class TameSwitchManager {
         if (mob instanceof Animal || mob instanceof WaterAnimal) {
             return 0.40;
         }
+        if (mob instanceof Monster) {
+            return 0.15;
+        }
         return -1;
+    }
+
+    /**
+     * fix435: the tame item for this monster. Each category has
+     * its own bait, taken from what SAO mobs drop in Aincrad
+     * (KitMobs category drops / field-family drops), so taming
+     * material is farmed from the same kind of monster.
+     */
+    private static Item[] baitFor(Mob mob) {
+        if (mob instanceof KitMobs.Creature kit && kit.spec() != null) {
+            return switch (kit.spec().category()) {
+                case "獣・哺乳類" -> new Item[]{Items.LEATHER,
+                        Items.BONE};
+                case "鳥・飛行生物" -> new Item[]{Items.FEATHER,
+                        Items.CHICKEN};
+                case "爬虫類・両生類" -> new Item[]{Items.LEATHER,
+                        Items.SCUTE};
+                case "水棲生物" -> new Item[]{Items.COD,
+                        Items.SALMON, Items.PRISMARINE_SHARD};
+                case "植物・菌類" -> new Item[]{Items.WHEAT_SEEDS,
+                        Items.SUGAR_CANE, Items.BROWN_MUSHROOM,
+                        Items.GOLDEN_APPLE};
+                case "アンデッド" -> new Item[]{Items.ROTTEN_FLESH,
+                        Items.BONE, Items.GOLD_INGOT};
+                case "ゴーレム・機械" -> new Item[]{Items.IRON_NUGGET,
+                        Items.REDSTONE, Items.IRON_INGOT};
+                case "ドラゴン" -> new Item[]{Items.PHANTOM_MEMBRANE,
+                        Items.DRAGON_BREATH};
+                case "悪魔・魔獣" -> new Item[]{Items.BLAZE_POWDER,
+                        Items.GHAST_TEAR, Items.NETHER_WART};
+                case "神獣・天使" -> new Item[]{Items.FEATHER,
+                        Items.GOLD_NUGGET, Items.GLOWSTONE_DUST};
+                case "精霊" -> new Item[]{Items.GLOWSTONE_DUST,
+                        Items.AMETHYST_SHARD, Items.ECHO_SHARD};
+                case "擬態・異形" -> new Item[]{Items.GOLD_NUGGET,
+                        Items.EMERALD, Items.DIAMOND};
+                case "亜人・戦士" -> new Item[]{Items.IRON_NUGGET,
+                        Items.ARROW, Items.GOLD_INGOT};
+                case "スライム" -> new Item[]{Items.SLIME_BALL};
+                case "昆虫・節足動物" -> new Item[]{Items.STRING,
+                        Items.SPIDER_EYE};
+                default -> new Item[]{Items.BONE};
+            };
+        }
+        if (mob instanceof FieldMobEntity field) {
+            return field.isKobold()
+                    ? new Item[]{Items.IRON_NUGGET, Items.ARROW}
+                    : new Item[]{Items.LEATHER, Items.BONE,
+                            Items.PORKCHOP, Items.RABBIT,
+                            Items.RABBIT_HIDE};
+        }
+        if (mob instanceof DemihumanWarriorEntity) {
+            return new Item[]{Items.IRON_NUGGET, Items.ARROW,
+                    Items.GOLD_NUGGET};
+        }
+        if (mob instanceof MammalMobEntity) {
+            return new Item[]{Items.LEATHER, Items.BONE,
+                    Items.PORKCHOP, Items.RABBIT, Items.RABBIT_HIDE};
+        }
+        if (mob instanceof InsectMobEntity) {
+            return new Item[]{Items.STRING, Items.SPIDER_EYE};
+        }
+        if (mob instanceof SlimeMobEntity) {
+            return new Item[]{Items.SLIME_BALL};
+        }
+        if (mob instanceof Monster) {
+            return new Item[]{Items.ROTTEN_FLESH, Items.BONE,
+                    Items.STRING, Items.SPIDER_EYE,
+                    Items.GUNPOWDER, Items.ENDER_PEARL,
+                    Items.BLAZE_POWDER, Items.SLIME_BALL};
+        }
+        return new Item[0]; // vanilla animals: any food
+    }
+
+    private static boolean isBait(Mob mob, ItemStack stack) {
+        Item[] bait = baitFor(mob);
+        if (bait.length == 0) {
+            return isFood(stack);
+        }
+        for (Item item : bait) {
+            if (stack.is(item)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Any category's bait (for the wrong-item hint). */
+    private static boolean isAnyBait(ItemStack stack) {
+        Item[] all = {Items.LEATHER, Items.BONE, Items.FEATHER,
+                Items.CHICKEN, Items.SCUTE, Items.COD, Items.SALMON,
+                Items.PRISMARINE_SHARD, Items.WHEAT_SEEDS,
+                Items.SUGAR_CANE, Items.BROWN_MUSHROOM,
+                Items.ROTTEN_FLESH, Items.GOLD_INGOT,
+                Items.IRON_NUGGET, Items.REDSTONE, Items.IRON_INGOT,
+                Items.PHANTOM_MEMBRANE, Items.DRAGON_BREATH,
+                Items.BLAZE_POWDER, Items.GHAST_TEAR,
+                Items.NETHER_WART, Items.GOLD_NUGGET,
+                Items.GLOWSTONE_DUST, Items.AMETHYST_SHARD,
+                Items.ECHO_SHARD, Items.EMERALD, Items.DIAMOND,
+                Items.ARROW, Items.SLIME_BALL, Items.STRING,
+                Items.SPIDER_EYE, Items.PORKCHOP, Items.RABBIT,
+                Items.RABBIT_HIDE, Items.GUNPOWDER,
+                Items.ENDER_PEARL};
+        for (Item item : all) {
+            if (stack.is(item)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static String baitHint(Mob mob) {
+        Item[] bait = baitFor(mob);
+        if (bait.length == 0) {
+            return "食料";
+        }
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < bait.length; i++) {
+            if (i > 0) {
+                sb.append("／");
+            }
+            sb.append(new ItemStack(bait[i]).getHoverName()
+                    .getString());
+        }
+        return sb.toString();
     }
 
     /** Named / high-tier individuals resist taming. */
@@ -158,6 +328,8 @@ public final class TameSwitchManager {
             tier = insect.kind().tier();
         } else if (mob instanceof SlimeMobEntity slime) {
             tier = slime.kind().tier();
+        } else if (mob instanceof DemihumanWarriorEntity demihuman) {
+            tier = demihuman.kind().tier();
         } else if (mob instanceof FieldMobEntity field) {
             tier = switch (field.kind()) {
                 case RED_FANG_RUGUL, GRADO_FOREST_TYRANT,
@@ -179,7 +351,24 @@ public final class TameSwitchManager {
         return stack.getItem().isEdible();
     }
 
-    private static double foodFactor(ItemStack stack) {
+    private static double baitFactor(ItemStack stack) {
+        // Rare category drops tame much more easily.
+        if (stack.is(Items.DRAGON_BREATH)
+                || stack.is(Items.ECHO_SHARD)
+                || stack.is(Items.GHAST_TEAR)
+                || stack.is(Items.EMERALD)
+                || stack.is(Items.DIAMOND)
+                || stack.is(Items.ENDER_PEARL)) {
+            return 1.8;
+        }
+        if (stack.is(Items.GOLD_INGOT)
+                || stack.is(Items.IRON_INGOT)
+                || stack.is(Items.AMETHYST_SHARD)
+                || stack.is(Items.PRISMARINE_SHARD)
+                || stack.is(Items.SCUTE)
+                || stack.is(Items.BLAZE_POWDER)) {
+            return 1.35;
+        }
         if (stack.is(Items.GOLDEN_APPLE)
                 || stack.is(Items.ENCHANTED_GOLDEN_APPLE)
                 || stack.is(Items.GOLDEN_CARROT)) {
@@ -193,6 +382,11 @@ public final class TameSwitchManager {
     }
 
     private static String displayName(Mob mob) {
+        // fix435: a name the player gave it (name tag) wins, so
+        // the heart is ○○の心 with that name.
+        if (mob.hasCustomName()) {
+            return mob.getCustomName().getString();
+        }
         if (mob instanceof KitMobs.Creature kit && kit.spec() != null) {
             return kit.spec().name();
         }
@@ -239,7 +433,21 @@ public final class TameSwitchManager {
             return;
         }
         double base = baseChance(mob);
-        if (base < 0 || !isFood(stack)) {
+        if (base < 0) {
+            return;
+        }
+        if (!isBait(mob, stack)) {
+            // Wrong item: hint at this category's tame item when
+            // the player is holding food or another category's
+            // bait (weapons etc. stay silent for skill charging).
+            if (!stack.isEmpty()
+                    && (isFood(stack) || isAnyBait(stack))) {
+                event.setCanceled(true);
+                event.setCancellationResult(
+                        InteractionResult.SUCCESS);
+                message(player, "テイムには " + baitHint(mob)
+                        + " が必要", ChatFormatting.YELLOW);
+            }
             return;
         }
         event.setCanceled(true);
@@ -256,7 +464,7 @@ public final class TameSwitchManager {
         mob.getPersistentData().putLong(TRY_COOLDOWN_TAG, now + 40);
         consume(player, stack);
         float hpFrac = mob.getHealth() / mob.getMaxHealth();
-        double chance = base * tierFactor(mob) * foodFactor(stack)
+        double chance = base * tierFactor(mob) * baitFactor(stack)
                 * (1.6 - hpFrac);
         if (player.isCreative() || mob.getRandom().nextDouble() < chance) {
             tame(player, mob);
@@ -267,7 +475,7 @@ public final class TameSwitchManager {
                         mob.getX(), mob.getY() + mob.getBbHeight() + 0.3,
                         mob.getZ(), 6, 0.3, 0.2, 0.3, 0.01);
             }
-            message(player, "テイム失敗…（HPを減らす・良い食料で成功率UP）",
+            message(player, "テイム失敗…（HPを減らす・レアなテイム用アイテムで成功率UP）",
                     ChatFormatting.RED);
         }
     }
@@ -495,22 +703,124 @@ public final class TameSwitchManager {
     @SubscribeEvent
     public static void onLivingDeath(LivingDeathEvent event) {
         LivingEntity dead = event.getEntity();
-        if (dead.level().isClientSide || !isFamiliar(dead)) {
+        if (dead.level().isClientSide || !isFamiliar(dead)
+                || !(dead instanceof Mob mob)) {
             return;
         }
-        if (dead.level() instanceof ServerLevel level) {
-            Player owner = level.getPlayerByUUID(familiarOwner(dead));
-            if (owner != null) {
-                if (owner.getPersistentData().hasUUID(FAMILIAR_TAG)
-                        && owner.getPersistentData()
-                                .getUUID(FAMILIAR_TAG)
-                                .equals(dead.getUUID())) {
-                    owner.getPersistentData().remove(FAMILIAR_TAG);
-                }
-                message(owner, displayName((Mob) dead)
-                        + " が倒れた…", ChatFormatting.RED);
-            }
+        // fix435: a dead familiar leaves ○○の心 with its owner.
+        String name = displayName(mob);
+        ItemStack heart = new ItemStack(
+                ModItems.FAMILIAR_HEART.get());
+        CompoundTag tag = heart.getOrCreateTag();
+        tag.putString(FamiliarHeartItem.TAG_NAME, name);
+        tag.putUUID(FamiliarHeartItem.TAG_OWNER, familiarOwner(mob));
+        CompoundTag entityTag = new CompoundTag();
+        mob.saveWithoutId(entityTag);
+        tag.put(FamiliarHeartItem.TAG_ENTITY, entityTag);
+        ServerPlayer owner = null;
+        if (dead.level() instanceof ServerLevel level
+                && level.getServer() != null) {
+            owner = level.getServer().getPlayerList()
+                    .getPlayer(familiarOwner(dead));
         }
+        if (owner != null) {
+            if (owner.getPersistentData().hasUUID(FAMILIAR_TAG)
+                    && owner.getPersistentData()
+                            .getUUID(FAMILIAR_TAG)
+                            .equals(dead.getUUID())) {
+                owner.getPersistentData().remove(FAMILIAR_TAG);
+            }
+            if (!owner.getInventory().add(heart)) {
+                owner.drop(heart, false);
+            }
+            message(owner, name + " が倒れた…「" + name
+                    + "の心」を手に入れた", ChatFormatting.RED);
+        } else {
+            mob.spawnAtLocation(heart);
+        }
+    }
+
+    // ------------------------------------------------------ revival
+
+    /** プネウマの花 used: revival window opens for 1 minute. */
+    public static void openRevivalWindow(ServerPlayer player) {
+        long now = player.server.overworld().getGameTime();
+        player.getPersistentData().putLong(REVIVAL_UNTIL_TAG,
+                now + REVIVAL_WINDOW_TICKS);
+    }
+
+    /**
+     * ○○の心 used: revive the familiar, only inside the
+     * プネウマの花 1-minute window and only for its owner.
+     * Returns true when the heart was consumed.
+     */
+    public static boolean reviveFromHeart(ServerPlayer player,
+                                          ItemStack heart) {
+        CompoundTag tag = heart.getTag();
+        if (tag == null || !tag.contains(FamiliarHeartItem.TAG_ENTITY)) {
+            message(player, "この心からは蘇生できない",
+                    ChatFormatting.RED);
+            return false;
+        }
+        String name = tag.getString(FamiliarHeartItem.TAG_NAME);
+        if (tag.hasUUID(FamiliarHeartItem.TAG_OWNER)
+                && !player.getUUID().equals(
+                        tag.getUUID(FamiliarHeartItem.TAG_OWNER))) {
+            message(player, name + "の心は持ち主しか使えない",
+                    ChatFormatting.RED);
+            return false;
+        }
+        long now = player.server.overworld().getGameTime();
+        long until = player.getPersistentData()
+                .getLong(REVIVAL_UNTIL_TAG);
+        if (now > until) {
+            message(player, "先にプネウマの花を使って"
+                    + "（使用後1分以内に心を使う）",
+                    ChatFormatting.RED);
+            return false;
+        }
+        if (player.getPersistentData().hasUUID(FAMILIAR_TAG)) {
+            message(player, "使い魔は1体まで（解放してから蘇生して）",
+                    ChatFormatting.RED);
+            return false;
+        }
+        ServerLevel level = player.serverLevel();
+        CompoundTag entityTag = tag.getCompound(
+                FamiliarHeartItem.TAG_ENTITY).copy();
+        Entity revived = EntityType.loadEntityRecursive(entityTag,
+                level, e -> {
+                    e.moveTo(player.getX() + 1.5, player.getY(),
+                            player.getZ() + 1.5, player.getYRot(),
+                            0.0F);
+                    return e;
+                });
+        if (!(revived instanceof Mob mob)) {
+            message(player, "蘇生に失敗した", ChatFormatting.RED);
+            return false;
+        }
+        mob.setHealth(mob.getMaxHealth());
+        mob.deathTime = 0;
+        mob.setTarget(null);
+        mob.getPersistentData().putUUID(OWNER_TAG, player.getUUID());
+        mob.getPersistentData().putBoolean(SITTING_TAG, false);
+        mob.setPersistenceRequired();
+        if (!level.addFreshEntity(mob)) {
+            message(player, "蘇生に失敗した", ChatFormatting.RED);
+            return false;
+        }
+        player.getPersistentData().putUUID(FAMILIAR_TAG,
+                mob.getUUID());
+        player.getPersistentData().remove(REVIVAL_UNTIL_TAG);
+        if (!player.isCreative()) {
+            heart.shrink(1);
+        }
+        hearts(mob, 16);
+        level.playSound(null, mob.blockPosition(),
+                SoundEvents.PLAYER_LEVELUP, SoundSource.NEUTRAL,
+                0.9F, 1.6F);
+        message(player, name + " が蘇生した！",
+                ChatFormatting.GREEN);
+        return true;
     }
 
     @SubscribeEvent

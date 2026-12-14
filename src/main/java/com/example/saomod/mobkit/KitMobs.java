@@ -1622,6 +1622,14 @@ public final class KitMobs {
                                 Items.GOLD_INGOT, 1));
                     }
                 }
+                case "昆虫・節足動物" -> {
+                    // fix435: tame bait for insects.
+                    spawnAtLocation(new ItemStack(Items.STRING, n));
+                    if (random.nextFloat() < 0.5F) {
+                        spawnAtLocation(new ItemStack(
+                                Items.SPIDER_EYE, 1));
+                    }
+                }
                 case "スライム" -> spawnAtLocation(new ItemStack(
                         Items.SLIME_BALL, n
                                 + (variant == 3 ? 2 : 0)));
