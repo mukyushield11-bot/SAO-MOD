@@ -1087,6 +1087,8 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
                 case "smith_hammer", "bronze_hammer", "iron_hammer",
                         "solingen_hammer" ->
                         "鍛冶道具（攻撃力低め）。リズベットの金床UIのハンマースロットに入れて加工（加工ごとに耐久-1）。右2秒長押し=ソードスキル「鍛冶撃」（強く溜めて叩く重撃）";
+                case "mjolnir" ->
+                        "雷槌。鍛冶道具でありながら攻撃力14。殴ると30%で落雷（追加ダメージ6）。右2秒長押し=ソードスキル「雷槌撃」（雷を纏う重撃、当たった敵全員に落雷）";
                 case "smart_lance", "guard_lance" ->
                         "槍。右長押し=ソードスキル「フェイタル・スラスト」（踏み込み突き＋先端の衝撃波）";
                 case "cross_spear", "jumonji_yari" ->

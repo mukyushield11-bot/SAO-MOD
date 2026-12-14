@@ -1,6 +1,7 @@
 package com.example.saomod.client;
 
 import com.example.saomod.ModItems;
+import com.example.saomod.ModSaopItems;
 import com.example.saomod.SaoMod;
 import com.example.saomod.WeaponCategories;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -78,6 +79,10 @@ public final class InventoryGlow {
         // fix371: SAコアも核のシアンで光る.
         if (stack.is(ModItems.SA_CORE.get())) {
             return 0x35C8FF;
+        }
+        // fix373: 雷槌ミョルニルも金の雷色で光る.
+        if (stack.is(ModSaopItems.MJOLNIR.get())) {
+            return 0xFFC93E;
         }
         return 0;
     }

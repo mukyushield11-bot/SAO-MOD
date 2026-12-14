@@ -912,7 +912,11 @@ public class SaopSkills {
      *  lunge (the player plants and swings) and no terrain damage.
      *  Damage/cooldown placeholder. */
     private static boolean hammerSkill(ServerPlayer player, int now) {
-        return AbilityManager.swordSkill(player, now, 12 * 20, "鍛冶撃",
+        // fix373: 雷槌ミョルニルは雷を纏う鍛冶撃（威力20→32、
+        // 当たった敵全員に落雷＋着弾点にも落雷）。
+        boolean thunder = player.getMainHandItem().is(ModSaopItems.MJOLNIR.get());
+        return AbilityManager.swordSkill(player, now, 12 * 20,
+                thunder ? "雷槌撃" : "鍛冶撃",
                 p -> {
                     net.minecraft.world.phys.Vec3 look = p.getLookAngle();
                     net.minecraft.world.phys.Vec3 flat =
@@ -928,7 +932,11 @@ public class SaopSkills {
                         if (t.position().distanceToSqr(impact) > 16.0) {
                             continue; // outside the 4 m slam radius
                         }
-                        AbilityManager.damage(p, t, 20.0F);
+                        AbilityManager.damage(p, t, thunder ? 32.0F : 20.0F);
+                        if (thunder) {
+                            com.example.saomod.item.HammerItem
+                                    .strikeLightning(p, t);
+                        }
                         AbilityManager.knockback(t, impact, 1.2);
                         net.minecraft.world.phys.Vec3 v =
                                 t.getDeltaMovement();
@@ -945,6 +953,13 @@ public class SaopSkills {
                     p.serverLevel().sendParticles(ParticleTypes.EXPLOSION,
                             impact.x, impact.y + 0.5, impact.z,
                             3, 0.6, 0.3, 0.6, 0.0);
+                    if (thunder) {
+                        AbilityManager.ring(p, impact, 3.0,
+                                ParticleTypes.ELECTRIC_SPARK);
+                        AbilityManager.sound(p,
+                                SoundEvents.LIGHTNING_BOLT_THUNDER,
+                                1.0F, 0.9F);
+                    }
                     AbilityManager.sound(p, SoundEvents.ANVIL_LAND,
                             1.0F, 0.6F);
                     AbilityManager.sound(p,

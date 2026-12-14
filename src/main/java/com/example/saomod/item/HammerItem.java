@@ -8,6 +8,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Tier;
@@ -31,9 +33,61 @@ public class HammerItem extends AbilitySwordItem {
     /** Right-click charge needed for the hammer slam (2 s). */
     public static final int CHARGE_TICKS = 40;
 
+    /** fix373: 雷槌ミョルニル only -- hits call down lightning. */
+    private final boolean thunder;
+
     public HammerItem(Tier tier, int attack, float speed, Properties properties) {
+        this(tier, attack, speed, properties, false);
+    }
+
+    public HammerItem(Tier tier, int attack, float speed,
+                      Properties properties, boolean thunder) {
         // damage (attack - 1) + tier 0 + base 1 = displayed attack.
         super(tier, attack - 1, speed, properties);
+        this.thunder = thunder;
+    }
+
+    public boolean isThunder() {
+        return thunder;
+    }
+
+    @Override
+    public boolean isFoil(ItemStack stack) {
+        return thunder || super.isFoil(stack);
+    }
+
+    /** fix373: ミョルニルで殴ると30%で相手に落雷（見た目＋追加
+     *  ダメージ6＋鈍足）。落雷自体はvisualOnlyで地形・火災なし。 */
+    @Override
+    public boolean hurtEnemy(ItemStack stack, LivingEntity target,
+                             LivingEntity attacker) {
+        boolean result = super.hurtEnemy(stack, target, attacker);
+        if (thunder && !target.level().isClientSide
+                && attacker instanceof ServerPlayer player
+                && target.isAlive()
+                && player.getRandom().nextFloat() < 0.30F) {
+            strikeLightning(player, target);
+        }
+        return result;
+    }
+
+    /** Shared by the on-hit proc and SaopSkills' thunder slam. */
+    public static void strikeLightning(ServerPlayer player,
+                                       LivingEntity target) {
+        LightningBolt bolt = EntityType.LIGHTNING_BOLT.create(
+                player.serverLevel());
+        if (bolt != null) {
+            bolt.moveTo(target.getX(), target.getY(), target.getZ());
+            bolt.setVisualOnly(true);
+            player.serverLevel().addFreshEntity(bolt);
+        }
+        player.serverLevel().sendParticles(ParticleTypes.ELECTRIC_SPARK,
+                target.getX(), target.getY() + 1.0, target.getZ(),
+                24, 0.4, 0.6, 0.4, 0.08);
+        player.serverLevel().playSound(null, target.blockPosition(),
+                SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.PLAYERS,
+                0.7F, 1.2F);
+        target.hurt(player.damageSources().lightningBolt(), 6.0F);
     }
 
     /** Charge feedback: gathering sparks while winding up, a clear
@@ -71,5 +125,10 @@ public class HammerItem extends AbilitySwordItem {
         tooltip.add(Component.literal(
                 "ソードスキル「鍛冶撃」: 2秒強く溜めて叩く重撃")
                 .withStyle(ChatFormatting.DARK_PURPLE));
+        if (thunder) {
+            tooltip.add(Component.literal(
+                    "雷槌: 殴ると30%で落雷（追加ダメージ6）。鍛冶撃は雷を纏い威力上昇")
+                    .withStyle(ChatFormatting.YELLOW));
+        }
     }
 }

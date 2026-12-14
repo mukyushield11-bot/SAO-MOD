@@ -108,6 +108,9 @@ public class ModSaopItems {
     public static final RegistryObject<Item> BRONZE_HAMMER = hammer("bronze_hammer", 2);
     public static final RegistryObject<Item> IRON_HAMMER = hammer("iron_hammer", 3);
     public static final RegistryObject<Item> SOLINGEN_HAMMER = hammer("solingen_hammer", 3);
+    // fix373: 雷槌ミョルニル。鍛冶道具でありながら武器級の攻撃力14、
+    // 殴ると確率で落雷、鍛冶撃は雷を纏う (HammerItem / SaopSkills)。
+    public static final RegistryObject<Item> MJOLNIR = hammer("mjolnir", 14, true);
     // Throwing weapons: right-click throws (see ThrowingWeaponItem).
     // Consumables stack to 64 and are recoverable; チャクラム/ブーメラン are
     // durable charge-thrown returning weapons. Right-click throws, so
@@ -199,10 +202,15 @@ public class ModSaopItems {
     }
 
     private static RegistryObject<Item> hammer(String id, int attack) {
+        return hammer(id, attack, false);
+    }
+
+    private static RegistryObject<Item> hammer(String id, int attack,
+            boolean thunder) {
         CATEGORY.put(id, "HAMMER");
         RegistryObject<Item> obj = ITEMS.register(id,
                 () -> new HammerItem(tier(), attack, -3.0F,
-                        new Item.Properties()));
+                        new Item.Properties(), thunder));
         ALL.add(obj);
         return obj;
     }
