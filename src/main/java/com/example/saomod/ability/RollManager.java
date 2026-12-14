@@ -141,7 +141,10 @@ public final class RollManager {
             }
             return;
         }
-        if (now < COOLDOWN_END.getOrDefault(player.getUUID(), 0L)) {
+        // fix474: shared with slide / dual jump, so moves cannot
+        // be chained past each other's cooldown.
+        if (now < COOLDOWN_END.getOrDefault(player.getUUID(), 0L)
+                || MovementManager.onCooldown(player.getUUID(), now)) {
             return;
         }
         var velocity = player.getDeltaMovement();
@@ -152,6 +155,8 @@ public final class RollManager {
             return;
         }
         COOLDOWN_END.put(player.getUUID(), now + COOLDOWN_TICKS);
+        MovementManager.markCooldown(player.getUUID(),
+                now + COOLDOWN_TICKS);
         IFRAME_END.put(player.getUUID(), now + IFRAME_TICKS);
         RollState state = new RollState();
         state.startTick = now;

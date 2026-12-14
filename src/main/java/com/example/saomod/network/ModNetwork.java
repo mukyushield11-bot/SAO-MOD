@@ -86,8 +86,11 @@ public class ModNetwork {
     // protocol bumped.
     // fix433: SwitchPacket appended last (H key switch call);
     // protocol bumped.
+    // fix474: MovementPacket + MovementVisualPacket appended
+    // last (gun sliding / fixed crouch / prone / dual-pistol
+    // big jump + blink); protocol bumped, same jar for all.
     private static final String PROTOCOL_VERSION =
-            "38-tame-switch1";
+            "39-slide-prone-blink1";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(SaoMod.MOD_ID, "main"),
             () -> PROTOCOL_VERSION,
@@ -230,6 +233,17 @@ public class ModNetwork {
                 SwitchPacket::decode,
                 SwitchPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        // fix474: gun movement (slide / stance / jump / blink).
+        CHANNEL.registerMessage(nextId++, MovementPacket.class,
+                MovementPacket::encode,
+                MovementPacket::decode,
+                MovementPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CHANNEL.registerMessage(nextId++, MovementVisualPacket.class,
+                MovementVisualPacket::encode,
+                MovementVisualPacket::decode,
+                MovementVisualPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     }
 
     /** Sent when the player presses the ability key (default X = 記憶解放術
@@ -1468,6 +1482,99 @@ public class ModNetwork {
                             .handleSwitch(player);
                 }
             });
+            ctx.setPacketHandled(true);
+        }
+    }
+
+    /** fix474: client -> server gun movement action. action is a
+     *  MovementManager.Action ordinal; dir is the travel / blink
+     *  direction (unit, ignored for stance actions); flag is the
+     *  slide-exit dash choice (Shift still held). The server
+     *  re-validates weapon, speed, ground, cooldown and the
+     *  blink grace window in MovementManager. */
+    public static class MovementPacket {
+        private final int action;
+        private final double dirX;
+        private final double dirZ;
+        private final boolean flag;
+
+        public MovementPacket(int action, double dirX, double dirZ,
+                              boolean flag) {
+            this.action = action;
+            this.dirX = dirX;
+            this.dirZ = dirZ;
+            this.flag = flag;
+        }
+
+        public static void encode(MovementPacket packet,
+                                  FriendlyByteBuf buf) {
+            buf.writeVarInt(packet.action);
+            buf.writeDouble(packet.dirX);
+            buf.writeDouble(packet.dirZ);
+            buf.writeBoolean(packet.flag);
+        }
+
+        public static MovementPacket decode(FriendlyByteBuf buf) {
+            return new MovementPacket(buf.readVarInt(),
+                    buf.readDouble(), buf.readDouble(),
+                    buf.readBoolean());
+        }
+
+        public static void handle(MovementPacket packet,
+                                  Supplier<NetworkEvent.Context> ctxSupplier) {
+            NetworkEvent.Context ctx = ctxSupplier.get();
+            ctx.enqueueWork(() -> {
+                ServerPlayer player = ctx.getSender();
+                var actions = com.example.saomod.ability
+                        .MovementManager.Action.values();
+                if (player != null && packet.action >= 0
+                        && packet.action < actions.length) {
+                    com.example.saomod.ability.MovementManager.handle(
+                            player, actions[packet.action],
+                            packet.dirX, packet.dirZ, packet.flag);
+                }
+            });
+            ctx.setPacketHandled(true);
+        }
+    }
+
+    /** fix474: server -> tracking clients + self, movement visual
+     *  state (MovementManager.Visual ordinal) so other players'
+     *  slide / prone / crouch body tilt and blink read correctly.
+     *  Pose itself also syncs through vanilla entity data. */
+    public static class MovementVisualPacket {
+        private final int entityId;
+        private final int visual;
+        private final int durationTicks;
+
+        public MovementVisualPacket(int entityId, int visual,
+                                    int durationTicks) {
+            this.entityId = entityId;
+            this.visual = visual;
+            this.durationTicks = durationTicks;
+        }
+
+        public static void encode(MovementVisualPacket packet,
+                                  FriendlyByteBuf buf) {
+            buf.writeVarInt(packet.entityId);
+            buf.writeVarInt(packet.visual);
+            buf.writeVarInt(packet.durationTicks);
+        }
+
+        public static MovementVisualPacket decode(FriendlyByteBuf buf) {
+            return new MovementVisualPacket(buf.readVarInt(),
+                    buf.readVarInt(), buf.readVarInt());
+        }
+
+        public static void handle(MovementVisualPacket packet,
+                                  Supplier<NetworkEvent.Context> ctxSupplier) {
+            NetworkEvent.Context ctx = ctxSupplier.get();
+            ctx.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(
+                    Dist.CLIENT,
+                    () -> () -> com.example.saomod.client.RollClient
+                            .onMovementVisual(packet.entityId,
+                                    packet.visual,
+                                    packet.durationTicks)));
             ctx.setPacketHandled(true);
         }
     }

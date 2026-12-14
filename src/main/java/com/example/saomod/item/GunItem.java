@@ -300,6 +300,15 @@ public class GunItem extends Item implements ChargeAbilityItem {
                 && isHandgun(player.getOffhandItem());
     }
 
+    /** fix474: fixed crouch and prone both steady the gun
+     *  (prone is the SWIMMING pose on land, so isCrouching alone
+     *  would miss it and prone would sway like standing). */
+    static boolean crouchSteady(Player player) {
+        return player.isCrouching()
+                || com.example.saomod.ability.MovementManager
+                        .proneSteady(player);
+    }
+
     /** fix329: 光剣 (main) + ピストル (offhand), the X special. */
     public static boolean isLightbladePistol(Player player) {
         return player != null && isLightblade(player.getMainHandItem())
@@ -1130,7 +1139,7 @@ public class GunItem extends Item implements ChargeAbilityItem {
         float overWalk = Math.max(0.0F, moveAmp - 1.0F);
         float moveFactor = 1.0F + moveAmp * 1.5F
                 + overWalk * overWalk * 1.2F;
-        if (player.isCrouching() && player.onGround()) {
+        if (crouchSteady(player) && player.onGround()) {
             moveFactor *= 0.55F; // sneaking: steadier than standing
         }
         float factor = ads ? adsSpreadFactor(stack) : 1.0F;
@@ -1154,7 +1163,7 @@ public class GunItem extends Item implements ChargeAbilityItem {
             factor *= 0.94F;
         }
         if (EquipmentData.hasAttachment(stack, "bipod")) {
-            factor *= player.isCrouching() && player.onGround()
+            factor *= crouchSteady(player) && player.onGround()
                     && moveAmp < 0.3F ? 0.62F : 1.08F;
         }
         // fix250: same base circle for every gun (see
@@ -1169,7 +1178,7 @@ public class GunItem extends Item implements ChargeAbilityItem {
         // Exception: sniper (incl. anti-materiel) crouched + ADS
         // stays within original .. x2.0, so with the converged
         // crouch+ADS base circle it is the accurate state.
-        boolean sniperCrouchAds = ads && player.isCrouching()
+        boolean sniperCrouchAds = ads && crouchSteady(player)
                 && player.onGround()
                 && (gunClass == GunClass.SNIPER
                         || gunClass == GunClass.ANTIMATERIEL);
@@ -1190,7 +1199,7 @@ public class GunItem extends Item implements ChargeAbilityItem {
             // breath-hold stay the steady states, and the sniper
             // crouch+ADS exception above is unchanged.
             if (moveAmp < 0.15F && !breathHeld
-                    && !player.isCrouching()) {
+                    && !crouchSteady(player)) {
                 pulseExtra = Math.max(pulseExtra, 1.1F);
             }
             if (ads) {
@@ -1223,7 +1232,7 @@ public class GunItem extends Item implements ChargeAbilityItem {
         if (!player.onGround()) {
             amp += 0.9F; // jumping / falling: worst handling
         }
-        if (player.isCrouching() && player.onGround()) {
+        if (crouchSteady(player) && player.onGround()) {
             amp *= 0.35F;
         }
         if (ads) {
@@ -1286,7 +1295,7 @@ public class GunItem extends Item implements ChargeAbilityItem {
             amp *= 0.85F;
             steady *= 0.85;
         }
-        boolean crouching = player.isCrouching() && player.onGround();
+        boolean crouching = crouchSteady(player) && player.onGround();
         Vec3 vel = player.getDeltaMovement();
         double yawRad = Math.toRadians(player.getYRot());
         // Velocity in player-local space (right / forward): small bias
