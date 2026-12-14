@@ -92,6 +92,13 @@ import org.joml.Vector4f;
  * matching HpHud's bar shape. Applies to the outline, track,
  * ghost and fill of normal and boss bars alike. The little
  * folded tab poking out at the right end (fix311) is removed.
+ *
+ * fix313 (user, reference image-9555bf5b.png: remove the cut
+ * part on the left): the slanted silver cap / wedge sticking
+ * out at the left end is gone and the left edge is now a
+ * straight vertical cut, flush with the bar body. Everything
+ * else (stepped right half, right-anchored drain, boss stack)
+ * is unchanged.
  */
 @Mod.EventBusSubscriber(modid = SaoMod.MOD_ID, value = Dist.CLIENT)
 public final class EnemyHpBar {
@@ -310,8 +317,9 @@ public final class EnemyHpBar {
     /**
      * fix311 angular SAO ribbon (reference image-e194cc65.png):
      * white outline underlay, dark track, pale ghost, coloured
-     * fill with a glossy highlight stripe, silver cap at the
-     * slanted left end; no tab poking out at the right end. Fill
+     * fill with a glossy highlight stripe; no silver cap /
+     * cut wedge at the left end (fix313, straight left edge)
+     * and no tab poking out at the right end. Fill
      * is anchored at the player's right and drains from the
      * left (fix310 direction). Local coords: x in half-widths,
      * y in half-heights. fix312: the body is the own-HP stepped
@@ -344,12 +352,6 @@ public final class EnemyHpBar {
                     halfH * 0.88, frac, hpColor(frac) & 0x00FFFFFF,
                     alpha, thick, 1.0, 1.0, true);
         }
-        // Silver cap over the slanted left end, always visible.
-        polyPrism(consumer, matrix, normal,
-                center.add(cameraForward.scale(-0.020)), halfW, halfH,
-                new double[][] { { -0.84, 1 }, { -0.66, 1 },
-                        { -0.82, -1 }, { -1.00, -1 } },
-                0xC9D4DC, alpha, thick, 1.0, 1.0);
     }
 
     /**
@@ -374,11 +376,11 @@ public final class EnemyHpBar {
             return;
         }
         double f = Math.min(1.0F, frac);
-        double cutTop = 0.88 - f * (0.88 + 0.84);
+        double cutTop = 0.88 - f * (0.88 + 0.88);
         // Thin top band: y 0.20..1 across the whole width.
         double[][] band = clipRight(new double[][] {
-                { -0.84, 1 }, { 0.88, 1 }, { 0.85, 0.20 },
-                { -0.90, 0.20 } }, cutTop);
+                { -0.88, 1 }, { 0.88, 1 }, { 0.85, 0.20 },
+                { -0.88, 0.20 } }, cutTop);
         if (band.length >= 3) {
             polyPrism(consumer, matrix, normal, center, halfW, halfH,
                     band, rgb, alpha, thick, expandX, expandY);
@@ -386,8 +388,8 @@ public final class EnemyHpBar {
         // Thick lower-left block: y -1..0.20, diagonal step up
         // from (-0.02,-1) to (0.16,0.20) at ~55% across.
         double[][] block = clipRight(new double[][] {
-                { -0.90, 0.20 }, { 0.16, 0.20 }, { -0.02, -1 },
-                { -1.00, -1 } }, cutTop);
+                { -0.88, 0.20 }, { 0.16, 0.20 }, { -0.02, -1 },
+                { -0.88, -1 } }, cutTop);
         if (block.length >= 3) {
             polyPrism(consumer, matrix, normal, center, halfW, halfH,
                     block, rgb, alpha, thick, expandX, expandY);
