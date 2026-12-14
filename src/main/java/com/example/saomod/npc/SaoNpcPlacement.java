@@ -89,12 +89,18 @@ public final class SaoNpcPlacement {
             // Fixed offsets around the gate plaza (south side).
             // fix437: リズベット stands inside her shop in
             // リンダース instead of by the gate.
+            // fix438: エギル stands behind his shop counter
+            // in アルゲード instead of by the gate.
             BlockPos home = kind == SaoNpcEntity.Kind.LISBETH
                     ? Aincrad.lisbethShopPos()
-                    : gate.offset(-6 + slot * 4, 0, 9);
+                    : kind == SaoNpcEntity.Kind.AGIL
+                            ? Aincrad.egilShopPos()
+                            : gate.offset(-6 + slot * 4, 0, 9);
             slot++;
             ensureNpc(level, kind, home, true,
-                    kind == SaoNpcEntity.Kind.LISBETH ? 10 : 32);
+                    kind == SaoNpcEntity.Kind.LISBETH
+                            || kind == SaoNpcEntity.Kind.AGIL
+                            ? 10 : 32);
         }
     }
 
@@ -241,8 +247,9 @@ public final class SaoNpcPlacement {
                             home.getZ() + 0.5, 180.0F, 0.0F);
                     npc.setHomePos(home);
                 }
-                if (kind == SaoNpcEntity.Kind.LISBETH) {
-                    // fix437: keep her inside the shop.
+                if (kind == SaoNpcEntity.Kind.LISBETH
+                        || kind == SaoNpcEntity.Kind.AGIL) {
+                    // fix437/fix438: keep them inside the shop.
                     npc.restrictTo(home, 6);
                 }
             }
@@ -256,7 +263,8 @@ public final class SaoNpcPlacement {
         npc.moveTo(home.getX() + 0.5, home.getY(), home.getZ() + 0.5,
                 180.0F, 0.0F);
         npc.setHomePos(home);
-        if (kind == SaoNpcEntity.Kind.LISBETH) {
+        if (kind == SaoNpcEntity.Kind.LISBETH
+                || kind == SaoNpcEntity.Kind.AGIL) {
             npc.restrictTo(home, 6);
         }
         npc.setCustomName(Component.literal(kind.displayName()));

@@ -59,14 +59,15 @@ public class AincradFloorData extends SavedData {
      *  A generated floor 28 without this bit regenerates
      *  once on visit. */
     private final BitSet layout439 = new BitSet(100);
+    /** fix438: floor 50 generated as アルゲード main town.
+     *  A generated floor 50 without this bit (whole-dungeon
+     *  layout) regenerates once on visit. */
+    private final BitSet layout438 = new BitSet(100);
     /** fix441: floor 22 generated as コラルの村 + the SW log
      *  house by the lake (forest / water, no field monsters).
      *  A generated floor 22 without this bit regenerates once
      *  on visit. */
     private final BitSet layout441 = new BitSet(100);
-    /** fix442: canonical floors that received the source-list
-     *  theme/town overlay (named main towns + sub-locations). */
-    private final BitSet layout442 = new BitSet(100);
     /** Recently visited floors, oldest first (gate chunks forced). */
     private final List<Integer> recent = new ArrayList<>();
     /** fix427: has this floor been generated at doubled size? */
@@ -105,6 +106,18 @@ public class AincradFloorData extends SavedData {
         }
     }
 
+    /** fix438: has floor 50 been generated as アルゲード? */
+    public boolean hasLayout438(int floor) {
+        return floor >= 1 && floor <= 100 && layout438.get(floor - 1);
+    }
+
+    public void markLayout438(int floor) {
+        if (floor >= 1 && floor <= 100 && !layout438.get(floor - 1)) {
+            layout438.set(floor - 1);
+            setDirty();
+        }
+    }
+
     /** fix439: has floor 28 been generated as wolf plain? */
     public boolean hasLayout439(int floor) {
         return floor >= 1 && floor <= 100 && layout439.get(floor - 1);
@@ -129,18 +142,6 @@ public class AincradFloorData extends SavedData {
         }
     }
 
-    /** fix442: has this canonical floor had the overlay? */
-    public boolean hasLayout442(int floor) {
-        return floor >= 1 && floor <= 100 && layout442.get(floor - 1);
-    }
-
-    public void markLayout442(int floor) {
-        if (floor >= 1 && floor <= 100 && !layout442.get(floor - 1)) {
-            layout442.set(floor - 1);
-            setDirty();
-        }
-    }
-
     /**
      * fix427: before regenerating a floor at the doubled size,
      * forget its one-time retrofit passes (they run again as
@@ -152,7 +153,6 @@ public class AincradFloorData extends SavedData {
             return;
         }
         peripheralLayout.clear(floor - 1);
-        layout442.clear(floor - 1);
         decor334.clear(floor - 1);
         decor335.clear(floor - 1);
         if (floor == 47) {
@@ -319,7 +319,6 @@ public class AincradFloorData extends SavedData {
     private static AincradFloorData load(CompoundTag tag) {
         AincradFloorData data = new AincradFloorData();
         data.generated.or(BitSet.valueOf(tag.getLongArray("generated")));
-        data.layout442.or(BitSet.valueOf(tag.getLongArray("layout442")));
         data.layout441.or(BitSet.valueOf(tag.getLongArray("layout441")));
         data.peripheralLayout.or(
                 BitSet.valueOf(tag.getLongArray("peripheral_layout")));
@@ -329,6 +328,7 @@ public class AincradFloorData extends SavedData {
         data.layout432.or(BitSet.valueOf(tag.getLongArray("layout432")));
         data.layout434.or(BitSet.valueOf(tag.getLongArray("layout434")));
         data.layout439.or(BitSet.valueOf(tag.getLongArray("layout439")));
+        data.layout438.or(BitSet.valueOf(tag.getLongArray("layout438")));
         data.whiteWyrmNestBuilt = tag.getBoolean("white_wyrm_nest");
         data.memoryHillBuilt = tag.getBoolean("memory_hill");
         data.lindarthBuilt = tag.getBoolean("lindarth");
@@ -347,7 +347,6 @@ public class AincradFloorData extends SavedData {
     @Override
     public CompoundTag save(CompoundTag tag) {
         tag.putLongArray("generated", generated.toLongArray());
-        tag.putLongArray("layout442", layout442.toLongArray());
         tag.putLongArray("layout441", layout441.toLongArray());
         tag.putLongArray("peripheral_layout",
                 peripheralLayout.toLongArray());
@@ -357,6 +356,7 @@ public class AincradFloorData extends SavedData {
         tag.putLongArray("layout432", layout432.toLongArray());
         tag.putLongArray("layout434", layout434.toLongArray());
         tag.putLongArray("layout439", layout439.toLongArray());
+        tag.putLongArray("layout438", layout438.toLongArray());
         tag.putBoolean("white_wyrm_nest", whiteWyrmNestBuilt);
         tag.putBoolean("memory_hill", memoryHillBuilt);
         tag.putBoolean("lindarth", lindarthBuilt);
