@@ -22,6 +22,15 @@ import net.minecraftforge.fml.common.Mod;
  * camera dip when present, so the SAO-side visual (body spin +
  * camera dip) only runs without it; other players always see
  * the body spin from the server broadcast.
+ *
+ * <p>fix382: もっとくるりんで移動できる感じ -- velocity is
+ * re-applied on RollManager's speed profile every tick of the
+ * flip (no friction stall mid-roll, exits still moving), WASD
+ * steers the travel direction while tumbling (turn capped per
+ * tick, mirrored to the server as RollPacket steering updates),
+ * and a dust trail marks the ground contact. Movement changes
+ * apply with or without Arc Strike; only the flip visual /
+ * camera stay Arc's when it is present.
  */
 @Mod.EventBusSubscriber(modid = SaoMod.MOD_ID, value = Dist.CLIENT)
 public final class RollClient {
@@ -30,6 +39,9 @@ public final class RollClient {
     private static boolean prevSprinting;
     private static long rollStartTick = Long.MIN_VALUE / 2;
     private static long cooldownEndTick;
+    /** fix382: current travel direction of the live roll. */
+    private static double rollDirX;
+    private static double rollDirZ;
 
     private RollClient() {}
 
@@ -63,10 +75,12 @@ public final class RollClient {
                 double dirZ = velocity.z / speed;
                 rollStartTick = now;
                 cooldownEndTick = now + RollManager.COOLDOWN_TICKS;
+                rollDirX = dirX;
+                rollDirZ = dirZ;
                 player.setDeltaMovement(
-                        dirX * RollManager.DASH_SPEED,
+                        dirX * RollManager.START_SPEED,
                         Math.max(velocity.y, 0.05),
-                        dirZ * RollManager.DASH_SPEED);
+                        dirZ * RollManager.START_SPEED);
                 player.setSprinting(true);
                 if (!arcStrikeLoaded()) {
                     SwordGlowRenderer.onStarburstSpin(player.getId(),
@@ -78,9 +92,73 @@ public final class RollClient {
         }
         if (isRolling(now)) {
             player.setSprinting(true);
+            tickRollMovement(mc, player, now);
         }
         prevShift = shift;
         prevSprinting = sprinting;
+    }
+
+    /** fix382: sustained kururin travel -- steer with WASD
+     *  (relative to camera yaw, turn capped per tick) and keep
+     *  the velocity on the roll speed profile for the whole
+     *  flip, so the body travels while it turns over instead
+     *  of dashing once and stalling. */
+    private static void tickRollMovement(Minecraft mc,
+                                         LocalPlayer player,
+                                         long now) {
+        if (mc.screen == null && player.isAlive()
+                && !player.isPassenger()) {
+            double forward = (mc.options.keyUp.isDown() ? 1 : 0)
+                    - (mc.options.keyDown.isDown() ? 1 : 0);
+            double left = (mc.options.keyLeft.isDown() ? 1 : 0)
+                    - (mc.options.keyRight.isDown() ? 1 : 0);
+            if (forward != 0 || left != 0) {
+                double yaw = Math.toRadians(player.getYRot());
+                // Camera forward / left on the ground plane.
+                double wantX = -Math.sin(yaw) * forward
+                        + Math.cos(yaw) * left;
+                double wantZ = Math.cos(yaw) * forward
+                        + Math.sin(yaw) * left;
+                double len = Math.hypot(wantX, wantZ);
+                wantX /= len;
+                wantZ /= len;
+                double cross = rollDirX * wantZ - rollDirZ * wantX;
+                double dot = rollDirX * wantX + rollDirZ * wantZ;
+                double turn = Math.atan2(cross, dot);
+                turn = Math.max(-RollManager.STEER_RAD_PER_TICK,
+                        Math.min(RollManager.STEER_RAD_PER_TICK,
+                                turn));
+                if (turn != 0.0) {
+                    double cos = Math.cos(turn);
+                    double sin = Math.sin(turn);
+                    double nx = rollDirX * cos - rollDirZ * sin;
+                    double nz = rollDirX * sin + rollDirZ * cos;
+                    rollDirX = nx;
+                    rollDirZ = nz;
+                    // Mirror the steering to the server (same
+                    // packet; a live roll treats it as a steer).
+                    ModNetwork.CHANNEL.sendToServer(
+                            new ModNetwork.RollPacket(
+                                    rollDirX, rollDirZ));
+                }
+            }
+        }
+        double speed = RollManager.speedAt(now - rollStartTick);
+        var velocity = player.getDeltaMovement();
+        player.setDeltaMovement(rollDirX * speed,
+                player.onGround() ? Math.max(velocity.y, 0.02)
+                        : velocity.y,
+                rollDirZ * speed);
+        player.fallDistance = 0.0F;
+        // Dust kicked up along the roll path.
+        if (player.onGround()) {
+            mc.level.addParticle(
+                    net.minecraft.core.particles.ParticleTypes.CLOUD,
+                    player.getX() - rollDirX * 0.4,
+                    player.getY() + 0.12,
+                    player.getZ() - rollDirZ * 0.4,
+                    -rollDirX * 0.03, 0.02, -rollDirZ * 0.03);
+        }
     }
 
     private static boolean isRolling(long now) {
@@ -99,12 +177,22 @@ public final class RollClient {
         }
         var input = event.getInput();
         input.shiftKeyDown = false;
-        input.forwardImpulse = 1.0F;
-        input.leftImpulse = 0.0F;
-        input.up = true;
-        input.down = false;
-        input.left = false;
-        input.right = false;
+        // fix382: impulses along the actual (possibly steered)
+        // roll direction, not always camera-forward, so input
+        // acceleration never fights the tumble travel.
+        double yaw = Math.toRadians(mc.player.getYRot());
+        double forwardX = -Math.sin(yaw);
+        double forwardZ = Math.cos(yaw);
+        double leftX = Math.cos(yaw);
+        double leftZ = Math.sin(yaw);
+        input.forwardImpulse = (float) (rollDirX * forwardX
+                + rollDirZ * forwardZ);
+        input.leftImpulse = (float) (rollDirX * leftX
+                + rollDirZ * leftZ);
+        input.up = input.forwardImpulse > 0.3F;
+        input.down = input.forwardImpulse < -0.3F;
+        input.left = input.leftImpulse > 0.3F;
+        input.right = input.leftImpulse < -0.3F;
         input.jumping = false;
     }
 
@@ -131,7 +219,12 @@ public final class RollClient {
             return;
         }
         double dip = Math.sin(progress * Math.PI);
-        event.setPitch(event.getPitch() + (float) (28.0 * dip));
-        event.setRoll(event.getRoll() + (float) (6.0 * dip));
+        // fix382: deeper dip + a side sway through the flip so
+        // first person feels the kururin too (SAO-only path;
+        // Arc Strike keeps its own camera when present).
+        event.setPitch(event.getPitch() + (float) (36.0 * dip));
+        event.setRoll(event.getRoll()
+                + (float) (10.0 * Math.sin(progress * Math.PI * 2.0)
+                        * dip));
     }
 }

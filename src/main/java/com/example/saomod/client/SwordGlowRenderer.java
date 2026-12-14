@@ -182,11 +182,22 @@ public final class SwordGlowRenderer {
             return;
         }
         // Ease in/out so the turn starts and lands readable, but
-        // still completes exactly one full rotation.
-        double eased = progress * progress * (3.0 - 2.0 * progress);
+        // still completes exactly one full rotation. fix382: the
+        // vertical flip (roll / Starburst hit 4) blends toward
+        // constant angular velocity -- a ground roll keeps
+        // turning over at a steady rate (kururin) instead of
+        // floating at the ends of a smoothstep.
+        double smooth = progress * progress * (3.0 - 2.0 * progress);
+        boolean vertical = spin.length > 2 && spin[2] != 0;
+        double eased = vertical
+                ? progress * 0.65 + smooth * 0.35 : smooth;
         PoseStack pose = event.getPoseStack();
         pose.pushPose();
-        pose.translate(0.0, player.getBbHeight() * 0.5, 0.0);
+        // fix382: slight lift mid-flip so the tucked body clears
+        // the ground instead of clipping through it.
+        double lift = vertical
+                ? Math.sin(progress * Math.PI) * 0.12 : 0.0;
+        pose.translate(0.0, player.getBbHeight() * 0.5 + lift, 0.0);
         if (spin.length > 2 && spin[2] != 0) {
             // fix298: forward somersault -- rotate around the
             // horizontal axis pointing to the player's right

@@ -11,6 +11,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -26,6 +27,16 @@ import net.minecraftforge.network.PacketDistributor;
  * dodge i-frames against attacks, and broadcasts the body
  * somersault visual (reusing the Starburst vertical-spin packet).
  *
+ * <p>fix382: もっとくるりんで移動できる感じ -- the roll speed is
+ * now sustained for the whole flip (a speed profile re-applied
+ * every tick instead of one dash impulse that friction eats, so
+ * the body keeps travelling while it turns over and exits still
+ * moving), and WASD during the roll steers the travel direction
+ * (the client sends RollPacket again as a steering update; the
+ * server caps the turn rate). Duration stays
+ * {@value #DURATION_TICKS} ticks to stay in sync with Arc
+ * Strike's own roll flip (1.6.23).
+ *
  * <p>Numbers are placeholders: {@value #DURATION_TICKS}-tick roll,
  * {@value #IFRAME_TICKS} ticks of attack i-frames,
  * {@value #COOLDOWN_TICKS}-tick cooldown from roll start.
@@ -34,10 +45,26 @@ import net.minecraftforge.network.PacketDistributor;
 public final class RollManager {
 
     public static final int DURATION_TICKS = 14;
-    public static final int IFRAME_TICKS = 10;
-    public static final int COOLDOWN_TICKS = 24;
-    /** Horizontal dash speed (blocks/tick). */
-    public static final double DASH_SPEED = 0.85;
+    public static final int IFRAME_TICKS = 12;
+    public static final int COOLDOWN_TICKS = 20;
+    /** fix382: sustained roll speed profile (blocks/tick):
+     *  fast entry, still moving at the exit so the roll chains
+     *  back into the sprint instead of stalling. */
+    public static final double START_SPEED = 0.66;
+    public static final double END_SPEED = 0.36;
+    /** fix382: max steering turn per tick (radians, ~7 degrees,
+     *  so a full roll can curve up to about a right angle). */
+    public static final double STEER_RAD_PER_TICK = 0.12;
+
+    /** Roll speed at {@code elapsed} ticks into the roll. */
+    public static double speedAt(double elapsed) {
+        double t = Math.max(0.0, Math.min(1.0,
+                elapsed / DURATION_TICKS));
+        // Slight ease-out: most of the speed is kept through the
+        // middle of the flip, where the body is upside down.
+        double eased = 1.0 - (1.0 - t) * (1.0 - t);
+        return START_SPEED + (END_SPEED - START_SPEED) * eased;
+    }
     /** Minimum horizontal speed to accept a roll (sprint gate;
      *  sneak may already have cancelled the sprint flag by the
      *  time the packet arrives, so speed is the server check). */
@@ -46,6 +73,18 @@ public final class RollManager {
     private static final Map<UUID, Long> IFRAME_END =
             new ConcurrentHashMap<>();
     private static final Map<UUID, Long> COOLDOWN_END =
+            new ConcurrentHashMap<>();
+
+    /** fix382: live roll state (server mirror of the client's
+     *  sustained velocity + steering). */
+    private static final class RollState {
+        long startTick;
+        double dirX;
+        double dirZ;
+        long lastSteerTick = Long.MIN_VALUE / 2;
+    }
+
+    private static final Map<UUID, RollState> ROLLING =
             new ConcurrentHashMap<>();
 
     private RollManager() {}
@@ -70,6 +109,27 @@ public final class RollManager {
         dirX /= len;
         dirZ /= len;
         long now = player.level().getGameTime();
+        // fix382: a RollPacket during a live roll is a steering
+        // update (WASD curving the travel direction), not a new
+        // roll. Cap the turn rate and accept at most one per tick.
+        RollState live = ROLLING.get(player.getUUID());
+        if (live != null && now - live.startTick < DURATION_TICKS) {
+            if (now != live.lastSteerTick) {
+                live.lastSteerTick = now;
+                double cross = live.dirX * dirZ - live.dirZ * dirX;
+                double dot = live.dirX * dirX + live.dirZ * dirZ;
+                double turn = Math.atan2(cross, dot);
+                turn = Math.max(-STEER_RAD_PER_TICK,
+                        Math.min(STEER_RAD_PER_TICK, turn));
+                double cos = Math.cos(turn);
+                double sin = Math.sin(turn);
+                double nx = live.dirX * cos - live.dirZ * sin;
+                double nz = live.dirX * sin + live.dirZ * cos;
+                live.dirX = nx;
+                live.dirZ = nz;
+            }
+            return;
+        }
         if (now < COOLDOWN_END.getOrDefault(player.getUUID(), 0L)) {
             return;
         }
@@ -82,8 +142,13 @@ public final class RollManager {
         }
         COOLDOWN_END.put(player.getUUID(), now + COOLDOWN_TICKS);
         IFRAME_END.put(player.getUUID(), now + IFRAME_TICKS);
-        player.setDeltaMovement(dirX * DASH_SPEED,
-                Math.max(velocity.y, 0.05), dirZ * DASH_SPEED);
+        RollState state = new RollState();
+        state.startTick = now;
+        state.dirX = dirX;
+        state.dirZ = dirZ;
+        ROLLING.put(player.getUUID(), state);
+        player.setDeltaMovement(dirX * START_SPEED,
+                Math.max(velocity.y, 0.05), dirZ * START_SPEED);
         player.hurtMarked = true;
         player.fallDistance = 0.0F;
         player.setSprinting(true);
@@ -126,9 +191,45 @@ public final class RollManager {
         }
     }
 
+    /** fix382: keep the server-side velocity on the roll profile
+     *  for the whole flip (the client does the same locally; no
+     *  hurtMarked here, so this never fights client prediction). */
+    @SubscribeEvent
+    public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END
+                || !(event.player instanceof ServerPlayer player)) {
+            return;
+        }
+        RollState state = ROLLING.get(player.getUUID());
+        if (state == null) {
+            return;
+        }
+        long now = player.level().getGameTime();
+        long elapsed = now - state.startTick;
+        if (elapsed >= DURATION_TICKS || !player.isAlive()
+                || player.isPassenger() || player.isInWater()) {
+            ROLLING.remove(player.getUUID());
+            return;
+        }
+        double speed = speedAt(elapsed);
+        var velocity = player.getDeltaMovement();
+        player.setDeltaMovement(state.dirX * speed,
+                player.onGround() ? Math.max(velocity.y, 0.02)
+                        : velocity.y,
+                state.dirZ * speed);
+        player.fallDistance = 0.0F;
+        if (player.level() instanceof ServerLevel level
+                && elapsed % 2 == 0) {
+            level.sendParticles(ParticleTypes.CLOUD,
+                    player.getX(), player.getY() + 0.12,
+                    player.getZ(), 3, 0.3, 0.08, 0.3, 0.015);
+        }
+    }
+
     @SubscribeEvent
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         IFRAME_END.remove(event.getEntity().getUUID());
         COOLDOWN_END.remove(event.getEntity().getUUID());
+        ROLLING.remove(event.getEntity().getUUID());
     }
 }
