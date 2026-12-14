@@ -55,14 +55,15 @@ public class AincradFloorData extends SavedData {
      *  terrain / no labyrinth. A generated wide-field floor
      *  without this bit regenerates once on visit. */
     private final BitSet layout434 = new BitSet(100);
+    /** fix436: named floors (55 west snow mountain / 75 Roman
+     *  Corinea + colosseum / 100 Ruby Palace whole-floor boss
+     *  room) generated with their fixed field. A generated one
+     *  without this bit regenerates once on visit. */
+    private final BitSet layout436 = new BitSet(100);
     /** fix439: floor 28 generated as the rocky wolf plain.
      *  A generated floor 28 without this bit regenerates
      *  once on visit. */
     private final BitSet layout439 = new BitSet(100);
-    /** fix438: floor 50 generated as アルゲード main town.
-     *  A generated floor 50 without this bit (whole-dungeon
-     *  layout) regenerates once on visit. */
-    private final BitSet layout438 = new BitSet(100);
     /** fix441: floor 22 generated as コラルの村 + the SW log
      *  house by the lake (forest / water, no field monsters).
      *  A generated floor 22 without this bit regenerates once
@@ -106,14 +107,14 @@ public class AincradFloorData extends SavedData {
         }
     }
 
-    /** fix438: has floor 50 been generated as アルゲード? */
-    public boolean hasLayout438(int floor) {
-        return floor >= 1 && floor <= 100 && layout438.get(floor - 1);
+    /** fix436: has this named floor been generated fixed? */
+    public boolean hasLayout436(int floor) {
+        return floor >= 1 && floor <= 100 && layout436.get(floor - 1);
     }
 
-    public void markLayout438(int floor) {
-        if (floor >= 1 && floor <= 100 && !layout438.get(floor - 1)) {
-            layout438.set(floor - 1);
+    public void markLayout436(int floor) {
+        if (floor >= 1 && floor <= 100 && !layout436.get(floor - 1)) {
+            layout436.set(floor - 1);
             setDirty();
         }
     }
@@ -327,8 +328,8 @@ public class AincradFloorData extends SavedData {
         data.layout427.or(BitSet.valueOf(tag.getLongArray("layout427")));
         data.layout432.or(BitSet.valueOf(tag.getLongArray("layout432")));
         data.layout434.or(BitSet.valueOf(tag.getLongArray("layout434")));
+        data.layout436.or(BitSet.valueOf(tag.getLongArray("layout436")));
         data.layout439.or(BitSet.valueOf(tag.getLongArray("layout439")));
-        data.layout438.or(BitSet.valueOf(tag.getLongArray("layout438")));
         data.whiteWyrmNestBuilt = tag.getBoolean("white_wyrm_nest");
         data.memoryHillBuilt = tag.getBoolean("memory_hill");
         data.lindarthBuilt = tag.getBoolean("lindarth");
@@ -355,8 +356,8 @@ public class AincradFloorData extends SavedData {
         tag.putLongArray("layout427", layout427.toLongArray());
         tag.putLongArray("layout432", layout432.toLongArray());
         tag.putLongArray("layout434", layout434.toLongArray());
+        tag.putLongArray("layout436", layout436.toLongArray());
         tag.putLongArray("layout439", layout439.toLongArray());
-        tag.putLongArray("layout438", layout438.toLongArray());
         tag.putBoolean("white_wyrm_nest", whiteWyrmNestBuilt);
         tag.putBoolean("memory_hill", memoryHillBuilt);
         tag.putBoolean("lindarth", lindarthBuilt);
