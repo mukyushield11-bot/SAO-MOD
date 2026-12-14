@@ -109,6 +109,9 @@ public class AincradFloorData extends SavedData {
         if (floor == 47) {
             memoryHillBuilt = false;
         }
+        if (floor == 48) {
+            lindarthBuilt = false;
+        }
         if (floor == 55) {
             whiteWyrmNestBuilt = false;
             whiteWyrmRespawnAt = 0;
@@ -129,6 +132,10 @@ public class AincradFloorData extends SavedData {
     /** fix435: floor 47 思い出の丘 has been built (once,
      *  including the retrofit onto an already-generated floor). */
     private boolean memoryHillBuilt;
+    /** fix437: floor 48 リンダース main town has been built
+     *  (once, including the retrofit onto an already-generated
+     *  floor). */
+    private boolean lindarthBuilt;
 
     public static AincradFloorData get(ServerLevel level) {
         return level.getDataStorage().computeIfAbsent(
@@ -219,6 +226,18 @@ public class AincradFloorData extends SavedData {
         }
     }
 
+    /** fix437: has the floor-48 リンダース town been built? */
+    public boolean hasLindarth() {
+        return lindarthBuilt;
+    }
+
+    public void markLindarth() {
+        if (!lindarthBuilt) {
+            lindarthBuilt = true;
+            setDirty();
+        }
+    }
+
     public long whiteWyrmDungRefillAt() {
         return whiteWyrmDungRefillAt;
     }
@@ -260,6 +279,7 @@ public class AincradFloorData extends SavedData {
         data.layout434.or(BitSet.valueOf(tag.getLongArray("layout434")));
         data.whiteWyrmNestBuilt = tag.getBoolean("white_wyrm_nest");
         data.memoryHillBuilt = tag.getBoolean("memory_hill");
+        data.lindarthBuilt = tag.getBoolean("lindarth");
         data.whiteWyrmRespawnAt = tag.getLong("white_wyrm_respawn_at");
         data.whiteWyrmDungRefillAt =
                 tag.getLong("white_wyrm_dung_refill_at");
@@ -284,6 +304,7 @@ public class AincradFloorData extends SavedData {
         tag.putLongArray("layout434", layout434.toLongArray());
         tag.putBoolean("white_wyrm_nest", whiteWyrmNestBuilt);
         tag.putBoolean("memory_hill", memoryHillBuilt);
+        tag.putBoolean("lindarth", lindarthBuilt);
         tag.putLong("white_wyrm_respawn_at", whiteWyrmRespawnAt);
         tag.putLong("white_wyrm_dung_refill_at", whiteWyrmDungRefillAt);
         tag.putIntArray("recent",

@@ -31,7 +31,8 @@ import net.minecraftforge.fml.common.Mod;
  * <ul>
  *   <li>キリト / アスナ / ユイ(SAO): Aincrad floor 22,
  *       クライン / アルゴ: floor 1, シリカ: floor 35,
- *       リズベット: floor 48, エギル: floor 50 (by the arrival
+ *       リズベット: floor 48 inside リズベット武具店 in
+ *       リンダース (fix437), エギル: floor 50 (by the arrival
  *       transfer gate -- centre main town on floor 1, the one
  *       peripheral gate on floors 2+, fix307 -- each at a fixed
  *       offset).</li>
@@ -86,9 +87,14 @@ public final class SaoNpcPlacement {
                 continue;
             }
             // Fixed offsets around the gate plaza (south side).
-            BlockPos home = gate.offset(-6 + slot * 4, 0, 9);
+            // fix437: リズベット stands inside her shop in
+            // リンダース instead of by the gate.
+            BlockPos home = kind == SaoNpcEntity.Kind.LISBETH
+                    ? Aincrad.lisbethShopPos()
+                    : gate.offset(-6 + slot * 4, 0, 9);
             slot++;
-            ensureNpc(level, kind, home, true);
+            ensureNpc(level, kind, home, true,
+                    kind == SaoNpcEntity.Kind.LISBETH ? 10 : 32);
         }
     }
 
@@ -211,7 +217,7 @@ public final class SaoNpcPlacement {
     private static void ensureNpc(ServerLevel level,
                                   SaoNpcEntity.Kind kind,
                                   BlockPos home) {
-        ensureNpc(level, kind, home, false);
+        ensureNpc(level, kind, home, false, 32);
     }
 
     /** Spawn the NPC at home unless one of the same kind is alive
@@ -220,7 +226,8 @@ public final class SaoNpcPlacement {
      *  moved to the new gate-side home instead of duplicated. */
     private static void ensureNpc(ServerLevel level,
                                   SaoNpcEntity.Kind kind,
-                                  BlockPos home, boolean migrate) {
+                                  BlockPos home, boolean migrate,
+                                  int migrateDist) {
         var existing = level.getEntitiesOfClass(
                 SaoNpcEntity.class,
                 new AABB(home).inflate(migrate ? 192.0 : 96.0),
@@ -228,10 +235,15 @@ public final class SaoNpcPlacement {
         if (!existing.isEmpty()) {
             if (migrate) {
                 SaoNpcEntity npc = existing.get(0);
-                if (npc.blockPosition().distSqr(home) > 32 * 32) {
+                if (npc.blockPosition().distSqr(home)
+                        > migrateDist * migrateDist) {
                     npc.moveTo(home.getX() + 0.5, home.getY(),
                             home.getZ() + 0.5, 180.0F, 0.0F);
                     npc.setHomePos(home);
+                }
+                if (kind == SaoNpcEntity.Kind.LISBETH) {
+                    // fix437: keep her inside the shop.
+                    npc.restrictTo(home, 6);
                 }
             }
             return;
@@ -244,6 +256,9 @@ public final class SaoNpcPlacement {
         npc.moveTo(home.getX() + 0.5, home.getY(), home.getZ() + 0.5,
                 180.0F, 0.0F);
         npc.setHomePos(home);
+        if (kind == SaoNpcEntity.Kind.LISBETH) {
+            npc.restrictTo(home, 6);
+        }
         npc.setCustomName(Component.literal(kind.displayName()));
         npc.setCustomNameVisible(true);
         npc.setPersistenceRequired();
