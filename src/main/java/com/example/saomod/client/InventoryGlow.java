@@ -30,6 +30,7 @@ import org.lwjgl.opengl.GL11;
  * クリスタライト) glow the same way in their own colour.
  * fix364: ギガスシダーの原木 too, in glowing-sap teal green.
  * fix367: 転移／回復／解毒結晶 too, in blue / pink / green.
+ * fix371: SAコア too, in core cyan.
  */
 @Mod.EventBusSubscriber(modid = SaoMod.MOD_ID, value = Dist.CLIENT)
 public final class InventoryGlow {
@@ -73,6 +74,10 @@ public final class InventoryGlow {
         }
         if (stack.is(ModItems.ANTIDOTE_CRYSTAL.get())) {
             return 0x3EE08A;
+        }
+        // fix371: SAコアも核のシアンで光る.
+        if (stack.is(ModItems.SA_CORE.get())) {
+            return 0x35C8FF;
         }
         return 0;
     }
