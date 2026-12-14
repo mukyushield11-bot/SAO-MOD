@@ -14,7 +14,8 @@ import net.minecraftforge.registries.ForgeRegistries;
  *
  * <p>Series so far: 神器シリーズ (14 concept weapons), SAOシリーズ
  * (other swords), GGOシリーズ (guns). Within the swords, the six
- * named blades below form the ユニークアイテム category: they keep
+ * named blades below form the ユニークアイテム category (fix407:
+ * ギルティソーンも追加、エリュシデータは従来通り): they keep
  * their existing series/skill behaviour, this only labels and groups
  * them. リベレイターの盾 is the pair item of リベレイター and is
  * grouped next to it in the creative tab, but is not itself a sword.
@@ -23,7 +24,8 @@ public final class WeaponCategories {
 
     /** ユニークアイテム: エリュシデータ / ダークリパルサー /
      *  ランベントライト / スウィープセイバー / リベレイター /
-     *  マクアフィテル / ヴァリアブル・シックル (fix134). */
+     *  マクアフィテル / ヴァリアブル・シックル (fix134) /
+     *  エクスキャリバー (fix400) / ギルティソーン (fix407). */
     public static final Set<String> UNIQUE_ITEM_IDS = Set.of(
             "elucidator",
             "dark_repulser",
@@ -33,7 +35,10 @@ public final class WeaponCategories {
             "macuahuitl",
             "variable_sickle",
             // fix400: エクスキャリバー (オベイロンのユニーク剣)
-            "excalibur");
+            "excalibur",
+            // fix407: ギルティソーンもユニークアイテム
+            // (エリュシデータは従来通りユニーク).
+            "guilty_thorn");
 
     /** 神器シリーズ 14 (fix140): blade glow is for sword skills
      *  only, and of the 神器 only ラディアント・ライト has one

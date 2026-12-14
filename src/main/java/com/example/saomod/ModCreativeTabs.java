@@ -52,6 +52,11 @@ public class ModCreativeTabs {
                         output.accept(ModSaopItems.LIBERATOR_SHIELD.get());
                         output.accept(ModSaopItems.MACUAHUITL.get());
                         output.accept(ModSaopItems.VARIABLE_SICKLE.get());
+                        // fix407: エクスキャリバー / ギルティソーンも
+                        // ユニーク枠に明示 (下のSAOシリーズ走査では
+                        // ユニークが除外されるため、ここに無いと消える).
+                        output.accept(ModSaopItems.EXCALIBUR.get());
+                        output.accept(ModSaopItems.GUILTY_THORN.get());
                         // fix327: ヘカートⅡ and every other GGO gun
                         // moved to the GGO tab below.
                         // Remaining SAO-series weapons (ユニークアイテム
