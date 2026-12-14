@@ -49,8 +49,10 @@ public class ModItems {
     public static final RegistryObject<Item> BLUE_ROSE_SWORD = ITEMS.register("blue_rose_sword",
             () -> new BlueRoseSwordItem(tier(2031, 9.0F, 7.0F, 15), 3, -2.2F,
                     new Item.Properties().fireResistant()));
+    // fix309: 赤薔薇は能力なし・攻撃力24 (1 base + 3 modifier + 20 bonus)、
+    // メインハンドに持つと常時心意 (段階3)。
     public static final RegistryObject<Item> RED_ROSE_SWORD = ITEMS.register("red_rose_sword",
-            () -> new RedRoseSwordItem(tier(2031, 9.0F, 9.0F, 15), 3, -2.2F,
+            () -> new RedRoseSwordItem(tier(2031, 9.0F, 20.0F, 15), 3, -2.2F,
                     new Item.Properties().fireResistant()));
     public static final RegistryObject<Item> FRAGRANT_OLIVE_SWORD = ITEMS.register(
             "fragrant_olive_sword",

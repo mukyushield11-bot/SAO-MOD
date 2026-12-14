@@ -1,19 +1,36 @@
 package com.example.saomod.item;
 
 import com.example.saomod.ModItems;
+import java.util.List;
+import javax.annotation.Nullable;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Tier;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
-/** Red Rose Sword: temporary form of the Blue Rose Sword; reverts after 30 minutes. */
+/**
+ * Red Rose Sword: temporary form of the Blue Rose Sword; reverts after
+ * 30 minutes. fix309: no art / memory release / sword skill -- attack
+ * 24, and holding it in the main hand keeps 心意 (Incarnation) at
+ * gauge 100% / tier 3 for as long as it is held.
+ */
 public class RedRoseSwordItem extends AbilitySwordItem {
     public static final String TAG_REVERT_TIME = "sao_revert_time";
     public static final long DURATION_TICKS = 30L * 60L * 20L; // 30 minutes
 
     public RedRoseSwordItem(Tier tier, int damage, float speed, Properties properties) {
         super(tier, damage, speed, properties);
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, @Nullable Level level,
+                                List<Component> tooltip, TooltipFlag flag) {
+        super.appendHoverText(stack, level, tooltip, flag);
+        tooltip.add(Component.literal(
+                "能力なし／メインハンドに持つと常時心意（段階3）"));
     }
 
     @Override

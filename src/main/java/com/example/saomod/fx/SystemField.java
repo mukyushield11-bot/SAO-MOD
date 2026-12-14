@@ -33,7 +33,7 @@ import net.minecraftforge.fml.common.Mod;
  * 小さく、従来の約8割に縮小):
  *   青薔薇 記憶24のみ (fix301: Xを押して記憶解放術になってから表示。
  *     武装完全支配術の間は出さない。self-freeze, 天命吸収)
- *   赤薔薇 武装16 / 記憶24
+ *   赤薔薇 なし (fix309: 能力なし、持つと常時心意)
  *   夜空   武装13 / 記憶20 (黒い枝の拘束)
  *   金木犀 武装20 (花弁ホーミング)
  *   天穿   記憶20 (無造作な光線の届く範囲)
@@ -83,7 +83,6 @@ public final class SystemField {
             // fix301: 青薔薇のシステムウィンドウはXを押して
             // 記憶解放術になってから表示する (武装中は出さない)。
             case "BLUE_ROSE" -> memory ? 24 : 0;
-            case "RED_ROSE" -> memory ? 24 : 16;
             case "NIGHT_SKY" -> memory ? 20 : 13;
             case "FRAGRANT_OLIVE" -> memory ? 0 : 20;
             case "HEAVEN_PIERCING" -> memory ? 20 : 0;
@@ -98,7 +97,6 @@ public final class SystemField {
         return switch (weapon) {
             case "NIGHT_SKY" -> 0x9853ff;
             case "BLUE_ROSE" -> 0x32baff;
-            case "RED_ROSE" -> 0xff2858;
             case "FRAGRANT_OLIVE" -> 0xffb723;
             case "HEAVEN_PIERCING" -> 0xffed85;
             case "TWIN_WING" -> 0x81e6ff;

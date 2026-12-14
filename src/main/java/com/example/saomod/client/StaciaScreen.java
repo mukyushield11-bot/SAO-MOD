@@ -1391,7 +1391,8 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
                 || stack.is(ModItems.TWIN_WING_BLADE.get())) {
             String desc = id == null ? "" : switch (id.getPath()) {
                 case "night_sky_sword" -> "右長押し=武装完全支配術（鋭さ/耐久エンチャント+黒枝拘束）、発動中X=記憶解放術（拘束強化）。スニーク+右長押し=ソードスキル「サイクロン」（旋回斬り）";
-                case "blue_rose_sword", "red_rose_sword" -> "右長押し=武装完全支配術（薔薇の枝で氷結拘束、青→赤に変化）、発動中X=記憶解放術";
+                case "blue_rose_sword" -> "右長押し=武装完全支配術（薔薇の枝で氷結拘束、青→赤に変化）、発動中X=記憶解放術";
+                case "red_rose_sword" -> "能力なし。攻撃力24。メインハンドに持つと常時心意（段階3）、外すと終了";
                 case "time_piercing_sword" -> "右長押し=武装完全支配術「斬撃が残る/未来を斬る」、発動中X=記憶解放術「過去を斬る」（周囲5m）";
                 case "heaven_piercing_sword" -> "右長押し=武装完全支配術（左クリック即着弾光線）、発動中X=記憶解放術（不動で無造作光線、自傷あり）";
                 case "scorching_flame_bow" -> "常時フレイムの弓。X=武装完全支配術（無限+フレイム、射撃で火矢9本アローレイン+1本ホーミング）。記憶解放術なし";
@@ -1406,9 +1407,11 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
                 default -> "概念装備: 右長押し=武装完全支配術、発動中にX=記憶解放術";
             };
             lines.add(Component.literal("神器: " + desc));
-            lines.add(Component.literal(
-                    "クールタイム: 武装完全支配術60秒 / 記憶解放術5分"
-                            + "（クリエイティブは無し）"));
+            if (!stack.is(ModItems.RED_ROSE_SWORD.get())) {
+                lines.add(Component.literal(
+                        "クールタイム: 武装完全支配術60秒 / 記憶解放術5分"
+                                + "（クリエイティブは無し）"));
+            }
         }
         if (id != null && ModSaopItems.CATEGORY.containsKey(id.getPath())
                 && !WeaponCategories.isUniqueItem(stack)) {

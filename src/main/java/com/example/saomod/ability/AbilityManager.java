@@ -272,7 +272,7 @@ public class AbilityManager {
     /** fix90: リベレイター 神聖剣 counter stance end tick per player. */
     private static final Map<UUID, Integer> COUNTER_END = new HashMap<>();
     private static final Map<UUID, Integer> FROZEN_REFCOUNT = new HashMap<>();
-    /** 青薔薇/赤薔薇 freezes only: drives the ice-encased-feet client visual
+    /** 青薔薇 freezes only: drives the ice-encased-feet client visual
      *  (fix9). Separate from FROZEN_REFCOUNT so 霜麟鞭 freezes don't show it. */
     private static final Map<UUID, Integer> ROSE_FROZEN_REFCOUNT = new HashMap<>();
     private static final Map<UUID, Boolean> ORIGINAL_NO_AI = new HashMap<>();
@@ -396,6 +396,12 @@ public class AbilityManager {
                 && twinBladeInFlight(player)) {
             weapon = Weapon.TWIN_WING;
         }
+        // fix309: 赤薔薇の剣は能力なし (武装完全支配術／記憶解放術なし)。
+        // メインハンドに持つだけで常時心意になる (Incarnation.tick)。
+        if (weapon == Weapon.RED_ROSE) {
+            message(player, "赤薔薇の剣に能力はない（持つと常時心意）");
+            return;
+        }
         // fix41 weapon-specific X routing.
         if (weapon == Weapon.SILVARY_ETERNITY) {
             // fix244: 杖形態だけ X = 記憶解放術「ソードゴーレム召喚」。
@@ -516,6 +522,11 @@ public class AbilityManager {
         if (weapon == Weapon.NIGHT_SKY && player.isShiftKeyDown()
                 && !STATES.containsKey(player.getUUID())) {
             message(player, "スニークのソードスキルは左クリックで発動");
+            return;
+        }
+        if (weapon == Weapon.RED_ROSE) {
+            // fix309: 能力なし。右長押しでも何も発動しない。
+            message(player, "赤薔薇の剣に能力はない（持つと常時心意）");
             return;
         }
         if (weapon == Weapon.FROST_WHIP) {
@@ -685,6 +696,9 @@ public class AbilityManager {
     }
 
     private static void tryStartFullControl(ServerPlayer player, Weapon weapon, int now) {
+        if (weapon == Weapon.RED_ROSE) {
+            return; // fix309: 赤薔薇は能力なし（常時心意のみ）
+        }
         int cooldownEnd = COOLDOWN_END.getOrDefault(player.getUUID(), 0);
         if (!player.isCreative() && now < cooldownEnd) {
             message(player, "クールダウン中（あと" + remainSec(cooldownEnd, now) + "秒）");
@@ -1525,12 +1539,6 @@ public class AbilityManager {
                 }
                 message(player, targets.size() + "体を氷結");
             }
-            case RED_ROSE -> {
-                for (LivingEntity t : enemies(player, 16.0, false)) {
-                    freezeMob(t, true);
-                    state.frozenMobs.add(t.getUUID());
-                }
-            }
             case NIGHT_SKY -> {
                 // ギガスシダーの硬さ・鋭さ・重さ: 一時エンチャント +
                 // 黒い枝で雁字搦めに拘束。
@@ -1577,13 +1585,6 @@ public class AbilityManager {
             case BLUE_ROSE -> {
                 state.lockPos = player.position();
                 broadcastFrozenVisual(player, true); // self-freeze ice visual
-            }
-            case RED_ROSE -> {
-                for (LivingEntity t : enemies(player, 24.0, false)) {
-                    if (state.frozenMobs.add(t.getUUID())) {
-                        freezeMob(t, true);
-                    }
-                }
             }
             case NIGHT_SKY -> {
                 // 拘束強化: wider branch binding + 夜空の領域.
@@ -1730,15 +1731,14 @@ public class AbilityManager {
             }
             if (isRose(state.weapon) && now % 5 == 0) {
                 // 青薔薇の枝が時間経過でどんどん赤くなる。
-                float frac = state.weapon == Weapon.RED_ROSE ? 1.0F
-                        : Math.min(1.0F, (now - state.startTick)
-                                / (float) Math.max(1, state.endTick - state.startTick));
+                float frac = Math.min(1.0F, (now - state.startTick)
+                        / (float) Math.max(1, state.endTick - state.startTick));
                 DustParticleOptions branch = new DustParticleOptions(
                         new Vector3f(0.25F + 0.75F * frac, 0.45F - 0.35F * frac,
                                 1.0F - 0.85F * frac), 1.3F);
                 Arts.vines(state.level, living, branch);
             }
-            if (state.weapon == Weapon.BLUE_ROSE || state.weapon == Weapon.RED_ROSE
+            if (state.weapon == Weapon.BLUE_ROSE
                     || state.weapon == Weapon.FROST_WHIP) {
                 living.setTicksFrozen(FROZEN_TICKS_VISUAL);
                 if (isRose(state.weapon) && now % 20 == 0) {
@@ -1767,21 +1767,6 @@ public class AbilityManager {
                 if (now % 20 == 0) {
                     bindWithBranches(player, state, 13.0);
                     ring(player, player.position(), 6.0, NIGHT_DEEP);
-                }
-            }
-            case RED_ROSE -> {
-                if (now % 20 == 0) {
-                    float healed = 0.0F;
-                    for (UUID id : state.frozenMobs) {
-                        Entity e = state.level.getEntity(id);
-                        if (e instanceof LivingEntity living && living.isAlive()) {
-                            damage(player, living, 1.0F);
-                            healed += 0.5F;
-                        }
-                    }
-                    if (healed > 0) {
-                        player.heal(healed);
-                    }
                 }
             }
             case FRAGRANT_OLIVE -> {
@@ -1852,22 +1837,6 @@ public class AbilityManager {
                     if (player.getHealth() > 1.0F) {
                         player.setHealth(Math.max(1.0F, player.getHealth() - 1.0F));
                     }
-                }
-            }
-            case RED_ROSE -> {
-                if (now % 20 == 0) {
-                    float healed = 0.0F;
-                    for (UUID id : state.frozenMobs) {
-                        Entity e = state.level.getEntity(id);
-                        if (e instanceof LivingEntity living && living.isAlive()) {
-                            damage(player, living, 3.0F);
-                            healed += 1.5F;
-                        }
-                    }
-                    if (healed > 0) {
-                        player.heal(healed);
-                    }
-                    ring(player, player.position(), 8.0, ParticleTypes.HEART);
                 }
             }
             case NIGHT_SKY -> {
@@ -2201,7 +2170,8 @@ public class AbilityManager {
     // ----------------------------------------------------------------- freeze
 
     private static boolean isRose(Weapon weapon) {
-        return weapon == Weapon.BLUE_ROSE || weapon == Weapon.RED_ROSE;
+        // fix309: 赤薔薇は能力なしになったので氷結するのは青薔薇だけ。
+        return weapon == Weapon.BLUE_ROSE;
     }
 
     /** @param roseFreeze true for 青薔薇/赤薔薇 (ice-encased-feet visual,
@@ -4950,6 +4920,9 @@ public class AbilityManager {
             int lastCombatTick = -1;
             float gauge = 0.0F;
             int tier = 0;
+            /** fix309: 赤薔薇の剣をメインハンドに持っている間だけ
+             *  ゲージ100%・段階3に固定される。外すと心意は終わる。 */
+            boolean redRoseForced = false;
         }
 
         static final Map<UUID, Data> DATA = new HashMap<>();
@@ -5024,6 +4997,10 @@ public class AbilityManager {
         private static void register(ServerPlayer player, float amount) {
             int now = player.server.getTickCount();
             Data data = DATA.computeIfAbsent(player.getUUID(), id -> new Data());
+            if (data.redRoseForced) {
+                data.lastCombatTick = now; // fix309: 常時心意、リセットしない
+                return;
+            }
             if (data.combatStartTick < 0 || now - data.lastCombatTick > RESET_GAP_TICKS) {
                 data.combatStartTick = now;
                 data.gauge = 0.0F;
@@ -5036,6 +5013,45 @@ public class AbilityManager {
         }
 
         static void tick(net.minecraft.server.MinecraftServer server, int now) {
+            // fix309: 赤薔薇の剣をメインハンドに持つと常時心意
+            // (ゲージ100%・段階3)。装備／解除を即座に反映するため
+            // 毎tick確認する。外したら心意はその場で終わる
+            // (戦闘で溜めた分も含めリセット。効果は短い持続で
+            // 付け直しているので外してすぐ切れる)。
+            for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+                boolean holding = player.isAlive() && !player.isSpectator()
+                        && player.getMainHandItem()
+                                .is(ModItems.RED_ROSE_SWORD.get());
+                Data data = DATA.get(player.getUUID());
+                if (holding) {
+                    if (data == null) {
+                        data = new Data();
+                        DATA.put(player.getUUID(), data);
+                    }
+                    boolean newlyForced = !data.redRoseForced;
+                    data.redRoseForced = true;
+                    data.combatStartTick = now - COMBAT_REQUIRED_TICKS;
+                    data.lastCombatTick = now;
+                    data.gauge = GAUGE_MAX;
+                    data.tier = 3;
+                    if (newlyForced) {
+                        message(player, "赤薔薇の剣：常時心意（段階3）");
+                        sound(player, SoundEvents.BEACON_POWER_SELECT,
+                                0.8F, 1.4F);
+                        sync(player, data, now);
+                    }
+                    if (now % 5 == 0) {
+                        // Short refresh so unequipping ends the buffs
+                        // within a few ticks instead of up to 2 s.
+                        effect(player, MobEffects.DAMAGE_BOOST, 12, 1);
+                        effect(player, MobEffects.MOVEMENT_SPEED, 12, 0);
+                        effect(player, MobEffects.GLOWING, 12, 0);
+                    }
+                } else if (data != null && data.redRoseForced) {
+                    clear(player); // removes data + hides the HUD gauge
+                    message(player, "心意 終了（赤薔薇の剣を外した）");
+                }
+            }
             // fix151: HUD sync every 5 ticks; tier effects stay on the
             // 1 s cadence. The old "心意ゲージ n%" chat spam is gone -
             // the top-left gauge shows it now.
