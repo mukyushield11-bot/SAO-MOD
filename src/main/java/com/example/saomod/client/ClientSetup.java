@@ -826,6 +826,10 @@ public class ClientSetup {
             // so holding right-click swaps to the raised blocking model.
             ItemProperties.register(ModSaopItems.LIBERATOR_SHIELD.get(), held,
                     ClientSetup::heldPredicate);
+            // fix413: 別世界の勇者の盾も held=1024 全景アート。
+            ItemProperties.register(
+                    ModSaopItems.OTHERWORLD_HERO_SHIELD.get(), held,
+                    ClientSetup::heldPredicate);
             // fix395: the conventional (vanilla) shield uses the same
             // Liberator design (assets/minecraft shield model override);
             // register saomod:held for it too. minecraft:blocking is
@@ -869,6 +873,13 @@ public class ClientSetup {
                                     ? 1.0F : 0.0F);
                 }
             ItemProperties.register(ModSaopItems.LIBERATOR_SHIELD.get(),
+                    new ResourceLocation("blocking"),
+                    (stack, level, entity, seed) -> entity != null
+                            && entity.isUsingItem()
+                            && entity.getUseItem() == stack ? 1.0F : 0.0F);
+            // fix413: 別世界の勇者の盾も blocking で構えモデルへ。
+            ItemProperties.register(
+                    ModSaopItems.OTHERWORLD_HERO_SHIELD.get(),
                     new ResourceLocation("blocking"),
                     (stack, level, entity, seed) -> entity != null
                             && entity.isUsingItem()

@@ -5,6 +5,7 @@ import com.example.saomod.item.FlagOfValorItem;
 import com.example.saomod.item.HammerItem;
 import com.example.saomod.item.ConsumableThrowingWeaponItem;
 import com.example.saomod.item.LiberatorShieldItem;
+import com.example.saomod.item.OtherworldHeroShieldItem;
 import com.example.saomod.item.MateChopperItem;
 import com.example.saomod.item.ObjectEraserToolItem;
 import com.example.saomod.item.ReturningThrowingWeaponItem;
@@ -52,6 +53,10 @@ public class ModSaopItems {
     // (plain right-hold raises it; sneak + right-hold charges skills).
     public static final RegistryObject<Item> LIBERATOR_SWORD = weapon("liberator_sword", "SWORD", 9.0F, -2.4F);
     public static final RegistryObject<Item> LIBERATOR_SHIELD = shield("liberator_shield");
+    // fix413: 別世界の勇者の盾 (銀の盾+緑の宝玉、参考画像から生成)。
+    // 耐久1561 (仮)、入手経路未定。カテゴリSHIELD (盾熟練度)。
+    public static final RegistryObject<Item> OTHERWORLD_HERO_SHIELD =
+            heroShield("otherworld_hero_shield");
     // fix116: スタウトブランド/斬馬刀は片手直剣ではなく大剣枠
     // (fix123 大剣スキル + 大剣コンボ)。
     public static final RegistryObject<Item> STOUT_BRAND = weapon("stout_brand", "GREATSWORD", 9.0F, -2.8F);
@@ -267,6 +272,15 @@ public class ModSaopItems {
         RegistryObject<Item> obj = ITEMS.register(id,
                 () -> new HammerItem(tier(), attack, -3.0F,
                         new Item.Properties(), thunder));
+        ALL.add(obj);
+        return obj;
+    }
+
+    private static RegistryObject<Item> heroShield(String id) {
+        CATEGORY.put(id, "SHIELD");
+        RegistryObject<Item> obj = ITEMS.register(id,
+                () -> new OtherworldHeroShieldItem(
+                        new Item.Properties().durability(1561)));
         ALL.add(obj);
         return obj;
     }
