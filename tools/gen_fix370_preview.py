@@ -25,18 +25,18 @@ for model, tex in [("guilty_thorn", "guilty_thorn"),
     m = json.loads((MODELS / f"{model}.json").read_text())
     assert m["textures"]["layer0"] == f"saomod:item/{tex}", model
 
-W, H = 1100, 620
+W, H = 1180, 640
 sheet = Image.new("RGBA", (W, H), (32, 32, 42, 255))
 d = ImageDraw.Draw(sheet)
 try:
-    font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 30)
-    small = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 22)
+    font = ImageFont.truetype("/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc", 30)
+    small = ImageFont.truetype("/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc", 22)
 except OSError:
     font = small = ImageFont.load_default()
 d.text((30, 24), "fix370  ギルティソーン / 十文字槍", font=font, fill=(255, 255, 255))
 
 cells = [("guilty_thorn_held", "ギルティソーン（持った時 512）", 420),
-         ("guilty_thorn", "ギルティソーン（アイコン 64）", 200),
+         ("guilty_thorn", "アイコン 64", 200),
          ("jumonji_yari", "十文字槍（64）", 420)]
 x = 30
 for name, label, s in cells:
@@ -52,7 +52,7 @@ notes = [
     "十文字槍: 中央の笹穂＋両側の横刃・金の金具・黒漆の柄（柄巻き付き）",
     "性能・レシピ・プロトコル変更なし。テクスチャ3枚はZIPアップロードが必要",
 ]
-y = 545
+y = 560
 for n in notes:
     d.text((30, y), n, font=small, fill=(200, 205, 220))
     y += 30
