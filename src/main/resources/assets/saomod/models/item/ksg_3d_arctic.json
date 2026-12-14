@@ -1,0 +1,7 @@
+{
+  "parent": "saomod:item/ksg_3d",
+  "textures": {
+    "all": "saomod:item/skin/arctic",
+    "particle": "saomod:item/skin/arctic"
+  }
+}

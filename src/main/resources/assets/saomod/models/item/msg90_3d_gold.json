@@ -1,0 +1,7 @@
+{
+  "parent": "saomod:item/msg90_3d",
+  "textures": {
+    "all": "saomod:item/skin/gold",
+    "particle": "saomod:item/skin/gold"
+  }
+}
