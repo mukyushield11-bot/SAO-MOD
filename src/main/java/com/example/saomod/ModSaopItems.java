@@ -8,6 +8,7 @@ import com.example.saomod.item.LiberatorShieldItem;
 import com.example.saomod.item.MateChopperItem;
 import com.example.saomod.item.ObjectEraserToolItem;
 import com.example.saomod.item.ReturningThrowingWeaponItem;
+import com.example.saomod.item.RoundShieldItem;
 import com.example.saomod.item.ThrowingWeaponItem;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -154,6 +155,53 @@ public class ModSaopItems {
     // レシピなし。ソードスキルはヴォーパル・ストライク (SaopSkills)。
     public static final RegistryObject<Item> EXCALIBUR = weapon("excalibur", "SWORD", 10.0F, -2.4F);
     public static final RegistryObject<Item> IRON_SCYTHE = weapon("iron_scythe", "SCYTHE", 10.0F, -2.6F);
+    // fix410: 素材武器41種。槍/大鎌/丸盾/ダガー/大剣/刀は
+    // 木・石・鉄・金・ダイヤ・ネザライトの6段、ブーメランは
+    // 石〜ネザライトの5段。素材ティアの耐久・修理・攻撃ボーナス
+    // (金は弱く速い素材のまま)。大剣は両手剣枠 (WeaponCategories)。
+    // 鉄の大鎌だけ vanilla_iron_scythe (iron_scythe は
+    // アイアン・サイズが使用中、vanilla_iron_rapier と同じ扱い)。
+    public static final RegistryObject<Item> WOODEN_SPEAR = materialWeapon("wooden_spear", "LANCE", Tiers.WOOD, 4, -2.6F);
+    public static final RegistryObject<Item> STONE_SPEAR = materialWeapon("stone_spear", "LANCE", Tiers.STONE, 4, -2.6F);
+    public static final RegistryObject<Item> IRON_SPEAR = materialWeapon("iron_spear", "LANCE", Tiers.IRON, 4, -2.6F);
+    public static final RegistryObject<Item> GOLDEN_SPEAR = materialWeapon("golden_spear", "LANCE", Tiers.GOLD, 4, -2.6F);
+    public static final RegistryObject<Item> DIAMOND_SPEAR = materialWeapon("diamond_spear", "LANCE", Tiers.DIAMOND, 4, -2.6F);
+    public static final RegistryObject<Item> NETHERITE_SPEAR = materialWeapon("netherite_spear", "LANCE", Tiers.NETHERITE, 4, -2.6F);
+    public static final RegistryObject<Item> WOODEN_SCYTHE = materialWeapon("wooden_scythe", "SCYTHE", Tiers.WOOD, 6, -2.8F);
+    public static final RegistryObject<Item> STONE_SCYTHE = materialWeapon("stone_scythe", "SCYTHE", Tiers.STONE, 6, -2.8F);
+    public static final RegistryObject<Item> VANILLA_IRON_SCYTHE = materialWeapon("vanilla_iron_scythe", "SCYTHE", Tiers.IRON, 6, -2.8F);
+    public static final RegistryObject<Item> GOLDEN_SCYTHE = materialWeapon("golden_scythe", "SCYTHE", Tiers.GOLD, 6, -2.8F);
+    public static final RegistryObject<Item> DIAMOND_SCYTHE = materialWeapon("diamond_scythe", "SCYTHE", Tiers.DIAMOND, 6, -2.8F);
+    public static final RegistryObject<Item> NETHERITE_SCYTHE = materialWeapon("netherite_scythe", "SCYTHE", Tiers.NETHERITE, 6, -2.8F);
+    public static final RegistryObject<Item> WOODEN_ROUND_SHIELD = roundShield("wooden_round_shield", Tiers.WOOD);
+    public static final RegistryObject<Item> STONE_ROUND_SHIELD = roundShield("stone_round_shield", Tiers.STONE);
+    public static final RegistryObject<Item> IRON_ROUND_SHIELD = roundShield("iron_round_shield", Tiers.IRON);
+    public static final RegistryObject<Item> GOLDEN_ROUND_SHIELD = roundShield("golden_round_shield", Tiers.GOLD);
+    public static final RegistryObject<Item> DIAMOND_ROUND_SHIELD = roundShield("diamond_round_shield", Tiers.DIAMOND);
+    public static final RegistryObject<Item> NETHERITE_ROUND_SHIELD = roundShield("netherite_round_shield", Tiers.NETHERITE);
+    public static final RegistryObject<Item> WOODEN_DAGGER = materialWeapon("wooden_dagger", "DAGGER", Tiers.WOOD, 2, -1.2F);
+    public static final RegistryObject<Item> STONE_DAGGER = materialWeapon("stone_dagger", "DAGGER", Tiers.STONE, 2, -1.2F);
+    public static final RegistryObject<Item> IRON_DAGGER = materialWeapon("iron_dagger", "DAGGER", Tiers.IRON, 2, -1.2F);
+    public static final RegistryObject<Item> GOLDEN_DAGGER = materialWeapon("golden_dagger", "DAGGER", Tiers.GOLD, 2, -1.2F);
+    public static final RegistryObject<Item> DIAMOND_DAGGER = materialWeapon("diamond_dagger", "DAGGER", Tiers.DIAMOND, 2, -1.2F);
+    public static final RegistryObject<Item> NETHERITE_DAGGER = materialWeapon("netherite_dagger", "DAGGER", Tiers.NETHERITE, 2, -1.2F);
+    public static final RegistryObject<Item> WOODEN_GREATSWORD = materialWeapon("wooden_greatsword", "GREATSWORD", Tiers.WOOD, 6, -2.8F);
+    public static final RegistryObject<Item> STONE_GREATSWORD = materialWeapon("stone_greatsword", "GREATSWORD", Tiers.STONE, 6, -2.8F);
+    public static final RegistryObject<Item> IRON_GREATSWORD = materialWeapon("iron_greatsword", "GREATSWORD", Tiers.IRON, 6, -2.8F);
+    public static final RegistryObject<Item> GOLDEN_GREATSWORD = materialWeapon("golden_greatsword", "GREATSWORD", Tiers.GOLD, 6, -2.8F);
+    public static final RegistryObject<Item> DIAMOND_GREATSWORD = materialWeapon("diamond_greatsword", "GREATSWORD", Tiers.DIAMOND, 6, -2.8F);
+    public static final RegistryObject<Item> NETHERITE_GREATSWORD = materialWeapon("netherite_greatsword", "GREATSWORD", Tiers.NETHERITE, 6, -2.8F);
+    public static final RegistryObject<Item> STONE_BOOMERANG = materialBoomerang("stone_boomerang", Tiers.STONE);
+    public static final RegistryObject<Item> IRON_BOOMERANG = materialBoomerang("iron_boomerang", Tiers.IRON);
+    public static final RegistryObject<Item> GOLDEN_BOOMERANG = materialBoomerang("golden_boomerang", Tiers.GOLD);
+    public static final RegistryObject<Item> DIAMOND_BOOMERANG = materialBoomerang("diamond_boomerang", Tiers.DIAMOND);
+    public static final RegistryObject<Item> NETHERITE_BOOMERANG = materialBoomerang("netherite_boomerang", Tiers.NETHERITE);
+    public static final RegistryObject<Item> WOODEN_KATANA = materialWeapon("wooden_katana", "KATANA", Tiers.WOOD, 4, -2.2F);
+    public static final RegistryObject<Item> STONE_KATANA = materialWeapon("stone_katana", "KATANA", Tiers.STONE, 4, -2.2F);
+    public static final RegistryObject<Item> IRON_KATANA = materialWeapon("iron_katana", "KATANA", Tiers.IRON, 4, -2.2F);
+    public static final RegistryObject<Item> GOLDEN_KATANA = materialWeapon("golden_katana", "KATANA", Tiers.GOLD, 4, -2.2F);
+    public static final RegistryObject<Item> DIAMOND_KATANA = materialWeapon("diamond_katana", "KATANA", Tiers.DIAMOND, 4, -2.2F);
+    public static final RegistryObject<Item> NETHERITE_KATANA = materialWeapon("netherite_katana", "KATANA", Tiers.NETHERITE, 4, -2.2F);
     // fix134: ヴァリアブル・シックル (unique item). No sword skill.
     // fix299: right-click hold charges; on release only the blade
     // head extends toward the enemy on a chain while the handle
@@ -260,6 +308,69 @@ public class ModSaopItems {
         }
         RegistryObject<Item> obj = ITEMS.register(id, () -> new AbilitySwordItem(
                 tier, 2, -1.8F, props));
+        ALL.add(obj);
+        return obj;
+    }
+
+    /** fix410: 素材武器 (槍/大鎌/ダガー/大剣/刀). Damage =
+     *  1 base + damage + tier bonus (wood/gold 0, stone 1, iron 2,
+     *  diamond 3, netherite 4); netherite is fire-resistant. */
+    private static RegistryObject<Item> materialWeapon(String id,
+            String category, Tier tier, int damage, float attackSpeed) {
+        CATEGORY.put(id, category);
+        Item.Properties props = new Item.Properties();
+        if (tier == Tiers.NETHERITE) {
+            props.fireResistant();
+        }
+        RegistryObject<Item> obj = ITEMS.register(id, () -> new AbilitySwordItem(
+                tier, damage, attackSpeed, props));
+        ALL.add(obj);
+        return obj;
+    }
+
+    /** fix410: 素材丸盾. Durability by material (仮), repair with the
+     *  tier's repair ingredient; netherite is fire-resistant. */
+    private static RegistryObject<Item> roundShield(String id, Tiers tier) {
+        CATEGORY.put(id, "SHIELD");
+        int durability = switch (tier) {
+            case WOOD, GOLD -> 96;
+            case STONE -> 160;
+            case IRON -> 336;
+            case DIAMOND -> 512;
+            case NETHERITE -> 768;
+        };
+        Item.Properties props = new Item.Properties().durability(durability);
+        if (tier == Tiers.NETHERITE) {
+            props.fireResistant();
+        }
+        RegistryObject<Item> obj = ITEMS.register(id, () -> new RoundShieldItem(
+                props, tier.getRepairIngredient()));
+        ALL.add(obj);
+        return obj;
+    }
+
+    /** fix410: 素材ブーメラン (石〜ネザライト). Returning throw like
+     *  the plain ブーメラン, thrown damage by tier (仮: stone 5 /
+     *  iron 6 / gold 5 / diamond 7 / netherite 8, pierce 1). */
+    private static RegistryObject<Item> materialBoomerang(String id, Tiers tier) {
+        CATEGORY.put(id, "THROWING");
+        float thrown = switch (tier) {
+            case STONE, GOLD -> 5.0F;
+            case IRON -> 6.0F;
+            case DIAMOND -> 7.0F;
+            case NETHERITE -> 8.0F;
+            case WOOD -> 4.0F;
+        };
+        Item.Properties props = new Item.Properties();
+        if (tier == Tiers.NETHERITE) {
+            props.fireResistant();
+        }
+        RegistryObject<Item> obj = ITEMS.register(id,
+                () -> new ReturningThrowingWeaponItem(tier, 2, -1.4F, props,
+                        new ThrowingWeaponItem.ThrowStats(
+                                ThrowingWeaponItem.Mode.RETURNING,
+                                thrown, 1.3F, 2.0F, 0.005, 1, 24, 0,
+                                false, 40.0F, 0.8F)));
         ALL.add(obj);
         return obj;
     }

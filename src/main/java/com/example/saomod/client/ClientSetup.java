@@ -858,6 +858,16 @@ public class ClientSetup {
                                             com.example.saomod.ability.AbilityManager.WHIP_OUT_EXPIRY_TAG)
                                             > level.getGameTime())
                             ? 1.0F : 0.0F);
+            // fix410: 素材丸盾6種も minecraft:blocking で構えモデルへ。
+            for (RegistryObject<Item> weapon : ModSaopItems.ALL) {
+                if (weapon.getId().getPath().endsWith("_round_shield")) {
+                    ItemProperties.register(weapon.get(),
+                            new ResourceLocation("blocking"),
+                            (stack, level, entity, seed) -> entity != null
+                                    && entity.isUsingItem()
+                                    && entity.getUseItem() == stack
+                                    ? 1.0F : 0.0F);
+                }
             ItemProperties.register(ModSaopItems.LIBERATOR_SHIELD.get(),
                     new ResourceLocation("blocking"),
                     (stack, level, entity, seed) -> entity != null

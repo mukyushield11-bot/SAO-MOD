@@ -94,6 +94,10 @@ public final class WeaponCategories {
             "zanbatou",
             "nodachi",
             "greatsword",
+            // fix410: 素材大剣6種も両手剣枠
+            "wooden_greatsword", "stone_greatsword", "iron_greatsword",
+            "golden_greatsword", "diamond_greatsword",
+            "netherite_greatsword",
             "object_eraser_tool");
 
     private WeaponCategories() {

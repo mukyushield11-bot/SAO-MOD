@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "MM ",
+    " MM",
+    "  M"
+  ],
+  "key": {
+    "M": {
+      "item": "minecraft:netherite_ingot"
+    }
+  },
+  "result": {
+    "item": "saomod:netherite_boomerang",
+    "count": 1
+  }
+}
