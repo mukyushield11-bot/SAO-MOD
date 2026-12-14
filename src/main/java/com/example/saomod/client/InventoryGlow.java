@@ -29,6 +29,7 @@ import org.lwjgl.opengl.GL11;
  * fix363: the four material ingots （ギガスシダー / 大鏡 / 黒鉄 /
  * クリスタライト) glow the same way in their own colour.
  * fix364: ギガスシダーの原木 too, in glowing-sap teal green.
+ * fix367: 転移／回復／解毒結晶 too, in blue / pink / green.
  */
 @Mod.EventBusSubscriber(modid = SaoMod.MOD_ID, value = Dist.CLIENT)
 public final class InventoryGlow {
@@ -50,7 +51,9 @@ public final class InventoryGlow {
             return 0x54E8A8;
         }
         if (stack.is(ModItems.GIGAS_CEDAR_INGOT.get())) {
-            return 0x8FE05A;
+            // fix368: pitch-black ingot, charcoal halo so the
+            // black silhouette still reads in the slot.
+            return 0x4A4A55;
         }
         if (stack.is(ModItems.LARGE_MIRROR_INGOT.get())) {
             return 0xBFE8F5;
@@ -60,6 +63,16 @@ public final class InventoryGlow {
         }
         if (stack.is(ModItems.CRYSTALLITE_INGOT.get())) {
             return 0x3ED2F5;
+        }
+        // fix367: 結晶3種も色違いで光る.
+        if (stack.is(ModItems.TRANSFER_CRYSTAL.get())) {
+            return 0x3E9BF5;
+        }
+        if (stack.is(ModItems.HEALING_CRYSTAL.get())) {
+            return 0xF56AA0;
+        }
+        if (stack.is(ModItems.ANTIDOTE_CRYSTAL.get())) {
+            return 0x3EE08A;
         }
         return 0;
     }
