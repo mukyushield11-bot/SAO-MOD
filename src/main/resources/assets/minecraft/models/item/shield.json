@@ -1,24 +1,25 @@
 {
-  "parent": "minecraft:item/generated",
+  "parent": "builtin/entity",
+  "gui_light": "front",
   "textures": {
-    "layer0": "saomod:item/liberator_shield"
+    "particle": "block/dark_oak_planks"
   },
   "display": {
     "thirdperson_righthand": {
       "rotation": [
         0,
-        -90,
+        90,
         0
       ],
       "translation": [
-        0,
-        2.4,
-        1.2
+        10,
+        6,
+        -4
       ],
       "scale": [
-        2.15,
-        2.15,
-        2.15
+        1,
+        1,
+        1
       ]
     },
     "thirdperson_lefthand": {
@@ -28,60 +29,65 @@
         0
       ],
       "translation": [
-        0,
-        2.4,
-        1.2
+        10,
+        6,
+        12
       ],
       "scale": [
-        2.15,
-        2.15,
-        2.15
+        1,
+        1,
+        1
       ]
     },
     "firstperson_righthand": {
       "rotation": [
         0,
         180,
-        0
+        5
       ],
       "translation": [
-        0,
-        -1.8,
-        0
+        -10,
+        2,
+        -10
       ],
       "scale": [
-        1.25,
-        1.25,
-        1.25
+        2.05,
+        2.05,
+        2.05
       ]
     },
     "firstperson_lefthand": {
       "rotation": [
         0,
         180,
-        0
+        5
       ],
       "translation": [
+        10,
         0,
-        -1.8,
-        0
+        -10
       ],
       "scale": [
-        1.25,
-        1.25,
-        1.25
+        2.05,
+        2.05,
+        2.05
       ]
     },
-    "ground": {
+    "gui": {
+      "rotation": [
+        15,
+        -25,
+        -5
+      ],
       "translation": [
-        0,
         2,
+        3,
         0
       ],
       "scale": [
-        0.9,
-        0.9,
-        0.9
+        0.65,
+        0.65,
+        0.65
       ]
     },
     "fixed": {
@@ -90,33 +96,41 @@
         180,
         0
       ],
+      "translation": [
+        -4.5,
+        4.5,
+        -5
+      ],
       "scale": [
-        1.4,
-        1.4,
-        1.4
+        0.55,
+        0.55,
+        0.55
       ]
     },
-    "gui": {
+    "ground": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "translation": [
+        2,
+        4,
+        2
+      ],
       "scale": [
-        1.0,
-        1.0,
-        1.0
+        0.25,
+        0.25,
+        0.25
       ]
     }
   },
   "overrides": [
     {
       "predicate": {
-        "saomod:held": 1
+        "blocking": 1
       },
-      "model": "saomod:item/liberator_shield_held"
-    },
-    {
-      "predicate": {
-        "saomod:held": 1,
-        "minecraft:blocking": 1
-      },
-      "model": "saomod:item/liberator_shield_blocking"
+      "model": "item/shield_blocking"
     }
   ]
 }
