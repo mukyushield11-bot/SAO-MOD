@@ -1,7 +1,8 @@
 {
   "textures": {
     "all": "saomod:item/otherworld_hero_shield_held",
-    "particle": "saomod:item/otherworld_hero_shield_held"
+    "particle": "saomod:item/otherworld_hero_shield_held",
+    "back": "saomod:item/otherworld_hero_shield_held_back"
   },
   "elements": [
     {
@@ -46,7 +47,7 @@
             0,
             16
           ],
-          "texture": "#all"
+          "texture": "#back"
         }
       }
     },

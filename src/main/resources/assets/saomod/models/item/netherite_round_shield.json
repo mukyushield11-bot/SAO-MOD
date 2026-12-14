@@ -107,9 +107,16 @@
   "overrides": [
     {
       "predicate": {
+        "saomod:held": 1
+      },
+      "model": "saomod:item/netherite_round_shield_held"
+    },
+    {
+      "predicate": {
+        "saomod:held": 1,
         "minecraft:blocking": 1
       },
-      "model": "saomod:item/netherite_round_shield_blocking"
+      "model": "saomod:item/netherite_round_shield_held_blocking"
     }
   ]
 }

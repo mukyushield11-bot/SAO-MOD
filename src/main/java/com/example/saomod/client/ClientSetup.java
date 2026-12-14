@@ -870,8 +870,12 @@ public class ClientSetup {
                                             > level.getGameTime())
                             ? 1.0F : 0.0F);
             // fix410: 素材丸盾6種も minecraft:blocking で構えモデルへ。
+            // fix450: 丸盾も held で正面(敵側)/裏面(自分側)分離モデルへ
+            // (アイコンは現行のまま、heldPredicateがGUIでは0を返す)。
             for (RegistryObject<Item> weapon : ModSaopItems.ALL) {
                 if (weapon.getId().getPath().endsWith("_round_shield")) {
+                    ItemProperties.register(weapon.get(), held,
+                            ClientSetup::heldPredicate);
                     ItemProperties.register(weapon.get(),
                             new ResourceLocation("blocking"),
                             (stack, level, entity, seed) -> entity != null
