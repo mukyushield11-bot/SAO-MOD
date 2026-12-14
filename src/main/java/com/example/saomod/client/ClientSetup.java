@@ -865,15 +865,15 @@ public class ClientSetup {
                 ItemProperties.register(katana.get(), selected,
                         ClientSetup::selectedPredicate);
             }
-            // fix18: SAOP sword-like categories (fix17 large-display set),
-            // plus guilty_thorn. Elucidator/dark_repulser are SWORD here.
+            // fix18: SAOP sword-like categories (fix17 large-display set).
+            // Elucidator/dark_repulser/guilty_thorn are SWORD here
+            // (guilty_thorn became a sword in fix378).
             java.util.Set<String> heldCats = java.util.Set.of(
                     "SWORD", "RAPIER", "DAGGER", "CURVED", "KATANA", "KNIFE",
                     "GREATSWORD");
             for (RegistryObject<Item> weapon : ModSaopItems.ALL) {
                 String id = weapon.getId().getPath();
-                if (heldCats.contains(ModSaopItems.CATEGORY.get(id))
-                        || id.equals("guilty_thorn")) {
+                if (heldCats.contains(ModSaopItems.CATEGORY.get(id))) {
                     ItemProperties.register(weapon.get(), held,
                             ClientSetup::heldPredicate);
                 }

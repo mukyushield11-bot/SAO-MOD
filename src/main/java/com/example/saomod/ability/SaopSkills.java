@@ -710,10 +710,12 @@ public class SaopSkills {
 
     // ---- fix139: 槍ソードスキル割当 ----
 
-    /** Lance skill by item id, or null when not one of the 5 lances.
-     *  Assignment (user, 2026-12-13, 適当に): basic スマートランス/
-     *  ガードランス = フェイタル・スラスト, クロススピア/十文字槍 =
-     *  ヘリカル・トワイス, ギルティソーン = リヴォーブ・アーツ
+    /** Lance skill by item id, or null when not one of the 4 lances
+     *  (plus ギルティソーン, a sword since fix378 but keeping its
+     *  dedicated skill). Assignment (user, 2026-12-13, 適当に):
+     *  basic スマートランス/ガードランス = フェイタル・スラスト,
+     *  クロススピア/十文字槍 = ヘリカル・トワイス,
+     *  ギルティソーン = リヴォーブ・アーツ
      *  (advancing spin into an overhead slam, strongest). */
     private static String lanceSkillName(ItemStack stack) {
         ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
@@ -1022,7 +1024,7 @@ public class SaopSkills {
         if (greatsword != null) {
             return greatswordSkill(player, now, greatsword);
         }
-        // fix139: 槍5種の割当スキル (ギルティソーン含む).
+        // fix139: 槍4種の割当スキル (剣のギルティソーン含む fix378).
         String lance = lanceSkillName(player.getMainHandItem());
         if (lance != null) {
             return lanceSkill(player, now, lance);

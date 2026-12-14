@@ -63,5 +63,10 @@ public class AbilitySwordItem extends SwordItem implements ChargeAbilityItem {
         if (WeaponCategories.isGreatsword(stack)) {
             tooltip.add(WeaponCategories.greatswordLine());
         }
+        // fix378: ギルティソーンは剣。説明欄に製作者を表示.
+        if ("item.saomod.guilty_thorn".equals(stack.getItem()
+                .getDescriptionId())) {
+            tooltip.add(Component.literal("製作者：グリセルダ"));
+        }
     }
 }

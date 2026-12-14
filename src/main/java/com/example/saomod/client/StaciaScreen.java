@@ -1094,7 +1094,7 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
                 case "cross_spear", "jumonji_yari" ->
                         "槍。右長押し=ソードスキル「ヘリカル・トワイス」（前進回転攻撃2連撃）";
                 case "guilty_thorn" ->
-                        "槍。右長押し=ソードスキル「リヴォーブ・アーツ」（回転前進3連撃→叩き付け）";
+                        "剣。製作者：グリセルダ。右長押し=ソードスキル「リヴォーブ・アーツ」（回転前進3連撃→叩き付け）";
                 case "flag_of_valor" ->
                         "設置型オブジェクト（ソードスキルなし）。設置すると300m以内に耐性バフ。ギルド設定するとメンバーに耐性・攻撃力上昇・素早さバフ。/guild create <名前> でギルド作成、スニーク+右クリック（手ぶら）で旗にギルド設定";
                 case "mate_chopper" ->

@@ -144,7 +144,11 @@ public class ModSaopItems {
     public static final RegistryObject<Item> FLAG_OF_VALOR = flagOfValor();
     public static final RegistryObject<Item> CROSS_SPEAR = weapon("cross_spear", "LANCE", 8.0F, -2.6F);
     public static final RegistryObject<Item> JUMONJI_YARI = weapon("jumonji_yari", "LANCE", 8.0F, -2.6F);
-    public static final RegistryObject<Item> GUILTY_THORN = weapon("guilty_thorn", "LANCE", 8.0F, -2.6F);
+    // fix378: ギルティソーンは槍ではなく一応剣。カテゴリSWORD
+    // (片手剣熟練度・二刀流可)、16x16テクスチャ、説明欄に
+    // 製作者：グリセルダ (AbilitySwordItem / StaciaScreen)。
+    // 専用ソードスキル「リヴォーブ・アーツ」は維持 (SaopSkills)。
+    public static final RegistryObject<Item> GUILTY_THORN = weapon("guilty_thorn", "SWORD", 8.0F, -2.4F);
     public static final RegistryObject<Item> IRON_SCYTHE = weapon("iron_scythe", "SCYTHE", 10.0F, -2.6F);
     // fix134: ヴァリアブル・シックル (unique item). No sword skill.
     // fix299: right-click hold charges; on release only the blade
