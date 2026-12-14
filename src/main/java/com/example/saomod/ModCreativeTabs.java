@@ -123,6 +123,8 @@ public class ModCreativeTabs {
                         output.accept(ModItems.BOSS_GATE.get());
                         output.accept(ModItems.DUNGEON_WALL.get());
                         output.accept(ModItems.NERVE_GEAR.get());
+                        // fix333: SAO防具11種 (コート/ベルト/ブーツ).
+                        ModArmorItems.ALL.forEach(obj -> output.accept(obj.get()));
                         ModAttachmentItems.ALL.forEach(obj -> output.accept(obj.get()));
                         ModGunItems.ALL_AMMO.forEach(obj -> output.accept(obj.get()));
                         // Summon / revival crystals live with the items,

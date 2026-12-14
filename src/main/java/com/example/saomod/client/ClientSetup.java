@@ -898,13 +898,18 @@ public class ClientSetup {
                 ? 1.0F : 0.0F;
     }
 
-    /** fix158: coloured fairy wings on every player model. */
+    /** fix158: coloured fairy wings on every player model.
+     *  fix333: coat skirt (layer_2 legs) for the long coats. */
     @SubscribeEvent
     public static void onAddLayers(EntityRenderersEvent.AddLayers event) {
         for (String skin : event.getSkins()) {
             var renderer = event.getSkin(skin);
             if (renderer instanceof PlayerRenderer playerRenderer) {
                 playerRenderer.addLayer(new FairyWingLayer(playerRenderer));
+                playerRenderer.addLayer(new CoatSkirtLayer(playerRenderer,
+                        event.getEntityModels().bakeLayer(
+                                net.minecraft.client.model.geom.ModelLayers
+                                        .PLAYER_OUTER_ARMOR)));
             }
         }
     }

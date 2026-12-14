@@ -39,6 +39,8 @@ public class SaoMod {
         KitMobs.bind(modEventBus);
         ModBossItems.ITEMS.register(modEventBus);
         ModFoodItems.ITEMS.register(modEventBus);
+        // fix333: SAO armor pieces (supplied texture pack).
+        ModArmorItems.ITEMS.register(modEventBus);
         ModCreativeTabs.TABS.register(modEventBus);
         ModMenus.MENUS.register(modEventBus);
         LOOT_MODIFIERS.register("no_enchanted_books",
