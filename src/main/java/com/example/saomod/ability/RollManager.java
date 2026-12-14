@@ -37,6 +37,16 @@ import net.minecraftforge.network.PacketDistributor;
  * {@value #DURATION_TICKS} ticks to stay in sync with Arc
  * Strike's own roll flip (1.6.23).
  *
+ * <p>fix457: ローリングはもっと飛距離がほしい、空中回転は
+ * ゆっくり -- duration 14 -> 20 ticks to match Arc Strike
+ * 1.6.52's slower 20-tick flip, and the speed profile is raised
+ * (0.66/0.36 -> 0.72/0.42 blocks/tick) so a full roll travels
+ * about 10.6 blocks instead of about 6.6. I-frames scale with
+ * the longer roll (12 -> 18) and the cooldown keeps its
+ * 6-tick gap after the roll ends (20 -> 26 from roll start);
+ * steering per tick drops 0.12 -> 0.09 rad so the total curve
+ * over the longer roll stays about a right angle.
+ *
  * <p>Numbers are placeholders: {@value #DURATION_TICKS}-tick roll,
  * {@value #IFRAME_TICKS} ticks of attack i-frames,
  * {@value #COOLDOWN_TICKS}-tick cooldown from roll start.
@@ -44,17 +54,18 @@ import net.minecraftforge.network.PacketDistributor;
 @Mod.EventBusSubscriber(modid = SaoMod.MOD_ID)
 public final class RollManager {
 
-    public static final int DURATION_TICKS = 14;
-    public static final int IFRAME_TICKS = 12;
-    public static final int COOLDOWN_TICKS = 20;
+    public static final int DURATION_TICKS = 20;
+    public static final int IFRAME_TICKS = 18;
+    public static final int COOLDOWN_TICKS = 26;
     /** fix382: sustained roll speed profile (blocks/tick):
      *  fast entry, still moving at the exit so the roll chains
      *  back into the sprint instead of stalling. */
-    public static final double START_SPEED = 0.66;
-    public static final double END_SPEED = 0.36;
-    /** fix382: max steering turn per tick (radians, ~7 degrees,
-     *  so a full roll can curve up to about a right angle). */
-    public static final double STEER_RAD_PER_TICK = 0.12;
+    public static final double START_SPEED = 0.72;
+    public static final double END_SPEED = 0.42;
+    /** fix382/fix457: max steering turn per tick (radians,
+     *  ~5 degrees over the 20-tick roll, so a full roll can
+     *  still curve up to about a right angle). */
+    public static final double STEER_RAD_PER_TICK = 0.09;
 
     /** Roll speed at {@code elapsed} ticks into the roll. */
     public static double speedAt(double elapsed) {
