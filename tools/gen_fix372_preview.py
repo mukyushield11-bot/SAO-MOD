@@ -14,10 +14,11 @@ be = (JAVA / "block/LisbethAnvilBlockEntity.java").read_text()
 screen = (JAVA / "client/LisbethAnvilScreen.java").read_text()
 skill = (JAVA / "ability/SkillTree.java").read_text()
 
-# レシピ7件の必要段階（インゴット1-3／金木犀4／神器3種5）
+# レシピ7件の必要段階（fix377で素材グレード制に変更:
+# 木1／鉄・金3／ダイヤ4／SAコア5）
 for result, stage in [
-        ("GIGAS_CEDAR_INGOT", 1), ("LARGE_MIRROR_INGOT", 2),
-        ("BLACK_IRON_INGOT", 3), ("FRAGRANT_OLIVE_SWORD", 4),
+        ("GIGAS_CEDAR_INGOT", 1), ("LARGE_MIRROR_INGOT", 4),
+        ("BLACK_IRON_INGOT", 3), ("FRAGRANT_OLIVE_SWORD", 3),
         ("RADIANT_LIGHT", 5), ("ANNIHILATE_RAY", 5),
         ("VERDURAS_ANIMA", 5)]:
     assert f"ModItems.{result}.get(), {stage})" in menu, result
@@ -26,7 +27,7 @@ assert "SkillTree.isMasterSmith(player)" in menu
 assert "SkillTree.craftStage(player) >= required.getAsInt()" in menu
 assert "public static int craftStage(Player player)" in skill
 assert "public static boolean isMasterSmith(Player player)" in skill
-assert "リズベットの金床の加工がすべて使用可能" in skill
+assert "リズベットの金床の加工すべて使用可能" in skill
 # 叩く前の案内・置いた時点の案内・毎tick再検証・UI表示
 assert "鍛冶スキル不足：" in block
 assert "この加工には" in block

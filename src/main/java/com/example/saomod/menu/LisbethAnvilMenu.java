@@ -55,12 +55,14 @@ public class LisbethAnvilMenu extends AbstractContainerMenu {
     private static final int INV_START = 3;
 
     /**
-     * fix372: requiredStage = 制作系の段階（1=かけだし〜
-     * 5=マスタースミス）。鍛冶（制作）スキルがどこまで
-     * 進んでいるかで加工できる物を分ける。インゴット系は
-     * 段階順に、金木犀の剣はたつじん、SAコアで神器化する
-     * 3種はマスタースミスのみ。マスタースミスはすべて
-     * 使用可能（canForgeの明示バイパス）。
+     * fix372→fix377: requiredStage = 制作系の段階（1=かけだし〜
+     * 5=マスタースミス）。素材グレードで加工可否を分ける:
+     * かけだし=木、いっぱし=石、うできき=鉄・金、
+     * たつじん=ダイヤ・ネザライト、マスタースミス=すべて。
+     * 各加工は素材のうち最高グレードの段階が必要
+     * （ギガスシダー=原木で木=1、黒鉄=鉄=3、金木犀=金=3、
+     * 大鏡=ダイヤ=4、SAコア神器化3種=グレード外=5）。
+     * マスタースミスはすべて使用可能（canForgeの明示バイパス）。
      */
     private record Processing(Item a, Item b, Item result,
                               int requiredStage) {}
@@ -70,11 +72,11 @@ public class LisbethAnvilMenu extends AbstractContainerMenu {
                 new Processing(ModItems.GIGAS_CEDAR_LOG.get(), Items.DARK_OAK_LOG,
                         ModItems.GIGAS_CEDAR_INGOT.get(), 1),
                 new Processing(ModItems.LARGE_MIRROR.get(), Items.DIAMOND,
-                        ModItems.LARGE_MIRROR_INGOT.get(), 2),
+                        ModItems.LARGE_MIRROR_INGOT.get(), 4),
                 new Processing(Items.IRON_INGOT, ModItems.BLACK_LILY.get(),
                         ModItems.BLACK_IRON_INGOT.get(), 3),
                 new Processing(ModItems.FRAGRANT_OLIVE_LOG.get(), Items.GOLD_INGOT,
-                        ModItems.FRAGRANT_OLIVE_SWORD.get(), 4),
+                        ModItems.FRAGRANT_OLIVE_SWORD.get(), 3),
                 new Processing(ModItems.LAMBENT_LIGHT.get(), ModItems.SA_CORE.get(),
                         ModItems.RADIANT_LIGHT.get(), 5),
                 new Processing(ModItems.HECATE_II.get(), ModItems.SA_CORE.get(),
@@ -113,8 +115,10 @@ public class LisbethAnvilMenu extends AbstractContainerMenu {
     }
 
     /**
-     * fix372: このプレイヤーがこの組み合わせを加工できるか。
-     * 制作段階が必要段階以上なら可。マスタースミスはすべて
+     * fix372→fix377: このプレイヤーがこの組み合わせを加工
+     * できるか。素材グレードに対応する制作段階以上なら可
+     * （木=かけだし／石=いっぱし／鉄・金=うできき／
+     * ダイヤ・ネザライト=たつじん）。マスタースミスはすべて
      * 使用可能。クリエイティブはテスト用に免除。
      */
     public static boolean canForge(Player player, ItemStack left,
