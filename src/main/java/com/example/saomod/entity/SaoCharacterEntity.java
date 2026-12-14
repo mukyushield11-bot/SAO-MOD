@@ -494,9 +494,11 @@ public class SaoCharacterEntity extends PathfinderMob implements NeutralMob {
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        // fix381/fix402: ヒースクリフとオベイロンは心意状態の
-        // プレイヤーにしか殺せない。致命傷になる分はHP1で止まる
-        // (/kill・奈落とクリエイティブはテスト用に例外)。
+        // fix381/fix402/fix404: ヒースクリフとオベイロンは心意状態の
+        // プレイヤーにしか殺せない (/kill・奈落とクリエイティブは
+        // テスト用に例外)。下限はオベイロンがHP1、ヒースクリフは
+        // HP半分+1 (黄色ゲージにならないよう半分より少し上) で、
+        // 心意でない攻撃ではそこから下へ削れない。
         if ((kind == Kind.HEATHCLIFF || kind == Kind.OBERON)
                 && !level().isClientSide
                 && !source.is(net.minecraft.tags.DamageTypeTags
@@ -505,16 +507,18 @@ public class SaoCharacterEntity extends PathfinderMob implements NeutralMob {
                     && (player.isCreative()
                             || AbilityManager.isIncarnationActive(player));
             if (!canKill) {
+                float floor = kind == Kind.HEATHCLIFF
+                        ? getMaxHealth() * 0.5F + 1.0F : 1.0F;
                 float afterArmor = CombatRules.getDamageAfterAbsorb(amount,
                         (float) getArmorValue(),
                         (float) getAttributeValue(
                                 Attributes.ARMOR_TOUGHNESS));
-                if (afterArmor >= getHealth()) {
-                    if (getHealth() <= 1.01F) {
+                if (afterArmor >= getHealth() - floor) {
+                    if (getHealth() <= floor + 0.01F) {
                         incarnationGuardNotice(source);
                         return false;
                     }
-                    amount *= (getHealth() - 1.0F) / afterArmor;
+                    amount *= (getHealth() - floor) / afterArmor;
                     incarnationGuardNotice(source);
                 }
             }
@@ -575,8 +579,10 @@ public class SaoCharacterEntity extends PathfinderMob implements NeutralMob {
                 && source.getEntity() instanceof ServerPlayer player) {
             incarnationMsgCooldown = 40;
             player.displayClientMessage(Component.literal(
-                    (kind == Kind.OBERON ? "オベイロン" : "ヒースクリフ")
-                            + "は心意状態でなければ倒せない"), true);
+                    kind == Kind.OBERON
+                            ? "オベイロンは心意状態でなければ倒せない"
+                            : "ヒースクリフは心意状態でなければHP半分以下に削れない"),
+                    true);
         }
     }
 
