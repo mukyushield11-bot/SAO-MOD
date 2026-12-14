@@ -134,6 +134,10 @@ public class ModCreativeTabs {
                         ModGunItems.ALL_AMMO.forEach(obj -> output.accept(obj.get()));
                         // Summon / revival crystals live with the items,
                         // not with the spawn eggs.
+                        // fix367: 転移／回復／解毒結晶.
+                        output.accept(ModItems.TRANSFER_CRYSTAL.get());
+                        output.accept(ModItems.HEALING_CRYSTAL.get());
+                        output.accept(ModItems.ANTIDOTE_CRYSTAL.get());
                         output.accept(ModBossItems.TRANSFER_CRYSTAL_100.get());
                         output.accept(ModBossItems.SWORD_GOLEM_CRYSTAL.get());
                         output.accept(ModBossItems.REVIVAL_CRYSTAL.get());

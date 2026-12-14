@@ -879,6 +879,16 @@ public class Aincrad {
         player.sendSystemMessage(Component.literal("§b現実世界へ帰還した"));
     }
 
+    /** fix367: 転移結晶 -- back to the transfer gate of the
+     *  floor the player is currently on (no unlock check: the
+     *  player is already on that floor). */
+    public static boolean returnToGate(ServerPlayer player) {
+        if (!isAincrad(player.level())) {
+            return false;
+        }
+        return doTeleportToFloor(player, floorAt(player.blockPosition()));
+    }
+
     /** One-line theme shown on arrival; also documents each floor. */
     static String floorThemeLabel(int floor) {
         String base = switch (floor) {

@@ -3,6 +3,7 @@ package com.example.saomod;
 import com.example.saomod.item.AbilityBowItem;
 import com.example.saomod.item.AbilitySwordItem;
 import com.example.saomod.item.BlueRoseSwordItem;
+import com.example.saomod.item.CrystalItem;
 import com.example.saomod.item.FlameBowItem;
 import com.example.saomod.item.OliveSwordItem;
 import com.example.saomod.item.GunItem;
@@ -15,6 +16,7 @@ import com.example.saomod.item.ThrowingWeaponItem;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.Tier;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraftforge.common.ForgeTier;
@@ -121,6 +123,23 @@ public class ModItems {
             ITEMS.register("gun_skin_ticket",
                     () -> new GunSkinTicketItem(
                             new Item.Properties().stacksTo(16)));
+    // fix367: SAOの結晶アイテム3種（転移=青／回復=桃／解毒=緑）。
+    // 右クリックで1個消費。入手経路は未定（クリエイティブタブ）。
+    public static final RegistryObject<Item> TRANSFER_CRYSTAL =
+            ITEMS.register("transfer_crystal",
+                    () -> new CrystalItem(new Item.Properties()
+                            .stacksTo(16).rarity(Rarity.RARE),
+                            CrystalItem.Kind.TRANSFER));
+    public static final RegistryObject<Item> HEALING_CRYSTAL =
+            ITEMS.register("healing_crystal",
+                    () -> new CrystalItem(new Item.Properties()
+                            .stacksTo(16).rarity(Rarity.UNCOMMON),
+                            CrystalItem.Kind.HEALING));
+    public static final RegistryObject<Item> ANTIDOTE_CRYSTAL =
+            ITEMS.register("antidote_crystal",
+                    () -> new CrystalItem(new Item.Properties()
+                            .stacksTo(16).rarity(Rarity.UNCOMMON),
+                            CrystalItem.Kind.ANTIDOTE));
     // fix332: 白竜のうんこ -- dropped by breaking the 白竜の排泄物
     // ブロック inside the floor-55 ice dragon's nest.
     public static final RegistryObject<Item> WHITE_WYRM_DUNG =
