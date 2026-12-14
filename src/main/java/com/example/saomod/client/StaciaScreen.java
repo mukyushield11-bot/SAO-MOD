@@ -121,6 +121,12 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
     /** Skill being dragged from the tray (null = not dragging). */
     private SwordSkill dragSkill;
     private double dragX, dragY;
+    // fix316: dragging a set motion chip itself -- click on
+    // セット中 resets it, dragging it out resets it, and
+    // dropping it on another chip moves the skill there.
+    private SkillTree.MotionSlot dragFromSlot;
+    private double dragStartX, dragStartY;
+    private boolean dragMoved;
     /** Click-selected skill: next chip click sets it (drag alt). */
     private SwordSkill selectedSkill;
     private int trayScroll; // in icon rows
@@ -539,14 +545,20 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
             SwordSkill icon = traySkillAt(rx, ry);
             if (icon != null) {
                 dragSkill = icon;
+                dragFromSlot = null;
+                dragMoved = false;
                 dragX = mouseX;
                 dragY = mouseY;
                 selectedSkill = icon;
                 return true;
             }
         }
-        // fix266: motion-slot chips (drop target; click sets the
-        // selected skill, right-click clears).
+        // fix266/fix316: motion-slot chips (drop target; click
+        // sets the selected skill, right-click clears). With no
+        // tray skill selected, pressing a セット中 chip starts
+        // dragging its skill: a plain click resets the slot,
+        // dragging it out and releasing resets it, and dropping
+        // it on another chip moves the skill to that motion.
         for (SkillTree.MotionSlot slot : SkillTree.MotionSlot.values()) {
             int cx = SET_X + 2 + slot.ordinal() * (CHIP_W + CHIP_GAP);
             if (rx >= cx && rx < cx + CHIP_W
@@ -554,6 +566,17 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
                 if (button == 0 && selectedSkill != null) {
                     sendSkillSet(slot, selectedSkill.id);
                     selectedSkill = null;
+                } else if (button == 0) {
+                    SwordSkill set = SkillClientState.setSkill(slot);
+                    if (set != null) {
+                        dragSkill = set;
+                        dragFromSlot = slot;
+                        dragMoved = false;
+                        dragStartX = mouseX;
+                        dragStartY = mouseY;
+                        dragX = mouseX;
+                        dragY = mouseY;
+                    }
                 } else if (button == 1) {
                     sendSkillSet(slot, "");
                 }
@@ -585,6 +608,10 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
         if (dragSkill != null && button == 0) {
             dragX = mouseX;
             dragY = mouseY;
+            if (Math.abs(mouseX - dragStartX) > 4
+                    || Math.abs(mouseY - dragStartY) > 4) {
+                dragMoved = true;
+            }
             return true;
         }
         return super.mouseDragged(mouseX, mouseY, button,
@@ -596,18 +623,39 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
         if (dragSkill != null && button == 0) {
             double rx = mouseX - leftPos;
             double ry = mouseY - topPos;
+            SkillTree.MotionSlot target = null;
             for (SkillTree.MotionSlot slot
                     : SkillTree.MotionSlot.values()) {
                 int cx = SET_X + 2
                         + slot.ordinal() * (CHIP_W + CHIP_GAP);
                 if (rx >= cx && rx < cx + CHIP_W
                         && ry >= SET_Y + 2 && ry < SET_Y + SET_H - 2) {
-                    sendSkillSet(slot, dragSkill.id);
-                    selectedSkill = null;
+                    target = slot;
                     break;
                 }
             }
+            if (dragFromSlot != null) {
+                // fix316: click on セット中, or drag it out and
+                // release, resets the slot; dropping on another
+                // chip moves the skill there; dragging back onto
+                // its own chip cancels.
+                if (!dragMoved && target == dragFromSlot) {
+                    sendSkillSet(dragFromSlot, "");
+                } else if (dragMoved && target == null) {
+                    sendSkillSet(dragFromSlot, "");
+                } else if (dragMoved && target != null
+                        && target != dragFromSlot) {
+                    sendSkillSet(target, dragSkill.id);
+                    sendSkillSet(dragFromSlot, "");
+                }
+                selectedSkill = null;
+            } else if (target != null) {
+                sendSkillSet(target, dragSkill.id);
+                selectedSkill = null;
+            }
             dragSkill = null;
+            dragFromSlot = null;
+            dragMoved = false;
             return true;
         }
         return super.mouseReleased(mouseX, mouseY, button);
@@ -706,8 +754,14 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
             int cy = y + SET_Y + 2;
             boolean hover = mouseX >= cx && mouseX < cx + CHIP_W
                     && mouseY >= cy && mouseY < cy + SET_H - 4;
-            boolean dropTarget = dragSkill != null && hover;
+            boolean dropTarget = dragSkill != null && hover
+                    && slot != dragFromSlot;
             SwordSkill set = SkillClientState.setSkill(slot);
+            // fix316: while its skill is dragged out, the source
+            // chip previews as 空き (release resets / moves it).
+            if (slot == dragFromSlot && dragMoved) {
+                set = null;
+            }
             g.fill(cx, cy, cx + CHIP_W, cy + SET_H - 4,
                     dropTarget ? 0xD83B2E8F
                             : hover ? 0xAA4A1668 : 0x664A1668);
@@ -741,7 +795,9 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
                                 : "セット中: 《" + set.displayName + "》")
                                 .withStyle(ChatFormatting.GRAY),
                         Component.literal("右下のアイコンをドラッグして"
-                                + "ここへ / 右クリック: 空きに戻す")
+                                + "ここへ / セット中クリック・外へ"
+                                + "ドラッグ: リセット / 他の枠へ"
+                                + "ドラッグ: 移動")
                                 .withStyle(ChatFormatting.DARK_GRAY)),
                         java.util.Optional.empty(), mouseX, mouseY);
                 return;
