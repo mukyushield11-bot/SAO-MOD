@@ -294,6 +294,22 @@ import net.minecraftforge.registries.RegistryObject;
  * including a one-time retrofit onto an already-generated
  * floor 47 (recorded in AincradFloorData).
  *
+ * fix441: floor 22 is fixed as コラルの村 (the main town,
+ * around the fixed south transfer gate: log houses, market
+ * stalls, a well, farms and residents, all 圏内) plus the
+ * log house on the south shore of the south-west lake
+ * (near the outer rim, forest and water all around, its
+ * own 圏内), joined by a lakeside path. The floor is
+ * forest and water -- a big SW lake, the SE pond, dense
+ * spruce/oak/birch woods outside the NW labyrinth -- and
+ * no field monsters spawn (configFor fieldMonsters=false,
+ * as before; only the labyrinth / boss room stay hostile).
+ * Generic settlements / outer districts / band landmarks /
+ * decor / grand architecture are skipped on 22 so nothing
+ * overwrites the fixed field. An already-generated floor
+ * 22 regenerates once on next visit (layout441 bit,
+ * progression kept, player builds on 22 overwritten).
+ *
  * fix332: floor 55's field has the ice dragon's nest
  * (氷のドラゴンの巣) on the west side: a snow / packed-ice bowl
  * with an ice-spike rim, 白竜の排泄物ブロック inside (breaking
@@ -580,6 +596,10 @@ public class Aincrad {
 
     /** fix307: centre of the one peripheral gate (floors 2+). */
     private static int[] peripheralGateCenter(int floor, int cx, int cz) {
+        if (floor == 22) {
+            // fix441: the gate stands in コラルの村 (main town).
+            return new int[]{cx, cz + 76};
+        }
         int[] off = quadrantGateOffset(floor,
                 peripheralGateQuadrant(floor));
         return new int[]{cx + off[0], cz + off[1]};
@@ -678,6 +698,13 @@ public class Aincrad {
             if (Math.hypot(x - hill[0], z - hill[1]) <= 27) {
                 return true;
             }
+        }
+        // fix441: コラルの村 (main town around the gate) and
+        // the SW log house are 圏内.
+        if (floor == 22
+                && (Math.hypot(x - cx, z - (cz + 76)) <= 40
+                        || Math.hypot(x - (cx - 92), z - (cz + 92)) <= 24)) {
+            return true;
         }
         // fix257: within 20 blocks of a quadrant transfer gate
         // is 圏内; everything else outside town is dungeon.
@@ -1024,7 +1051,8 @@ public class Aincrad {
             case 11 -> "レンガと石の街タフト";
             case 19 -> "ゴーストタウン、ラーベルグ";
             case 20 -> "昆虫のひだまりの森";
-            case 22 -> "湖と森のコラルの村";
+            case 22 -> "主街区コラルの村と南西の湖畔ログハウス"
+                    + "（森林と水・フィールドモンスターなし）";
             case 27 -> "迷宮区ロンバール";
             case 28 -> "岩と狼の狼ヶ原";
             case 35 -> "白壁赤屋根のミーシェと迷いの森";
@@ -1053,6 +1081,9 @@ public class Aincrad {
         if (wideFieldFloor(floor)) {
             return base + "（" + wideFieldLabel(floor)
                     + "・迷宮区なし）";
+        }
+        if (floor == 22) {
+            return base; // fix441: fixed field alone
         }
         boolean canonical = !base.startsWith(BAND_NAMES[(floor - 1) / 10]);
         return floor > 10 && canonical
@@ -1336,11 +1367,15 @@ public class Aincrad {
                 s.leaves = Blocks.OAK_LEAVES; s.feature = F_FLOWERS;
                 s.trees = 40; s.houses = 2;
             }
-            case 22 -> { // lake + forest log houses
-                s.surface = Blocks.GRASS_BLOCK; s.wall = Blocks.SPRUCE_LOG;
+            case 22 -> { // fix441 コラルの村 + SW log house
+                s.surface = Blocks.GRASS_BLOCK; s.sub = Blocks.DIRT;
+                s.accent = Blocks.MOSSY_COBBLESTONE;
+                s.wall = Blocks.SPRUCE_LOG;
                 s.roof = Blocks.SPRUCE_PLANKS; s.log = Blocks.SPRUCE_LOG;
                 s.leaves = Blocks.SPRUCE_LEAVES; s.feature = F_POND;
-                s.trees = 32; s.houses = 4;
+                s.road = Blocks.DIRT_PATH; s.plaza = Blocks.OAK_PLANKS;
+                s.trees = 64; s.houses = 0; s.plazaR = 9;
+                s.plazaShape = 0; s.roadPattern = 0; s.houseHeight = 4;
             }
             case 27 -> {
                 s.wall = Blocks.STONE_BRICKS; s.feature = F_MAZE; s.houses = 3;
@@ -1547,7 +1582,8 @@ public class Aincrad {
         // (unlocked/cleared/visited) lives on the player, not
         // here, so it is kept.
         boolean regenerate427 = data.isGenerated(floor)
-                && (!data.hasLayout432(floor)
+                && ((floor == 22 && !data.hasLayout441(floor))
+                        || !data.hasLayout432(floor)
                         || (wideFieldFloor(floor)
                                 && !data.hasLayout434(floor))
                         // fix439: floor 28 wolf plain.
@@ -1579,12 +1615,14 @@ public class Aincrad {
         // any of them as "already generated" instead of the old
         // behaviour of rebuilding the whole floor once whenever
         // the marker version changed.
-        if (!regenerate427 && !wideFieldFloor(floor)
+        if (!regenerate427 && floor != 22 && !wideFieldFloor(floor)
                 && hasGenerationMarker(level, cx, cz)) {
             data.markGenerated(floor);
             data.markLayout427(floor);
             data.markLayout432(floor);
             data.markLayout434(floor);
+        data.markLayout441(floor);
+            data.markLayout441(floor);
             retrofitPeripheralLayout(level, floor, data);
             ensureWhiteWyrmNest(level, floor, data);
             ensureMemoryHill(level, floor, data);
@@ -1634,12 +1672,12 @@ public class Aincrad {
             buildFeature(level, floor, cx, cz, s, random);
             buildLandmark(level, floor, cx, cz, s, random);
         }
-        if (!whole && floor >= 2) {
+        if (floor != 22 && !whole && floor >= 2) {
             // fix434: settlements sit in the flat clearings the
             // wide-field builder left for them.
             buildFloorSettlements(level, floor, cx, cz, s);
         }
-        if (!whole && !wide) {
+        if (floor != 22 && !whole && !wide) {
             // fix195: fill the widened island with outer
             // districts, then field terrain (which only touches
             // open ground) and the boss arena / dungeon last.
@@ -1652,7 +1690,7 @@ public class Aincrad {
         // before the dungeon-field ruins, whose plotClear check
         // then keeps ruins off these structures, and before the
         // quadrant walls / boss arena, which stay untouched.
-        if (!whole && !wide) {
+        if (floor != 22 && !whole && !wide) {
             buildBandThemeLandmarks(level, floor, cx, cz, s);
             // fix220: dungeon ruins outside towns/villages.
             buildDungeonFieldRuins(level, floor, cx, cz, s);
@@ -1671,7 +1709,7 @@ public class Aincrad {
         // fix334: small field buildings + labyrinth dressing.
         // Last, so plotClear sees every earlier structure and
         // only open ground is used.
-        if (!wide) {
+        if (floor != 22 && !wide) {
             buildFloorDecor(level, floor, cx, cz, s);
             // fix335: small item props (planters / lanterns /
             // hanging decor), after the small buildings.
@@ -1680,7 +1718,14 @@ public class Aincrad {
         // fix427: grand quadrant architecture (arches /
         // pavilions / fountains / lamp avenues), last so its
         // plot checks see every earlier structure.
-        int grand = buildGrandQuadrants(level, floor, cx, cz, s);
+        int grand = floor == 22 ? 0
+                : buildGrandQuadrants(level, floor, cx, cz, s);
+        // fix441: コラルの村 + SW log house last, so generic
+        // dressing never overwrites them; gate again on top.
+        if (floor == 22) {
+            buildCoralVillage(level, cx, cz, s);
+            buildQuadrantGates(level, floor, cx, cz, s);
+        }
         // fix435: 思い出の丘 last, so nothing overwrites it.
         ensureMemoryHill(level, floor, data);
 
@@ -3869,6 +3914,390 @@ public class Aincrad {
         }
     }
 
+
+    // ---- fix441: 22層 コラルの村 + 南西ログハウス ----------------
+
+    /** fix441: コラルの村 centre (the fixed transfer gate). */
+    private static int[] coralVillageCenter(int cx, int cz) {
+        return new int[]{cx, cz + 76};
+    }
+
+    /** fix441: SW log-house centre (south shore of the lake). */
+    private static int[] coralLogHouseCenter(int cx, int cz) {
+        return new int[]{cx - 92, cz + 92};
+    }
+
+    /**
+     * fix441: floor 22 fixed field. コラルの村 is the main
+     * town around the south transfer gate (log houses, market
+     * stalls for food / daily goods, a well, small farms,
+     * residents); the log house stands alone on the south
+     * shore of the big south-west lake near the outer rim,
+     * forest and water all around it. A dirt path joins the
+     * village to the house along the lake's north shore.
+     * Both are 圏内 (isSafeZone); no field monsters spawn on
+     * this floor at all (configFor), only the NW labyrinth
+     * and its boss room stay hostile.
+     */
+    private static void buildCoralVillage(ServerLevel level,
+                                          int cx, int cz, Style s) {
+        int[] v = coralVillageCenter(cx, cz);
+        int[] h = coralLogHouseCenter(cx, cz);
+        buildCoralLake(level, cx, cz);
+        buildCoralForest(level, cx, cz);
+        // Village plot: clear, grass, dirt-path cross + plaza.
+        for (int dx = -42; dx <= 42; dx++) {
+            for (int dz = -42; dz <= 42; dz++) {
+                if (Math.hypot(dx, dz) > 42) {
+                    continue;
+                }
+                int x = v[0] + dx;
+                int z = v[1] + dz;
+                for (int y = 1; y <= 22; y++) {
+                    set(level, x, SURFACE_Y + y, z, Blocks.AIR);
+                }
+                Block ground = Blocks.GRASS_BLOCK;
+                if (Math.hypot(dx, dz) <= 10) {
+                    ground = (dx + dz) % 2 == 0
+                            ? Blocks.OAK_PLANKS : Blocks.SPRUCE_PLANKS;
+                } else if (Math.abs(dx) <= 2 || Math.abs(dz) <= 2) {
+                    ground = Blocks.DIRT_PATH;
+                }
+                set(level, x, SURFACE_Y, z, ground);
+            }
+        }
+        // Log houses around the plaza (spruce-log walls).
+        int[][] houses = {{-24, -18}, {24, -18}, {-28, 6}, {28, 6},
+                {-18, 24}, {18, 24}, {0, -30}};
+        for (int i = 0; i < houses.length; i++) {
+            buildHouse(level, v[0] + houses[i][0], v[1] + houses[i][1],
+                    s, 0, 4, 3, 4);
+        }
+        // Market stalls (food / daily goods) + well + lamps.
+        buildStall(level, v[0] - 13, v[1] - 8, 22);
+        buildStall(level, v[0] + 13, v[1] - 8, 24);
+        buildStall(level, v[0] - 13, v[1] + 12, 26);
+        buildStall(level, v[0] + 13, v[1] + 12, 28);
+        for (int dx = -2; dx <= 2; dx++) {
+            for (int dz = -2; dz <= 2; dz++) {
+                if (Math.max(Math.abs(dx), Math.abs(dz)) == 2) {
+                    set(level, v[0] + dx, SURFACE_Y + 1, v[1] - 16 + dz,
+                            Blocks.COBBLESTONE);
+                } else {
+                    set(level, v[0] + dx, SURFACE_Y, v[1] - 16 + dz,
+                            Blocks.WATER);
+                }
+            }
+        }
+        for (int[] post : new int[][]{{-2, -18}, {2, -18},
+                {-2, -14}, {2, -14}}) {
+            for (int y = 1; y <= 4; y++) {
+                set(level, v[0] + post[0], SURFACE_Y + y,
+                        v[1] + post[1], Blocks.SPRUCE_LOG);
+            }
+        }
+        box(level, v[0] - 3, SURFACE_Y + 5, v[1] - 19,
+                v[0] + 3, SURFACE_Y + 5, v[1] - 13,
+                Blocks.SPRUCE_PLANKS);
+        for (int[] lamp : new int[][]{{-8, -8}, {8, -8}, {-8, 8},
+                {8, 8}, {-20, 0}, {20, 0}, {0, 18}}) {
+            lampPost(level, v[0] + lamp[0], v[1] + lamp[1]);
+        }
+        // Small farms east / west of the village.
+        for (int side : new int[]{-1, 1}) {
+            int fx = v[0] + side * 36;
+            for (int dx = -4; dx <= 4; dx++) {
+                for (int dz = -6; dz <= 6; dz++) {
+                    set(level, fx + dx, SURFACE_Y, v[1] + dz,
+                            dx == 0 ? Blocks.WATER : Blocks.FARMLAND);
+                    if (dx != 0 && dz % 2 == 0) {
+                        set(level, fx + dx, SURFACE_Y + 1, v[1] + dz,
+                                (dx + dz) % 3 == 0 ? Blocks.CARROTS
+                                        : Blocks.WHEAT);
+                    }
+                }
+            }
+        }
+        buildCoralLogHouse(level, h[0], h[1], s);
+        buildCoralPath(level, cx, cz);
+        // Residents + village cats (ambient, persistent).
+        int[][] folks = {{-10, 4}, {10, 4}, {-16, -12}, {16, -12},
+                {-6, 16}, {6, 16}};
+        for (int[] f : folks) {
+            spawnAmbientMob(level, 22, EntityType.VILLAGER,
+                    v[0] + f[0], v[1] + f[1], "コラルの村の住民");
+        }
+        spawnAmbientMob(level, 22, EntityType.CAT,
+                v[0] + 4, v[1] + 6, null);
+        spawnAmbientMob(level, 22, EntityType.CAT,
+                h[0] + 6, h[1] + 8, null);
+    }
+
+    /** fix441: the big south-west lake (ellipse, rim-clipped). */
+    private static void buildCoralLake(ServerLevel level,
+                                       int cx, int cz) {
+        int lx = cx - 88;
+        int lz = cz + 122;
+        for (int dx = -56; dx <= 56; dx++) {
+            for (int dz = -34; dz <= 34; dz++) {
+                int x = lx + dx;
+                int z = lz + dz;
+                if (Math.hypot(x - cx, z - cz) > radiusFor(22) - 3) {
+                    continue;
+                }
+                double e = (dx / 52.0) * (dx / 52.0)
+                        + (dz / 30.0) * (dz / 30.0);
+                if (e > 1.18) {
+                    continue;
+                }
+                for (int y = 1; y <= 22; y++) {
+                    set(level, x, SURFACE_Y + y, z, Blocks.AIR);
+                }
+                if (e <= 1.0) {
+                    set(level, x, SURFACE_Y, z, Blocks.WATER);
+                    set(level, x, SURFACE_Y - 1, z, Blocks.SAND);
+                } else {
+                    set(level, x, SURFACE_Y, z, Blocks.SAND);
+                }
+            }
+        }
+        for (int[] pad : new int[][]{{-20, -8}, {8, 4}, {-4, 12},
+                {24, -4}, {-34, 6}, {14, 14}}) {
+            set(level, lx + pad[0], SURFACE_Y + 1, lz + pad[1],
+                    Blocks.LILY_PAD);
+        }
+        // Reeds on the north shore.
+        for (int dx = -40; dx <= 40; dx += 4) {
+            int dz = (int) Math.round(
+                    -30 * Math.sqrt(Math.max(0,
+                            1 - (dx / 52.0) * (dx / 52.0))));
+            set(level, lx + dx, SURFACE_Y + 1, lz + dz - 1,
+                    Blocks.SUGAR_CANE);
+            set(level, lx + dx, SURFACE_Y + 2, lz + dz - 1,
+                    Blocks.SUGAR_CANE);
+        }
+    }
+
+    /** fix441: dense forest outside the NW labyrinth / plots. */
+    private static void buildCoralForest(ServerLevel level,
+                                         int cx, int cz) {
+        int[] v = coralVillageCenter(cx, cz);
+        int[] h = coralLogHouseCenter(cx, cz);
+        Random random = new Random(0xC04A122L);
+        for (int i = 0; i < 900; i++) {
+            double angle = random.nextDouble() * Math.PI * 2;
+            double dist = 24 + random.nextDouble()
+                    * (radiusFor(22) - 30);
+            int x = cx + (int) Math.round(Math.cos(angle) * dist);
+            int z = cz + (int) Math.round(Math.sin(angle) * dist);
+            int dx = x - cx;
+            int dz = z - cz;
+            double lake = ((x - (cx - 88)) / 56.0)
+                    * ((x - (cx - 88)) / 56.0)
+                    + ((z - (cz + 122)) / 34.0)
+                    * ((z - (cz + 122)) / 34.0);
+            if ((dx < 0 && dz < 0) // NW labyrinth quadrant
+                    || Math.hypot(x - v[0], z - v[1]) < 46
+                    || Math.hypot(x - h[0], z - h[1]) < 24
+                    || lake <= 1.25
+                    || Math.abs(dx) <= 3 || Math.abs(dz) <= 3
+                    || !level.getBlockState(
+                            new BlockPos(x, SURFACE_Y, z))
+                            .is(Blocks.GRASS_BLOCK)
+                    || !level.getBlockState(
+                            new BlockPos(x, SURFACE_Y + 1, z)).isAir()) {
+                continue;
+            }
+            Block log = i % 5 == 0 ? Blocks.BIRCH_LOG
+                    : i % 3 == 0 ? Blocks.OAK_LOG : Blocks.SPRUCE_LOG;
+            Block leaves = log == Blocks.BIRCH_LOG
+                    ? Blocks.BIRCH_LEAVES
+                    : log == Blocks.OAK_LOG ? Blocks.OAK_LEAVES
+                    : Blocks.SPRUCE_LEAVES;
+            int height = 5 + random.nextInt(4);
+            for (int y = 1; y <= height; y++) {
+                set(level, x, SURFACE_Y + y, z, log);
+            }
+            for (int layer = 0; layer < 3; layer++) {
+                int r = 2 - layer;
+                int y = SURFACE_Y + height - 1 + layer;
+                for (int ox = -r; ox <= r; ox++) {
+                    for (int oz = -r; oz <= r; oz++) {
+                        if (ox == 0 && oz == 0 && layer < 2) {
+                            continue;
+                        }
+                        if (Math.abs(ox) == r && Math.abs(oz) == r
+                                && random.nextBoolean()) {
+                            continue;
+                        }
+                        if (level.getBlockState(
+                                new BlockPos(x + ox, y, z + oz))
+                                .isAir()) {
+                            set(level, x + ox, y, z + oz, leaves);
+                        }
+                    }
+                }
+            }
+            set(level, x, SURFACE_Y + height + 2, z, leaves);
+        }
+    }
+
+    /** fix441: the lakeside log house (porch faces the lake). */
+    private static void buildCoralLogHouse(ServerLevel level,
+                                           int hx, int hz, Style s) {
+        int hw = 7;
+        int hd = 5;
+        int height = 4;
+        for (int dx = -hw - 4; dx <= hw + 4; dx++) {
+            for (int dz = -hd - 4; dz <= hd + 7; dz++) {
+                for (int y = 1; y <= 24; y++) {
+                    set(level, hx + dx, SURFACE_Y + y, hz + dz,
+                            Blocks.AIR);
+                }
+                if (Math.abs(dx) > hw || Math.abs(dz) > hd) {
+                    if (!level.getBlockState(new BlockPos(
+                            hx + dx, SURFACE_Y, hz + dz))
+                            .is(Blocks.WATER)) {
+                        set(level, hx + dx, SURFACE_Y, hz + dz,
+                                Blocks.GRASS_BLOCK);
+                    }
+                }
+            }
+        }
+        // Floor, log walls, corner posts, windows, south door.
+        for (int dx = -hw; dx <= hw; dx++) {
+            for (int dz = -hd; dz <= hd; dz++) {
+                set(level, hx + dx, SURFACE_Y, hz + dz,
+                        Blocks.SPRUCE_PLANKS);
+                boolean wall = Math.abs(dx) == hw
+                        || Math.abs(dz) == hd;
+                if (!wall) {
+                    continue;
+                }
+                boolean corner = Math.abs(dx) == hw
+                        && Math.abs(dz) == hd;
+                for (int y = 1; y <= height; y++) {
+                    Block block = corner || y == 1 || y == height
+                            ? Blocks.SPRUCE_LOG : Blocks.SPRUCE_PLANKS;
+                    if (y == 2 || y == 3) {
+                        if ((Math.abs(dz) == hd
+                                && (dx == -4 || dx == 4))
+                                || (Math.abs(dx) == hw && dz == 0)) {
+                            block = Blocks.GLASS_PANE;
+                        }
+                    }
+                    set(level, hx + dx, SURFACE_Y + y, hz + dz, block);
+                }
+            }
+        }
+        for (int y = 1; y <= 2; y++) {
+            set(level, hx, SURFACE_Y + y, hz + hd, Blocks.AIR);
+        }
+        set(level, hx, SURFACE_Y + 3, hz + hd, Blocks.LANTERN);
+        // Gabled roof (ridge along x) + stone chimney.
+        for (int layer = 0; layer <= hd + 1; layer++) {
+            int d = hd + 1 - layer;
+            box(level, hx - hw - 1, SURFACE_Y + height + 1 + layer,
+                    hz - d, hx + hw + 1,
+                    SURFACE_Y + height + 1 + layer, hz + d,
+                    Blocks.DARK_OAK_PLANKS);
+        }
+        for (int y = 1; y <= height + hd + 3; y++) {
+            set(level, hx + hw - 1, SURFACE_Y + y, hz - hd + 1,
+                    Blocks.COBBLESTONE);
+        }
+        set(level, hx + hw - 1, SURFACE_Y + height + hd + 4,
+                hz - hd + 1, Blocks.CAMPFIRE);
+        // South porch deck over the shore, posts + rail.
+        for (int dx = -hw; dx <= hw; dx++) {
+            for (int dz = hd + 1; dz <= hd + 4; dz++) {
+                set(level, hx + dx, SURFACE_Y, hz + dz,
+                        Blocks.SPRUCE_PLANKS);
+            }
+        }
+        for (int px : new int[]{-hw, -3, 3, hw}) {
+            for (int y = 1; y <= 3; y++) {
+                set(level, hx + px, SURFACE_Y + y, hz + hd + 4,
+                        Blocks.SPRUCE_LOG);
+            }
+        }
+        box(level, hx - hw, SURFACE_Y + 4, hz + hd + 4,
+                hx + hw, SURFACE_Y + 4, hz + hd + 4,
+                Blocks.DARK_OAK_PLANKS);
+        for (int dx = -hw; dx <= hw; dx++) {
+            if (Math.abs(dx) > 1) {
+                set(level, hx + dx, SURFACE_Y + 1, hz + hd + 4,
+                        Blocks.SPRUCE_FENCE);
+            }
+        }
+        // Interior: beds, table, shelves, fireplace, storage.
+        set(level, hx - hw + 1, SURFACE_Y + 1, hz - hd + 1,
+                Blocks.RED_BED);
+        set(level, hx - hw + 2, SURFACE_Y + 1, hz - hd + 1,
+                Blocks.WHITE_BED);
+        set(level, hx, SURFACE_Y + 1, hz, Blocks.CRAFTING_TABLE);
+        set(level, hx + 2, SURFACE_Y + 1, hz, Blocks.BOOKSHELF);
+        set(level, hx + 3, SURFACE_Y + 1, hz, Blocks.BOOKSHELF);
+        set(level, hx - 3, SURFACE_Y + 1, hz + 2, Blocks.BARREL);
+        set(level, hx + hw - 1, SURFACE_Y + 1, hz - hd + 2,
+                Blocks.CAMPFIRE);
+        set(level, hx, SURFACE_Y + 1, hz + 2, Blocks.GREEN_CARPET);
+        set(level, hx - 4, SURFACE_Y + height, hz, Blocks.LANTERN);
+        set(level, hx + 4, SURFACE_Y + height, hz, Blocks.LANTERN);
+        // Garden + fence west of the house.
+        for (int dx = -hw - 4; dx <= -hw - 2; dx++) {
+            for (int dz = -3; dz <= 3; dz++) {
+                set(level, hx + dx, SURFACE_Y, hz + dz,
+                        dz == 0 ? Blocks.WATER : Blocks.FARMLAND);
+                if (dz != 0 && dz % 2 == 0) {
+                    set(level, hx + dx, SURFACE_Y + 1, hz + dz,
+                            Blocks.WHEAT);
+                }
+            }
+        }
+    }
+
+    /** fix441: dirt path village -> log house (north shore). */
+    private static void buildCoralPath(ServerLevel level,
+                                       int cx, int cz) {
+        int[] v = coralVillageCenter(cx, cz);
+        int[] h = coralLogHouseCenter(cx, cz);
+        int steps = 90;
+        for (int i = 0; i <= steps; i++) {
+            double t = i / (double) steps;
+            // Quadratic curve bowing north of the lake.
+            double mx = (v[0] + h[0]) / 2.0;
+            double mz = Math.min(v[1], h[1]) - 26;
+            double x = (1 - t) * (1 - t) * v[0]
+                    + 2 * (1 - t) * t * mx + t * t * h[0];
+            double z = (1 - t) * (1 - t) * v[1]
+                    + 2 * (1 - t) * t * mz + t * t * (h[1] + 9);
+            int px = (int) Math.round(x);
+            int pz = (int) Math.round(z);
+            for (int dx = -1; dx <= 1; dx++) {
+                for (int dz = -1; dz <= 1; dz++) {
+                    if (!level.getBlockState(new BlockPos(
+                            px + dx, SURFACE_Y, pz + dz))
+                            .is(Blocks.WATER)) {
+                        set(level, px + dx, SURFACE_Y, pz + dz,
+                                Blocks.DIRT_PATH);
+                    }
+                    if (level.getBlockState(new BlockPos(
+                            px + dx, SURFACE_Y + 1, pz + dz))
+                            .is(Blocks.SUGAR_CANE)) {
+                        set(level, px + dx, SURFACE_Y + 1, pz + dz,
+                                Blocks.AIR);
+                        set(level, px + dx, SURFACE_Y + 2, pz + dz,
+                                Blocks.AIR);
+                    }
+                }
+            }
+            if (i % 15 == 7) {
+                lampPost(level, px + 2, pz);
+            }
+        }
+    }
+
     // ---- fix435: 47層 思い出の丘 -----------------------------------
 
     /** Stele centre of the floor-47 memory hill. */
@@ -4999,8 +5428,16 @@ public class Aincrad {
                 ? new int[]{0, 1, 2, 3}
                 : new int[]{peripheralGateQuadrant(floor)};
         for (int q : quadrants) {
-            int[] off = quadrantGateOffset(floor, q);
-            buildGateAt(level, floor, q, cx + off[0], cz + off[1]);
+            if (mainTownFloor(floor)) {
+                int[] off = quadrantGateOffset(floor, q);
+                buildGateAt(level, floor, q, cx + off[0], cz + off[1]);
+            } else {
+                // fix441: build at the arrival gate centre, so
+                // fixed gates (22 コラルの村 / 75 / 100) are the
+                // gate that actually gets built.
+                int[] gate = peripheralGateCenter(floor, cx, cz);
+                buildGateAt(level, floor, q, gate[0], gate[1]);
+            }
         }
     }
 

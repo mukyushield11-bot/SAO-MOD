@@ -59,6 +59,11 @@ public class AincradFloorData extends SavedData {
      *  A generated floor 28 without this bit regenerates
      *  once on visit. */
     private final BitSet layout439 = new BitSet(100);
+    /** fix441: floor 22 generated as コラルの村 + the SW log
+     *  house by the lake (forest / water, no field monsters).
+     *  A generated floor 22 without this bit regenerates once
+     *  on visit. */
+    private final BitSet layout441 = new BitSet(100);
     /** Recently visited floors, oldest first (gate chunks forced). */
     private final List<Integer> recent = new ArrayList<>();
     /** fix427: has this floor been generated at doubled size? */
@@ -105,6 +110,18 @@ public class AincradFloorData extends SavedData {
     public void markLayout439(int floor) {
         if (floor >= 1 && floor <= 100 && !layout439.get(floor - 1)) {
             layout439.set(floor - 1);
+            setDirty();
+        }
+    }
+
+    /** fix441: has floor 22 been generated as Coral village? */
+    public boolean hasLayout441(int floor) {
+        return floor >= 1 && floor <= 100 && layout441.get(floor - 1);
+    }
+
+    public void markLayout441(int floor) {
+        if (floor >= 1 && floor <= 100 && !layout441.get(floor - 1)) {
+            layout441.set(floor - 1);
             setDirty();
         }
     }
@@ -286,6 +303,7 @@ public class AincradFloorData extends SavedData {
     private static AincradFloorData load(CompoundTag tag) {
         AincradFloorData data = new AincradFloorData();
         data.generated.or(BitSet.valueOf(tag.getLongArray("generated")));
+        data.layout441.or(BitSet.valueOf(tag.getLongArray("layout441")));
         data.peripheralLayout.or(
                 BitSet.valueOf(tag.getLongArray("peripheral_layout")));
         data.decor334.or(BitSet.valueOf(tag.getLongArray("decor334")));
@@ -312,6 +330,7 @@ public class AincradFloorData extends SavedData {
     @Override
     public CompoundTag save(CompoundTag tag) {
         tag.putLongArray("generated", generated.toLongArray());
+        tag.putLongArray("layout441", layout441.toLongArray());
         tag.putLongArray("peripheral_layout",
                 peripheralLayout.toLongArray());
         tag.putLongArray("decor334", decor334.toLongArray());
