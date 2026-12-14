@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_87b0a2b740",
+  "name": "《死霊塔の災厄》リッチ",
+  "template": "knight",
+  "source": {
+    "category": "アンデッド",
+    "floor": 79,
+    "area": "死霊塔",
+    "base": "リッチ",
+    "variant": 3
+  },
+  "health": 851,
+  "damage": 47,
+  "speed": 0.25,
+  "xp": 540,
+  "eyeStyle": "vanilla",
+  "width": 2.4,
+  "height": 6.3
+}

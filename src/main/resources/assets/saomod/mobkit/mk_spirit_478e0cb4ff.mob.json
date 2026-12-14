@@ -1,0 +1,19 @@
+{
+  "id": "mk_spirit_478e0cb4ff",
+  "name": "結晶・鬼火",
+  "template": "knight",
+  "source": {
+    "category": "精霊",
+    "floor": 56,
+    "area": "火葬場",
+    "base": "鬼火",
+    "variant": 2
+  },
+  "health": 424,
+  "damage": 33,
+  "speed": 0.376,
+  "xp": 204,
+  "eyeStyle": "vanilla",
+  "width": 1.064,
+  "height": 1.68
+}

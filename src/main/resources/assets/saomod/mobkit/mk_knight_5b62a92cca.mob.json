@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_5b62a92cca",
+  "name": "《墓地の災厄》骸骨剣士",
+  "template": "knight",
+  "source": {
+    "category": "アンデッド",
+    "floor": 71,
+    "area": "墓地",
+    "base": "骸骨剣士",
+    "variant": 3
+  },
+  "health": 699,
+  "damage": 40,
+  "speed": 0.29,
+  "xp": 492,
+  "eyeStyle": "vanilla",
+  "width": 2.1,
+  "height": 5.94
+}

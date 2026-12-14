@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_a95c9de8d5",
+  "name": "冥門の王タナト",
+  "template": "wolf",
+  "source": {
+    "category": "階層ボス",
+    "floor": 80,
+    "area": "冥府",
+    "base": "冥門の王タナト",
+    "variant": 0
+  },
+  "health": 3340,
+  "damage": 36,
+  "speed": 0.24,
+  "xp": 4500,
+  "eyeStyle": "boss",
+  "width": 4.5,
+  "height": 9.9
+}

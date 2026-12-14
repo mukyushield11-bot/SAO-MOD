@@ -1,0 +1,19 @@
+{
+  "id": "mk_slime_88796a813a",
+  "name": "《泥炭地の災厄》ヘドロスライム",
+  "template": "slime",
+  "source": {
+    "category": "スライム",
+    "floor": 14,
+    "area": "泥炭地",
+    "base": "ヘドロスライム",
+    "variant": 3
+  },
+  "health": 324,
+  "damage": 13,
+  "speed": 0.212,
+  "xp": 264,
+  "eyeStyle": "none",
+  "width": 3.0,
+  "height": 1.86
+}

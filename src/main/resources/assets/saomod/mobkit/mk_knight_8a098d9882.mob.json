@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_8a098d9882",
+  "name": "先鋒・血の騎士",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 94,
+    "area": "血晶野",
+    "base": "血の騎士",
+    "variant": 2
+  },
+  "health": 684,
+  "damage": 61,
+  "speed": 0.301,
+  "xp": 159,
+  "eyeStyle": "vanilla",
+  "width": 0.963,
+  "height": 2.262
+}

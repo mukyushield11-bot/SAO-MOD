@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_a570ca7e56",
+  "name": "獄炎・三眼狼",
+  "template": "wolf",
+  "source": {
+    "category": "悪魔・魔獣",
+    "floor": 80,
+    "area": "冥府",
+    "base": "三眼狼",
+    "variant": 2
+  },
+  "health": 408,
+  "damage": 37,
+  "speed": 0.338,
+  "xp": 138,
+  "eyeStyle": "vanilla",
+  "width": 0.896,
+  "height": 1.344
+}

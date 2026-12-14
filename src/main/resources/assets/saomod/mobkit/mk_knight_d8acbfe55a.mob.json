@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_d8acbfe55a",
+  "name": "《青海城の災厄》海馬騎士",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 64,
+    "area": "青海城",
+    "base": "海馬騎士",
+    "variant": 3
+  },
+  "health": 899,
+  "damage": 64,
+  "speed": 0.35,
+  "xp": 456,
+  "eyeStyle": "vanilla",
+  "width": 3.3,
+  "height": 6.9
+}

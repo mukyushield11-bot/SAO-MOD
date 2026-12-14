@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_bb81ab94f4",
+  "name": "骨蜥蜴",
+  "template": "wolf",
+  "source": {
+    "category": "アンデッド",
+    "floor": 36,
+    "area": "化石層",
+    "base": "骨蜥蜴",
+    "variant": 0
+  },
+  "health": 108,
+  "damage": 12,
+  "speed": 0.3,
+  "xp": 24,
+  "eyeStyle": "vanilla",
+  "width": 0.8,
+  "height": 0.85
+}

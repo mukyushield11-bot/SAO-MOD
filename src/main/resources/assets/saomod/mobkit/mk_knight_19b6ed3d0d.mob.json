@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_19b6ed3d0d",
+  "name": "先鋒・竜牙兵",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 10,
+    "area": "竜の巣",
+    "base": "竜牙兵",
+    "variant": 2
+  },
+  "health": 116,
+  "damage": 16,
+  "speed": 0.282,
+  "xp": 33,
+  "eyeStyle": "vanilla",
+  "width": 0.896,
+  "height": 2.072
+}

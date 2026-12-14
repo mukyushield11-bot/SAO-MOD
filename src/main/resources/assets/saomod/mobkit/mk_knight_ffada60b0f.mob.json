@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_ffada60b0f",
+  "name": "沼霧のリザードマン",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 11,
+    "area": "葦原",
+    "base": "リザードマン",
+    "variant": 1
+  },
+  "health": 91,
+  "damage": 13,
+  "speed": 0.326,
+  "xp": 22,
+  "eyeStyle": "vanilla",
+  "width": 0.848,
+  "height": 1.929
+}

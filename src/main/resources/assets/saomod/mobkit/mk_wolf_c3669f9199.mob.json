@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_c3669f9199",
+  "name": "ナイトウルフ",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 1,
+    "area": "草原",
+    "base": "ダイアウルフ",
+    "variant": 1
+  },
+  "health": 48,
+  "damage": 7,
+  "speed": 0.336,
+  "xp": 12,
+  "eyeStyle": "vanilla",
+  "width": 0.954,
+  "height": 1.219
+}

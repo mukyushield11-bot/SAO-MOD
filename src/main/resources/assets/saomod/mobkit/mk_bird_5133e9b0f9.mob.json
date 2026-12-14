@@ -1,0 +1,19 @@
+{
+  "id": "mk_bird_5133e9b0f9",
+  "name": "雪鷲",
+  "template": "bird",
+  "source": {
+    "category": "鳥・飛行生物",
+    "floor": 45,
+    "area": "白峰",
+    "base": "雪鷲",
+    "variant": 0
+  },
+  "health": 194,
+  "damage": 18,
+  "speed": 0.42,
+  "xp": 57,
+  "eyeStyle": "vanilla",
+  "width": 1.4,
+  "height": 1.8
+}

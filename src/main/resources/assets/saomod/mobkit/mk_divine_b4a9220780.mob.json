@@ -1,0 +1,19 @@
+{
+  "id": "mk_divine_b4a9220780",
+  "name": "霊気の九尾狐",
+  "template": "wolf",
+  "source": {
+    "category": "神獣・天使",
+    "floor": 89,
+    "area": "神獣園",
+    "base": "九尾狐",
+    "variant": 1
+  },
+  "health": 875,
+  "damage": 44,
+  "speed": 0.42,
+  "xp": 206,
+  "eyeStyle": "vanilla",
+  "width": 1.484,
+  "height": 2.014
+}

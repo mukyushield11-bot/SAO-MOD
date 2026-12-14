@@ -1,0 +1,19 @@
+{
+  "id": "mk_slime_f8f257b31f",
+  "name": "帯電・氷塊スライム",
+  "template": "slime",
+  "source": {
+    "category": "スライム",
+    "floor": 43,
+    "area": "氷湖",
+    "base": "氷塊スライム",
+    "variant": 2
+  },
+  "health": 149,
+  "damage": 14,
+  "speed": 0.242,
+  "xp": 153,
+  "eyeStyle": "none",
+  "width": 1.03,
+  "height": 0.918
+}

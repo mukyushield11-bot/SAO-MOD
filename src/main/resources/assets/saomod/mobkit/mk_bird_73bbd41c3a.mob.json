@@ -1,0 +1,19 @@
+{
+  "id": "mk_bird_73bbd41c3a",
+  "name": "風切・シャドウバット",
+  "template": "wolf",
+  "source": {
+    "category": "鳥・飛行生物",
+    "floor": 6,
+    "area": "地下迷宮",
+    "base": "シャドウバット",
+    "variant": 2
+  },
+  "health": 56,
+  "damage": 8,
+  "speed": 0.395,
+  "xp": 54,
+  "eyeStyle": "vanilla",
+  "width": 1.12,
+  "height": 1.344
+}

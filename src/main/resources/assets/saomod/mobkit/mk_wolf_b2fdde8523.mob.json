@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_b2fdde8523",
+  "name": "剛角・火山牛",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 60,
+    "area": "大火口",
+    "base": "火山牛",
+    "variant": 2
+  },
+  "health": 394,
+  "damage": 28,
+  "speed": 0.235,
+  "xp": 108,
+  "eyeStyle": "vanilla",
+  "width": 1.456,
+  "height": 1.904
+}

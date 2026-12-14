@@ -1,0 +1,19 @@
+{
+  "id": "mk_golem_62ad43d057",
+  "name": "暴走トロッコ",
+  "template": "wolf",
+  "source": {
+    "category": "ゴーレム・機械",
+    "floor": 38,
+    "area": "廃線",
+    "base": "暴走トロッコ",
+    "variant": 0
+  },
+  "health": 245,
+  "damage": 20,
+  "speed": 0.38,
+  "xp": 52,
+  "eyeStyle": "vanilla",
+  "width": 1.6,
+  "height": 1.9
+}

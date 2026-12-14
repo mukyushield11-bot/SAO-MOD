@@ -1,0 +1,19 @@
+{
+  "id": "mk_bird_c25300e3c6",
+  "name": "シャドウバット",
+  "template": "wolf",
+  "source": {
+    "category": "鳥・飛行生物",
+    "floor": 6,
+    "area": "地下迷宮",
+    "base": "シャドウバット",
+    "variant": 0
+  },
+  "health": 33,
+  "damage": 6,
+  "speed": 0.42,
+  "xp": 18,
+  "eyeStyle": "vanilla",
+  "width": 1.0,
+  "height": 1.2
+}

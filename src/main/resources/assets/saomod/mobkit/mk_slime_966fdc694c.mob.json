@@ -1,0 +1,19 @@
+{
+  "id": "mk_slime_966fdc694c",
+  "name": "《溶岩湖の災厄》マグマスライム",
+  "template": "slime",
+  "source": {
+    "category": "スライム",
+    "floor": 52,
+    "area": "溶岩湖",
+    "base": "マグマスライム",
+    "variant": 3
+  },
+  "health": 873,
+  "damage": 29,
+  "speed": 0.202,
+  "xp": 720,
+  "eyeStyle": "none",
+  "width": 2.94,
+  "height": 2.1
+}

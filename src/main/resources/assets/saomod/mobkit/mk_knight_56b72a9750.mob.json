@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_56b72a9750",
+  "name": "蒼波の海馬騎士",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 64,
+    "area": "青海城",
+    "base": "海馬騎士",
+    "variant": 1
+  },
+  "health": 357,
+  "damage": 36,
+  "speed": 0.367,
+  "xp": 76,
+  "eyeStyle": "vanilla",
+  "width": 1.166,
+  "height": 2.438
+}

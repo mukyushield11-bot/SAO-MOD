@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_8d646d09f5",
+  "name": "《霧街の覇者》吸血鬼",
+  "template": "knight",
+  "source": {
+    "category": "悪魔・魔獣",
+    "floor": 72,
+    "area": "霧街",
+    "base": "吸血鬼",
+    "variant": 3
+  },
+  "health": 749,
+  "damage": 48,
+  "speed": 0.32,
+  "xp": 504,
+  "eyeStyle": "vanilla",
+  "width": 1.95,
+  "height": 5.85
+}

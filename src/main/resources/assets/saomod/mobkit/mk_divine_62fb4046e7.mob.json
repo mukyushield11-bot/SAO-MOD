@@ -1,0 +1,19 @@
+{
+  "id": "mk_divine_62fb4046e7",
+  "name": "覚醒・天馬",
+  "template": "wolf",
+  "source": {
+    "category": "神獣・天使",
+    "floor": 81,
+    "area": "白雲門",
+    "base": "天馬",
+    "variant": 2
+  },
+  "health": 893,
+  "damage": 44,
+  "speed": 0.376,
+  "xp": 285,
+  "eyeStyle": "vanilla",
+  "width": 1.568,
+  "height": 2.576
+}

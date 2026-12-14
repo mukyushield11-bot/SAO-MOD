@@ -1,0 +1,19 @@
+{
+  "id": "mk_reptile_21057c0d85",
+  "name": "硬皮・大山椒魚",
+  "template": "fish",
+  "source": {
+    "category": "爬虫類・両生類",
+    "floor": 15,
+    "area": "湖畔",
+    "base": "大山椒魚",
+    "variant": 2
+  },
+  "health": 124,
+  "damage": 11,
+  "speed": 0.226,
+  "xp": 81,
+  "eyeStyle": "vanilla",
+  "width": 1.344,
+  "height": 0.896
+}

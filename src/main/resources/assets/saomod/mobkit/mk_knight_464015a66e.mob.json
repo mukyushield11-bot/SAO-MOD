@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_464015a66e",
+  "name": "死灰・骸骨弓兵",
+  "template": "knight",
+  "source": {
+    "category": "アンデッド",
+    "floor": 73,
+    "area": "納骨堂",
+    "base": "骸骨弓兵",
+    "variant": 2
+  },
+  "health": 341,
+  "damage": 26,
+  "speed": 0.263,
+  "xp": 126,
+  "eyeStyle": "vanilla",
+  "width": 0.728,
+  "height": 2.184
+}

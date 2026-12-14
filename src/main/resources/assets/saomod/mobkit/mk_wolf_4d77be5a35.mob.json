@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_4d77be5a35",
+  "name": "《泥炭地の覇者》ボグゾンビ",
+  "template": "knight",
+  "source": {
+    "category": "アンデッド",
+    "floor": 14,
+    "area": "泥炭地",
+    "base": "ボグゾンビ",
+    "variant": 3
+  },
+  "health": 226,
+  "damage": 17,
+  "speed": 0.21,
+  "xp": 156,
+  "eyeStyle": "vanilla",
+  "width": 2.25,
+  "height": 5.7
+}

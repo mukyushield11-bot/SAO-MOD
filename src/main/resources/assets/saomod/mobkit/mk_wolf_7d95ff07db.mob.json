@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_7d95ff07db",
+  "name": "《呪いの森の主》黒山羊",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 76,
+    "area": "呪いの森",
+    "base": "黒山羊",
+    "variant": 3
+  },
+  "health": 823,
+  "damage": 43,
+  "speed": 0.34,
+  "xp": 528,
+  "eyeStyle": "vanilla",
+  "width": 2.7,
+  "height": 3.9
+}

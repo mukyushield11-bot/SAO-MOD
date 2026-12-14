@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_a38e4dbc18",
+  "name": "夕霧のワイルドフォックス",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 3,
+    "area": "巨大樹林",
+    "base": "ワイルドフォックス",
+    "variant": 1
+  },
+  "health": 41,
+  "damage": 6,
+  "speed": 0.357,
+  "xp": 14,
+  "eyeStyle": "vanilla",
+  "width": 0.742,
+  "height": 0.954
+}

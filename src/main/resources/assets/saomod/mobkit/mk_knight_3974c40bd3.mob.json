@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_3974c40bd3",
+  "name": "《氷晶宮の災厄》霜の近衛兵",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 49,
+    "area": "氷晶宮",
+    "base": "霜の近衛兵",
+    "variant": 3
+  },
+  "health": 770,
+  "damage": 57,
+  "speed": 0.3,
+  "xp": 360,
+  "eyeStyle": "vanilla",
+  "width": 2.52,
+  "height": 6.0
+}

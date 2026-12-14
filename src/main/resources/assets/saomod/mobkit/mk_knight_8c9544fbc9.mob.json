@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_8c9544fbc9",
+  "name": "森ゴブリン",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 16,
+    "area": "樹海",
+    "base": "森ゴブリン",
+    "variant": 0
+  },
+  "health": 66,
+  "damage": 9,
+  "speed": 0.34,
+  "xp": 14,
+  "eyeStyle": "vanilla",
+  "width": 0.6,
+  "height": 1.42
+}

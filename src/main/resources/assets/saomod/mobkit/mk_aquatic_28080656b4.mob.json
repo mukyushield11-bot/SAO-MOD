@@ -1,0 +1,19 @@
+{
+  "id": "mk_aquatic_28080656b4",
+  "name": "湖光の鉄砲魚",
+  "template": "fish",
+  "source": {
+    "category": "水棲生物",
+    "floor": 15,
+    "area": "湖畔",
+    "base": "鉄砲魚",
+    "variant": 1
+  },
+  "health": 80,
+  "damage": 8,
+  "speed": 0.315,
+  "xp": 54,
+  "eyeStyle": "vanilla",
+  "width": 0.954,
+  "height": 1.06
+}

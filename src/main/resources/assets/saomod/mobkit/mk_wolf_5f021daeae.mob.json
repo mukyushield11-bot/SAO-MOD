@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_5f021daeae",
+  "name": "鎖狼",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 37,
+    "area": "獄舎",
+    "base": "鎖狼",
+    "variant": 0
+  },
+  "health": 124,
+  "damage": 12,
+  "speed": 0.32,
+  "xp": 24,
+  "eyeStyle": "vanilla",
+  "width": 0.9,
+  "height": 1.15
+}

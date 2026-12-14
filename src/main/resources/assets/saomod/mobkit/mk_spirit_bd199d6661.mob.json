@@ -1,0 +1,19 @@
+{
+  "id": "mk_spirit_bd199d6661",
+  "name": "白波の水飛沫の精",
+  "template": "wolf",
+  "source": {
+    "category": "精霊",
+    "floor": 20,
+    "area": "大瀑布",
+    "base": "水飛沫の精",
+    "variant": 1
+  },
+  "health": 119,
+  "damage": 11,
+  "speed": 0.357,
+  "xp": 64,
+  "eyeStyle": "vanilla",
+  "width": 1.113,
+  "height": 1.749
+}

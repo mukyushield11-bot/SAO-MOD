@@ -1,0 +1,19 @@
+{
+  "id": "mk_bird_ff92e6528f",
+  "name": "鉄翼・ハーピー",
+  "template": "wolf",
+  "source": {
+    "category": "鳥・飛行生物",
+    "floor": 66,
+    "area": "浮島",
+    "base": "ハーピー",
+    "variant": 2
+  },
+  "health": 502,
+  "damage": 34,
+  "speed": 0.414,
+  "xp": 234,
+  "eyeStyle": "vanilla",
+  "width": 1.344,
+  "height": 2.128
+}

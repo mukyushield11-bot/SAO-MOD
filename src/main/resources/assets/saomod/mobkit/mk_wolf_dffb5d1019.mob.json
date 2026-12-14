@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_dffb5d1019",
+  "name": "天球王ウラノ",
+  "template": "wolf",
+  "source": {
+    "category": "階層ボス",
+    "floor": 88,
+    "area": "天文塔",
+    "base": "天球王ウラノ",
+    "variant": 0
+  },
+  "health": 5102,
+  "damage": 39,
+  "speed": 0.19,
+  "xp": 4900,
+  "eyeStyle": "boss",
+  "width": 5.6,
+  "height": 11.0
+}

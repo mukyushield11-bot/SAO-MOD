@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_68aeaac312",
+  "name": "《葦原の災厄》リザードマン",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 11,
+    "area": "葦原",
+    "base": "リザードマン",
+    "variant": 3
+  },
+  "health": 230,
+  "damage": 23,
+  "speed": 0.31,
+  "xp": 132,
+  "eyeStyle": "vanilla",
+  "width": 2.4,
+  "height": 5.46
+}

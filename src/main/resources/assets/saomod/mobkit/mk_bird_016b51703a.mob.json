@@ -1,0 +1,19 @@
+{
+  "id": "mk_bird_016b51703a",
+  "name": "迅雷の怪鳥ガルダ",
+  "template": "bird",
+  "source": {
+    "category": "階層ボス",
+    "floor": 68,
+    "area": "雷雲",
+    "base": "迅雷の怪鳥ガルダ",
+    "variant": 0
+  },
+  "health": 2884,
+  "damage": 32,
+  "speed": 0.31,
+  "xp": 3900,
+  "eyeStyle": "boss",
+  "width": 6.0,
+  "height": 8.1
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_divine_251bfd5e94",
+  "name": "覚醒・鉄翼天使",
+  "template": "bird",
+  "source": {
+    "category": "神獣・天使",
+    "floor": 85,
+    "area": "審判台",
+    "base": "鉄翼天使",
+    "variant": 2
+  },
+  "health": 1056,
+  "damage": 52,
+  "speed": 0.31,
+  "xp": 297,
+  "eyeStyle": "vanilla",
+  "width": 1.456,
+  "height": 2.8
+}

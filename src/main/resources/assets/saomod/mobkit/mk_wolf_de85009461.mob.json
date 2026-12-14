@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_de85009461",
+  "name": "《雨林の主》黒豹",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 12,
+    "area": "雨林",
+    "base": "黒豹",
+    "variant": 3
+  },
+  "health": 224,
+  "damage": 21,
+  "speed": 0.38,
+  "xp": 144,
+  "eyeStyle": "vanilla",
+  "width": 2.85,
+  "height": 3.3
+}

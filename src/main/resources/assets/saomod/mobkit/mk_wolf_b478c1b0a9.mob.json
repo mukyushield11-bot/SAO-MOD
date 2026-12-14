@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_b478c1b0a9",
+  "name": "《隊商路の主》鬣犬",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 22,
+    "area": "隊商路",
+    "base": "鬣犬",
+    "variant": 3
+  },
+  "health": 282,
+  "damage": 20,
+  "speed": 0.34,
+  "xp": 204,
+  "eyeStyle": "vanilla",
+  "width": 2.85,
+  "height": 3.3
+}

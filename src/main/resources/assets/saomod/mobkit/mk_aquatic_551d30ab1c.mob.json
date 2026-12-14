@@ -1,0 +1,19 @@
+{
+  "id": "mk_aquatic_551d30ab1c",
+  "name": "渦巻・滝登り鮭",
+  "template": "wolf",
+  "source": {
+    "category": "水棲生物",
+    "floor": 20,
+    "area": "大瀑布",
+    "base": "滝登り鮭",
+    "variant": 2
+  },
+  "health": 133,
+  "damage": 12,
+  "speed": 0.338,
+  "xp": 96,
+  "eyeStyle": "vanilla",
+  "width": 1.12,
+  "height": 1.232
+}

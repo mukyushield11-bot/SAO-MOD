@@ -1,0 +1,19 @@
+{
+  "id": "mk_golem_eca1cb340b",
+  "name": "重装・塩の巨像",
+  "template": "golem",
+  "source": {
+    "category": "ゴーレム・機械",
+    "floor": 23,
+    "area": "塩湖",
+    "base": "塩の巨像",
+    "variant": 2
+  },
+  "health": 255,
+  "damage": 17,
+  "speed": 0.166,
+  "xp": 111,
+  "eyeStyle": "vanilla",
+  "width": 1.68,
+  "height": 2.912
+}

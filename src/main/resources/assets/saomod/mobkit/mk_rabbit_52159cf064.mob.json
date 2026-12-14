@@ -1,0 +1,19 @@
+{
+  "id": "mk_rabbit_52159cf064",
+  "name": "鋼爪・時計兎",
+  "template": "rabbit",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 95,
+    "area": "時の回廊",
+    "base": "時計兎",
+    "variant": 2
+  },
+  "health": 521,
+  "damage": 36,
+  "speed": 0.376,
+  "xp": 159,
+  "eyeStyle": "vanilla",
+  "width": 0.728,
+  "height": 1.008
+}

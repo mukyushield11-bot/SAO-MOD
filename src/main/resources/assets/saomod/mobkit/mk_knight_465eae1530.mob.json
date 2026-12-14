@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_465eae1530",
+  "name": "鉄甲・イエティ",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 45,
+    "area": "白峰",
+    "base": "イエティ",
+    "variant": 2
+  },
+  "health": 411,
+  "damage": 37,
+  "speed": 0.273,
+  "xp": 84,
+  "eyeStyle": "vanilla",
+  "width": 1.344,
+  "height": 2.352
+}

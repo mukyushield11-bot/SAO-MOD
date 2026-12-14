@@ -1,0 +1,19 @@
+{
+  "id": "mk_rabbit_61260988e0",
+  "name": "スノーラビット",
+  "template": "rabbit",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 2,
+    "area": "牧草地",
+    "base": "ホーンラビット",
+    "variant": 1
+  },
+  "health": 31,
+  "damage": 5,
+  "speed": 0.378,
+  "xp": 14,
+  "eyeStyle": "vanilla",
+  "width": 0.636,
+  "height": 0.901
+}

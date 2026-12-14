@@ -1,0 +1,19 @@
+{
+  "id": "mk_golem_a7fbb8ee54",
+  "name": "《噴気谷の覇者》蒸気兵",
+  "template": "knight",
+  "source": {
+    "category": "ゴーレム・機械",
+    "floor": 54,
+    "area": "噴気谷",
+    "base": "蒸気兵",
+    "variant": 3
+  },
+  "health": 1205,
+  "damage": 48,
+  "speed": 0.24,
+  "xp": 816,
+  "eyeStyle": "vanilla",
+  "width": 4.2,
+  "height": 7.2
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_5c622f11dc",
+  "name": "剛角・グリズリー",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 9,
+    "area": "峡谷",
+    "base": "グリズリー",
+    "variant": 2
+  },
+  "health": 128,
+  "damage": 14,
+  "speed": 0.263,
+  "xp": 30,
+  "eyeStyle": "vanilla",
+  "width": 1.344,
+  "height": 1.68
+}

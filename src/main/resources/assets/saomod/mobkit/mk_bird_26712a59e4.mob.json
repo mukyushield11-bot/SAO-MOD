@@ -1,0 +1,19 @@
+{
+  "id": "mk_bird_26712a59e4",
+  "name": "竜火の火走り鳥",
+  "template": "bird",
+  "source": {
+    "category": "鳥・飛行生物",
+    "floor": 59,
+    "area": "竜骨道",
+    "base": "火走り鳥",
+    "variant": 1
+  },
+  "health": 357,
+  "damage": 27,
+  "speed": 0.483,
+  "xp": 142,
+  "eyeStyle": "vanilla",
+  "width": 1.272,
+  "height": 2.014
+}

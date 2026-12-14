@@ -1,0 +1,19 @@
+{
+  "id": "mk_reptile_c0422ef36f",
+  "name": "燻火の火吹き蜥蜴",
+  "template": "wolf",
+  "source": {
+    "category": "爬虫類・両生類",
+    "floor": 10,
+    "area": "竜の巣",
+    "base": "火吹き蜥蜴",
+    "variant": 1
+  },
+  "health": 73,
+  "damage": 10,
+  "speed": 0.315,
+  "xp": 44,
+  "eyeStyle": "vanilla",
+  "width": 1.325,
+  "height": 1.06
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_d6037fbcde",
+  "name": "《鏡の間の主》鏡豹",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 87,
+    "area": "鏡の間",
+    "base": "鏡豹",
+    "variant": 3
+  },
+  "health": 960,
+  "damage": 51,
+  "speed": 0.39,
+  "xp": 588,
+  "eyeStyle": "vanilla",
+  "width": 3.0,
+  "height": 3.6
+}

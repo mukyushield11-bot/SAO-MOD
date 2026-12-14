@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_6e47fe3bd3",
+  "name": "《廃線の主》鉄鼠",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 38,
+    "area": "廃線",
+    "base": "鉄鼠",
+    "variant": 3
+  },
+  "health": 384,
+  "damage": 23,
+  "speed": 0.32,
+  "xp": 300,
+  "eyeStyle": "vanilla",
+  "width": 1.95,
+  "height": 1.95
+}

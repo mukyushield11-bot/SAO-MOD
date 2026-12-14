@@ -1,0 +1,19 @@
+{
+  "id": "mk_aquatic_891fca81fc",
+  "name": "鉄鰭・深海烏賊",
+  "template": "knight",
+  "source": {
+    "category": "水棲生物",
+    "floor": 63,
+    "area": "深海",
+    "base": "深海烏賊",
+    "variant": 2
+  },
+  "health": 460,
+  "damage": 34,
+  "speed": 0.282,
+  "xp": 225,
+  "eyeStyle": "vanilla",
+  "width": 1.344,
+  "height": 1.68
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_bird_3fbe5194e2",
+  "name": "《風車丘の災厄》風切り隼",
+  "template": "wolf",
+  "source": {
+    "category": "鳥・飛行生物",
+    "floor": 67,
+    "area": "風車丘",
+    "base": "風切り隼",
+    "variant": 3
+  },
+  "health": 994,
+  "damage": 49,
+  "speed": 0.52,
+  "xp": 948,
+  "eyeStyle": "vanilla",
+  "width": 3.45,
+  "height": 4.5
+}

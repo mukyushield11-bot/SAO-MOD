@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_2dd492513a",
+  "name": "鎧熊",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 55,
+    "area": "赤銅城",
+    "base": "鎧熊",
+    "variant": 0
+  },
+  "health": 210,
+  "damage": 19,
+  "speed": 0.26,
+  "xp": 33,
+  "eyeStyle": "vanilla",
+  "width": 1.3,
+  "height": 1.6
+}

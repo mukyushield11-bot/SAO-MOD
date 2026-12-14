@@ -1,0 +1,19 @@
+{
+  "id": "mk_bird_0e29a774c8",
+  "name": "氷華の白孔雀",
+  "template": "wolf",
+  "source": {
+    "category": "鳥・飛行生物",
+    "floor": 49,
+    "area": "氷晶宮",
+    "base": "白孔雀",
+    "variant": 1
+  },
+  "health": 301,
+  "damage": 21,
+  "speed": 0.378,
+  "xp": 122,
+  "eyeStyle": "vanilla",
+  "width": 1.378,
+  "height": 2.014
+}

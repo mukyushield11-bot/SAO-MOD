@@ -1,0 +1,19 @@
+{
+  "id": "mk_boar_94b3410c7a",
+  "name": "鋼爪・泥豚",
+  "template": "boar",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 14,
+    "area": "泥炭地",
+    "base": "泥豚",
+    "variant": 2
+  },
+  "health": 104,
+  "damage": 10,
+  "speed": 0.263,
+  "xp": 39,
+  "eyeStyle": "vanilla",
+  "width": 1.12,
+  "height": 1.064
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_c4090f324e",
+  "name": "太古の暴君レグザ",
+  "template": "wolf",
+  "source": {
+    "category": "階層ボス",
+    "floor": 36,
+    "area": "化石層",
+    "base": "太古の暴君レグザ",
+    "variant": 0
+  },
+  "health": 1835,
+  "damage": 21,
+  "speed": 0.3,
+  "xp": 2300,
+  "eyeStyle": "boss",
+  "width": 4.25,
+  "height": 6.4
+}

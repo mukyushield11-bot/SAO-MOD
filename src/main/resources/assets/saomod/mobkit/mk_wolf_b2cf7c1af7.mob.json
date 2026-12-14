@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_b2cf7c1af7",
+  "name": "鋼爪・ジャイアントラット",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 5,
+    "area": "古代遺跡",
+    "base": "ジャイアントラット",
+    "variant": 2
+  },
+  "health": 54,
+  "damage": 8,
+  "speed": 0.301,
+  "xp": 24,
+  "eyeStyle": "vanilla",
+  "width": 0.728,
+  "height": 0.728
+}

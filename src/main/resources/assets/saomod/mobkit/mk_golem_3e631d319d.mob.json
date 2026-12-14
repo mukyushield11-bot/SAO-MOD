@@ -1,0 +1,19 @@
+{
+  "id": "mk_golem_3e631d319d",
+  "name": "風車人形",
+  "template": "golem",
+  "source": {
+    "category": "ゴーレム・機械",
+    "floor": 67,
+    "area": "風車丘",
+    "base": "風車人形",
+    "variant": 0
+  },
+  "health": 470,
+  "damage": 28,
+  "speed": 0.27,
+  "xp": 81,
+  "eyeStyle": "vanilla",
+  "width": 1.3,
+  "height": 2.4
+}

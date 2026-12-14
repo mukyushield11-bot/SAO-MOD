@@ -1,0 +1,19 @@
+{
+  "id": "mk_reptile_0bd768871d",
+  "name": "審判の天秤蛇",
+  "template": "wolf",
+  "source": {
+    "category": "爬虫類・両生類",
+    "floor": 85,
+    "area": "審判台",
+    "base": "天秤蛇",
+    "variant": 1
+  },
+  "health": 549,
+  "damage": 35,
+  "speed": 0.315,
+  "xp": 194,
+  "eyeStyle": "vanilla",
+  "width": 1.484,
+  "height": 2.014
+}

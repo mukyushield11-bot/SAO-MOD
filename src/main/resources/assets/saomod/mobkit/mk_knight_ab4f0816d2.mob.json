@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_ab4f0816d2",
+  "name": "《紅玉宮の災厄》紅玉近衛兵",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 100,
+    "area": "紅玉宮",
+    "base": "紅玉近衛兵",
+    "variant": 3
+  },
+  "health": 1632,
+  "damage": 97,
+  "speed": 0.31,
+  "xp": 672,
+  "eyeStyle": "vanilla",
+  "width": 2.64,
+  "height": 6.15
+}

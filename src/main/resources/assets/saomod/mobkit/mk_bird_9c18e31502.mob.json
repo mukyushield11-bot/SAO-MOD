@@ -1,0 +1,19 @@
+{
+  "id": "mk_bird_9c18e31502",
+  "name": "死霊の死霊鴉",
+  "template": "bird",
+  "source": {
+    "category": "鳥・飛行生物",
+    "floor": 79,
+    "area": "死霊塔",
+    "base": "死霊鴉",
+    "variant": 1
+  },
+  "health": 525,
+  "damage": 35,
+  "speed": 0.483,
+  "xp": 182,
+  "eyeStyle": "vanilla",
+  "width": 1.219,
+  "height": 1.59
+}

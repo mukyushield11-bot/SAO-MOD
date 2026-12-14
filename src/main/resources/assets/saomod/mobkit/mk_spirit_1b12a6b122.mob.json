@@ -1,0 +1,19 @@
+{
+  "id": "mk_spirit_1b12a6b122",
+  "name": "暴走・蜃気楼の精",
+  "template": "wolf",
+  "source": {
+    "category": "精霊",
+    "floor": 27,
+    "area": "熱砂",
+    "base": "蜃気楼の精",
+    "variant": 2
+  },
+  "health": 200,
+  "damage": 17,
+  "speed": 0.338,
+  "xp": 117,
+  "eyeStyle": "vanilla",
+  "width": 1.232,
+  "height": 1.904
+}

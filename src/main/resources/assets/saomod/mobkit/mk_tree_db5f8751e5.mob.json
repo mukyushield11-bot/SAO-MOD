@@ -1,0 +1,19 @@
+{
+  "id": "mk_tree_db5f8751e5",
+  "name": "毒花妃ベラドンナ",
+  "template": "tree",
+  "source": {
+    "category": "階層ボス",
+    "floor": 8,
+    "area": "毒沼",
+    "base": "毒花妃ベラドンナ",
+    "variant": 0
+  },
+  "health": 574,
+  "damage": 11,
+  "speed": 0.22,
+  "xp": 900,
+  "eyeStyle": "boss",
+  "width": 4.75,
+  "height": 10.25
+}

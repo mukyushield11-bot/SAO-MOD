@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_76d33e8dc3",
+  "name": "鉄鎖の鎖の亡者",
+  "template": "knight",
+  "source": {
+    "category": "アンデッド",
+    "floor": 37,
+    "area": "獄舎",
+    "base": "鎖の亡者",
+    "variant": 1
+  },
+  "health": 164,
+  "damage": 14,
+  "speed": 0.252,
+  "xp": 48,
+  "eyeStyle": "vanilla",
+  "width": 0.742,
+  "height": 2.067
+}

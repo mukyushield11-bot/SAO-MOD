@@ -1,0 +1,19 @@
+{
+  "id": "mk_slime_1f5c983d68",
+  "name": "硬化・晶洞スライム",
+  "template": "slime",
+  "source": {
+    "category": "スライム",
+    "floor": 33,
+    "area": "結晶洞",
+    "base": "晶洞スライム",
+    "variant": 2
+  },
+  "health": 121,
+  "damage": 12,
+  "speed": 0.231,
+  "xp": 123,
+  "eyeStyle": "none",
+  "width": 1.064,
+  "height": 0.896
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_aquatic_d4d6492891",
+  "name": "《海底神殿の主》雷鰻",
+  "template": "fish",
+  "source": {
+    "category": "水棲生物",
+    "floor": 65,
+    "area": "海底神殿",
+    "base": "雷鰻",
+    "variant": 3
+  },
+  "health": 1023,
+  "damage": 54,
+  "speed": 0.34,
+  "xp": 924,
+  "eyeStyle": "vanilla",
+  "width": 3.0,
+  "height": 3.0
+}

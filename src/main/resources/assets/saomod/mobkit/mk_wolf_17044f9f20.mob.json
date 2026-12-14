@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_17044f9f20",
+  "name": "《石柱群の主》岩羊",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 28,
+    "area": "石柱群",
+    "base": "岩羊",
+    "variant": 3
+  },
+  "health": 326,
+  "damage": 19,
+  "speed": 0.33,
+  "xp": 240,
+  "eyeStyle": "vanilla",
+  "width": 2.55,
+  "height": 3.75
+}

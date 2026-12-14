@@ -1,0 +1,19 @@
+{
+  "id": "mk_bird_8e3a040afe",
+  "name": "鉄翼・彗星鷹",
+  "template": "bird",
+  "source": {
+    "category": "鳥・飛行生物",
+    "floor": 88,
+    "area": "天文塔",
+    "base": "彗星鷹",
+    "variant": 2
+  },
+  "health": 805,
+  "damage": 49,
+  "speed": 0.489,
+  "xp": 300,
+  "eyeStyle": "vanilla",
+  "width": 1.456,
+  "height": 1.96
+}

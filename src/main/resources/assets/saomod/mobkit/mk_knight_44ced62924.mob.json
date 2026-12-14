@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_44ced62924",
+  "name": "星海の旅人オリオン",
+  "template": "knight",
+  "source": {
+    "category": "階層ボス",
+    "floor": 84,
+    "area": "星廊",
+    "base": "星海の旅人オリオン",
+    "variant": 0
+  },
+  "health": 3213,
+  "damage": 37,
+  "speed": 0.25,
+  "xp": 4700,
+  "eyeStyle": "boss",
+  "width": 4.1,
+  "height": 9.6
+}

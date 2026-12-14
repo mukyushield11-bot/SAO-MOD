@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_ca9aba2a83",
+  "name": "牙鎧・氷爪熊",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 46,
+    "area": "氷窟",
+    "base": "氷爪熊",
+    "variant": 2
+  },
+  "health": 308,
+  "damage": 25,
+  "speed": 0.263,
+  "xp": 87,
+  "eyeStyle": "vanilla",
+  "width": 1.4,
+  "height": 1.736
+}

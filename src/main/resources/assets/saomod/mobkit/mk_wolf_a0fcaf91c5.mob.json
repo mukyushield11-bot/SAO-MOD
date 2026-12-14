@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_a0fcaf91c5",
+  "name": "鋼爪・鉄鼠",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 38,
+    "area": "廃線",
+    "base": "鉄鼠",
+    "variant": 2
+  },
+  "health": 192,
+  "damage": 16,
+  "speed": 0.301,
+  "xp": 75,
+  "eyeStyle": "vanilla",
+  "width": 0.728,
+  "height": 0.728
+}

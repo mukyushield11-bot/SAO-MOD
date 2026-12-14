@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_8bb01c5e8f",
+  "name": "白塩の巨神ハリト",
+  "template": "wolf",
+  "source": {
+    "category": "階層ボス",
+    "floor": 23,
+    "area": "塩湖",
+    "base": "白塩の巨神ハリト",
+    "variant": 0
+  },
+  "health": 1526,
+  "damage": 16,
+  "speed": 0.2,
+  "xp": 1650,
+  "eyeStyle": "boss",
+  "width": 5.5,
+  "height": 11.1
+}

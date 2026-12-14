@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_cf93fc04c2",
+  "name": "鋼爪・スノーウルフ",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 41,
+    "area": "雪原",
+    "base": "スノーウルフ",
+    "variant": 2
+  },
+  "health": 234,
+  "damage": 19,
+  "speed": 0.31,
+  "xp": 78,
+  "eyeStyle": "vanilla",
+  "width": 1.064,
+  "height": 1.344
+}

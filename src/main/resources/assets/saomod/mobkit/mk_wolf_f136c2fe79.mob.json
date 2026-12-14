@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_f136c2fe79",
+  "name": "泥濘のボグゾンビ",
+  "template": "knight",
+  "source": {
+    "category": "アンデッド",
+    "floor": 14,
+    "area": "泥炭地",
+    "base": "ボグゾンビ",
+    "variant": 1
+  },
+  "health": 90,
+  "damage": 10,
+  "speed": 0.221,
+  "xp": 26,
+  "eyeStyle": "vanilla",
+  "width": 0.795,
+  "height": 2.014
+}

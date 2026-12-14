@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_2cba346a2d",
+  "name": "剛角・ワイルドフォックス",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 3,
+    "area": "巨大樹林",
+    "base": "ワイルドフォックス",
+    "variant": 2
+  },
+  "health": 52,
+  "damage": 8,
+  "speed": 0.32,
+  "xp": 21,
+  "eyeStyle": "vanilla",
+  "width": 0.784,
+  "height": 1.008
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_rabbit_40d7254cd3",
+  "name": "剛角・雪兎",
+  "template": "rabbit",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 41,
+    "area": "雪原",
+    "base": "雪兎",
+    "variant": 2
+  },
+  "health": 193,
+  "damage": 16,
+  "speed": 0.348,
+  "xp": 78,
+  "eyeStyle": "vanilla",
+  "width": 0.672,
+  "height": 0.952
+}

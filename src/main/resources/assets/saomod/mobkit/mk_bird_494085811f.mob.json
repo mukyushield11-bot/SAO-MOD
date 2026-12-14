@@ -1,0 +1,19 @@
+{
+  "id": "mk_bird_494085811f",
+  "name": "《結晶洞の主》水晶蝙蝠",
+  "template": "bird",
+  "source": {
+    "category": "鳥・飛行生物",
+    "floor": 33,
+    "area": "結晶洞",
+    "base": "水晶蝙蝠",
+    "variant": 3
+  },
+  "health": 458,
+  "damage": 27,
+  "speed": 0.44,
+  "xp": 540,
+  "eyeStyle": "vanilla",
+  "width": 3.0,
+  "height": 3.75
+}

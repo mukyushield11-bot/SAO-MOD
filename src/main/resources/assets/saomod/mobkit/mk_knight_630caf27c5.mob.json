@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_630caf27c5",
+  "name": "《海底神殿の覇者》波の巫女",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 65,
+    "area": "海底神殿",
+    "base": "波の巫女",
+    "variant": 3
+  },
+  "health": 836,
+  "damage": 62,
+  "speed": 0.3,
+  "xp": 456,
+  "eyeStyle": "vanilla",
+  "width": 2.04,
+  "height": 5.64
+}

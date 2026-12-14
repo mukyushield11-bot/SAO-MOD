@@ -1,0 +1,19 @@
+{
+  "id": "mk_bird_876aee996a",
+  "name": "紫晶の水晶蝙蝠",
+  "template": "bird",
+  "source": {
+    "category": "鳥・飛行生物",
+    "floor": 33,
+    "area": "結晶洞",
+    "base": "水晶蝙蝠",
+    "variant": 1
+  },
+  "health": 182,
+  "damage": 16,
+  "speed": 0.462,
+  "xp": 90,
+  "eyeStyle": "vanilla",
+  "width": 1.06,
+  "height": 1.325
+}

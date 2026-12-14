@@ -1,0 +1,19 @@
+{
+  "id": "mk_bird_9c7ed84c1a",
+  "name": "風切・夜梟",
+  "template": "bird",
+  "source": {
+    "category": "鳥・飛行生物",
+    "floor": 47,
+    "area": "極夜",
+    "base": "夜梟",
+    "variant": 2
+  },
+  "health": 354,
+  "damage": 26,
+  "speed": 0.376,
+  "xp": 177,
+  "eyeStyle": "vanilla",
+  "width": 1.288,
+  "height": 1.68
+}

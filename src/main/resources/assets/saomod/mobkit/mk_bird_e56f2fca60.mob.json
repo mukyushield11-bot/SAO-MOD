@@ -1,0 +1,19 @@
+{
+  "id": "mk_bird_e56f2fca60",
+  "name": "鉄翼・吸血蝙蝠",
+  "template": "bird",
+  "source": {
+    "category": "鳥・飛行生物",
+    "floor": 72,
+    "area": "霧街",
+    "base": "吸血蝙蝠",
+    "variant": 2
+  },
+  "health": 584,
+  "damage": 39,
+  "speed": 0.432,
+  "xp": 252,
+  "eyeStyle": "vanilla",
+  "width": 1.232,
+  "height": 1.512
+}

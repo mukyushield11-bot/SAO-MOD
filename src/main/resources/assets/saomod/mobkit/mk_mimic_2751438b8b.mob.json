@@ -1,0 +1,19 @@
+{
+  "id": "mk_mimic_2751438b8b",
+  "name": "潜伏・記憶喰い",
+  "template": "knight",
+  "source": {
+    "category": "擬態・異形",
+    "floor": 97,
+    "area": "忘却城",
+    "base": "記憶喰い",
+    "variant": 2
+  },
+  "health": 790,
+  "damage": 61,
+  "speed": 0.288,
+  "xp": 168,
+  "eyeStyle": "vanilla",
+  "width": 1.176,
+  "height": 1.96
+}

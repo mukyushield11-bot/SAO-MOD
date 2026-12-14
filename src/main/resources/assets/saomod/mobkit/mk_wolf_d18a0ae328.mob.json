@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_d18a0ae328",
+  "name": "鋼爪・逆角鹿",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 92,
+    "area": "逆さの森",
+    "base": "逆角鹿",
+    "variant": 2
+  },
+  "health": 503,
+  "damage": 36,
+  "speed": 0.348,
+  "xp": 156,
+  "eyeStyle": "vanilla",
+  "width": 1.064,
+  "height": 2.016
+}

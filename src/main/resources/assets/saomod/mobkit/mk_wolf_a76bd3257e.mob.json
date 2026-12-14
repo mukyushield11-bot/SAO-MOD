@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_a76bd3257e",
+  "name": "狂乱・双角悪魔",
+  "template": "knight",
+  "source": {
+    "category": "悪魔・魔獣",
+    "floor": 74,
+    "area": "魔城",
+    "base": "双角悪魔",
+    "variant": 2
+  },
+  "health": 402,
+  "damage": 36,
+  "speed": 0.263,
+  "xp": 129,
+  "eyeStyle": "vanilla",
+  "width": 0.952,
+  "height": 2.464
+}

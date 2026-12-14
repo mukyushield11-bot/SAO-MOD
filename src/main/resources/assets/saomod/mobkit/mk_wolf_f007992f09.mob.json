@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_f007992f09",
+  "name": "霧猫",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 72,
+    "area": "霧街",
+    "base": "霧猫",
+    "variant": 0
+  },
+  "health": 216,
+  "damage": 19,
+  "speed": 0.38,
+  "xp": 42,
+  "eyeStyle": "vanilla",
+  "width": 0.65,
+  "height": 0.75
+}

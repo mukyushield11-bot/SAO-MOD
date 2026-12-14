@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_83a5eb0187",
+  "name": "《赤銅城の主》鎧熊",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 55,
+    "area": "赤銅城",
+    "base": "鎧熊",
+    "variant": 3
+  },
+  "health": 716,
+  "damage": 40,
+  "speed": 0.26,
+  "xp": 396,
+  "eyeStyle": "vanilla",
+  "width": 3.9,
+  "height": 4.8
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_divine_3db6a4dfac",
+  "name": "《霊峰の主》白虎",
+  "template": "wolf",
+  "source": {
+    "category": "神獣・天使",
+    "floor": 50,
+    "area": "霊峰",
+    "base": "白虎",
+    "variant": 3
+  },
+  "health": 1091,
+  "damage": 48,
+  "speed": 0.34,
+  "xp": 768,
+  "eyeStyle": "vanilla",
+  "width": 4.5,
+  "height": 5.7
+}

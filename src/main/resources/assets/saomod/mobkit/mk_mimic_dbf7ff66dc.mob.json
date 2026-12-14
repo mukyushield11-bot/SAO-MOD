@@ -1,0 +1,19 @@
+{
+  "id": "mk_mimic_dbf7ff66dc",
+  "name": "潜伏・音喰い",
+  "template": "wolf",
+  "source": {
+    "category": "擬態・異形",
+    "floor": 93,
+    "area": "無音都市",
+    "base": "音喰い",
+    "variant": 2
+  },
+  "health": 711,
+  "damage": 56,
+  "speed": 0.326,
+  "xp": 162,
+  "eyeStyle": "vanilla",
+  "width": 1.232,
+  "height": 1.456
+}

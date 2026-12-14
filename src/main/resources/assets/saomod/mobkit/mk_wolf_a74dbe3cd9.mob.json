@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_a74dbe3cd9",
+  "name": "雷光の雷豹",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 68,
+    "area": "雷雲",
+    "base": "雷豹",
+    "variant": 1
+  },
+  "health": 305,
+  "damage": 25,
+  "speed": 0.42,
+  "xp": 80,
+  "eyeStyle": "vanilla",
+  "width": 1.06,
+  "height": 1.272
+}

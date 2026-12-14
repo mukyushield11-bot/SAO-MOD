@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_ce110a34c3",
+  "name": "先鋒・聖騎士",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 83,
+    "area": "聖堂",
+    "base": "聖騎士",
+    "variant": 2
+  },
+  "health": 583,
+  "damage": 54,
+  "speed": 0.282,
+  "xp": 141,
+  "eyeStyle": "vanilla",
+  "width": 0.963,
+  "height": 2.262
+}

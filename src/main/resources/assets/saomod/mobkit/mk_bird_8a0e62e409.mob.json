@@ -1,0 +1,19 @@
+{
+  "id": "mk_bird_8a0e62e409",
+  "name": "薄闇のシャドウバット",
+  "template": "wolf",
+  "source": {
+    "category": "鳥・飛行生物",
+    "floor": 6,
+    "area": "地下迷宮",
+    "base": "シャドウバット",
+    "variant": 1
+  },
+  "health": 45,
+  "damage": 7,
+  "speed": 0.441,
+  "xp": 36,
+  "eyeStyle": "vanilla",
+  "width": 1.06,
+  "height": 1.272
+}

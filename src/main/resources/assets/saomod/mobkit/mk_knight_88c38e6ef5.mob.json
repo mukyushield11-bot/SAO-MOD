@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_88c38e6ef5",
+  "name": "黒鉄の炉番小鬼",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 58,
+    "area": "黒鉄工廠",
+    "base": "炉番小鬼",
+    "variant": 1
+  },
+  "health": 298,
+  "damage": 31,
+  "speed": 0.347,
+  "xp": 70,
+  "eyeStyle": "vanilla",
+  "width": 0.657,
+  "height": 1.569
+}

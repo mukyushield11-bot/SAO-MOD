@@ -1,0 +1,19 @@
+{
+  "id": "mk_reptile_56789825b3",
+  "name": "鋼鱗・火吹き蜥蜴",
+  "template": "wolf",
+  "source": {
+    "category": "爬虫類・両生類",
+    "floor": 10,
+    "area": "竜の巣",
+    "base": "火吹き蜥蜴",
+    "variant": 2
+  },
+  "health": 92,
+  "damage": 11,
+  "speed": 0.282,
+  "xp": 66,
+  "eyeStyle": "vanilla",
+  "width": 1.4,
+  "height": 1.12
+}

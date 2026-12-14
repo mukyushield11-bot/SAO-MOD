@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_c3ad64ba4e",
+  "name": "霧の伯爵ヴラド",
+  "template": "wolf",
+  "source": {
+    "category": "階層ボス",
+    "floor": 72,
+    "area": "霧街",
+    "base": "霧の伯爵ヴラド",
+    "variant": 0
+  },
+  "health": 2793,
+  "damage": 33,
+  "speed": 0.25,
+  "xp": 4100,
+  "eyeStyle": "boss",
+  "width": 4.1,
+  "height": 9.6
+}

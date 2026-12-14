@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_8d7f6bd22e",
+  "name": "《星見台の災厄》星読みの祭司",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 29,
+    "area": "星見台",
+    "base": "星読みの祭司",
+    "variant": 3
+  },
+  "health": 396,
+  "damage": 32,
+  "speed": 0.29,
+  "xp": 240,
+  "eyeStyle": "vanilla",
+  "width": 2.04,
+  "height": 5.64
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_65ea5b95b9",
+  "name": "石眼のメドゥーラ",
+  "template": "wolf",
+  "source": {
+    "category": "階層ボス",
+    "floor": 28,
+    "area": "石柱群",
+    "base": "石眼のメドゥーラ",
+    "variant": 0
+  },
+  "health": 1255,
+  "damage": 18,
+  "speed": 0.25,
+  "xp": 1900,
+  "eyeStyle": "boss",
+  "width": 4.1,
+  "height": 9.6
+}

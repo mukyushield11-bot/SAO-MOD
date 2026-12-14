@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_562945971e",
+  "name": "牙鎧・白鹿",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 70,
+    "area": "雲上庭園",
+    "base": "白鹿",
+    "variant": 2
+  },
+  "health": 379,
+  "damage": 28,
+  "speed": 0.348,
+  "xp": 123,
+  "eyeStyle": "vanilla",
+  "width": 1.008,
+  "height": 1.96
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_reptile_a3251e9422",
+  "name": "《毒沼の災厄》ポイズントード",
+  "template": "wolf",
+  "source": {
+    "category": "爬虫類・両生類",
+    "floor": 8,
+    "area": "毒沼",
+    "base": "ポイズントード",
+    "variant": 3
+  },
+  "health": 148,
+  "damage": 12,
+  "speed": 0.22,
+  "xp": 240,
+  "eyeStyle": "vanilla",
+  "width": 3.45,
+  "height": 2.85
+}

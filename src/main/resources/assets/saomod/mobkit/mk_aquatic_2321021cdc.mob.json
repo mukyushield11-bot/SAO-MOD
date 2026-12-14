@@ -1,0 +1,19 @@
+{
+  "id": "mk_aquatic_2321021cdc",
+  "name": "《星喰いの巣の災厄》虚空海月",
+  "template": "wolf",
+  "source": {
+    "category": "水棲生物",
+    "floor": 96,
+    "area": "星喰いの巣",
+    "base": "虚空海月",
+    "variant": 3
+  },
+  "health": 1602,
+  "damage": 73,
+  "speed": 0.22,
+  "xp": 1296,
+  "eyeStyle": "vanilla",
+  "width": 4.2,
+  "height": 5.1
+}

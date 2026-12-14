@@ -1,0 +1,19 @@
+{
+  "id": "mk_mimic_c9b24bb16e",
+  "name": "《死霊塔の覇者》呪いの魔導書",
+  "template": "chest",
+  "source": {
+    "category": "擬態・異形",
+    "floor": 79,
+    "area": "死霊塔",
+    "base": "呪いの魔導書",
+    "variant": 3
+  },
+  "health": 1086,
+  "damage": 71,
+  "speed": 0.31,
+  "xp": 564,
+  "eyeStyle": "vanilla",
+  "width": 3.0,
+  "height": 4.05
+}

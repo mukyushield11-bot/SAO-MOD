@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_dca7494fde",
+  "name": "雪豹",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 42,
+    "area": "針葉樹林",
+    "base": "雪豹",
+    "variant": 0
+  },
+  "health": 147,
+  "damage": 15,
+  "speed": 0.38,
+  "xp": 27,
+  "eyeStyle": "vanilla",
+  "width": 1.0,
+  "height": 1.15
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_spirit_0391fdb3ec",
+  "name": "陽光の聖樹の精",
+  "template": "tree",
+  "source": {
+    "category": "精霊",
+    "floor": 82,
+    "area": "光庭",
+    "base": "聖樹の精",
+    "variant": 1
+  },
+  "health": 508,
+  "damage": 37,
+  "speed": 0.315,
+  "xp": 188,
+  "eyeStyle": "vanilla",
+  "width": 1.272,
+  "height": 2.067
+}

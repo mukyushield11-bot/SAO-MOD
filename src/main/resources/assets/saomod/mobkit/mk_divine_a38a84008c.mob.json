@@ -1,0 +1,19 @@
+{
+  "id": "mk_divine_a38a84008c",
+  "name": "天光の熾天使",
+  "template": "wolf",
+  "source": {
+    "category": "神獣・天使",
+    "floor": 90,
+    "area": "天頂神殿",
+    "base": "熾天使",
+    "variant": 1
+  },
+  "health": 987,
+  "damage": 50,
+  "speed": 0.378,
+  "xp": 208,
+  "eyeStyle": "vanilla",
+  "width": 1.378,
+  "height": 2.756
+}

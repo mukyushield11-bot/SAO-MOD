@@ -1,0 +1,19 @@
+{
+  "id": "mk_reptile_ea0fca7700",
+  "name": "《溶岩湖の主》溶岩亀",
+  "template": "wolf",
+  "source": {
+    "category": "爬虫類・両生類",
+    "floor": 52,
+    "area": "溶岩湖",
+    "base": "溶岩亀",
+    "variant": 3
+  },
+  "health": 831,
+  "damage": 38,
+  "speed": 0.18,
+  "xp": 768,
+  "eyeStyle": "vanilla",
+  "width": 5.1,
+  "height": 3.3
+}

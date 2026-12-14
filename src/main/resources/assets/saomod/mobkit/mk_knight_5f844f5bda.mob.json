@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_5f844f5bda",
+  "name": "《処刑場の主》斧鬼",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 77,
+    "area": "処刑場",
+    "base": "斧鬼",
+    "variant": 3
+  },
+  "health": 1085,
+  "damage": 74,
+  "speed": 0.29,
+  "xp": 528,
+  "eyeStyle": "vanilla",
+  "width": 3.3,
+  "height": 5.94
+}

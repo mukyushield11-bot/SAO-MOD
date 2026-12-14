@@ -1,0 +1,19 @@
+{
+  "id": "mk_reptile_ea32ce3ae9",
+  "name": "氷柱の氷牙蛇",
+  "template": "wolf",
+  "source": {
+    "category": "爬虫類・両生類",
+    "floor": 46,
+    "area": "氷窟",
+    "base": "氷牙蛇",
+    "variant": 1
+  },
+  "health": 265,
+  "damage": 20,
+  "speed": 0.336,
+  "xp": 116,
+  "eyeStyle": "vanilla",
+  "width": 1.378,
+  "height": 1.802
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_bird_0a4a6585e4",
+  "name": "天門の双翼オルセア",
+  "template": "bird",
+  "source": {
+    "category": "階層ボス",
+    "floor": 69,
+    "area": "天空橋",
+    "base": "天門の双翼オルセア",
+    "variant": 0
+  },
+  "health": 2922,
+  "damage": 32,
+  "speed": 0.24,
+  "xp": 3950,
+  "eyeStyle": "boss",
+  "width": 4.5,
+  "height": 9.9
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_tree_582242ea35",
+  "name": "灰燼の樹王アッシュ",
+  "template": "tree",
+  "source": {
+    "category": "階層ボス",
+    "floor": 53,
+    "area": "灰の森",
+    "base": "灰燼の樹王アッシュ",
+    "variant": 0
+  },
+  "health": 3355,
+  "damage": 27,
+  "speed": 0.17,
+  "xp": 3150,
+  "eyeStyle": "boss",
+  "width": 6.0,
+  "height": 12.75
+}

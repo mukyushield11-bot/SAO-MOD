@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_bd8410b9ac",
+  "name": "極夜の月狼ハティ",
+  "template": "wolf",
+  "source": {
+    "category": "階層ボス",
+    "floor": 47,
+    "area": "極夜",
+    "base": "極夜の月狼ハティ",
+    "variant": 0
+  },
+  "health": 2295,
+  "damage": 24,
+  "speed": 0.3,
+  "xp": 2850,
+  "eyeStyle": "boss",
+  "width": 4.25,
+  "height": 6.4
+}

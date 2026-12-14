@@ -1,0 +1,19 @@
+{
+  "id": "mk_slime_26a9956e97",
+  "name": "ポイズンスライム",
+  "template": "slime",
+  "source": {
+    "category": "スライム",
+    "floor": 1,
+    "area": "草原",
+    "base": "アクアスライム",
+    "variant": 1
+  },
+  "health": 20,
+  "damage": 4,
+  "speed": 0.24,
+  "xp": 10,
+  "eyeStyle": "none",
+  "width": 1.05,
+  "height": 0.55
+}

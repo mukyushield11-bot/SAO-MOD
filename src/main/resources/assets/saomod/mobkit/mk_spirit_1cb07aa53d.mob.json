@@ -1,0 +1,19 @@
+{
+  "id": "mk_spirit_1cb07aa53d",
+  "name": "水飛沫の精",
+  "template": "wolf",
+  "source": {
+    "category": "精霊",
+    "floor": 20,
+    "area": "大瀑布",
+    "base": "水飛沫の精",
+    "variant": 0
+  },
+  "health": 88,
+  "damage": 9,
+  "speed": 0.34,
+  "xp": 32,
+  "eyeStyle": "vanilla",
+  "width": 1.05,
+  "height": 1.65
+}

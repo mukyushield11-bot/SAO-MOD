@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_6829c14bf1",
+  "name": "牙鎧・地底牛",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 40,
+    "area": "地底王国",
+    "base": "地底牛",
+    "variant": 2
+  },
+  "health": 258,
+  "damage": 19,
+  "speed": 0.235,
+  "xp": 78,
+  "eyeStyle": "vanilla",
+  "width": 1.4,
+  "height": 1.848
+}

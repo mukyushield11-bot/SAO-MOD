@@ -1,0 +1,19 @@
+{
+  "id": "mk_rabbit_8ba03c7e83",
+  "name": "ブレードラビット",
+  "template": "rabbit",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 2,
+    "area": "牧草地",
+    "base": "ホーンラビット",
+    "variant": 2
+  },
+  "health": 39,
+  "damage": 6,
+  "speed": 0.338,
+  "xp": 21,
+  "eyeStyle": "vanilla",
+  "width": 0.672,
+  "height": 0.952
+}

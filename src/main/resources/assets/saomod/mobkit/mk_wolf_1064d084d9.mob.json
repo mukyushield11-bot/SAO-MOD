@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_1064d084d9",
+  "name": "剛角・赤毛猿",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 54,
+    "area": "噴気谷",
+    "base": "赤毛猿",
+    "variant": 2
+  },
+  "health": 294,
+  "damage": 23,
+  "speed": 0.32,
+  "xp": 99,
+  "eyeStyle": "vanilla",
+  "width": 0.952,
+  "height": 1.512
+}

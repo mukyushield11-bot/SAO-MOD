@@ -1,0 +1,19 @@
+{
+  "id": "mk_aquatic_d979eff878",
+  "name": "清流のソードフィッシュ",
+  "template": "wolf",
+  "source": {
+    "category": "水棲生物",
+    "floor": 4,
+    "area": "水路",
+    "base": "ソードフィッシュ",
+    "variant": 1
+  },
+  "health": 39,
+  "damage": 8,
+  "speed": 0.357,
+  "xp": 32,
+  "eyeStyle": "vanilla",
+  "width": 1.166,
+  "height": 1.166
+}

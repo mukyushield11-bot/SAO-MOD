@@ -1,0 +1,19 @@
+{
+  "id": "mk_bird_5c89325de2",
+  "name": "《浮島の災厄》ハーピー",
+  "template": "wolf",
+  "source": {
+    "category": "鳥・飛行生物",
+    "floor": 66,
+    "area": "浮島",
+    "base": "ハーピー",
+    "variant": 3
+  },
+  "health": 1004,
+  "damage": 49,
+  "speed": 0.44,
+  "xp": 936,
+  "eyeStyle": "vanilla",
+  "width": 3.6,
+  "height": 5.7
+}

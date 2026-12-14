@@ -1,0 +1,19 @@
+{
+  "id": "mk_golem_78e1a75e98",
+  "name": "《氷窟の覇者》氷柱ゴーレム",
+  "template": "golem",
+  "source": {
+    "category": "ゴーレム・機械",
+    "floor": 46,
+    "area": "氷窟",
+    "base": "氷柱ゴーレム",
+    "variant": 3
+  },
+  "health": 1040,
+  "damage": 43,
+  "speed": 0.2,
+  "xp": 720,
+  "eyeStyle": "vanilla",
+  "width": 4.8,
+  "height": 7.8
+}

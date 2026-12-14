@@ -1,0 +1,19 @@
+{
+  "id": "mk_reptile_68773a9643",
+  "name": "猛毒の沼蛇",
+  "template": "wolf",
+  "source": {
+    "category": "爬虫類・両生類",
+    "floor": 8,
+    "area": "毒沼",
+    "base": "沼蛇",
+    "variant": 1
+  },
+  "health": 59,
+  "damage": 8,
+  "speed": 0.294,
+  "xp": 40,
+  "eyeStyle": "vanilla",
+  "width": 1.378,
+  "height": 1.696
+}

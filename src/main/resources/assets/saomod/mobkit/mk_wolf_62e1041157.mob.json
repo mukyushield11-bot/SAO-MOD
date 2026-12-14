@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_62e1041157",
+  "name": "鋼爪・墓荒らし犬",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 71,
+    "area": "墓地",
+    "base": "墓荒らし犬",
+    "variant": 2
+  },
+  "health": 371,
+  "damage": 28,
+  "speed": 0.31,
+  "xp": 123,
+  "eyeStyle": "vanilla",
+  "width": 0.952,
+  "height": 1.176
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_slime_54f44ad2b0",
+  "name": "分裂・マグマスライム",
+  "template": "slime",
+  "source": {
+    "category": "スライム",
+    "floor": 52,
+    "area": "溶岩湖",
+    "base": "マグマスライム",
+    "variant": 2
+  },
+  "health": 175,
+  "damage": 16,
+  "speed": 0.231,
+  "xp": 180,
+  "eyeStyle": "none",
+  "width": 1.098,
+  "height": 0.784
+}

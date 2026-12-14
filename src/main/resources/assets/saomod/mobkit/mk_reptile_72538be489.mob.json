@@ -1,0 +1,19 @@
+{
+  "id": "mk_reptile_72538be489",
+  "name": "大山椒魚",
+  "template": "fish",
+  "source": {
+    "category": "爬虫類・両生類",
+    "floor": 15,
+    "area": "湖畔",
+    "base": "大山椒魚",
+    "variant": 0
+  },
+  "health": 73,
+  "damage": 8,
+  "speed": 0.24,
+  "xp": 27,
+  "eyeStyle": "vanilla",
+  "width": 1.2,
+  "height": 0.8
+}

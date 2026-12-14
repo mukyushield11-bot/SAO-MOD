@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_af1a8f714e",
+  "name": "牙鎧・血牙虎",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 94,
+    "area": "血晶野",
+    "base": "血牙虎",
+    "variant": 2
+  },
+  "health": 539,
+  "damage": 39,
+  "speed": 0.338,
+  "xp": 159,
+  "eyeStyle": "vanilla",
+  "width": 1.232,
+  "height": 1.456
+}

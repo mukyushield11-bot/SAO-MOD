@@ -1,0 +1,19 @@
+{
+  "id": "mk_rabbit_512b8dfe12",
+  "name": "ホーンラビット",
+  "template": "rabbit",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 2,
+    "area": "牧草地",
+    "base": "ホーンラビット",
+    "variant": 0
+  },
+  "health": 23,
+  "damage": 4,
+  "speed": 0.36,
+  "xp": 7,
+  "eyeStyle": "vanilla",
+  "width": 0.6,
+  "height": 0.85
+}

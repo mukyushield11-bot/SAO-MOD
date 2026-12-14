@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_319bd3776a",
+  "name": "骸骨猟犬",
+  "template": "wolf",
+  "source": {
+    "category": "アンデッド",
+    "floor": 56,
+    "area": "火葬場",
+    "base": "骸骨猟犬",
+    "variant": 0
+  },
+  "health": 160,
+  "damage": 16,
+  "speed": 0.36,
+  "xp": 34,
+  "eyeStyle": "vanilla",
+  "width": 0.7,
+  "height": 1.0
+}

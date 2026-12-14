@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_4148b9bf9a",
+  "name": "霜壁の凍死騎士",
+  "template": "knight",
+  "source": {
+    "category": "アンデッド",
+    "floor": 44,
+    "area": "雪砦",
+    "base": "凍死騎士",
+    "variant": 1
+  },
+  "health": 200,
+  "damage": 18,
+  "speed": 0.263,
+  "xp": 56,
+  "eyeStyle": "vanilla",
+  "width": 0.848,
+  "height": 2.173
+}

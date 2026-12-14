@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_3518d3ca8a",
+  "name": "灼鉄王フェロス",
+  "template": "wolf",
+  "source": {
+    "category": "階層ボス",
+    "floor": 58,
+    "area": "黒鉄工廠",
+    "base": "灼鉄王フェロス",
+    "variant": 0
+  },
+  "health": 3255,
+  "damage": 28,
+  "speed": 0.2,
+  "xp": 3400,
+  "eyeStyle": "boss",
+  "width": 5.5,
+  "height": 11.1
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_aquatic_5fd1fbdb3f",
+  "name": "帯電クラゲ",
+  "template": "wolf",
+  "source": {
+    "category": "水棲生物",
+    "floor": 68,
+    "area": "雷雲",
+    "base": "帯電クラゲ",
+    "variant": 0
+  },
+  "health": 322,
+  "damage": 29,
+  "speed": 0.2,
+  "xp": 80,
+  "eyeStyle": "vanilla",
+  "width": 1.3,
+  "height": 1.6
+}

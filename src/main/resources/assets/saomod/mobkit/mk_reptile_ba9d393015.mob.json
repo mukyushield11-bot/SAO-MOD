@@ -1,0 +1,19 @@
+{
+  "id": "mk_reptile_ba9d393015",
+  "name": "鋼鱗・火蜥蜴",
+  "template": "wolf",
+  "source": {
+    "category": "爬虫類・両生類",
+    "floor": 51,
+    "area": "火山麓",
+    "base": "火蜥蜴",
+    "variant": 2
+  },
+  "health": 378,
+  "damage": 28,
+  "speed": 0.32,
+  "xp": 189,
+  "eyeStyle": "vanilla",
+  "width": 1.456,
+  "height": 1.176
+}

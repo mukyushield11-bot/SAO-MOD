@@ -1,0 +1,19 @@
+{
+  "id": "mk_boar_408bfbdff2",
+  "name": "鉄甲犀",
+  "template": "boar",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 58,
+    "area": "黒鉄工廠",
+    "base": "鉄甲犀",
+    "variant": 0
+  },
+  "health": 237,
+  "damage": 20,
+  "speed": 0.27,
+  "xp": 35,
+  "eyeStyle": "vanilla",
+  "width": 1.6,
+  "height": 1.85
+}

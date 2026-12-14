@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_d613e9a282",
+  "name": "鋼爪・灰狼",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 53,
+    "area": "灰の森",
+    "base": "灰狼",
+    "variant": 2
+  },
+  "health": 305,
+  "damage": 24,
+  "speed": 0.31,
+  "xp": 96,
+  "eyeStyle": "vanilla",
+  "width": 1.064,
+  "height": 1.344
+}

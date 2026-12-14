@@ -1,0 +1,19 @@
+{
+  "id": "mk_mimic_414a95224b",
+  "name": "無音の無貌兵",
+  "template": "knight",
+  "source": {
+    "category": "擬態・異形",
+    "floor": 93,
+    "area": "無音都市",
+    "base": "無貌兵",
+    "variant": 1
+  },
+  "health": 585,
+  "damage": 48,
+  "speed": 0.315,
+  "xp": 108,
+  "eyeStyle": "vanilla",
+  "width": 0.869,
+  "height": 2.099
+}

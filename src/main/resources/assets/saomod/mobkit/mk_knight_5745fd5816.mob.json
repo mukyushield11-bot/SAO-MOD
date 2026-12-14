@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_5745fd5816",
+  "name": "鎧骨・首無し騎士",
+  "template": "knight",
+  "source": {
+    "category": "アンデッド",
+    "floor": 77,
+    "area": "処刑場",
+    "base": "首無し騎士",
+    "variant": 2
+  },
+  "health": 396,
+  "damage": 31,
+  "speed": 0.244,
+  "xp": 132,
+  "eyeStyle": "vanilla",
+  "width": 0.952,
+  "height": 2.184
+}

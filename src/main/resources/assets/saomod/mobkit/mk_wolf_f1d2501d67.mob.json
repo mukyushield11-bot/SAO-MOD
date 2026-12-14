@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_f1d2501d67",
+  "name": "《闇市場の主》化け狸",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 78,
+    "area": "闇市場",
+    "base": "化け狸",
+    "variant": 3
+  },
+  "health": 819,
+  "damage": 41,
+  "speed": 0.32,
+  "xp": 540,
+  "eyeStyle": "vanilla",
+  "width": 2.25,
+  "height": 2.55
+}

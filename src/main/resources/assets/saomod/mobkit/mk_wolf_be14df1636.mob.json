@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_be14df1636",
+  "name": "灼日の金獅子",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 30,
+    "area": "太陽神殿",
+    "base": "金獅子",
+    "variant": 1
+  },
+  "health": 166,
+  "damage": 16,
+  "speed": 0.357,
+  "xp": 42,
+  "eyeStyle": "vanilla",
+  "width": 1.166,
+  "height": 1.537
+}

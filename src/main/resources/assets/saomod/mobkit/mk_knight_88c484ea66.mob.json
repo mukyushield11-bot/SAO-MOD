@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_88c484ea66",
+  "name": "看守オーガ",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 37,
+    "area": "獄舎",
+    "base": "看守オーガ",
+    "variant": 0
+  },
+  "health": 209,
+  "damage": 22,
+  "speed": 0.25,
+  "xp": 24,
+  "eyeStyle": "vanilla",
+  "width": 1.22,
+  "height": 2.12
+}

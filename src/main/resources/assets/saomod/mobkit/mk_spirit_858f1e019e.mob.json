@@ -1,0 +1,19 @@
+{
+  "id": "mk_spirit_858f1e019e",
+  "name": "結晶・雪女",
+  "template": "wolf",
+  "source": {
+    "category": "精霊",
+    "floor": 47,
+    "area": "極夜",
+    "base": "雪女",
+    "variant": 2
+  },
+  "health": 353,
+  "damage": 27,
+  "speed": 0.32,
+  "xp": 177,
+  "eyeStyle": "vanilla",
+  "width": 1.12,
+  "height": 2.072
+}

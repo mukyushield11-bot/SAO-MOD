@@ -1,0 +1,19 @@
+{
+  "id": "mk_bird_eca4b995a4",
+  "name": "鉤爪・岩燕",
+  "template": "wolf",
+  "source": {
+    "category": "鳥・飛行生物",
+    "floor": 9,
+    "area": "峡谷",
+    "base": "岩燕",
+    "variant": 2
+  },
+  "health": 74,
+  "damage": 8,
+  "speed": 0.451,
+  "xp": 63,
+  "eyeStyle": "vanilla",
+  "width": 1.008,
+  "height": 1.232
+}

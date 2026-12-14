@@ -1,0 +1,19 @@
+{
+  "id": "mk_mimic_80911ed367",
+  "name": "盾箱ミミック",
+  "template": "chest",
+  "source": {
+    "category": "擬態・異形",
+    "floor": 6,
+    "area": "地下迷宮",
+    "base": "ミミック",
+    "variant": 2
+  },
+  "health": 96,
+  "damage": 14,
+  "speed": 0.259,
+  "xp": 33,
+  "eyeStyle": "vanilla",
+  "width": 1.176,
+  "height": 1.176
+}

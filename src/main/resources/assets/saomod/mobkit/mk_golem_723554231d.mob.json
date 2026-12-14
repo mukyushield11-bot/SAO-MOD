@@ -1,0 +1,19 @@
+{
+  "id": "mk_golem_723554231d",
+  "name": "《天文塔の覇者》天球儀兵",
+  "template": "knight",
+  "source": {
+    "category": "ゴーレム・機械",
+    "floor": 88,
+    "area": "天文塔",
+    "base": "天球儀兵",
+    "variant": 3
+  },
+  "health": 2661,
+  "damage": 77,
+  "speed": 0.25,
+  "xp": 1224,
+  "eyeStyle": "vanilla",
+  "width": 4.5,
+  "height": 7.8
+}

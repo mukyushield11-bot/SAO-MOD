@@ -1,0 +1,19 @@
+{
+  "id": "mk_spirit_dd616b3528",
+  "name": "暴走・水草の精",
+  "template": "wolf",
+  "source": {
+    "category": "精霊",
+    "floor": 15,
+    "area": "湖畔",
+    "base": "水草の精",
+    "variant": 2
+  },
+  "health": 114,
+  "damage": 11,
+  "speed": 0.282,
+  "xp": 81,
+  "eyeStyle": "vanilla",
+  "width": 1.12,
+  "height": 1.792
+}

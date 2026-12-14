@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_5032bfe733",
+  "name": "呪印・冥界の番兵",
+  "template": "knight",
+  "source": {
+    "category": "悪魔・魔獣",
+    "floor": 80,
+    "area": "冥府",
+    "base": "冥界の番兵",
+    "variant": 2
+  },
+  "health": 464,
+  "damage": 39,
+  "speed": 0.216,
+  "xp": 138,
+  "eyeStyle": "vanilla",
+  "width": 1.064,
+  "height": 2.576
+}

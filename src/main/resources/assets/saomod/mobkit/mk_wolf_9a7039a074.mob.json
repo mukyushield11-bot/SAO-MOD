@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_9a7039a074",
+  "name": "百箱喰らいマルク",
+  "template": "wolf",
+  "source": {
+    "category": "階層ボス",
+    "floor": 6,
+    "area": "地下迷宮",
+    "base": "百箱喰らいマルク",
+    "variant": 0
+  },
+  "health": 634,
+  "damage": 10,
+  "speed": 0.21,
+  "xp": 800,
+  "eyeStyle": "boss",
+  "width": 6.0,
+  "height": 7.25
+}

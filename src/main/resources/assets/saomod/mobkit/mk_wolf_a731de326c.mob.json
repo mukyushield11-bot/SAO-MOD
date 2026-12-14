@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_a731de326c",
+  "name": "王墓の屍犬",
+  "template": "wolf",
+  "source": {
+    "category": "アンデッド",
+    "floor": 26,
+    "area": "王墓",
+    "base": "屍犬",
+    "variant": 1
+  },
+  "health": 107,
+  "damage": 11,
+  "speed": 0.357,
+  "xp": 38,
+  "eyeStyle": "vanilla",
+  "width": 0.742,
+  "height": 1.007
+}

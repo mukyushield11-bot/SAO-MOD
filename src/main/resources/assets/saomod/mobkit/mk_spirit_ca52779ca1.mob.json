@@ -1,0 +1,19 @@
+{
+  "id": "mk_spirit_ca52779ca1",
+  "name": "蜃気楼の精",
+  "template": "wolf",
+  "source": {
+    "category": "精霊",
+    "floor": 27,
+    "area": "熱砂",
+    "base": "蜃気楼の精",
+    "variant": 0
+  },
+  "health": 117,
+  "damage": 12,
+  "speed": 0.36,
+  "xp": 39,
+  "eyeStyle": "vanilla",
+  "width": 1.1,
+  "height": 1.7
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_5b6fcf4398",
+  "name": "《地底王国の主》地底牛",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 40,
+    "area": "地底王国",
+    "base": "地底牛",
+    "variant": 3
+  },
+  "health": 517,
+  "damage": 27,
+  "speed": 0.25,
+  "xp": 312,
+  "eyeStyle": "vanilla",
+  "width": 3.75,
+  "height": 4.95
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_9100bd93d4",
+  "name": "《霧街の主》霧猫",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 72,
+    "area": "霧街",
+    "base": "霧猫",
+    "variant": 3
+  },
+  "health": 734,
+  "damage": 40,
+  "speed": 0.38,
+  "xp": 504,
+  "eyeStyle": "vanilla",
+  "width": 1.95,
+  "height": 2.25
+}

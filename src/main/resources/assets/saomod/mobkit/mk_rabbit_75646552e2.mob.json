@@ -1,0 +1,19 @@
+{
+  "id": "mk_rabbit_75646552e2",
+  "name": "《銅脈の主》銅角兎",
+  "template": "rabbit",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 32,
+    "area": "銅脈",
+    "base": "銅角兎",
+    "variant": 3
+  },
+  "health": 320,
+  "damage": 20,
+  "speed": 0.36,
+  "xp": 264,
+  "eyeStyle": "vanilla",
+  "width": 1.8,
+  "height": 2.55
+}

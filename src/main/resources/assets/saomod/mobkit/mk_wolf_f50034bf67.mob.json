@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_f50034bf67",
+  "name": "ボグゾンビ",
+  "template": "knight",
+  "source": {
+    "category": "アンデッド",
+    "floor": 14,
+    "area": "泥炭地",
+    "base": "ボグゾンビ",
+    "variant": 0
+  },
+  "health": 66,
+  "damage": 8,
+  "speed": 0.21,
+  "xp": 13,
+  "eyeStyle": "vanilla",
+  "width": 0.75,
+  "height": 1.9
+}

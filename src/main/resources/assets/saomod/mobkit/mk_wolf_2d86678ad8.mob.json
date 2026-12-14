@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_2d86678ad8",
+  "name": "《針葉樹林の主》雪豹",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 42,
+    "area": "針葉樹林",
+    "base": "雪豹",
+    "variant": 3
+  },
+  "health": 500,
+  "damage": 32,
+  "speed": 0.38,
+  "xp": 324,
+  "eyeStyle": "vanilla",
+  "width": 3.0,
+  "height": 3.45
+}

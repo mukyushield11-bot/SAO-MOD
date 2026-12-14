@@ -1,0 +1,19 @@
+{
+  "id": "mk_bird_7170215eff",
+  "name": "《峡谷の覇者》岩燕",
+  "template": "wolf",
+  "source": {
+    "category": "鳥・飛行生物",
+    "floor": 9,
+    "area": "峡谷",
+    "base": "岩燕",
+    "variant": 3
+  },
+  "health": 149,
+  "damage": 12,
+  "speed": 0.48,
+  "xp": 252,
+  "eyeStyle": "vanilla",
+  "width": 2.7,
+  "height": 3.3
+}

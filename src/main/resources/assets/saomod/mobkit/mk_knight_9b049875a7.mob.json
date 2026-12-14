@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_9b049875a7",
+  "name": "黒衣・月の司祭",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 88,
+    "area": "天文塔",
+    "base": "月の司祭",
+    "variant": 2
+  },
+  "health": 576,
+  "damage": 53,
+  "speed": 0.282,
+  "xp": 150,
+  "eyeStyle": "vanilla",
+  "width": 0.762,
+  "height": 2.128
+}

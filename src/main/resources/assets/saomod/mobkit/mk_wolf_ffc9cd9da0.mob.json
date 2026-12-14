@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_ffc9cd9da0",
+  "name": "炭喰い犬",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 35,
+    "area": "鍛冶街",
+    "base": "炭喰い犬",
+    "variant": 0
+  },
+  "health": 110,
+  "damage": 10,
+  "speed": 0.33,
+  "xp": 23,
+  "eyeStyle": "vanilla",
+  "width": 0.85,
+  "height": 1.0
+}

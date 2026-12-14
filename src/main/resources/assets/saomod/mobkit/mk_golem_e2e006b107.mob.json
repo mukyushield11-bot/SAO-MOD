@@ -1,0 +1,19 @@
+{
+  "id": "mk_golem_e2e006b107",
+  "name": "攻城人形",
+  "template": "golem",
+  "source": {
+    "category": "ゴーレム・機械",
+    "floor": 25,
+    "area": "荒城",
+    "base": "攻城人形",
+    "variant": 0
+  },
+  "health": 179,
+  "damage": 15,
+  "speed": 0.2,
+  "xp": 39,
+  "eyeStyle": "vanilla",
+  "width": 1.6,
+  "height": 2.5
+}

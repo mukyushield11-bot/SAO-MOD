@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_dc97c652e1",
+  "name": "氷柱の氷爪熊",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 46,
+    "area": "氷窟",
+    "base": "氷爪熊",
+    "variant": 1
+  },
+  "health": 244,
+  "damage": 21,
+  "speed": 0.294,
+  "xp": 58,
+  "eyeStyle": "vanilla",
+  "width": 1.325,
+  "height": 1.643
+}

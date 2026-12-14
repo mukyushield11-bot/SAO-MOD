@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_81cfb69baa",
+  "name": "《獄舎の主》鎖狼",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 37,
+    "area": "獄舎",
+    "base": "鎖狼",
+    "variant": 3
+  },
+  "health": 420,
+  "damage": 24,
+  "speed": 0.32,
+  "xp": 288,
+  "eyeStyle": "vanilla",
+  "width": 2.7,
+  "height": 3.45
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_debab30fdb",
+  "name": "太古の化石兵",
+  "template": "knight",
+  "source": {
+    "category": "アンデッド",
+    "floor": 36,
+    "area": "化石層",
+    "base": "化石兵",
+    "variant": 1
+  },
+  "health": 170,
+  "damage": 14,
+  "speed": 0.231,
+  "xp": 48,
+  "eyeStyle": "vanilla",
+  "width": 0.901,
+  "height": 2.12
+}

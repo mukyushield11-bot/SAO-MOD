@@ -1,0 +1,19 @@
+{
+  "id": "mk_mimic_db6a00a257",
+  "name": "《忘却城の災厄》記憶喰い",
+  "template": "knight",
+  "source": {
+    "category": "擬態・異形",
+    "floor": 97,
+    "area": "忘却城",
+    "base": "記憶喰い",
+    "variant": 3
+  },
+  "health": 1581,
+  "damage": 88,
+  "speed": 0.3,
+  "xp": 672,
+  "eyeStyle": "vanilla",
+  "width": 3.15,
+  "height": 5.25
+}

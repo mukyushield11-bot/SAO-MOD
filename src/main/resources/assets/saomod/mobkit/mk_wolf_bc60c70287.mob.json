@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_bc60c70287",
+  "name": "熔岩巨亀ガメル",
+  "template": "wolf",
+  "source": {
+    "category": "階層ボス",
+    "floor": 52,
+    "area": "溶岩湖",
+    "base": "熔岩巨亀ガメル",
+    "variant": 0
+  },
+  "health": 3414,
+  "damage": 26,
+  "speed": 0.18,
+  "xp": 3100,
+  "eyeStyle": "boss",
+  "width": 6.0,
+  "height": 6.25
+}

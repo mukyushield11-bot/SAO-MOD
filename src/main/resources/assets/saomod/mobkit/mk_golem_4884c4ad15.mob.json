@@ -1,0 +1,19 @@
+{
+  "id": "mk_golem_4884c4ad15",
+  "name": "塩晶の塩の巨像",
+  "template": "golem",
+  "source": {
+    "category": "ゴーレム・機械",
+    "floor": 23,
+    "area": "塩湖",
+    "base": "塩の巨像",
+    "variant": 1
+  },
+  "health": 202,
+  "damage": 14,
+  "speed": 0.189,
+  "xp": 74,
+  "eyeStyle": "vanilla",
+  "width": 1.59,
+  "height": 2.756
+}

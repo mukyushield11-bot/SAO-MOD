@@ -1,0 +1,19 @@
+{
+  "id": "mk_mimic_0c0e89bacf",
+  "name": "反転の迷い子の影",
+  "template": "knight",
+  "source": {
+    "category": "擬態・異形",
+    "floor": 92,
+    "area": "逆さの森",
+    "base": "迷い子の影",
+    "variant": 1
+  },
+  "health": 501,
+  "damage": 41,
+  "speed": 0.378,
+  "xp": 108,
+  "eyeStyle": "vanilla",
+  "width": 0.657,
+  "height": 1.431
+}

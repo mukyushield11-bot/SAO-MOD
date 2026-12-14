@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_f43118131d",
+  "name": "天嶺の神獣アルビオン",
+  "template": "wolf",
+  "source": {
+    "category": "階層ボス",
+    "floor": 50,
+    "area": "霊峰",
+    "base": "天嶺の神獣アルビオン",
+    "variant": 0
+  },
+  "health": 2420,
+  "damage": 26,
+  "speed": 0.3,
+  "xp": 3000,
+  "eyeStyle": "boss",
+  "width": 4.25,
+  "height": 6.4
+}

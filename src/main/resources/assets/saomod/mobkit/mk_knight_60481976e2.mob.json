@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_60481976e2",
+  "name": "《黒鉄工廠の災厄》炉番小鬼",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 58,
+    "area": "黒鉄工廠",
+    "base": "炉番小鬼",
+    "variant": 3
+  },
+  "health": 751,
+  "damage": 54,
+  "speed": 0.33,
+  "xp": 420,
+  "eyeStyle": "vanilla",
+  "width": 1.86,
+  "height": 4.44
+}

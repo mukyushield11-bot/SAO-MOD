@@ -1,0 +1,19 @@
+{
+  "id": "mk_rabbit_6ae4c3f048",
+  "name": "銅角兎",
+  "template": "rabbit",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 32,
+    "area": "銅脈",
+    "base": "銅角兎",
+    "variant": 0
+  },
+  "health": 94,
+  "damage": 9,
+  "speed": 0.36,
+  "xp": 22,
+  "eyeStyle": "vanilla",
+  "width": 0.6,
+  "height": 0.85
+}

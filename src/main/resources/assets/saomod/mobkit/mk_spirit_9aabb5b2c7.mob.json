@@ -1,0 +1,19 @@
+{
+  "id": "mk_spirit_9aabb5b2c7",
+  "name": "《黄昏宮の覇者》夕焼けの精",
+  "template": "wolf",
+  "source": {
+    "category": "精霊",
+    "floor": 86,
+    "area": "黄昏宮",
+    "base": "夕焼けの精",
+    "variant": 3
+  },
+  "health": 1350,
+  "damage": 65,
+  "speed": 0.36,
+  "xp": 1176,
+  "eyeStyle": "vanilla",
+  "width": 3.3,
+  "height": 5.4
+}

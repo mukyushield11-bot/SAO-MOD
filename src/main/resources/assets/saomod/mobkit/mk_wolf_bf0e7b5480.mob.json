@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_bf0e7b5480",
+  "name": "砂岩の岩羊",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 28,
+    "area": "石柱群",
+    "base": "岩羊",
+    "variant": 1
+  },
+  "health": 130,
+  "damage": 11,
+  "speed": 0.347,
+  "xp": 40,
+  "eyeStyle": "vanilla",
+  "width": 0.901,
+  "height": 1.325
+}

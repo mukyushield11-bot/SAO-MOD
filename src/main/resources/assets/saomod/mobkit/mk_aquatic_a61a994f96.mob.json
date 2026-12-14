@@ -1,0 +1,19 @@
+{
+  "id": "mk_aquatic_a61a994f96",
+  "name": "渦巻・ソードフィッシュ",
+  "template": "wolf",
+  "source": {
+    "category": "水棲生物",
+    "floor": 4,
+    "area": "水路",
+    "base": "ソードフィッシュ",
+    "variant": 2
+  },
+  "health": 49,
+  "damage": 9,
+  "speed": 0.32,
+  "xp": 48,
+  "eyeStyle": "vanilla",
+  "width": 1.232,
+  "height": 1.232
+}

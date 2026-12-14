@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_c7c69eec04",
+  "name": "《隊商路の災厄》砂賊",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 22,
+    "area": "隊商路",
+    "base": "砂賊",
+    "variant": 3
+  },
+  "health": 330,
+  "damage": 29,
+  "speed": 0.34,
+  "xp": 204,
+  "eyeStyle": "vanilla",
+  "width": 2.34,
+  "height": 5.4
+}

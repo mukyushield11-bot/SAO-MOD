@@ -1,0 +1,19 @@
+{
+  "id": "mk_aquatic_b988f0f955",
+  "name": "鉄鰭・虹色魚",
+  "template": "fish",
+  "source": {
+    "category": "水棲生物",
+    "floor": 61,
+    "area": "珊瑚礁",
+    "base": "虹色魚",
+    "variant": 2
+  },
+  "health": 378,
+  "damage": 23,
+  "speed": 0.301,
+  "xp": 219,
+  "eyeStyle": "vanilla",
+  "width": 1.008,
+  "height": 1.344
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_a1f3a512dc",
+  "name": "雪崩のイエティ",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 45,
+    "area": "白峰",
+    "base": "イエティ",
+    "variant": 1
+  },
+  "health": 327,
+  "damage": 31,
+  "speed": 0.304,
+  "xp": 56,
+  "eyeStyle": "vanilla",
+  "width": 1.272,
+  "height": 2.226
+}

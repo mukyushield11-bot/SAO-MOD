@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_7b2e55a217",
+  "name": "焼け焦げた亡者",
+  "template": "knight",
+  "source": {
+    "category": "アンデッド",
+    "floor": 56,
+    "area": "火葬場",
+    "base": "焼け焦げた亡者",
+    "variant": 0
+  },
+  "health": 166,
+  "damage": 16,
+  "speed": 0.23,
+  "xp": 34,
+  "eyeStyle": "vanilla",
+  "width": 0.72,
+  "height": 1.95
+}

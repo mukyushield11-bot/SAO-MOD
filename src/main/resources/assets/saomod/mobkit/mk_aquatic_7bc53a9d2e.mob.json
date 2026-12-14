@@ -1,0 +1,19 @@
+{
+  "id": "mk_aquatic_7bc53a9d2e",
+  "name": "鉄砲魚",
+  "template": "fish",
+  "source": {
+    "category": "水棲生物",
+    "floor": 15,
+    "area": "湖畔",
+    "base": "鉄砲魚",
+    "variant": 0
+  },
+  "health": 59,
+  "damage": 7,
+  "speed": 0.3,
+  "xp": 27,
+  "eyeStyle": "vanilla",
+  "width": 0.9,
+  "height": 1.0
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_3436970221",
+  "name": "牙鎧・リバーカワウソ",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 4,
+    "area": "水路",
+    "base": "リバーカワウソ",
+    "variant": 2
+  },
+  "health": 54,
+  "damage": 8,
+  "speed": 0.282,
+  "xp": 24,
+  "eyeStyle": "vanilla",
+  "width": 0.784,
+  "height": 0.784
+}

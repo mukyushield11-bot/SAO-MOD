@@ -1,0 +1,19 @@
+{
+  "id": "mk_golem_b4a25d7fb1",
+  "name": "《風車丘の覇者》風車人形",
+  "template": "golem",
+  "source": {
+    "category": "ゴーレム・機械",
+    "floor": 67,
+    "area": "風車丘",
+    "base": "風車人形",
+    "variant": 3
+  },
+  "health": 1597,
+  "damage": 55,
+  "speed": 0.27,
+  "xp": 972,
+  "eyeStyle": "vanilla",
+  "width": 3.9,
+  "height": 7.2
+}

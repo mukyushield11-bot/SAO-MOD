@@ -1,0 +1,19 @@
+{
+  "id": "mk_dragon_7c09e6b27b",
+  "name": "鎧骨・竜骨兵",
+  "template": "knight",
+  "source": {
+    "category": "アンデッド",
+    "floor": 59,
+    "area": "竜骨道",
+    "base": "竜骨兵",
+    "variant": 2
+  },
+  "health": 310,
+  "damage": 25,
+  "speed": 0.254,
+  "xp": 105,
+  "eyeStyle": "vanilla",
+  "width": 0.896,
+  "height": 2.296
+}

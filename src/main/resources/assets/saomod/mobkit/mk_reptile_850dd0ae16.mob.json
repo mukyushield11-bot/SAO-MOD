@@ -1,0 +1,19 @@
+{
+  "id": "mk_reptile_850dd0ae16",
+  "name": "《火山麓の災厄》火蜥蜴",
+  "template": "wolf",
+  "source": {
+    "category": "爬虫類・両生類",
+    "floor": 51,
+    "area": "火山麓",
+    "base": "火蜥蜴",
+    "variant": 3
+  },
+  "health": 755,
+  "damage": 39,
+  "speed": 0.34,
+  "xp": 756,
+  "eyeStyle": "vanilla",
+  "width": 3.9,
+  "height": 3.15
+}

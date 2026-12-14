@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_d6f26fa580",
+  "name": "海賊ゴブリン",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 62,
+    "area": "暗礁",
+    "base": "海賊ゴブリン",
+    "variant": 0
+  },
+  "health": 231,
+  "damage": 27,
+  "speed": 0.34,
+  "xp": 37,
+  "eyeStyle": "vanilla",
+  "width": 0.62,
+  "height": 1.48
+}

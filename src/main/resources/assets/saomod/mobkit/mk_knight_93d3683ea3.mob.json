@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_93d3683ea3",
+  "name": "灼日の神殿衛兵",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 30,
+    "area": "太陽神殿",
+    "base": "神殿衛兵",
+    "variant": 1
+  },
+  "health": 189,
+  "damage": 21,
+  "speed": 0.304,
+  "xp": 42,
+  "eyeStyle": "vanilla",
+  "width": 0.89,
+  "height": 2.099
+}

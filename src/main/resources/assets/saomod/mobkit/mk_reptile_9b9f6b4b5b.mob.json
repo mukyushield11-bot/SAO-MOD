@@ -1,0 +1,19 @@
+{
+  "id": "mk_reptile_9b9f6b4b5b",
+  "name": "《氷窟の災厄》氷牙蛇",
+  "template": "wolf",
+  "source": {
+    "category": "爬虫類・両生類",
+    "floor": 46,
+    "area": "氷窟",
+    "base": "氷牙蛇",
+    "variant": 3
+  },
+  "health": 667,
+  "damage": 34,
+  "speed": 0.32,
+  "xp": 696,
+  "eyeStyle": "vanilla",
+  "width": 3.9,
+  "height": 5.1
+}

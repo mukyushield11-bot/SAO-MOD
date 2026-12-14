@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_708010d74f",
+  "name": "《光庭の主》金角鹿",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 82,
+    "area": "光庭",
+    "base": "金角鹿",
+    "variant": 3
+  },
+  "health": 894,
+  "damage": 46,
+  "speed": 0.37,
+  "xp": 564,
+  "eyeStyle": "vanilla",
+  "width": 2.85,
+  "height": 5.4
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_c954cec39b",
+  "name": "雪原ヤク",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 44,
+    "area": "雪砦",
+    "base": "雪原ヤク",
+    "variant": 0
+  },
+  "health": 170,
+  "damage": 15,
+  "speed": 0.25,
+  "xp": 28,
+  "eyeStyle": "vanilla",
+  "width": 1.3,
+  "height": 1.7
+}

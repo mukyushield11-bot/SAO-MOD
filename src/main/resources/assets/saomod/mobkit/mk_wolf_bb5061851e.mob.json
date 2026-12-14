@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_bb5061851e",
+  "name": "《竹林の災厄》竹槍猿",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 7,
+    "area": "竹林",
+    "base": "竹槍猿",
+    "variant": 3
+  },
+  "health": 138,
+  "damage": 14,
+  "speed": 0.32,
+  "xp": 108,
+  "eyeStyle": "vanilla",
+  "width": 2.4,
+  "height": 3.9
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_divine_c4d966105d",
+  "name": "《神獣園の主》麒麟",
+  "template": "wolf",
+  "source": {
+    "category": "神獣・天使",
+    "floor": 89,
+    "area": "神獣園",
+    "base": "麒麟",
+    "variant": 3
+  },
+  "health": 2183,
+  "damage": 74,
+  "speed": 0.36,
+  "xp": 1236,
+  "eyeStyle": "vanilla",
+  "width": 4.2,
+  "height": 7.2
+}

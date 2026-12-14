@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_52f5f1e837",
+  "name": "大鍛冶師ヴォルン",
+  "template": "wolf",
+  "source": {
+    "category": "階層ボス",
+    "floor": 35,
+    "area": "鍛冶街",
+    "base": "大鍛冶師ヴォルン",
+    "variant": 0
+  },
+  "health": 2119,
+  "damage": 20,
+  "speed": 0.2,
+  "xp": 2250,
+  "eyeStyle": "boss",
+  "width": 5.5,
+  "height": 11.1
+}

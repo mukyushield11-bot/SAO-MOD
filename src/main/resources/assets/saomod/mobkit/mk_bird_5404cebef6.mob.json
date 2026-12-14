@@ -1,0 +1,19 @@
+{
+  "id": "mk_bird_5404cebef6",
+  "name": "翼刃のゼフィロ",
+  "template": "bird",
+  "source": {
+    "category": "階層ボス",
+    "floor": 67,
+    "area": "風車丘",
+    "base": "翼刃のゼフィロ",
+    "variant": 0
+  },
+  "health": 2846,
+  "damage": 31,
+  "speed": 0.31,
+  "xp": 3850,
+  "eyeStyle": "boss",
+  "width": 6.0,
+  "height": 8.1
+}

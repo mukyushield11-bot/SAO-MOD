@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_b2786c18cf",
+  "name": "《白峰の災厄》イエティ",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 45,
+    "area": "白峰",
+    "base": "イエティ",
+    "variant": 3
+  },
+  "health": 823,
+  "damage": 54,
+  "speed": 0.29,
+  "xp": 336,
+  "eyeStyle": "vanilla",
+  "width": 3.6,
+  "height": 6.3
+}

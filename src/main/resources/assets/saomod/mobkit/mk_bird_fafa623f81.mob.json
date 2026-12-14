@@ -1,0 +1,19 @@
+{
+  "id": "mk_bird_fafa623f81",
+  "name": "《地下迷宮の主》シャドウバット",
+  "template": "wolf",
+  "source": {
+    "category": "鳥・飛行生物",
+    "floor": 6,
+    "area": "地下迷宮",
+    "base": "シャドウバット",
+    "variant": 3
+  },
+  "health": 113,
+  "damage": 11,
+  "speed": 0.42,
+  "xp": 216,
+  "eyeStyle": "vanilla",
+  "width": 3.0,
+  "height": 3.6
+}

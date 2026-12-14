@@ -1,0 +1,19 @@
+{
+  "id": "mk_spider_2254f1185c",
+  "name": "大蜘蛛アラクネア",
+  "template": "spider",
+  "source": {
+    "category": "階層ボス",
+    "floor": 16,
+    "area": "樹海",
+    "base": "大蜘蛛アラクネア",
+    "variant": 0
+  },
+  "health": 953,
+  "damage": 14,
+  "speed": 0.27,
+  "xp": 1300,
+  "eyeStyle": "boss",
+  "width": 6.0,
+  "height": 5.6
+}

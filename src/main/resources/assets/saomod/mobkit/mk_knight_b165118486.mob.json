@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_b165118486",
+  "name": "紅玉近衛兵",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 100,
+    "area": "紅玉宮",
+    "base": "紅玉近衛兵",
+    "variant": 0
+  },
+  "health": 480,
+  "damage": 46,
+  "speed": 0.31,
+  "xp": 56,
+  "eyeStyle": "vanilla",
+  "width": 0.88,
+  "height": 2.05
+}

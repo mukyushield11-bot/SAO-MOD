@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_f4086dc728",
+  "name": "双角悪魔",
+  "template": "knight",
+  "source": {
+    "category": "悪魔・魔獣",
+    "floor": 74,
+    "area": "魔城",
+    "base": "双角悪魔",
+    "variant": 0
+  },
+  "health": 236,
+  "damage": 25,
+  "speed": 0.28,
+  "xp": 43,
+  "eyeStyle": "vanilla",
+  "width": 0.85,
+  "height": 2.2
+}

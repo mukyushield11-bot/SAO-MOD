@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_4b524358cf",
+  "name": "赤土のグリズリー",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 9,
+    "area": "峡谷",
+    "base": "グリズリー",
+    "variant": 1
+  },
+  "health": 102,
+  "damage": 12,
+  "speed": 0.294,
+  "xp": 20,
+  "eyeStyle": "vanilla",
+  "width": 1.272,
+  "height": 1.59
+}

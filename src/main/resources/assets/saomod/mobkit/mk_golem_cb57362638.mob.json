@@ -1,0 +1,19 @@
+{
+  "id": "mk_golem_cb57362638",
+  "name": "魔導・攻城人形",
+  "template": "golem",
+  "source": {
+    "category": "ゴーレム・機械",
+    "floor": 25,
+    "area": "荒城",
+    "base": "攻城人形",
+    "variant": 2
+  },
+  "health": 304,
+  "damage": 21,
+  "speed": 0.184,
+  "xp": 117,
+  "eyeStyle": "vanilla",
+  "width": 1.792,
+  "height": 2.8
+}

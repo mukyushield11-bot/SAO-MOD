@@ -1,0 +1,19 @@
+{
+  "id": "mk_reptile_53e4feba91",
+  "name": "毒腺・砂潜り蛇",
+  "template": "wolf",
+  "source": {
+    "category": "爬虫類・両生類",
+    "floor": 21,
+    "area": "砂丘",
+    "base": "砂潜り蛇",
+    "variant": 2
+  },
+  "health": 160,
+  "damage": 14,
+  "speed": 0.301,
+  "xp": 99,
+  "eyeStyle": "vanilla",
+  "width": 1.456,
+  "height": 1.68
+}

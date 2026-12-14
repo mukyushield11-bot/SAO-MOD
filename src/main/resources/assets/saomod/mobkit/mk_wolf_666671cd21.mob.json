@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_666671cd21",
+  "name": "光冠の女王ルチア",
+  "template": "wolf",
+  "source": {
+    "category": "階層ボス",
+    "floor": 82,
+    "area": "光庭",
+    "base": "光冠の女王ルチア",
+    "variant": 0
+  },
+  "health": 3143,
+  "damage": 37,
+  "speed": 0.25,
+  "xp": 4600,
+  "eyeStyle": "boss",
+  "width": 4.1,
+  "height": 9.6
+}

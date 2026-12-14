@@ -1,0 +1,19 @@
+{
+  "id": "mk_bird_267f995f19",
+  "name": "鉤爪・風切り隼",
+  "template": "wolf",
+  "source": {
+    "category": "鳥・飛行生物",
+    "floor": 67,
+    "area": "風車丘",
+    "base": "風切り隼",
+    "variant": 2
+  },
+  "health": 497,
+  "damage": 34,
+  "speed": 0.489,
+  "xp": 237,
+  "eyeStyle": "vanilla",
+  "width": 1.288,
+  "height": 1.68
+}

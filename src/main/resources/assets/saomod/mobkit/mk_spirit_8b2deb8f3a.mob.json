@@ -1,0 +1,19 @@
+{
+  "id": "mk_spirit_8b2deb8f3a",
+  "name": "結晶・星屑の精",
+  "template": "wolf",
+  "source": {
+    "category": "精霊",
+    "floor": 29,
+    "area": "星見台",
+    "base": "星屑の精",
+    "variant": 2
+  },
+  "health": 217,
+  "damage": 19,
+  "speed": 0.357,
+  "xp": 123,
+  "eyeStyle": "vanilla",
+  "width": 1.064,
+  "height": 1.736
+}

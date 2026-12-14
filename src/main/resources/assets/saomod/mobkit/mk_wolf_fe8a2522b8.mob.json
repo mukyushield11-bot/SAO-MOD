@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_fe8a2522b8",
+  "name": "《黒白門の主》双影狼",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 99,
+    "area": "黒白門",
+    "base": "双影狼",
+    "variant": 3
+  },
+  "health": 1171,
+  "damage": 61,
+  "speed": 0.36,
+  "xp": 660,
+  "eyeStyle": "vanilla",
+  "width": 3.0,
+  "height": 4.05
+}

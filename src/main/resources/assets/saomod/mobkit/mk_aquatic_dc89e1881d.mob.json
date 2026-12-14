@@ -1,0 +1,19 @@
+{
+  "id": "mk_aquatic_dc89e1881d",
+  "name": "《青海城の主》槍カジキ",
+  "template": "fish",
+  "source": {
+    "category": "水棲生物",
+    "floor": 64,
+    "area": "青海城",
+    "base": "槍カジキ",
+    "variant": 3
+  },
+  "health": 989,
+  "damage": 52,
+  "speed": 0.4,
+  "xp": 912,
+  "eyeStyle": "vanilla",
+  "width": 3.6,
+  "height": 3.6
+}

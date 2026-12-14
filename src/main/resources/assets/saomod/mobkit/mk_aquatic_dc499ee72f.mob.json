@@ -1,0 +1,19 @@
+{
+  "id": "mk_aquatic_dc499ee72f",
+  "name": "渦巻・雷鰻",
+  "template": "fish",
+  "source": {
+    "category": "水棲生物",
+    "floor": 65,
+    "area": "海底神殿",
+    "base": "雷鰻",
+    "variant": 2
+  },
+  "health": 512,
+  "damage": 38,
+  "speed": 0.32,
+  "xp": 231,
+  "eyeStyle": "vanilla",
+  "width": 1.12,
+  "height": 1.12
+}

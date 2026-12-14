@@ -1,0 +1,19 @@
+{
+  "id": "mk_mimic_15c8c43fe6",
+  "name": "白夜の黒白の番人",
+  "template": "knight",
+  "source": {
+    "category": "擬態・異形",
+    "floor": 99,
+    "area": "黒白門",
+    "base": "黒白の番人",
+    "variant": 1
+  },
+  "health": 740,
+  "damage": 56,
+  "speed": 0.304,
+  "xp": 114,
+  "eyeStyle": "vanilla",
+  "width": 0.954,
+  "height": 2.385
+}

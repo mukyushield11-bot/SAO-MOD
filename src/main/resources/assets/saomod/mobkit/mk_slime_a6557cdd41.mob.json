@@ -1,0 +1,19 @@
+{
+  "id": "mk_slime_a6557cdd41",
+  "name": "アクアスライム",
+  "template": "slime",
+  "source": {
+    "category": "スライム",
+    "floor": 1,
+    "area": "草原",
+    "base": "アクアスライム",
+    "variant": 0
+  },
+  "health": 16,
+  "damage": 3,
+  "speed": 0.26,
+  "xp": 6,
+  "eyeStyle": "none",
+  "width": 0.86,
+  "height": 0.72
+}

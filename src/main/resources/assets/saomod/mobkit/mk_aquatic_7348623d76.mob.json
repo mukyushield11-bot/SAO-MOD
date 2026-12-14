@@ -1,0 +1,19 @@
+{
+  "id": "mk_aquatic_7348623d76",
+  "name": "《氷湖の災厄》氷針魚",
+  "template": "fish",
+  "source": {
+    "category": "水棲生物",
+    "floor": 43,
+    "area": "氷湖",
+    "base": "氷針魚",
+    "variant": 3
+  },
+  "health": 498,
+  "damage": 30,
+  "speed": 0.38,
+  "xp": 660,
+  "eyeStyle": "vanilla",
+  "width": 2.4,
+  "height": 2.7
+}

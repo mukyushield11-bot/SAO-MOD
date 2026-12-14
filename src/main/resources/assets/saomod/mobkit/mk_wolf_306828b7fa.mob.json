@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_306828b7fa",
+  "name": "海神官トリトス",
+  "template": "wolf",
+  "source": {
+    "category": "階層ボス",
+    "floor": 65,
+    "area": "海底神殿",
+    "base": "海神官トリトス",
+    "variant": 0
+  },
+  "health": 2548,
+  "damage": 31,
+  "speed": 0.25,
+  "xp": 3750,
+  "eyeStyle": "boss",
+  "width": 4.1,
+  "height": 9.6
+}

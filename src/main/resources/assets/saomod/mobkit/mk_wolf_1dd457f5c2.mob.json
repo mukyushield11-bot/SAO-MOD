@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_1dd457f5c2",
+  "name": "鋼爪・沼狼",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 11,
+    "area": "葦原",
+    "base": "沼狼",
+    "variant": 2
+  },
+  "health": 103,
+  "damage": 11,
+  "speed": 0.291,
+  "xp": 33,
+  "eyeStyle": "vanilla",
+  "width": 1.008,
+  "height": 1.288
+}

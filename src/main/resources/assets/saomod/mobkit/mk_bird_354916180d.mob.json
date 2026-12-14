@@ -1,0 +1,19 @@
+{
+  "id": "mk_bird_354916180d",
+  "name": "砂塵の砂鷹",
+  "template": "bird",
+  "source": {
+    "category": "鳥・飛行生物",
+    "floor": 22,
+    "area": "隊商路",
+    "base": "砂鷹",
+    "variant": 1
+  },
+  "health": 122,
+  "damage": 12,
+  "speed": 0.462,
+  "xp": 68,
+  "eyeStyle": "vanilla",
+  "width": 1.272,
+  "height": 1.59
+}

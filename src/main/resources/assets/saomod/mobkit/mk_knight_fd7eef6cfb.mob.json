@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_fd7eef6cfb",
+  "name": "《鏡の間の災厄》鏡面騎士",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 87,
+    "area": "鏡の間",
+    "base": "鏡面騎士",
+    "variant": 3
+  },
+  "health": 1235,
+  "damage": 80,
+  "speed": 0.31,
+  "xp": 588,
+  "eyeStyle": "vanilla",
+  "width": 2.58,
+  "height": 6.06
+}

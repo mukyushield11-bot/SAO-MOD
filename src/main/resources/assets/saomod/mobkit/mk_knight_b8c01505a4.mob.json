@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_b8c01505a4",
+  "name": "《血晶野の覇者》血の騎士",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 94,
+    "area": "血晶野",
+    "base": "血の騎士",
+    "variant": 3
+  },
+  "health": 1368,
+  "damage": 88,
+  "speed": 0.32,
+  "xp": 636,
+  "eyeStyle": "vanilla",
+  "width": 2.58,
+  "height": 6.06
+}

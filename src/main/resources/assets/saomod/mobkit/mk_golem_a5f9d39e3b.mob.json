@@ -1,0 +1,19 @@
+{
+  "id": "mk_golem_a5f9d39e3b",
+  "name": "重装・錨の魔像",
+  "template": "wolf",
+  "source": {
+    "category": "ゴーレム・機械",
+    "floor": 17,
+    "area": "沈没街",
+    "base": "錨の魔像",
+    "variant": 2
+  },
+  "health": 222,
+  "damage": 17,
+  "speed": 0.175,
+  "xp": 93,
+  "eyeStyle": "vanilla",
+  "width": 1.792,
+  "height": 2.688
+}

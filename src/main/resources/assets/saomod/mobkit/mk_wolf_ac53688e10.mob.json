@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_ac53688e10",
+  "name": "流氷の幽霊船員",
+  "template": "knight",
+  "source": {
+    "category": "アンデッド",
+    "floor": 48,
+    "area": "凍港",
+    "base": "幽霊船員",
+    "variant": 1
+  },
+  "health": 201,
+  "damage": 17,
+  "speed": 0.273,
+  "xp": 60,
+  "eyeStyle": "vanilla",
+  "width": 0.795,
+  "height": 2.12
+}

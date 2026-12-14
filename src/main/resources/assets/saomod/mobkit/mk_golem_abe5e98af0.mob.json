@@ -1,0 +1,19 @@
+{
+  "id": "mk_golem_abe5e98af0",
+  "name": "魔導・砂時計兵",
+  "template": "knight",
+  "source": {
+    "category": "ゴーレム・機械",
+    "floor": 95,
+    "area": "時の回廊",
+    "base": "砂時計兵",
+    "variant": 2
+  },
+  "health": 1515,
+  "damage": 58,
+  "speed": 0.221,
+  "xp": 327,
+  "eyeStyle": "vanilla",
+  "width": 1.568,
+  "height": 2.912
+}

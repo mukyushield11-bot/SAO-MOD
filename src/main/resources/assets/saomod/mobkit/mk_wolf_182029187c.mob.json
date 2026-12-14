@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_182029187c",
+  "name": "牙鎧・鎧熊",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 55,
+    "area": "赤銅城",
+    "base": "鎧熊",
+    "variant": 2
+  },
+  "health": 358,
+  "damage": 27,
+  "speed": 0.244,
+  "xp": 99,
+  "eyeStyle": "vanilla",
+  "width": 1.456,
+  "height": 1.792
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_aquatic_e194e7788e",
+  "name": "《深海の災厄》深海烏賊",
+  "template": "knight",
+  "source": {
+    "category": "水棲生物",
+    "floor": 63,
+    "area": "深海",
+    "base": "深海烏賊",
+    "variant": 3
+  },
+  "health": 920,
+  "damage": 48,
+  "speed": 0.3,
+  "xp": 900,
+  "eyeStyle": "vanilla",
+  "width": 3.6,
+  "height": 4.5
+}

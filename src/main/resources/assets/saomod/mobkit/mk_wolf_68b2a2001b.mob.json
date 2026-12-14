@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_68b2a2001b",
+  "name": "雪崩王ヨトゥン",
+  "template": "wolf",
+  "source": {
+    "category": "階層ボス",
+    "floor": 45,
+    "area": "白峰",
+    "base": "雪崩王ヨトゥン",
+    "variant": 0
+  },
+  "health": 2613,
+  "damage": 24,
+  "speed": 0.2,
+  "xp": 2750,
+  "eyeStyle": "boss",
+  "width": 5.5,
+  "height": 11.1
+}

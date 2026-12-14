@@ -1,0 +1,19 @@
+{
+  "id": "mk_aquatic_db009a74c9",
+  "name": "《地下河の災厄》鋏海老",
+  "template": "wolf",
+  "source": {
+    "category": "水棲生物",
+    "floor": 34,
+    "area": "地下河",
+    "base": "鋏海老",
+    "variant": 3
+  },
+  "health": 404,
+  "damage": 26,
+  "speed": 0.3,
+  "xp": 552,
+  "eyeStyle": "vanilla",
+  "width": 3.3,
+  "height": 2.7
+}

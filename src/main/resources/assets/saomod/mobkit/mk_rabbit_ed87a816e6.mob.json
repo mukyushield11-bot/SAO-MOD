@@ -1,0 +1,19 @@
+{
+  "id": "mk_rabbit_ed87a816e6",
+  "name": "疾風兎",
+  "template": "rabbit",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 67,
+    "area": "風車丘",
+    "base": "疾風兎",
+    "variant": 0
+  },
+  "health": 196,
+  "damage": 17,
+  "speed": 0.42,
+  "xp": 39,
+  "eyeStyle": "vanilla",
+  "width": 0.6,
+  "height": 0.9
+}

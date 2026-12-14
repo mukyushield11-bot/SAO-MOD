@@ -1,0 +1,19 @@
+{
+  "id": "mk_reptile_95bb46870f",
+  "name": "砂岩の石化蜥蜴",
+  "template": "wolf",
+  "source": {
+    "category": "爬虫類・両生類",
+    "floor": 28,
+    "area": "石柱群",
+    "base": "石化蜥蜴",
+    "variant": 1
+  },
+  "health": 167,
+  "damage": 14,
+  "speed": 0.252,
+  "xp": 80,
+  "eyeStyle": "vanilla",
+  "width": 1.378,
+  "height": 1.06
+}

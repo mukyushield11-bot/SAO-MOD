@@ -1,0 +1,19 @@
+{
+  "id": "mk_spirit_09c6793636",
+  "name": "《針葉樹林の災厄》雪松の精",
+  "template": "wolf",
+  "source": {
+    "category": "精霊",
+    "floor": 42,
+    "area": "針葉樹林",
+    "base": "雪松の精",
+    "variant": 3
+  },
+  "health": 627,
+  "damage": 33,
+  "speed": 0.28,
+  "xp": 648,
+  "eyeStyle": "vanilla",
+  "width": 3.45,
+  "height": 5.7
+}

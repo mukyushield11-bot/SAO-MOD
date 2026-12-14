@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_fb15253a8d",
+  "name": "鉄鎖の看守オーガ",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 37,
+    "area": "獄舎",
+    "base": "看守オーガ",
+    "variant": 1
+  },
+  "health": 282,
+  "damage": 26,
+  "speed": 0.263,
+  "xp": 48,
+  "eyeStyle": "vanilla",
+  "width": 1.293,
+  "height": 2.247
+}

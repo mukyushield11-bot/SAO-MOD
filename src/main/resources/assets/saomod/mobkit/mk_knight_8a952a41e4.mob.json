@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_8a952a41e4",
+  "name": "朧月の剣鬼シグレ",
+  "template": "knight",
+  "source": {
+    "category": "階層ボス",
+    "floor": 7,
+    "area": "竹林",
+    "base": "朧月の剣鬼シグレ",
+    "variant": 0
+  },
+  "health": 566,
+  "damage": 10,
+  "speed": 0.24,
+  "xp": 850,
+  "eyeStyle": "boss",
+  "width": 4.5,
+  "height": 9.9
+}

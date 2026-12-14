@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_67c64057b4",
+  "name": "《竹林の主》山猫",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 7,
+    "area": "竹林",
+    "base": "山猫",
+    "variant": 3
+  },
+  "health": 117,
+  "damage": 12,
+  "speed": 0.36,
+  "xp": 108,
+  "eyeStyle": "vanilla",
+  "width": 1.8,
+  "height": 2.1
+}

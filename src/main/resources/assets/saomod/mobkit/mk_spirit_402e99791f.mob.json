@@ -1,0 +1,19 @@
+{
+  "id": "mk_spirit_402e99791f",
+  "name": "結晶・夕焼けの精",
+  "template": "wolf",
+  "source": {
+    "category": "精霊",
+    "floor": 86,
+    "area": "黄昏宮",
+    "base": "夕焼けの精",
+    "variant": 2
+  },
+  "health": 675,
+  "damage": 46,
+  "speed": 0.338,
+  "xp": 294,
+  "eyeStyle": "vanilla",
+  "width": 1.232,
+  "height": 2.016
+}

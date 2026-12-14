@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_b0a8aaaef1",
+  "name": "黒衣・薔薇の騎士",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 18,
+    "area": "花園",
+    "base": "薔薇の騎士",
+    "variant": 2
+  },
+  "health": 161,
+  "damage": 20,
+  "speed": 0.291,
+  "xp": 45,
+  "eyeStyle": "vanilla",
+  "width": 0.918,
+  "height": 2.184
+}

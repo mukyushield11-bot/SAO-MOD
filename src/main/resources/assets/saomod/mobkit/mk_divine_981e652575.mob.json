@@ -1,0 +1,19 @@
+{
+  "id": "mk_divine_981e652575",
+  "name": "《天頂神殿の主》六翼獣",
+  "template": "bird",
+  "source": {
+    "category": "神獣・天使",
+    "floor": 90,
+    "area": "天頂神殿",
+    "base": "六翼獣",
+    "variant": 3
+  },
+  "health": 2402,
+  "damage": 82,
+  "speed": 0.38,
+  "xp": 1248,
+  "eyeStyle": "vanilla",
+  "width": 5.1,
+  "height": 6.9
+}

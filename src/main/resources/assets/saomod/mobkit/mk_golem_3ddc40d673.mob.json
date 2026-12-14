@@ -1,0 +1,19 @@
+{
+  "id": "mk_golem_3ddc40d673",
+  "name": "《墓地の覇者》墓守ゴーレム",
+  "template": "golem",
+  "source": {
+    "category": "ゴーレム・機械",
+    "floor": 71,
+    "area": "墓地",
+    "base": "墓守ゴーレム",
+    "variant": 3
+  },
+  "health": 1754,
+  "damage": 57,
+  "speed": 0.19,
+  "xp": 1020,
+  "eyeStyle": "vanilla",
+  "width": 4.8,
+  "height": 7.5
+}

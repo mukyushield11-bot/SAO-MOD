@@ -1,0 +1,19 @@
+{
+  "id": "mk_spirit_36951bce92",
+  "name": "鬼火の鬼火",
+  "template": "knight",
+  "source": {
+    "category": "精霊",
+    "floor": 56,
+    "area": "火葬場",
+    "base": "鬼火",
+    "variant": 1
+  },
+  "health": 336,
+  "damage": 27,
+  "speed": 0.42,
+  "xp": 136,
+  "eyeStyle": "vanilla",
+  "width": 1.007,
+  "height": 1.59
+}

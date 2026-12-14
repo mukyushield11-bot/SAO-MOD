@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_f06372acd5",
+  "name": "三眼狼",
+  "template": "wolf",
+  "source": {
+    "category": "悪魔・魔獣",
+    "floor": 80,
+    "area": "冥府",
+    "base": "三眼狼",
+    "variant": 0
+  },
+  "health": 240,
+  "damage": 26,
+  "speed": 0.36,
+  "xp": 46,
+  "eyeStyle": "vanilla",
+  "width": 0.8,
+  "height": 1.2
+}

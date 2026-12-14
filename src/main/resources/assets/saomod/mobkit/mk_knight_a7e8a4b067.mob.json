@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_a7e8a4b067",
+  "name": "《花園の覇者》薔薇の騎士",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 18,
+    "area": "花園",
+    "base": "薔薇の騎士",
+    "variant": 3
+  },
+  "health": 322,
+  "damage": 28,
+  "speed": 0.31,
+  "xp": 180,
+  "eyeStyle": "vanilla",
+  "width": 2.46,
+  "height": 5.85
+}

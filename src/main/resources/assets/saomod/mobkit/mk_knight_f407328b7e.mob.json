@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_f407328b7e",
+  "name": "《納骨堂の主》骨鼠",
+  "template": "wolf",
+  "source": {
+    "category": "アンデッド",
+    "floor": 73,
+    "area": "納骨堂",
+    "base": "骨鼠",
+    "variant": 3
+  },
+  "health": 622,
+  "damage": 34,
+  "speed": 0.36,
+  "xp": 504,
+  "eyeStyle": "vanilla",
+  "width": 1.65,
+  "height": 2.1
+}

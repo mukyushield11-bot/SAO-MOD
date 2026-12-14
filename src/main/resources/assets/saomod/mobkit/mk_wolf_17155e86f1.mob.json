@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_17155e86f1",
+  "name": "黒沼の大顎グラト",
+  "template": "wolf",
+  "source": {
+    "category": "階層ボス",
+    "floor": 19,
+    "area": "黒沼",
+    "base": "黒沼の大顎グラト",
+    "variant": 0
+  },
+  "health": 1124,
+  "damage": 15,
+  "speed": 0.3,
+  "xp": 1450,
+  "eyeStyle": "boss",
+  "width": 4.25,
+  "height": 6.4
+}

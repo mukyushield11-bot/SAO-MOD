@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_0ba339041e",
+  "name": "鏡湖のセレーネ",
+  "template": "wolf",
+  "source": {
+    "category": "階層ボス",
+    "floor": 15,
+    "area": "湖畔",
+    "base": "鏡湖のセレーネ",
+    "variant": 0
+  },
+  "health": 800,
+  "damage": 13,
+  "speed": 0.25,
+  "xp": 1250,
+  "eyeStyle": "boss",
+  "width": 4.1,
+  "height": 9.6
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_e8b18bee18",
+  "name": "幻砂の魔人イフリス",
+  "template": "knight",
+  "source": {
+    "category": "階層ボス",
+    "floor": 27,
+    "area": "熱砂",
+    "base": "幻砂の魔人イフリス",
+    "variant": 0
+  },
+  "health": 1220,
+  "damage": 17,
+  "speed": 0.25,
+  "xp": 1850,
+  "eyeStyle": "boss",
+  "width": 4.1,
+  "height": 9.6
+}

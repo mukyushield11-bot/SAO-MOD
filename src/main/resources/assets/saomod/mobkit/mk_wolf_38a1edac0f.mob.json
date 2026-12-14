@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_38a1edac0f",
+  "name": "《墓地の主》墓荒らし犬",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 71,
+    "area": "墓地",
+    "base": "墓荒らし犬",
+    "variant": 3
+  },
+  "health": 743,
+  "damage": 40,
+  "speed": 0.33,
+  "xp": 492,
+  "eyeStyle": "vanilla",
+  "width": 2.55,
+  "height": 3.15
+}

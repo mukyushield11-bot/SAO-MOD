@@ -1,0 +1,19 @@
+{
+  "id": "mk_mimic_0fa80826dd",
+  "name": "擬装・影法師",
+  "template": "knight",
+  "source": {
+    "category": "擬態・異形",
+    "floor": 76,
+    "area": "呪いの森",
+    "base": "影法師",
+    "variant": 2
+  },
+  "health": 543,
+  "damage": 47,
+  "speed": 0.288,
+  "xp": 138,
+  "eyeStyle": "vanilla",
+  "width": 0.806,
+  "height": 2.15
+}

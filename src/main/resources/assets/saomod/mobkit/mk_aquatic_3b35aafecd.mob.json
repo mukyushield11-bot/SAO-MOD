@@ -1,0 +1,19 @@
+{
+  "id": "mk_aquatic_3b35aafecd",
+  "name": "《凍港の災厄》氷殻蟹",
+  "template": "wolf",
+  "source": {
+    "category": "水棲生物",
+    "floor": 48,
+    "area": "凍港",
+    "base": "氷殻蟹",
+    "variant": 3
+  },
+  "health": 638,
+  "damage": 35,
+  "speed": 0.22,
+  "xp": 720,
+  "eyeStyle": "vanilla",
+  "width": 4.8,
+  "height": 3.0
+}

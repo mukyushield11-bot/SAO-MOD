@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_db5360c531",
+  "name": "アン・インカーネーション・オブ・ザ・ラディウス",
+  "template": "wolf",
+  "source": {
+    "category": "階層ボス",
+    "floor": 100,
+    "area": "紅玉宮",
+    "base": "アン・インカーネーション・オブ・ザ・ラディウス",
+    "variant": 0
+  },
+  "health": 4100,
+  "damage": 43,
+  "speed": 0.24,
+  "xp": 5500,
+  "eyeStyle": "boss",
+  "width": 4.5,
+  "height": 9.9
+}

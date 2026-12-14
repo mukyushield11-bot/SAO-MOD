@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_131f0b63e9",
+  "name": "鋼爪・炭喰い犬",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 35,
+    "area": "鍛冶街",
+    "base": "炭喰い犬",
+    "variant": 2
+  },
+  "health": 188,
+  "damage": 15,
+  "speed": 0.31,
+  "xp": 69,
+  "eyeStyle": "vanilla",
+  "width": 0.952,
+  "height": 1.12
+}

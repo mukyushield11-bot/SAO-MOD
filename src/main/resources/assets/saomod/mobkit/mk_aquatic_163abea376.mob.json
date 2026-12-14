@@ -1,0 +1,19 @@
+{
+  "id": "mk_aquatic_163abea376",
+  "name": "ソードフィッシュ",
+  "template": "wolf",
+  "source": {
+    "category": "水棲生物",
+    "floor": 4,
+    "area": "水路",
+    "base": "ソードフィッシュ",
+    "variant": 0
+  },
+  "health": 29,
+  "damage": 6,
+  "speed": 0.34,
+  "xp": 16,
+  "eyeStyle": "vanilla",
+  "width": 1.1,
+  "height": 1.1
+}

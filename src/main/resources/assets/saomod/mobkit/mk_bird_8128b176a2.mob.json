@@ -1,0 +1,19 @@
+{
+  "id": "mk_bird_8128b176a2",
+  "name": "星砂の砂梟",
+  "template": "bird",
+  "source": {
+    "category": "鳥・飛行生物",
+    "floor": 29,
+    "area": "星見台",
+    "base": "砂梟",
+    "variant": 1
+  },
+  "health": 151,
+  "damage": 13,
+  "speed": 0.399,
+  "xp": 82,
+  "eyeStyle": "vanilla",
+  "width": 1.166,
+  "height": 1.484
+}

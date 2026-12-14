@@ -1,0 +1,19 @@
+{
+  "id": "mk_aquatic_7909507f94",
+  "name": "暗流の鋏海老",
+  "template": "wolf",
+  "source": {
+    "category": "水棲生物",
+    "floor": 34,
+    "area": "地下河",
+    "base": "鋏海老",
+    "variant": 1
+  },
+  "health": 160,
+  "damage": 15,
+  "speed": 0.315,
+  "xp": 92,
+  "eyeStyle": "vanilla",
+  "width": 1.166,
+  "height": 0.954
+}

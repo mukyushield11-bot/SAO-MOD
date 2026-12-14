@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_e2b9e18818",
+  "name": "呪縛の黒山羊",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 76,
+    "area": "呪いの森",
+    "base": "黒山羊",
+    "variant": 1
+  },
+  "health": 327,
+  "damage": 25,
+  "speed": 0.357,
+  "xp": 88,
+  "eyeStyle": "vanilla",
+  "width": 0.954,
+  "height": 1.378
+}

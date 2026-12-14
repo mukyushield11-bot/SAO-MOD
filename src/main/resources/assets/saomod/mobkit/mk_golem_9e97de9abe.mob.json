@@ -1,0 +1,19 @@
+{
+  "id": "mk_golem_9e97de9abe",
+  "name": "魔導・石翼ガーゴイル",
+  "template": "bird",
+  "source": {
+    "category": "ゴーレム・機械",
+    "floor": 28,
+    "area": "石柱群",
+    "base": "石翼ガーゴイル",
+    "variant": 2
+  },
+  "health": 305,
+  "damage": 22,
+  "speed": 0.239,
+  "xp": 126,
+  "eyeStyle": "vanilla",
+  "width": 1.68,
+  "height": 2.24
+}

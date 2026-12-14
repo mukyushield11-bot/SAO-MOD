@@ -1,0 +1,19 @@
+{
+  "id": "mk_spirit_8b249e8bc4",
+  "name": "共鳴・風雪の精",
+  "template": "wolf",
+  "source": {
+    "category": "精霊",
+    "floor": 50,
+    "area": "霊峰",
+    "base": "風雪の精",
+    "variant": 2
+  },
+  "health": 377,
+  "damage": 29,
+  "speed": 0.376,
+  "xp": 186,
+  "eyeStyle": "vanilla",
+  "width": 1.288,
+  "height": 2.016
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_golem_23acb8953e",
+  "name": "石翼ガーゴイル",
+  "template": "bird",
+  "source": {
+    "category": "ゴーレム・機械",
+    "floor": 28,
+    "area": "石柱群",
+    "base": "石翼ガーゴイル",
+    "variant": 0
+  },
+  "health": 179,
+  "damage": 16,
+  "speed": 0.26,
+  "xp": 42,
+  "eyeStyle": "vanilla",
+  "width": 1.5,
+  "height": 2.0
+}

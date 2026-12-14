@@ -1,0 +1,19 @@
+{
+  "id": "mk_spirit_0f77297ae9",
+  "name": "毒煙の精",
+  "template": "wolf",
+  "source": {
+    "category": "精霊",
+    "floor": 57,
+    "area": "硫黄沼",
+    "base": "毒煙の精",
+    "variant": 0
+  },
+  "health": 259,
+  "damage": 24,
+  "speed": 0.34,
+  "xp": 69,
+  "eyeStyle": "vanilla",
+  "width": 1.15,
+  "height": 1.75
+}

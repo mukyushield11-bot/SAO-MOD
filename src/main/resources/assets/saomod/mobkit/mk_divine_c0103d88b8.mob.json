@@ -1,0 +1,19 @@
+{
+  "id": "mk_divine_c0103d88b8",
+  "name": "《神獣園の災厄》鳳凰",
+  "template": "wolf",
+  "source": {
+    "category": "神獣・天使",
+    "floor": 89,
+    "area": "神獣園",
+    "base": "鳳凰",
+    "variant": 3
+  },
+  "health": 2226,
+  "damage": 77,
+  "speed": 0.39,
+  "xp": 1236,
+  "eyeStyle": "vanilla",
+  "width": 4.5,
+  "height": 7.2
+}

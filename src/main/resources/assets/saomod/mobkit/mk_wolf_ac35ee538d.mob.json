@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_ac35ee538d",
+  "name": "陽炎の砂駱駝",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 27,
+    "area": "熱砂",
+    "base": "砂駱駝",
+    "variant": 1
+  },
+  "health": 138,
+  "damage": 11,
+  "speed": 0.315,
+  "xp": 38,
+  "eyeStyle": "vanilla",
+  "width": 1.166,
+  "height": 2.332
+}

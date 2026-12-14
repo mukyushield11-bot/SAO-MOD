@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_614766a1bc",
+  "name": "《白峰の主》雪山羊",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 45,
+    "area": "白峰",
+    "base": "雪山羊",
+    "variant": 3
+  },
+  "health": 508,
+  "damage": 28,
+  "speed": 0.34,
+  "xp": 336,
+  "eyeStyle": "vanilla",
+  "width": 2.55,
+  "height": 3.75
+}

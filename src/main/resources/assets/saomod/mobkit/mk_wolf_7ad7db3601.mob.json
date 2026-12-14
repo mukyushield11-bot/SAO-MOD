@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_7ad7db3601",
+  "name": "熱砂の砂狐",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 21,
+    "area": "砂丘",
+    "base": "砂狐",
+    "variant": 1
+  },
+  "health": 97,
+  "damage": 9,
+  "speed": 0.367,
+  "xp": 32,
+  "eyeStyle": "vanilla",
+  "width": 0.742,
+  "height": 0.954
+}

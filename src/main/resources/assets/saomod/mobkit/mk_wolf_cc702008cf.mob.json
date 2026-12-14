@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_cc702008cf",
+  "name": "山猫",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 7,
+    "area": "竹林",
+    "base": "山猫",
+    "variant": 0
+  },
+  "health": 34,
+  "damage": 6,
+  "speed": 0.36,
+  "xp": 9,
+  "eyeStyle": "vanilla",
+  "width": 0.6,
+  "height": 0.7
+}

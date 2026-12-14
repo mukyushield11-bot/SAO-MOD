@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_b83de9b492",
+  "name": "沼狼",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 11,
+    "area": "葦原",
+    "base": "沼狼",
+    "variant": 0
+  },
+  "health": 60,
+  "damage": 8,
+  "speed": 0.31,
+  "xp": 11,
+  "eyeStyle": "vanilla",
+  "width": 0.9,
+  "height": 1.15
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_970e1c3ddb",
+  "name": "《王墓の災厄》ミイラ",
+  "template": "knight",
+  "source": {
+    "category": "アンデッド",
+    "floor": 26,
+    "area": "王墓",
+    "base": "ミイラ",
+    "variant": 3
+  },
+  "health": 318,
+  "damage": 21,
+  "speed": 0.22,
+  "xp": 228,
+  "eyeStyle": "vanilla",
+  "width": 2.1,
+  "height": 5.85
+}

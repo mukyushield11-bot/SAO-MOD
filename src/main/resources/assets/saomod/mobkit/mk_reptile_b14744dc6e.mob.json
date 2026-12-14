@@ -1,0 +1,19 @@
+{
+  "id": "mk_reptile_b14744dc6e",
+  "name": "《石柱群の災厄》石化蜥蜴",
+  "template": "wolf",
+  "source": {
+    "category": "爬虫類・両生類",
+    "floor": 28,
+    "area": "石柱群",
+    "base": "石化蜥蜴",
+    "variant": 3
+  },
+  "health": 420,
+  "damage": 24,
+  "speed": 0.24,
+  "xp": 480,
+  "eyeStyle": "vanilla",
+  "width": 3.9,
+  "height": 3.0
+}

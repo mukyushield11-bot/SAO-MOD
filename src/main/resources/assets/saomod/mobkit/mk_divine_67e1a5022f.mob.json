@@ -1,0 +1,19 @@
+{
+  "id": "mk_divine_67e1a5022f",
+  "name": "《白雲門の災厄》槍天使",
+  "template": "wolf",
+  "source": {
+    "category": "神獣・天使",
+    "floor": 81,
+    "area": "白雲門",
+    "base": "槍天使",
+    "variant": 3
+  },
+  "health": 1829,
+  "damage": 67,
+  "speed": 0.34,
+  "xp": 1140,
+  "eyeStyle": "vanilla",
+  "width": 3.6,
+  "height": 7.2
+}

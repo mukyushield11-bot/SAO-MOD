@@ -1,0 +1,19 @@
+{
+  "id": "mk_mimic_501f44fc76",
+  "name": "《無音都市の災厄》無貌兵",
+  "template": "knight",
+  "source": {
+    "category": "擬態・異形",
+    "floor": 93,
+    "area": "無音都市",
+    "base": "無貌兵",
+    "variant": 3
+  },
+  "health": 1473,
+  "damage": 83,
+  "speed": 0.3,
+  "xp": 648,
+  "eyeStyle": "vanilla",
+  "width": 2.46,
+  "height": 5.94
+}

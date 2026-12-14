@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_4fc5c5dbe2",
+  "name": "呪骨・骨鼠",
+  "template": "wolf",
+  "source": {
+    "category": "アンデッド",
+    "floor": 73,
+    "area": "納骨堂",
+    "base": "骨鼠",
+    "variant": 2
+  },
+  "health": 311,
+  "damage": 23,
+  "speed": 0.338,
+  "xp": 126,
+  "eyeStyle": "vanilla",
+  "width": 0.616,
+  "height": 0.784
+}

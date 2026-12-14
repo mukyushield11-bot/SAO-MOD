@@ -1,0 +1,19 @@
+{
+  "id": "mk_golem_01547ddc15",
+  "name": "月光の天球儀兵",
+  "template": "knight",
+  "source": {
+    "category": "ゴーレム・機械",
+    "floor": 88,
+    "area": "天文塔",
+    "base": "天球儀兵",
+    "variant": 1
+  },
+  "health": 1057,
+  "damage": 45,
+  "speed": 0.263,
+  "xp": 204,
+  "eyeStyle": "vanilla",
+  "width": 1.59,
+  "height": 2.756
+}

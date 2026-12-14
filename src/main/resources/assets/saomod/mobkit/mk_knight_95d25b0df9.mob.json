@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_95d25b0df9",
+  "name": "赤銅の騎兵",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 55,
+    "area": "赤銅城",
+    "base": "赤銅の騎兵",
+    "variant": 0
+  },
+  "health": 244,
+  "damage": 29,
+  "speed": 0.36,
+  "xp": 33,
+  "eyeStyle": "vanilla",
+  "width": 1.1,
+  "height": 2.28
+}

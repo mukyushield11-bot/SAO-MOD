@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_2833d135d3",
+  "name": "剛角・牙虎",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 36,
+    "area": "化石層",
+    "base": "牙虎",
+    "variant": 2
+  },
+  "health": 214,
+  "damage": 20,
+  "speed": 0.329,
+  "xp": 72,
+  "eyeStyle": "vanilla",
+  "width": 1.176,
+  "height": 1.4
+}

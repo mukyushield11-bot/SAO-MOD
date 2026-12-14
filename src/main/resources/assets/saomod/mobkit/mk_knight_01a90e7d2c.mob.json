@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_01a90e7d2c",
+  "name": "砂賊",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 22,
+    "area": "隊商路",
+    "base": "砂賊",
+    "variant": 0
+  },
+  "health": 97,
+  "damage": 14,
+  "speed": 0.34,
+  "xp": 17,
+  "eyeStyle": "vanilla",
+  "width": 0.78,
+  "height": 1.8
+}

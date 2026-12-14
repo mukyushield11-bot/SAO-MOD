@@ -1,0 +1,19 @@
+{
+  "id": "mk_mimic_f518d521b0",
+  "name": "音喰い",
+  "template": "wolf",
+  "source": {
+    "category": "擬態・異形",
+    "floor": 93,
+    "area": "無音都市",
+    "base": "音喰い",
+    "variant": 0
+  },
+  "health": 418,
+  "damage": 39,
+  "speed": 0.34,
+  "xp": 54,
+  "eyeStyle": "vanilla",
+  "width": 1.1,
+  "height": 1.3
+}

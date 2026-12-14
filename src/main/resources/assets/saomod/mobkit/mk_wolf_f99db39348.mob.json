@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_f99db39348",
+  "name": "剛角・砂駱駝",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 27,
+    "area": "熱砂",
+    "base": "砂駱駝",
+    "variant": 2
+  },
+  "health": 174,
+  "damage": 13,
+  "speed": 0.282,
+  "xp": 57,
+  "eyeStyle": "vanilla",
+  "width": 1.232,
+  "height": 2.464
+}

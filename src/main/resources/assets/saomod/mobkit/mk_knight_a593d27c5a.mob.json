@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_a593d27c5a",
+  "name": "《牧草地の覇者》タウロス",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 2,
+    "area": "牧草地",
+    "base": "タウロス",
+    "variant": 3
+  },
+  "health": 147,
+  "damage": 17,
+  "speed": 0.27,
+  "xp": 84,
+  "eyeStyle": "vanilla",
+  "width": 3.15,
+  "height": 5.7
+}

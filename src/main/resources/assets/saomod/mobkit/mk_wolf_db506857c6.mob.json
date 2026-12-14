@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_db506857c6",
+  "name": "ダイアウルフ",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 1,
+    "area": "草原",
+    "base": "ダイアウルフ",
+    "variant": 0
+  },
+  "health": 36,
+  "damage": 6,
+  "speed": 0.32,
+  "xp": 6,
+  "eyeStyle": "vanilla",
+  "width": 0.9,
+  "height": 1.15
+}

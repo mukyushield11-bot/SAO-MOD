@@ -1,0 +1,19 @@
+{
+  "id": "mk_mimic_9332697864",
+  "name": "宝石喰い",
+  "template": "wolf",
+  "source": {
+    "category": "擬態・異形",
+    "floor": 78,
+    "area": "闇市場",
+    "base": "宝石喰い",
+    "variant": 0
+  },
+  "health": 363,
+  "damage": 35,
+  "speed": 0.32,
+  "xp": 47,
+  "eyeStyle": "vanilla",
+  "width": 1.15,
+  "height": 1.25
+}

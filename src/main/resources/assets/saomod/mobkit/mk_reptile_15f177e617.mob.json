@@ -1,0 +1,19 @@
+{
+  "id": "mk_reptile_15f177e617",
+  "name": "硬皮・ポイズントード",
+  "template": "wolf",
+  "source": {
+    "category": "爬虫類・両生類",
+    "floor": 8,
+    "area": "毒沼",
+    "base": "ポイズントード",
+    "variant": 2
+  },
+  "health": 74,
+  "damage": 8,
+  "speed": 0.207,
+  "xp": 60,
+  "eyeStyle": "vanilla",
+  "width": 1.288,
+  "height": 1.064
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_6394bd0523",
+  "name": "豪雨の黒豹",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 12,
+    "area": "雨林",
+    "base": "黒豹",
+    "variant": 1
+  },
+  "health": 89,
+  "damage": 12,
+  "speed": 0.399,
+  "xp": 24,
+  "eyeStyle": "vanilla",
+  "width": 1.007,
+  "height": 1.166
+}

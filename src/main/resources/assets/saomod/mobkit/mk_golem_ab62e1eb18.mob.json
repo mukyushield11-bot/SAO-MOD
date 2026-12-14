@@ -1,0 +1,19 @@
+{
+  "id": "mk_golem_ab62e1eb18",
+  "name": "重装・鋳鉄ゴーレム",
+  "template": "golem",
+  "source": {
+    "category": "ゴーレム・機械",
+    "floor": 35,
+    "area": "鍛冶街",
+    "base": "鋳鉄ゴーレム",
+    "variant": 2
+  },
+  "health": 426,
+  "damage": 26,
+  "speed": 0.166,
+  "xp": 147,
+  "eyeStyle": "vanilla",
+  "width": 1.904,
+  "height": 2.8
+}

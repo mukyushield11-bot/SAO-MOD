@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_a12e0271a3",
+  "name": "幽霊船員",
+  "template": "knight",
+  "source": {
+    "category": "アンデッド",
+    "floor": 48,
+    "area": "凍港",
+    "base": "幽霊船員",
+    "variant": 0
+  },
+  "health": 149,
+  "damage": 14,
+  "speed": 0.26,
+  "xp": 30,
+  "eyeStyle": "vanilla",
+  "width": 0.75,
+  "height": 2.0
+}

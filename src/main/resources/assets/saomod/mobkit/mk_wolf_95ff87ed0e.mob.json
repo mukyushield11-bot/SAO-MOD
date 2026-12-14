@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_95ff87ed0e",
+  "name": "白鹿",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 70,
+    "area": "雲上庭園",
+    "base": "白鹿",
+    "variant": 0
+  },
+  "health": 223,
+  "damage": 19,
+  "speed": 0.37,
+  "xp": 41,
+  "eyeStyle": "vanilla",
+  "width": 0.9,
+  "height": 1.75
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_c40a7e03a3",
+  "name": "聖騎士",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 83,
+    "area": "聖堂",
+    "base": "聖騎士",
+    "variant": 0
+  },
+  "health": 343,
+  "damage": 37,
+  "speed": 0.3,
+  "xp": 47,
+  "eyeStyle": "vanilla",
+  "width": 0.86,
+  "height": 2.02
+}

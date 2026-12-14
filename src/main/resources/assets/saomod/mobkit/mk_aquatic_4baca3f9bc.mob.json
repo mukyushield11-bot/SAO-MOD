@@ -1,0 +1,19 @@
+{
+  "id": "mk_aquatic_4baca3f9bc",
+  "name": "星蝕の虚空海月",
+  "template": "wolf",
+  "source": {
+    "category": "水棲生物",
+    "floor": 96,
+    "area": "星喰いの巣",
+    "base": "虚空海月",
+    "variant": 1
+  },
+  "health": 636,
+  "damage": 43,
+  "speed": 0.231,
+  "xp": 216,
+  "eyeStyle": "vanilla",
+  "width": 1.484,
+  "height": 1.802
+}

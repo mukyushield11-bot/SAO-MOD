@@ -1,0 +1,19 @@
+{
+  "id": "mk_aquatic_2609b25fc9",
+  "name": "渦潮の毒海月",
+  "template": "wolf",
+  "source": {
+    "category": "水棲生物",
+    "floor": 62,
+    "area": "暗礁",
+    "base": "毒海月",
+    "variant": 1
+  },
+  "health": 314,
+  "damage": 25,
+  "speed": 0.21,
+  "xp": 148,
+  "eyeStyle": "vanilla",
+  "width": 1.378,
+  "height": 1.696
+}

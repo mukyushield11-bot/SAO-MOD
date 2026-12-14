@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_34d7c7297b",
+  "name": "《雪砦の災厄》氷盾兵",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 44,
+    "area": "雪砦",
+    "base": "氷盾兵",
+    "variant": 3
+  },
+  "health": 654,
+  "damage": 48,
+  "speed": 0.28,
+  "xp": 336,
+  "eyeStyle": "vanilla",
+  "width": 2.52,
+  "height": 5.55
+}

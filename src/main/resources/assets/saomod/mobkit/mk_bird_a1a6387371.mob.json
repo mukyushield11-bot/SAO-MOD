@@ -1,0 +1,19 @@
+{
+  "id": "mk_bird_a1a6387371",
+  "name": "濃霧の吸血蝙蝠",
+  "template": "bird",
+  "source": {
+    "category": "鳥・飛行生物",
+    "floor": 72,
+    "area": "霧街",
+    "base": "吸血蝙蝠",
+    "variant": 1
+  },
+  "health": 464,
+  "damage": 33,
+  "speed": 0.483,
+  "xp": 168,
+  "eyeStyle": "vanilla",
+  "width": 1.166,
+  "height": 1.431
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_aquatic_c0ad464fa4",
+  "name": "《暗礁の主》鋸鮫",
+  "template": "fish",
+  "source": {
+    "category": "水棲生物",
+    "floor": 62,
+    "area": "暗礁",
+    "base": "鋸鮫",
+    "variant": 3
+  },
+  "health": 865,
+  "damage": 46,
+  "speed": 0.36,
+  "xp": 888,
+  "eyeStyle": "vanilla",
+  "width": 3.9,
+  "height": 3.6
+}

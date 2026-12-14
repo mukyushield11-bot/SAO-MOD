@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_b13a2d39a5",
+  "name": "地鳴りの穴掘り鼠",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 24,
+    "area": "石窟",
+    "base": "穴掘り鼠",
+    "variant": 1
+  },
+  "health": 105,
+  "damage": 9,
+  "speed": 0.315,
+  "xp": 36,
+  "eyeStyle": "vanilla",
+  "width": 0.689,
+  "height": 0.689
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_reptile_2fccc66d65",
+  "name": "硫黄の黄鱗蛇",
+  "template": "wolf",
+  "source": {
+    "category": "爬虫類・両生類",
+    "floor": 57,
+    "area": "硫黄沼",
+    "base": "黄鱗蛇",
+    "variant": 1
+  },
+  "health": 338,
+  "damage": 24,
+  "speed": 0.347,
+  "xp": 138,
+  "eyeStyle": "vanilla",
+  "width": 1.378,
+  "height": 1.696
+}

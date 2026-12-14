@@ -1,0 +1,19 @@
+{
+  "id": "mk_golem_2195157d6c",
+  "name": "ロックゴーレム",
+  "template": "golem",
+  "source": {
+    "category": "ゴーレム・機械",
+    "floor": 9,
+    "area": "峡谷",
+    "base": "ロックゴーレム",
+    "variant": 0
+  },
+  "health": 94,
+  "damage": 11,
+  "speed": 0.18,
+  "xp": 23,
+  "eyeStyle": "vanilla",
+  "width": 1.7,
+  "height": 2.4
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_e9fe01b9bf",
+  "name": "聖鐘の聖騎士",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 83,
+    "area": "聖堂",
+    "base": "聖騎士",
+    "variant": 1
+  },
+  "health": 463,
+  "damage": 44,
+  "speed": 0.315,
+  "xp": 94,
+  "eyeStyle": "vanilla",
+  "width": 0.912,
+  "height": 2.141
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_2aedfa3b28",
+  "name": "黒衣・深淵魚人",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 63,
+    "area": "深海",
+    "base": "深淵魚人",
+    "variant": 2
+  },
+  "health": 426,
+  "damage": 42,
+  "speed": 0.291,
+  "xp": 111,
+  "eyeStyle": "vanilla",
+  "width": 0.896,
+  "height": 2.072
+}

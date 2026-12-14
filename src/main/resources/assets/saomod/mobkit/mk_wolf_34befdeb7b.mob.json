@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_34befdeb7b",
+  "name": "海淵のクラーケン",
+  "template": "wolf",
+  "source": {
+    "category": "階層ボス",
+    "floor": 63,
+    "area": "深海",
+    "base": "海淵のクラーケン",
+    "variant": 0
+  },
+  "health": 3368,
+  "damage": 30,
+  "speed": 0.25,
+  "xp": 3650,
+  "eyeStyle": "boss",
+  "width": 6.0,
+  "height": 7.75
+}

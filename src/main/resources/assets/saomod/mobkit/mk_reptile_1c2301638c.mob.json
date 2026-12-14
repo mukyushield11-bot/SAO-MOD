@@ -1,0 +1,19 @@
+{
+  "id": "mk_reptile_1c2301638c",
+  "name": "ケイブリザード",
+  "template": "wolf",
+  "source": {
+    "category": "爬虫類・両生類",
+    "floor": 6,
+    "area": "地下迷宮",
+    "base": "ケイブリザード",
+    "variant": 0
+  },
+  "health": 35,
+  "damage": 6,
+  "speed": 0.3,
+  "xp": 18,
+  "eyeStyle": "vanilla",
+  "width": 1.2,
+  "height": 0.9
+}

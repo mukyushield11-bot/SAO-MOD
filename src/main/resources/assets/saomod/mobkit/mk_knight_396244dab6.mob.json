@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_396244dab6",
+  "name": "死灰・骸骨猟犬",
+  "template": "wolf",
+  "source": {
+    "category": "アンデッド",
+    "floor": 56,
+    "area": "火葬場",
+    "base": "骸骨猟犬",
+    "variant": 2
+  },
+  "health": 271,
+  "damage": 23,
+  "speed": 0.338,
+  "xp": 102,
+  "eyeStyle": "vanilla",
+  "width": 0.784,
+  "height": 1.12
+}

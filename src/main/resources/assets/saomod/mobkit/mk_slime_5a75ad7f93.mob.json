@@ -1,0 +1,19 @@
+{
+  "id": "mk_slime_5a75ad7f93",
+  "name": "帯電・ヘドロスライム",
+  "template": "slime",
+  "source": {
+    "category": "スライム",
+    "floor": 14,
+    "area": "泥炭地",
+    "base": "ヘドロスライム",
+    "variant": 2
+  },
+  "health": 65,
+  "damage": 7,
+  "speed": 0.242,
+  "xp": 66,
+  "eyeStyle": "none",
+  "width": 1.12,
+  "height": 0.694
+}

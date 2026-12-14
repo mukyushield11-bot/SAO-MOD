@@ -1,0 +1,19 @@
+{
+  "id": "mk_slime_bcfc54a7ff",
+  "name": "分裂・雲スライム",
+  "template": "slime",
+  "source": {
+    "category": "スライム",
+    "floor": 66,
+    "area": "浮島",
+    "base": "雲スライム",
+    "variant": 2
+  },
+  "health": 216,
+  "damage": 20,
+  "speed": 0.284,
+  "xp": 222,
+  "eyeStyle": "none",
+  "width": 1.232,
+  "height": 0.84
+}

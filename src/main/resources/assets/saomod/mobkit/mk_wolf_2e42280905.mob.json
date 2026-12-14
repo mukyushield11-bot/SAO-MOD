@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_2e42280905",
+  "name": "剛角・鏡豹",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 87,
+    "area": "鏡の間",
+    "base": "鏡豹",
+    "variant": 2
+  },
+  "health": 480,
+  "damage": 35,
+  "speed": 0.367,
+  "xp": 147,
+  "eyeStyle": "vanilla",
+  "width": 1.12,
+  "height": 1.344
+}

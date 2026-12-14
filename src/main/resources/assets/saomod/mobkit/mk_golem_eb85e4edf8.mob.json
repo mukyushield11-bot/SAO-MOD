@@ -1,0 +1,19 @@
+{
+  "id": "mk_golem_eb85e4edf8",
+  "name": "重装・処刑人形",
+  "template": "golem",
+  "source": {
+    "category": "ゴーレム・機械",
+    "floor": 77,
+    "area": "処刑場",
+    "base": "処刑人形",
+    "variant": 2
+  },
+  "health": 1005,
+  "damage": 47,
+  "speed": 0.221,
+  "xp": 273,
+  "eyeStyle": "vanilla",
+  "width": 1.568,
+  "height": 2.912
+}

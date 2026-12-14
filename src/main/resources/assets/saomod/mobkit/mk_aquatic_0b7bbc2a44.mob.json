@@ -1,0 +1,19 @@
+{
+  "id": "mk_aquatic_0b7bbc2a44",
+  "name": "《湖畔の災厄》鉄砲魚",
+  "template": "fish",
+  "source": {
+    "category": "水棲生物",
+    "floor": 15,
+    "area": "湖畔",
+    "base": "鉄砲魚",
+    "variant": 3
+  },
+  "health": 201,
+  "damage": 13,
+  "speed": 0.3,
+  "xp": 324,
+  "eyeStyle": "vanilla",
+  "width": 2.7,
+  "height": 3.0
+}

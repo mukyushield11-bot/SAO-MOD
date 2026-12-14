@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_a6fbf38567",
+  "name": "鋼爪・竹槍猿",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 7,
+    "area": "竹林",
+    "base": "竹槍猿",
+    "variant": 2
+  },
+  "health": 69,
+  "damage": 9,
+  "speed": 0.301,
+  "xp": 27,
+  "eyeStyle": "vanilla",
+  "width": 0.896,
+  "height": 1.456
+}

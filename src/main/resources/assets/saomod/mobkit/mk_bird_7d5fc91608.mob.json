@@ -1,0 +1,19 @@
+{
+  "id": "mk_bird_7d5fc91608",
+  "name": "疾風の風切り隼",
+  "template": "wolf",
+  "source": {
+    "category": "鳥・飛行生物",
+    "floor": 67,
+    "area": "風車丘",
+    "base": "風切り隼",
+    "variant": 1
+  },
+  "health": 395,
+  "damage": 29,
+  "speed": 0.546,
+  "xp": 158,
+  "eyeStyle": "vanilla",
+  "width": 1.219,
+  "height": 1.59
+}

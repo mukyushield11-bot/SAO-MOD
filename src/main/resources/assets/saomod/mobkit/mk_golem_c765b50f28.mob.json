@@ -1,0 +1,19 @@
+{
+  "id": "mk_golem_c765b50f28",
+  "name": "赤土のロックゴーレム",
+  "template": "golem",
+  "source": {
+    "category": "ゴーレム・機械",
+    "floor": 9,
+    "area": "峡谷",
+    "base": "ロックゴーレム",
+    "variant": 1
+  },
+  "health": 127,
+  "damage": 12,
+  "speed": 0.189,
+  "xp": 46,
+  "eyeStyle": "vanilla",
+  "width": 1.802,
+  "height": 2.544
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_b59e7823a2",
+  "name": "雪山羊",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 45,
+    "area": "白峰",
+    "base": "雪山羊",
+    "variant": 0
+  },
+  "health": 150,
+  "damage": 13,
+  "speed": 0.34,
+  "xp": 28,
+  "eyeStyle": "vanilla",
+  "width": 0.85,
+  "height": 1.25
+}

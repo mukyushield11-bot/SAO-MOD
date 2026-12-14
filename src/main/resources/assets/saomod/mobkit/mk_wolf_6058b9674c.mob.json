@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_6058b9674c",
+  "name": "鋼爪・塩角牛",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 23,
+    "area": "塩湖",
+    "base": "塩角牛",
+    "variant": 2
+  },
+  "health": 171,
+  "damage": 14,
+  "speed": 0.244,
+  "xp": 51,
+  "eyeStyle": "vanilla",
+  "width": 1.344,
+  "height": 1.792
+}

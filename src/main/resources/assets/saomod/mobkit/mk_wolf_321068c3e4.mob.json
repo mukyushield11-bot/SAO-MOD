@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_321068c3e4",
+  "name": "樹氷の雪豹",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 42,
+    "area": "針葉樹林",
+    "base": "雪豹",
+    "variant": 1
+  },
+  "health": 198,
+  "damage": 18,
+  "speed": 0.399,
+  "xp": 54,
+  "eyeStyle": "vanilla",
+  "width": 1.06,
+  "height": 1.219
+}

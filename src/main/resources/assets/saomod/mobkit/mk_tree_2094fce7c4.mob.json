@@ -1,0 +1,19 @@
+{
+  "id": "mk_tree_2094fce7c4",
+  "name": "倒樹王ユグル",
+  "template": "tree",
+  "source": {
+    "category": "階層ボス",
+    "floor": 92,
+    "area": "逆さの森",
+    "base": "倒樹王ユグル",
+    "variant": 0
+  },
+  "health": 5504,
+  "damage": 40,
+  "speed": 0.17,
+  "xp": 5100,
+  "eyeStyle": "boss",
+  "width": 6.0,
+  "height": 12.75
+}

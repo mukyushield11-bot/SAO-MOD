@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_6bcf211c6f",
+  "name": "霜の近衛兵",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 49,
+    "area": "氷晶宮",
+    "base": "霜の近衛兵",
+    "variant": 0
+  },
+  "health": 226,
+  "damage": 27,
+  "speed": 0.3,
+  "xp": 30,
+  "eyeStyle": "vanilla",
+  "width": 0.84,
+  "height": 2.0
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_reptile_8e46e107fd",
+  "name": "硬皮・マッドフロッグ",
+  "template": "wolf",
+  "source": {
+    "category": "爬虫類・両生類",
+    "floor": 4,
+    "area": "水路",
+    "base": "マッドフロッグ",
+    "variant": 2
+  },
+  "health": 46,
+  "damage": 6,
+  "speed": 0.244,
+  "xp": 48,
+  "eyeStyle": "vanilla",
+  "width": 1.232,
+  "height": 1.008
+}

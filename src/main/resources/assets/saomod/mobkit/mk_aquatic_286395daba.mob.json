@@ -1,0 +1,19 @@
+{
+  "id": "mk_aquatic_286395daba",
+  "name": "虚空海月",
+  "template": "wolf",
+  "source": {
+    "category": "水棲生物",
+    "floor": 96,
+    "area": "星喰いの巣",
+    "base": "虚空海月",
+    "variant": 0
+  },
+  "health": 471,
+  "damage": 37,
+  "speed": 0.22,
+  "xp": 108,
+  "eyeStyle": "vanilla",
+  "width": 1.4,
+  "height": 1.7
+}

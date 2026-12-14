@@ -1,0 +1,19 @@
+{
+  "id": "mk_aquatic_dc71d5d1c3",
+  "name": "《珊瑚礁の主》虹色魚",
+  "template": "fish",
+  "source": {
+    "category": "水棲生物",
+    "floor": 61,
+    "area": "珊瑚礁",
+    "base": "虹色魚",
+    "variant": 3
+  },
+  "health": 755,
+  "damage": 34,
+  "speed": 0.32,
+  "xp": 876,
+  "eyeStyle": "vanilla",
+  "width": 2.7,
+  "height": 3.6
+}

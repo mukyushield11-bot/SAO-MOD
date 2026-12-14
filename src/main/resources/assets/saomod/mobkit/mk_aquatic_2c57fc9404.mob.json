@@ -1,0 +1,19 @@
+{
+  "id": "mk_aquatic_2c57fc9404",
+  "name": "渦巻・氷針魚",
+  "template": "fish",
+  "source": {
+    "category": "水棲生物",
+    "floor": 43,
+    "area": "氷湖",
+    "base": "氷針魚",
+    "variant": 2
+  },
+  "health": 249,
+  "damage": 21,
+  "speed": 0.357,
+  "xp": 165,
+  "eyeStyle": "vanilla",
+  "width": 0.896,
+  "height": 1.008
+}

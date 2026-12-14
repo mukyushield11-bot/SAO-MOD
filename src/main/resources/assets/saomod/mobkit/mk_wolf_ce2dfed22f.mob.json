@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_ce2dfed22f",
+  "name": "鎧骨・ミイラ",
+  "template": "knight",
+  "source": {
+    "category": "アンデッド",
+    "floor": 26,
+    "area": "王墓",
+    "base": "ミイラ",
+    "variant": 2
+  },
+  "health": 159,
+  "damage": 15,
+  "speed": 0.207,
+  "xp": 57,
+  "eyeStyle": "vanilla",
+  "width": 0.784,
+  "height": 2.184
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_e17ae49b5e",
+  "name": "《浮島の主》雲羊",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 66,
+    "area": "浮島",
+    "base": "雲羊",
+    "variant": 3
+  },
+  "health": 704,
+  "damage": 35,
+  "speed": 0.3,
+  "xp": 468,
+  "eyeStyle": "vanilla",
+  "width": 2.85,
+  "height": 3.45
+}

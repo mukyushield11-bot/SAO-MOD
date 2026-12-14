@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_9752580019",
+  "name": "戦塵の重装オーク",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 25,
+    "area": "荒城",
+    "base": "重装オーク",
+    "variant": 1
+  },
+  "health": 184,
+  "damage": 19,
+  "speed": 0.273,
+  "xp": 36,
+  "eyeStyle": "vanilla",
+  "width": 1.145,
+  "height": 1.993
+}

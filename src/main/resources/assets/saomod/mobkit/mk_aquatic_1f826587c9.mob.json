@@ -1,0 +1,19 @@
+{
+  "id": "mk_aquatic_1f826587c9",
+  "name": "《水路の災厄》ソードフィッシュ",
+  "template": "wolf",
+  "source": {
+    "category": "水棲生物",
+    "floor": 4,
+    "area": "水路",
+    "base": "ソードフィッシュ",
+    "variant": 3
+  },
+  "health": 98,
+  "damage": 13,
+  "speed": 0.34,
+  "xp": 192,
+  "eyeStyle": "vanilla",
+  "width": 3.3,
+  "height": 3.3
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_reptile_5e64726fcc",
+  "name": "石化蜥蜴",
+  "template": "wolf",
+  "source": {
+    "category": "爬虫類・両生類",
+    "floor": 28,
+    "area": "石柱群",
+    "base": "石化蜥蜴",
+    "variant": 0
+  },
+  "health": 124,
+  "damage": 12,
+  "speed": 0.24,
+  "xp": 40,
+  "eyeStyle": "vanilla",
+  "width": 1.3,
+  "height": 1.0
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_reptile_8740c2345f",
+  "name": "マッドフロッグ",
+  "template": "wolf",
+  "source": {
+    "category": "爬虫類・両生類",
+    "floor": 4,
+    "area": "水路",
+    "base": "マッドフロッグ",
+    "variant": 0
+  },
+  "health": 27,
+  "damage": 4,
+  "speed": 0.26,
+  "xp": 16,
+  "eyeStyle": "vanilla",
+  "width": 1.1,
+  "height": 0.9
+}

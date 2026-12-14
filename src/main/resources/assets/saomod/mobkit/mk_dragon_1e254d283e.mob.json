@@ -1,0 +1,19 @@
+{
+  "id": "mk_dragon_1e254d283e",
+  "name": "双首竜アグニス",
+  "template": "dragon",
+  "source": {
+    "category": "階層ボス",
+    "floor": 10,
+    "area": "竜の巣",
+    "base": "双首竜アグニス",
+    "variant": 0
+  },
+  "health": 918,
+  "damage": 12,
+  "speed": 0.26,
+  "xp": 1000,
+  "eyeStyle": "boss",
+  "width": 6.0,
+  "height": 9.75
+}

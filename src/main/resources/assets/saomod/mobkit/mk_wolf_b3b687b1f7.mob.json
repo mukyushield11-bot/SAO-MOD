@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_b3b687b1f7",
+  "name": "黄昏の黄昏狼",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 86,
+    "area": "黄昏宮",
+    "base": "黄昏狼",
+    "variant": 1
+  },
+  "health": 366,
+  "damage": 28,
+  "speed": 0.357,
+  "xp": 98,
+  "eyeStyle": "vanilla",
+  "width": 1.007,
+  "height": 1.325
+}

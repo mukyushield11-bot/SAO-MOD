@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_df2bfc7862",
+  "name": "炉火の鍛冶ゴブリン",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 35,
+    "area": "鍛冶街",
+    "base": "鍛冶ゴブリン",
+    "variant": 1
+  },
+  "health": 176,
+  "damage": 19,
+  "speed": 0.315,
+  "xp": 46,
+  "eyeStyle": "vanilla",
+  "width": 0.657,
+  "height": 1.537
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_bird_5627b55d7d",
+  "name": "風切・砂鷹",
+  "template": "bird",
+  "source": {
+    "category": "鳥・飛行生物",
+    "floor": 22,
+    "area": "隊商路",
+    "base": "砂鷹",
+    "variant": 2
+  },
+  "health": 154,
+  "damage": 15,
+  "speed": 0.414,
+  "xp": 102,
+  "eyeStyle": "vanilla",
+  "width": 1.344,
+  "height": 1.68
+}

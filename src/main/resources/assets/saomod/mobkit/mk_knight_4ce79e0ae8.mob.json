@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_4ce79e0ae8",
+  "name": "《地底王国の災厄》ミノタウロス",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 40,
+    "area": "地底王国",
+    "base": "ミノタウロス",
+    "variant": 3
+  },
+  "health": 789,
+  "damage": 53,
+  "speed": 0.27,
+  "xp": 312,
+  "eyeStyle": "vanilla",
+  "width": 3.72,
+  "height": 6.45
+}

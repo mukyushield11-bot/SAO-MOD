@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_b2dd2e1c97",
+  "name": "審判の審判官",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 85,
+    "area": "審判台",
+    "base": "審判官",
+    "variant": 1
+  },
+  "health": 435,
+  "damage": 42,
+  "speed": 0.304,
+  "xp": 96,
+  "eyeStyle": "vanilla",
+  "width": 0.742,
+  "height": 2.035
+}

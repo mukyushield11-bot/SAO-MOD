@@ -1,0 +1,19 @@
+{
+  "id": "mk_divine_99bbc79e51",
+  "name": "金装・麒麟",
+  "template": "wolf",
+  "source": {
+    "category": "神獣・天使",
+    "floor": 89,
+    "area": "神獣園",
+    "base": "麒麟",
+    "variant": 2
+  },
+  "health": 1092,
+  "damage": 52,
+  "speed": 0.338,
+  "xp": 309,
+  "eyeStyle": "vanilla",
+  "width": 1.568,
+  "height": 2.688
+}

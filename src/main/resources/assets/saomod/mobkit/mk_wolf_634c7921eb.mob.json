@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_634c7921eb",
+  "name": "《古代遺跡の災厄》スケルトン",
+  "template": "knight",
+  "source": {
+    "category": "アンデッド",
+    "floor": 5,
+    "area": "古代遺跡",
+    "base": "スケルトン",
+    "variant": 3
+  },
+  "health": 116,
+  "damage": 11,
+  "speed": 0.27,
+  "xp": 96,
+  "eyeStyle": "vanilla",
+  "width": 1.95,
+  "height": 5.85
+}

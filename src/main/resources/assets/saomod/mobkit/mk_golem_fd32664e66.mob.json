@@ -1,0 +1,19 @@
+{
+  "id": "mk_golem_fd32664e66",
+  "name": "《海底神殿の災厄》貝殻巨兵",
+  "template": "golem",
+  "source": {
+    "category": "ゴーレム・機械",
+    "floor": 65,
+    "area": "海底神殿",
+    "base": "貝殻巨兵",
+    "variant": 3
+  },
+  "health": 1540,
+  "damage": 53,
+  "speed": 0.2,
+  "xp": 948,
+  "eyeStyle": "vanilla",
+  "width": 5.1,
+  "height": 7.5
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_reptile_fc93520bc2",
+  "name": "湖光の大山椒魚",
+  "template": "fish",
+  "source": {
+    "category": "爬虫類・両生類",
+    "floor": 15,
+    "area": "湖畔",
+    "base": "大山椒魚",
+    "variant": 1
+  },
+  "health": 99,
+  "damage": 9,
+  "speed": 0.252,
+  "xp": 54,
+  "eyeStyle": "vanilla",
+  "width": 1.272,
+  "height": 0.848
+}

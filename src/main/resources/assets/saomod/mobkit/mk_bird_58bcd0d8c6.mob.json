@@ -1,0 +1,19 @@
+{
+  "id": "mk_bird_58bcd0d8c6",
+  "name": "《雷雲の災厄》雷鳥",
+  "template": "bird",
+  "source": {
+    "category": "鳥・飛行生物",
+    "floor": 68,
+    "area": "雷雲",
+    "base": "雷鳥",
+    "variant": 3
+  },
+  "health": 1104,
+  "damage": 53,
+  "speed": 0.48,
+  "xp": 960,
+  "eyeStyle": "vanilla",
+  "width": 3.9,
+  "height": 5.1
+}

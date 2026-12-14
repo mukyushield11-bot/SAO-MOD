@@ -1,0 +1,19 @@
+{
+  "id": "mk_boar_5465810211",
+  "name": "《泥炭地の主》泥豚",
+  "template": "boar",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 14,
+    "area": "泥炭地",
+    "base": "泥豚",
+    "variant": 3
+  },
+  "health": 207,
+  "damage": 15,
+  "speed": 0.28,
+  "xp": 156,
+  "eyeStyle": "vanilla",
+  "width": 3.0,
+  "height": 2.85
+}

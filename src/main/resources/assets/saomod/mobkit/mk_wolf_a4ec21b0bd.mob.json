@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_a4ec21b0bd",
+  "name": "角鹿",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 16,
+    "area": "樹海",
+    "base": "角鹿",
+    "variant": 0
+  },
+  "health": 66,
+  "damage": 8,
+  "speed": 0.36,
+  "xp": 14,
+  "eyeStyle": "vanilla",
+  "width": 0.9,
+  "height": 1.7
+}

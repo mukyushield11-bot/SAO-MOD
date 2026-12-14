@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_fdb9b4581e",
+  "name": "毒胞子の穴熊",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 13,
+    "area": "菌糸洞",
+    "base": "穴熊",
+    "variant": 1
+  },
+  "health": 83,
+  "damage": 10,
+  "speed": 0.284,
+  "xp": 24,
+  "eyeStyle": "vanilla",
+  "width": 0.901,
+  "height": 0.795
+}

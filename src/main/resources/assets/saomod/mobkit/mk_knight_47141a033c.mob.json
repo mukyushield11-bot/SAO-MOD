@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_47141a033c",
+  "name": "先鋒・氷盾兵",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 44,
+    "area": "雪砦",
+    "base": "氷盾兵",
+    "variant": 2
+  },
+  "health": 327,
+  "damage": 33,
+  "speed": 0.263,
+  "xp": 84,
+  "eyeStyle": "vanilla",
+  "width": 0.941,
+  "height": 2.072
+}

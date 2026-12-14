@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_2d6f4b5202",
+  "name": "《地下河の覇者》地底の魚人",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 34,
+    "area": "地下河",
+    "base": "地底の魚人",
+    "variant": 3
+  },
+  "health": 450,
+  "damage": 35,
+  "speed": 0.3,
+  "xp": 276,
+  "eyeStyle": "vanilla",
+  "width": 2.34,
+  "height": 5.4
+}

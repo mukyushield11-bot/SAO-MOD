@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_ee877e9a1b",
+  "name": "竹影の竹槍猿",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 7,
+    "area": "竹林",
+    "base": "竹槍猿",
+    "variant": 1
+  },
+  "health": 55,
+  "damage": 8,
+  "speed": 0.336,
+  "xp": 18,
+  "eyeStyle": "vanilla",
+  "width": 0.848,
+  "height": 1.378
+}

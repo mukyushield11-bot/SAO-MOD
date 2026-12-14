@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_f88102c5e7",
+  "name": "炎魔人",
+  "template": "knight",
+  "source": {
+    "category": "悪魔・魔獣",
+    "floor": 60,
+    "area": "大火口",
+    "base": "炎魔人",
+    "variant": 0
+  },
+  "health": 216,
+  "damage": 21,
+  "speed": 0.21,
+  "xp": 36,
+  "eyeStyle": "vanilla",
+  "width": 1.1,
+  "height": 2.6
+}

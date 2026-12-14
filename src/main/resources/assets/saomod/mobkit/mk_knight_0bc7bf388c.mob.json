@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_0bc7bf388c",
+  "name": "《赤銅城の災厄》炎角鬼",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 55,
+    "area": "赤銅城",
+    "base": "炎角鬼",
+    "variant": 3
+  },
+  "health": 836,
+  "damage": 62,
+  "speed": 0.3,
+  "xp": 396,
+  "eyeStyle": "vanilla",
+  "width": 3.24,
+  "height": 5.85
+}

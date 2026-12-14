@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_751432316d",
+  "name": "噴炎の炎魔人",
+  "template": "knight",
+  "source": {
+    "category": "悪魔・魔獣",
+    "floor": 60,
+    "area": "大火口",
+    "base": "炎魔人",
+    "variant": 1
+  },
+  "health": 292,
+  "damage": 25,
+  "speed": 0.221,
+  "xp": 72,
+  "eyeStyle": "vanilla",
+  "width": 1.166,
+  "height": 2.756
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_38e02fe14a",
+  "name": "天翔の歌姫シレナ",
+  "template": "wolf",
+  "source": {
+    "category": "階層ボス",
+    "floor": 66,
+    "area": "浮島",
+    "base": "天翔の歌姫シレナ",
+    "variant": 0
+  },
+  "health": 2583,
+  "damage": 31,
+  "speed": 0.25,
+  "xp": 3800,
+  "eyeStyle": "boss",
+  "width": 4.1,
+  "height": 9.6
+}

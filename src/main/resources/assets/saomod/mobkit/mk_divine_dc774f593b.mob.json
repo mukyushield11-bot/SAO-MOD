@@ -1,0 +1,19 @@
+{
+  "id": "mk_divine_dc774f593b",
+  "name": "覚醒・鳳凰",
+  "template": "wolf",
+  "source": {
+    "category": "神獣・天使",
+    "floor": 89,
+    "area": "神獣園",
+    "base": "鳳凰",
+    "variant": 2
+  },
+  "health": 1113,
+  "damage": 54,
+  "speed": 0.367,
+  "xp": 309,
+  "eyeStyle": "vanilla",
+  "width": 1.68,
+  "height": 2.688
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_aquatic_d17c72e83c",
+  "name": "雷潮の雷鰻",
+  "template": "fish",
+  "source": {
+    "category": "水棲生物",
+    "floor": 65,
+    "area": "海底神殿",
+    "base": "雷鰻",
+    "variant": 1
+  },
+  "health": 406,
+  "damage": 32,
+  "speed": 0.357,
+  "xp": 154,
+  "eyeStyle": "vanilla",
+  "width": 1.06,
+  "height": 1.06
+}

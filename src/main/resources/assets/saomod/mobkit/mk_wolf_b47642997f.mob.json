@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_b47642997f",
+  "name": "死術王オルクス",
+  "template": "wolf",
+  "source": {
+    "category": "階層ボス",
+    "floor": 79,
+    "area": "死霊塔",
+    "base": "死術王オルクス",
+    "variant": 0
+  },
+  "health": 3302,
+  "damage": 36,
+  "speed": 0.24,
+  "xp": 4450,
+  "eyeStyle": "boss",
+  "width": 4.25,
+  "height": 10.0
+}

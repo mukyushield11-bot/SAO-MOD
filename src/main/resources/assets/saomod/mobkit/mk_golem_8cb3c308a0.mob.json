@@ -1,0 +1,19 @@
+{
+  "id": "mk_golem_8cb3c308a0",
+  "name": "強化・蒸気兵",
+  "template": "knight",
+  "source": {
+    "category": "ゴーレム・機械",
+    "floor": 54,
+    "area": "噴気谷",
+    "base": "蒸気兵",
+    "variant": 2
+  },
+  "health": 602,
+  "damage": 33,
+  "speed": 0.221,
+  "xp": 204,
+  "eyeStyle": "vanilla",
+  "width": 1.568,
+  "height": 2.688
+}

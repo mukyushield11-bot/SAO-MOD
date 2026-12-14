@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_6ada5b63b8",
+  "name": "清流のリバーカワウソ",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 4,
+    "area": "水路",
+    "base": "リバーカワウソ",
+    "variant": 1
+  },
+  "health": 43,
+  "damage": 6,
+  "speed": 0.315,
+  "xp": 16,
+  "eyeStyle": "vanilla",
+  "width": 0.742,
+  "height": 0.742
+}

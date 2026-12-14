@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_672986d0b3",
+  "name": "薄氷の氷河アザラシ",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 43,
+    "area": "氷湖",
+    "base": "氷河アザラシ",
+    "variant": 1
+  },
+  "health": 195,
+  "damage": 16,
+  "speed": 0.21,
+  "xp": 54,
+  "eyeStyle": "vanilla",
+  "width": 1.007,
+  "height": 0.848
+}

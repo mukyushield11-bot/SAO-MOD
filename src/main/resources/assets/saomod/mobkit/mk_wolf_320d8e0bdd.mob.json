@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_320d8e0bdd",
+  "name": "砂塵の鬣犬",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 22,
+    "area": "隊商路",
+    "base": "鬣犬",
+    "variant": 1
+  },
+  "health": 112,
+  "damage": 11,
+  "speed": 0.357,
+  "xp": 34,
+  "eyeStyle": "vanilla",
+  "width": 1.007,
+  "height": 1.166
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_c48c8644a1",
+  "name": "黒衣・炎角鬼",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 55,
+    "area": "赤銅城",
+    "base": "炎角鬼",
+    "variant": 2
+  },
+  "health": 418,
+  "damage": 43,
+  "speed": 0.282,
+  "xp": 99,
+  "eyeStyle": "vanilla",
+  "width": 1.21,
+  "height": 2.184
+}

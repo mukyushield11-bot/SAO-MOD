@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_ab68626ecb",
+  "name": "《火山麓の主》ヘルハウンド",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 51,
+    "area": "火山麓",
+    "base": "ヘルハウンド",
+    "variant": 3
+  },
+  "health": 614,
+  "damage": 37,
+  "speed": 0.36,
+  "xp": 372,
+  "eyeStyle": "vanilla",
+  "width": 2.85,
+  "height": 3.6
+}

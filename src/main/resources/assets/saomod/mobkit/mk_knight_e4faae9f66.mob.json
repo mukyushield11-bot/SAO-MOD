@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_e4faae9f66",
+  "name": "《天空橋の覇者》天馬騎士",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 69,
+    "area": "天空橋",
+    "base": "天馬騎士",
+    "variant": 3
+  },
+  "health": 960,
+  "damage": 67,
+  "speed": 0.37,
+  "xp": 480,
+  "eyeStyle": "vanilla",
+  "width": 3.36,
+  "height": 6.96
+}

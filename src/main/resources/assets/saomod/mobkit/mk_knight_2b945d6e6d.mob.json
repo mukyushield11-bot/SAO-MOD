@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_2b945d6e6d",
+  "name": "霜壁の氷盾兵",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 44,
+    "area": "雪砦",
+    "base": "氷盾兵",
+    "variant": 1
+  },
+  "health": 260,
+  "damage": 27,
+  "speed": 0.294,
+  "xp": 56,
+  "eyeStyle": "vanilla",
+  "width": 0.89,
+  "height": 1.961
+}

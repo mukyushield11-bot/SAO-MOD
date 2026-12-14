@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_2828d5c816",
+  "name": "先鋒・鍛冶ゴブリン",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 35,
+    "area": "鍛冶街",
+    "base": "鍛冶ゴブリン",
+    "variant": 2
+  },
+  "health": 221,
+  "damage": 23,
+  "speed": 0.282,
+  "xp": 69,
+  "eyeStyle": "vanilla",
+  "width": 0.694,
+  "height": 1.624
+}

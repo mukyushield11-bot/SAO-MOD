@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_d74b6f8b3d",
+  "name": "《鍛冶街の災厄》鍛冶ゴブリン",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 35,
+    "area": "鍛冶街",
+    "base": "鍛冶ゴブリン",
+    "variant": 3
+  },
+  "health": 442,
+  "damage": 33,
+  "speed": 0.3,
+  "xp": 276,
+  "eyeStyle": "vanilla",
+  "width": 1.86,
+  "height": 4.35
+}

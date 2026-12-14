@@ -1,0 +1,19 @@
+{
+  "id": "mk_golem_41e1288610",
+  "name": "聖鐘の鐘の魔像",
+  "template": "wolf",
+  "source": {
+    "category": "ゴーレム・機械",
+    "floor": 83,
+    "area": "聖堂",
+    "base": "鐘の魔像",
+    "variant": 1
+  },
+  "health": 916,
+  "damage": 41,
+  "speed": 0.21,
+  "xp": 194,
+  "eyeStyle": "vanilla",
+  "width": 1.696,
+  "height": 2.756
+}

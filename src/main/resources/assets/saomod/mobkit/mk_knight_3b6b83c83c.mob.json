@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_3b6b83c83c",
+  "name": "盗賊王カシム",
+  "template": "knight",
+  "source": {
+    "category": "階層ボス",
+    "floor": 22,
+    "area": "隊商路",
+    "base": "盗賊王カシム",
+    "variant": 0
+  },
+  "health": 1136,
+  "damage": 16,
+  "speed": 0.24,
+  "xp": 1600,
+  "eyeStyle": "boss",
+  "width": 4.5,
+  "height": 9.9
+}

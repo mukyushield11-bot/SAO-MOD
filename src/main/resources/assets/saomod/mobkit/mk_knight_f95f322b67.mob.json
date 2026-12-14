@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_f95f322b67",
+  "name": "《沈没街の災厄》骸骨水兵",
+  "template": "knight",
+  "source": {
+    "category": "アンデッド",
+    "floor": 17,
+    "area": "沈没街",
+    "base": "骸骨水兵",
+    "variant": 3
+  },
+  "health": 228,
+  "damage": 18,
+  "speed": 0.28,
+  "xp": 168,
+  "eyeStyle": "vanilla",
+  "width": 1.95,
+  "height": 5.85
+}

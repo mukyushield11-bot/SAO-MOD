@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_9aaec27c13",
+  "name": "凍死騎士",
+  "template": "knight",
+  "source": {
+    "category": "アンデッド",
+    "floor": 44,
+    "area": "雪砦",
+    "base": "凍死騎士",
+    "variant": 0
+  },
+  "health": 148,
+  "damage": 15,
+  "speed": 0.25,
+  "xp": 28,
+  "eyeStyle": "vanilla",
+  "width": 0.8,
+  "height": 2.05
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_ad7a87966d",
+  "name": "《暗礁の覇者》海賊ゴブリン",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 62,
+    "area": "暗礁",
+    "base": "海賊ゴブリン",
+    "variant": 3
+  },
+  "health": 786,
+  "damage": 57,
+  "speed": 0.34,
+  "xp": 444,
+  "eyeStyle": "vanilla",
+  "width": 1.86,
+  "height": 4.44
+}

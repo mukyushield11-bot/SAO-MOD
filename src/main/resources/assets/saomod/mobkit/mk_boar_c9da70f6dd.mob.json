@@ -1,0 +1,19 @@
+{
+  "id": "mk_boar_c9da70f6dd",
+  "name": "泥豚",
+  "template": "boar",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 14,
+    "area": "泥炭地",
+    "base": "泥豚",
+    "variant": 0
+  },
+  "health": 61,
+  "damage": 7,
+  "speed": 0.28,
+  "xp": 13,
+  "eyeStyle": "vanilla",
+  "width": 1.0,
+  "height": 0.95
+}

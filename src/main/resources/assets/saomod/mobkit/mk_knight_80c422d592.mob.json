@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_80c422d592",
+  "name": "海賊王ラグナ",
+  "template": "knight",
+  "source": {
+    "category": "階層ボス",
+    "floor": 62,
+    "area": "暗礁",
+    "base": "海賊王ラグナ",
+    "variant": 0
+  },
+  "health": 2656,
+  "damage": 30,
+  "speed": 0.24,
+  "xp": 3600,
+  "eyeStyle": "boss",
+  "width": 4.5,
+  "height": 9.9
+}

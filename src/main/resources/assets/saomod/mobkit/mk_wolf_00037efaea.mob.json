@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_00037efaea",
+  "name": "赤毛猿",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 54,
+    "area": "噴気谷",
+    "base": "赤毛猿",
+    "variant": 0
+  },
+  "health": 173,
+  "damage": 16,
+  "speed": 0.34,
+  "xp": 33,
+  "eyeStyle": "vanilla",
+  "width": 0.85,
+  "height": 1.35
+}

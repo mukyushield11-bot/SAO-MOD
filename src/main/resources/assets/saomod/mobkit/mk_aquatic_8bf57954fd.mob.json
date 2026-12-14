@@ -1,0 +1,19 @@
+{
+  "id": "mk_aquatic_8bf57954fd",
+  "name": "蒼波の槍カジキ",
+  "template": "fish",
+  "source": {
+    "category": "水棲生物",
+    "floor": 64,
+    "area": "青海城",
+    "base": "槍カジキ",
+    "variant": 1
+  },
+  "health": 393,
+  "damage": 31,
+  "speed": 0.42,
+  "xp": 152,
+  "eyeStyle": "vanilla",
+  "width": 1.272,
+  "height": 1.272
+}

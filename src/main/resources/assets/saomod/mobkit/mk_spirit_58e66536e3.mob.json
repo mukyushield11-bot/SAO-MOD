@@ -1,0 +1,19 @@
+{
+  "id": "mk_spirit_58e66536e3",
+  "name": "虚空の歪みの精",
+  "template": "wolf",
+  "source": {
+    "category": "精霊",
+    "floor": 91,
+    "area": "裂け目",
+    "base": "歪みの精",
+    "variant": 1
+  },
+  "health": 592,
+  "damage": 43,
+  "speed": 0.42,
+  "xp": 206,
+  "eyeStyle": "vanilla",
+  "width": 1.166,
+  "height": 1.961
+}

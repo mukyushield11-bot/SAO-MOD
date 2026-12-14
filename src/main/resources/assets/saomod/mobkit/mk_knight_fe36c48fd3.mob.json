@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_fe36c48fd3",
+  "name": "リザードマン",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 11,
+    "area": "葦原",
+    "base": "リザードマン",
+    "variant": 0
+  },
+  "health": 68,
+  "damage": 11,
+  "speed": 0.31,
+  "xp": 11,
+  "eyeStyle": "vanilla",
+  "width": 0.8,
+  "height": 1.82
+}

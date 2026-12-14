@@ -1,0 +1,19 @@
+{
+  "id": "mk_divine_ea366e1e81",
+  "name": "白雲の天馬",
+  "template": "wolf",
+  "source": {
+    "category": "神獣・天使",
+    "floor": 81,
+    "area": "白雲門",
+    "base": "天馬",
+    "variant": 1
+  },
+  "health": 709,
+  "damage": 37,
+  "speed": 0.42,
+  "xp": 190,
+  "eyeStyle": "vanilla",
+  "width": 1.484,
+  "height": 2.438
+}

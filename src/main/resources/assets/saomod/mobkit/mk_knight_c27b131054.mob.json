@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_c27b131054",
+  "name": "先鋒・地底の魚人",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 34,
+    "area": "地下河",
+    "base": "地底の魚人",
+    "variant": 2
+  },
+  "health": 225,
+  "damage": 24,
+  "speed": 0.282,
+  "xp": 69,
+  "eyeStyle": "vanilla",
+  "width": 0.874,
+  "height": 2.016
+}

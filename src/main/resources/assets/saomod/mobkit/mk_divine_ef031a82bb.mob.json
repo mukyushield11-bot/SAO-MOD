@@ -1,0 +1,19 @@
+{
+  "id": "mk_divine_ef031a82bb",
+  "name": "翼獅子",
+  "template": "bird",
+  "source": {
+    "category": "神獣・天使",
+    "floor": 69,
+    "area": "天空橋",
+    "base": "翼獅子",
+    "variant": 0
+  },
+  "health": 474,
+  "damage": 31,
+  "speed": 0.36,
+  "xp": 83,
+  "eyeStyle": "vanilla",
+  "width": 1.6,
+  "height": 2.1
+}

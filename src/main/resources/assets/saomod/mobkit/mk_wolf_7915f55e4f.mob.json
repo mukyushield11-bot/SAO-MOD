@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_7915f55e4f",
+  "name": "深緑の角鹿",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 16,
+    "area": "樹海",
+    "base": "角鹿",
+    "variant": 1
+  },
+  "health": 89,
+  "damage": 10,
+  "speed": 0.378,
+  "xp": 28,
+  "eyeStyle": "vanilla",
+  "width": 0.954,
+  "height": 1.802
+}

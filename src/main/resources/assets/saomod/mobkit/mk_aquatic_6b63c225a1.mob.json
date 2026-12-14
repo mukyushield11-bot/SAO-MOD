@@ -1,0 +1,19 @@
+{
+  "id": "mk_aquatic_6b63c225a1",
+  "name": "薄氷の氷針魚",
+  "template": "fish",
+  "source": {
+    "category": "水棲生物",
+    "floor": 43,
+    "area": "氷湖",
+    "base": "氷針魚",
+    "variant": 1
+  },
+  "health": 198,
+  "damage": 17,
+  "speed": 0.399,
+  "xp": 110,
+  "eyeStyle": "vanilla",
+  "width": 0.848,
+  "height": 0.954
+}

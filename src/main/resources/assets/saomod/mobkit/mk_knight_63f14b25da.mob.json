@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_63f14b25da",
+  "name": "イルファング・ザ・コボルトロード",
+  "template": "knight",
+  "source": {
+    "category": "階層ボス",
+    "floor": 1,
+    "area": "草原",
+    "base": "イルファング・ザ・コボルトロード",
+    "variant": 0
+  },
+  "health": 355,
+  "damage": 8,
+  "speed": 0.27,
+  "xp": 550,
+  "eyeStyle": "boss",
+  "width": 4.6,
+  "height": 10.0
+}

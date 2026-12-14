@@ -1,0 +1,19 @@
+{
+  "id": "mk_aquatic_f664dc1cd1",
+  "name": "深潜・セイウチ",
+  "template": "wolf",
+  "source": {
+    "category": "水棲生物",
+    "floor": 48,
+    "area": "凍港",
+    "base": "セイウチ",
+    "variant": 2
+  },
+  "health": 312,
+  "damage": 23,
+  "speed": 0.226,
+  "xp": 180,
+  "eyeStyle": "vanilla",
+  "width": 1.792,
+  "height": 1.568
+}

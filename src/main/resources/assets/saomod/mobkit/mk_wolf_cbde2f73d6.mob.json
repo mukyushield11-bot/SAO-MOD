@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_cbde2f73d6",
+  "name": "《噴気谷の主》赤毛猿",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 54,
+    "area": "噴気谷",
+    "base": "赤毛猿",
+    "variant": 3
+  },
+  "health": 588,
+  "damage": 33,
+  "speed": 0.34,
+  "xp": 396,
+  "eyeStyle": "vanilla",
+  "width": 2.55,
+  "height": 4.05
+}

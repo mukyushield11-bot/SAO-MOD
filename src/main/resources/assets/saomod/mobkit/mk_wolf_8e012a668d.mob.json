@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_8e012a668d",
+  "name": "《氷窟の主》氷爪熊",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 46,
+    "area": "氷窟",
+    "base": "氷爪熊",
+    "variant": 3
+  },
+  "health": 615,
+  "damage": 36,
+  "speed": 0.28,
+  "xp": 348,
+  "eyeStyle": "vanilla",
+  "width": 3.75,
+  "height": 4.65
+}

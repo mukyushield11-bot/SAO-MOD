@@ -1,0 +1,19 @@
+{
+  "id": "mk_reptile_2641b434af",
+  "name": "《黒沼の主》鎧鰐",
+  "template": "wolf",
+  "source": {
+    "category": "爬虫類・両生類",
+    "floor": 19,
+    "area": "黒沼",
+    "base": "鎧鰐",
+    "variant": 3
+  },
+  "health": 329,
+  "damage": 22,
+  "speed": 0.26,
+  "xp": 372,
+  "eyeStyle": "vanilla",
+  "width": 4.8,
+  "height": 3.0
+}

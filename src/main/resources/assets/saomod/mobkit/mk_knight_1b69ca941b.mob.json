@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_1b69ca941b",
+  "name": "《大火口の災厄》炎魔人",
+  "template": "knight",
+  "source": {
+    "category": "悪魔・魔獣",
+    "floor": 60,
+    "area": "大火口",
+    "base": "炎魔人",
+    "variant": 3
+  },
+  "health": 734,
+  "damage": 44,
+  "speed": 0.21,
+  "xp": 432,
+  "eyeStyle": "vanilla",
+  "width": 3.3,
+  "height": 7.8
+}

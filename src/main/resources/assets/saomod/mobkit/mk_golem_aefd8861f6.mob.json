@@ -1,0 +1,19 @@
+{
+  "id": "mk_golem_aefd8861f6",
+  "name": "苔石のルインセンチネル",
+  "template": "golem",
+  "source": {
+    "category": "ゴーレム・機械",
+    "floor": 5,
+    "area": "古代遺跡",
+    "base": "ルインセンチネル",
+    "variant": 1
+  },
+  "health": 90,
+  "damage": 10,
+  "speed": 0.21,
+  "xp": 38,
+  "eyeStyle": "vanilla",
+  "width": 1.59,
+  "height": 2.438
+}

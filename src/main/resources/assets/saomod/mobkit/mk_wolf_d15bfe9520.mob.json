@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_d15bfe9520",
+  "name": "鋼爪・雪原ヤク",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 44,
+    "area": "雪砦",
+    "base": "雪原ヤク",
+    "variant": 2
+  },
+  "health": 289,
+  "damage": 22,
+  "speed": 0.235,
+  "xp": 84,
+  "eyeStyle": "vanilla",
+  "width": 1.456,
+  "height": 1.904
+}

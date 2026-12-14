@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_eaa0ff262b",
+  "name": "枯骨の骸骨騎兵",
+  "template": "wolf",
+  "source": {
+    "category": "アンデッド",
+    "floor": 75,
+    "area": "枯骨平原",
+    "base": "骸骨騎兵",
+    "variant": 1
+  },
+  "health": 321,
+  "damage": 24,
+  "speed": 0.347,
+  "xp": 86,
+  "eyeStyle": "vanilla",
+  "width": 1.007,
+  "height": 2.756
+}

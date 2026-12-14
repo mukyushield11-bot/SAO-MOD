@@ -1,0 +1,19 @@
+{
+  "id": "mk_reptile_46ad360139",
+  "name": "《湖畔の主》大山椒魚",
+  "template": "fish",
+  "source": {
+    "category": "爬虫類・両生類",
+    "floor": 15,
+    "area": "湖畔",
+    "base": "大山椒魚",
+    "variant": 3
+  },
+  "health": 248,
+  "damage": 15,
+  "speed": 0.24,
+  "xp": 324,
+  "eyeStyle": "vanilla",
+  "width": 3.6,
+  "height": 2.4
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_mimic_b9345696c9",
+  "name": "変異・無貌兵",
+  "template": "knight",
+  "source": {
+    "category": "擬態・異形",
+    "floor": 93,
+    "area": "無音都市",
+    "base": "無貌兵",
+    "variant": 2
+  },
+  "health": 736,
+  "damage": 57,
+  "speed": 0.288,
+  "xp": 162,
+  "eyeStyle": "vanilla",
+  "width": 0.918,
+  "height": 2.218
+}

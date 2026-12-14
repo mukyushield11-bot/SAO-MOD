@@ -1,0 +1,19 @@
+{
+  "id": "mk_reptile_7625e18cdf",
+  "name": "薄闇のケイブリザード",
+  "template": "wolf",
+  "source": {
+    "category": "爬虫類・両生類",
+    "floor": 6,
+    "area": "地下迷宮",
+    "base": "ケイブリザード",
+    "variant": 1
+  },
+  "health": 48,
+  "damage": 7,
+  "speed": 0.315,
+  "xp": 36,
+  "eyeStyle": "vanilla",
+  "width": 1.272,
+  "height": 0.954
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_rabbit_7cc9fba428",
+  "name": "赤銅の銅角兎",
+  "template": "rabbit",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 32,
+    "area": "銅脈",
+    "base": "銅角兎",
+    "variant": 1
+  },
+  "health": 127,
+  "damage": 11,
+  "speed": 0.378,
+  "xp": 44,
+  "eyeStyle": "vanilla",
+  "width": 0.636,
+  "height": 0.901
+}

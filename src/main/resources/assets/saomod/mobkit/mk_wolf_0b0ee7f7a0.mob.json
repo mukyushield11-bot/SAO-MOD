@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_0b0ee7f7a0",
+  "name": "死灰・幽霊船員",
+  "template": "knight",
+  "source": {
+    "category": "アンデッド",
+    "floor": 48,
+    "area": "凍港",
+    "base": "幽霊船員",
+    "variant": 2
+  },
+  "health": 253,
+  "damage": 20,
+  "speed": 0.244,
+  "xp": 90,
+  "eyeStyle": "vanilla",
+  "width": 0.84,
+  "height": 2.24
+}

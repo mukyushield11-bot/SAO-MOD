@@ -1,0 +1,19 @@
+{
+  "id": "mk_reptile_54f83f87d5",
+  "name": "毒腺・氷牙蛇",
+  "template": "wolf",
+  "source": {
+    "category": "爬虫類・両生類",
+    "floor": 46,
+    "area": "氷窟",
+    "base": "氷牙蛇",
+    "variant": 2
+  },
+  "health": 334,
+  "damage": 24,
+  "speed": 0.301,
+  "xp": 174,
+  "eyeStyle": "vanilla",
+  "width": 1.456,
+  "height": 1.904
+}

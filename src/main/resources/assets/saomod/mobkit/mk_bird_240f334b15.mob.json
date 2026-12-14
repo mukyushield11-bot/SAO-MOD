@@ -1,0 +1,19 @@
+{
+  "id": "mk_bird_240f334b15",
+  "name": "風切り隼",
+  "template": "wolf",
+  "source": {
+    "category": "鳥・飛行生物",
+    "floor": 67,
+    "area": "風車丘",
+    "base": "風切り隼",
+    "variant": 0
+  },
+  "health": 292,
+  "damage": 24,
+  "speed": 0.52,
+  "xp": 79,
+  "eyeStyle": "vanilla",
+  "width": 1.15,
+  "height": 1.5
+}

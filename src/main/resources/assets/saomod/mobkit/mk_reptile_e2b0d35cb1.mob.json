@@ -1,0 +1,19 @@
+{
+  "id": "mk_reptile_e2b0d35cb1",
+  "name": "猛毒のポイズントード",
+  "template": "wolf",
+  "source": {
+    "category": "爬虫類・両生類",
+    "floor": 8,
+    "area": "毒沼",
+    "base": "ポイズントード",
+    "variant": 1
+  },
+  "health": 59,
+  "damage": 7,
+  "speed": 0.231,
+  "xp": 40,
+  "eyeStyle": "vanilla",
+  "width": 1.219,
+  "height": 1.007
+}

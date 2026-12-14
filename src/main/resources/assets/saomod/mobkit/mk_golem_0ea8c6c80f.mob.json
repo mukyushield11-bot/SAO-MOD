@@ -1,0 +1,19 @@
+{
+  "id": "mk_golem_0ea8c6c80f",
+  "name": "《時の回廊の災厄》砂時計兵",
+  "template": "knight",
+  "source": {
+    "category": "ゴーレム・機械",
+    "floor": 95,
+    "area": "時の回廊",
+    "base": "砂時計兵",
+    "variant": 3
+  },
+  "health": 3029,
+  "damage": 83,
+  "speed": 0.24,
+  "xp": 1308,
+  "eyeStyle": "vanilla",
+  "width": 4.2,
+  "height": 7.8
+}

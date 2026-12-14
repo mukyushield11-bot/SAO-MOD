@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_bcd263169d",
+  "name": "鎧骨・骸骨水兵",
+  "template": "knight",
+  "source": {
+    "category": "アンデッド",
+    "floor": 17,
+    "area": "沈没街",
+    "base": "骸骨水兵",
+    "variant": 2
+  },
+  "health": 114,
+  "damage": 12,
+  "speed": 0.263,
+  "xp": 42,
+  "eyeStyle": "vanilla",
+  "width": 0.728,
+  "height": 2.184
+}

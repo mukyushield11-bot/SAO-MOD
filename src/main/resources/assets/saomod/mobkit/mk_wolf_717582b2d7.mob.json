@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_717582b2d7",
+  "name": "千枝の老王オルム",
+  "template": "wolf",
+  "source": {
+    "category": "階層ボス",
+    "floor": 3,
+    "area": "巨大樹林",
+    "base": "千枝の老王オルム",
+    "variant": 0
+  },
+  "health": 600,
+  "damage": 9,
+  "speed": 0.17,
+  "xp": 650,
+  "eyeStyle": "boss",
+  "width": 6.0,
+  "height": 12.75
+}

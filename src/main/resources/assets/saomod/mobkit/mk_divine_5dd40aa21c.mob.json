@@ -1,0 +1,19 @@
+{
+  "id": "mk_divine_5dd40aa21c",
+  "name": "聖印・九尾狐",
+  "template": "wolf",
+  "source": {
+    "category": "神獣・天使",
+    "floor": 89,
+    "area": "神獣園",
+    "base": "九尾狐",
+    "variant": 2
+  },
+  "health": 1102,
+  "damage": 53,
+  "speed": 0.376,
+  "xp": 309,
+  "eyeStyle": "vanilla",
+  "width": 1.568,
+  "height": 2.128
+}

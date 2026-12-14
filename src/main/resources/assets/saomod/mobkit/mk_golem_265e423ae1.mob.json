@@ -1,0 +1,19 @@
+{
+  "id": "mk_golem_265e423ae1",
+  "name": "重装・ロックゴーレム",
+  "template": "golem",
+  "source": {
+    "category": "ゴーレム・機械",
+    "floor": 9,
+    "area": "峡谷",
+    "base": "ロックゴーレム",
+    "variant": 2
+  },
+  "health": 160,
+  "damage": 15,
+  "speed": 0.166,
+  "xp": 69,
+  "eyeStyle": "vanilla",
+  "width": 1.904,
+  "height": 2.688
+}

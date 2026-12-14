@@ -1,0 +1,19 @@
+{
+  "id": "mk_spirit_d70ff11c47",
+  "name": "火花の精",
+  "template": "tree",
+  "source": {
+    "category": "精霊",
+    "floor": 51,
+    "area": "火山麓",
+    "base": "火花の精",
+    "variant": 0
+  },
+  "health": 230,
+  "damage": 22,
+  "speed": 0.42,
+  "xp": 63,
+  "eyeStyle": "vanilla",
+  "width": 0.95,
+  "height": 1.6
+}

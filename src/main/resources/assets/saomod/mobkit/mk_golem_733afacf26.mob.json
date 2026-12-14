@@ -1,0 +1,19 @@
+{
+  "id": "mk_golem_733afacf26",
+  "name": "《石柱群の覇者》石翼ガーゴイル",
+  "template": "bird",
+  "source": {
+    "category": "ゴーレム・機械",
+    "floor": 28,
+    "area": "石柱群",
+    "base": "石翼ガーゴイル",
+    "variant": 3
+  },
+  "health": 610,
+  "damage": 31,
+  "speed": 0.26,
+  "xp": 504,
+  "eyeStyle": "vanilla",
+  "width": 4.5,
+  "height": 6.0
+}

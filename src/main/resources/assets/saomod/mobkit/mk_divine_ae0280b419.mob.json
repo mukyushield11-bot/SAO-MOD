@@ -1,0 +1,19 @@
+{
+  "id": "mk_divine_ae0280b419",
+  "name": "聖印・槍天使",
+  "template": "wolf",
+  "source": {
+    "category": "神獣・天使",
+    "floor": 81,
+    "area": "白雲門",
+    "base": "槍天使",
+    "variant": 2
+  },
+  "health": 914,
+  "damage": 47,
+  "speed": 0.32,
+  "xp": 285,
+  "eyeStyle": "vanilla",
+  "width": 1.344,
+  "height": 2.688
+}

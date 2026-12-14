@@ -1,0 +1,19 @@
+{
+  "id": "mk_golem_130b07cb2a",
+  "name": "貝殻巨兵",
+  "template": "golem",
+  "source": {
+    "category": "ゴーレム・機械",
+    "floor": 65,
+    "area": "海底神殿",
+    "base": "貝殻巨兵",
+    "variant": 0
+  },
+  "health": 453,
+  "damage": 26,
+  "speed": 0.2,
+  "xp": 79,
+  "eyeStyle": "vanilla",
+  "width": 1.7,
+  "height": 2.5
+}

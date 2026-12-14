@@ -1,0 +1,19 @@
+{
+  "id": "mk_reptile_3882e53664",
+  "name": "熱砂の砂潜り蛇",
+  "template": "wolf",
+  "source": {
+    "category": "爬虫類・両生類",
+    "floor": 21,
+    "area": "砂丘",
+    "base": "砂潜り蛇",
+    "variant": 1
+  },
+  "health": 127,
+  "damage": 12,
+  "speed": 0.336,
+  "xp": 66,
+  "eyeStyle": "vanilla",
+  "width": 1.378,
+  "height": 1.59
+}

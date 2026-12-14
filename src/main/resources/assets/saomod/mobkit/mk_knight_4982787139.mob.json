@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_4982787139",
+  "name": "イエティ",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 45,
+    "area": "白峰",
+    "base": "イエティ",
+    "variant": 0
+  },
+  "health": 242,
+  "damage": 26,
+  "speed": 0.29,
+  "xp": 28,
+  "eyeStyle": "vanilla",
+  "width": 1.2,
+  "height": 2.1
+}

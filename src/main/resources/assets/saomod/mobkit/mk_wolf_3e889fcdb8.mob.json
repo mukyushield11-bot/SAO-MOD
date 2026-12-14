@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_3e889fcdb8",
+  "name": "花粉の蜜熊",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 18,
+    "area": "花園",
+    "base": "蜜熊",
+    "variant": 1
+  },
+  "health": 101,
+  "damage": 10,
+  "speed": 0.284,
+  "xp": 30,
+  "eyeStyle": "vanilla",
+  "width": 1.06,
+  "height": 1.378
+}

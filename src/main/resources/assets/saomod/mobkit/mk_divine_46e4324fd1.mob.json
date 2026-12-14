@@ -1,0 +1,19 @@
+{
+  "id": "mk_divine_46e4324fd1",
+  "name": "《天空橋の主》翼獅子",
+  "template": "bird",
+  "source": {
+    "category": "神獣・天使",
+    "floor": 69,
+    "area": "天空橋",
+    "base": "翼獅子",
+    "variant": 3
+  },
+  "health": 1612,
+  "damage": 62,
+  "speed": 0.36,
+  "xp": 996,
+  "eyeStyle": "vanilla",
+  "width": 4.8,
+  "height": 6.3
+}

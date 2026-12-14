@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_7e8c865f8a",
+  "name": "珊瑚姫コラリア",
+  "template": "wolf",
+  "source": {
+    "category": "階層ボス",
+    "floor": 61,
+    "area": "珊瑚礁",
+    "base": "珊瑚姫コラリア",
+    "variant": 0
+  },
+  "health": 2409,
+  "damage": 29,
+  "speed": 0.25,
+  "xp": 3550,
+  "eyeStyle": "boss",
+  "width": 4.1,
+  "height": 9.6
+}

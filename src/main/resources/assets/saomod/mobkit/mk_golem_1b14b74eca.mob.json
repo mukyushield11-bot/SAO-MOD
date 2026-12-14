@@ -1,0 +1,19 @@
+{
+  "id": "mk_golem_1b14b74eca",
+  "name": "ルインセンチネル",
+  "template": "golem",
+  "source": {
+    "category": "ゴーレム・機械",
+    "floor": 5,
+    "area": "古代遺跡",
+    "base": "ルインセンチネル",
+    "variant": 0
+  },
+  "health": 67,
+  "damage": 8,
+  "speed": 0.2,
+  "xp": 19,
+  "eyeStyle": "vanilla",
+  "width": 1.5,
+  "height": 2.3
+}

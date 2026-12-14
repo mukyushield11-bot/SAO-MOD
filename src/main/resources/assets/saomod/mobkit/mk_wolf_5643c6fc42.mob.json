@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_5643c6fc42",
+  "name": "紅蓮の城主アルダ",
+  "template": "wolf",
+  "source": {
+    "category": "階層ボス",
+    "floor": 55,
+    "area": "赤銅城",
+    "base": "紅蓮の城主アルダ",
+    "variant": 0
+  },
+  "health": 2390,
+  "damage": 27,
+  "speed": 0.24,
+  "xp": 3250,
+  "eyeStyle": "boss",
+  "width": 4.5,
+  "height": 9.9
+}

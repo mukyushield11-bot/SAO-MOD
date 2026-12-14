@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_c92ca6c45a",
+  "name": "苔石のスケルトン",
+  "template": "knight",
+  "source": {
+    "category": "アンデッド",
+    "floor": 5,
+    "area": "古代遺跡",
+    "base": "スケルトン",
+    "variant": 1
+  },
+  "health": 46,
+  "damage": 6,
+  "speed": 0.284,
+  "xp": 16,
+  "eyeStyle": "vanilla",
+  "width": 0.689,
+  "height": 2.067
+}

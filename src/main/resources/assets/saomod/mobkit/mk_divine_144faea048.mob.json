@@ -1,0 +1,19 @@
+{
+  "id": "mk_divine_144faea048",
+  "name": "旋風の翼獅子",
+  "template": "bird",
+  "source": {
+    "category": "神獣・天使",
+    "floor": 69,
+    "area": "天空橋",
+    "base": "翼獅子",
+    "variant": 1
+  },
+  "health": 640,
+  "damage": 36,
+  "speed": 0.378,
+  "xp": 166,
+  "eyeStyle": "vanilla",
+  "width": 1.696,
+  "height": 2.226
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_58bd04e561",
+  "name": "剛角・化け狸",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 78,
+    "area": "闇市場",
+    "base": "化け狸",
+    "variant": 2
+  },
+  "health": 410,
+  "damage": 28,
+  "speed": 0.301,
+  "xp": 135,
+  "eyeStyle": "vanilla",
+  "width": 0.84,
+  "height": 0.952
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_0d4d0863aa",
+  "name": "鉄甲・神殿衛兵",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 30,
+    "area": "太陽神殿",
+    "base": "神殿衛兵",
+    "variant": 2
+  },
+  "health": 238,
+  "damage": 25,
+  "speed": 0.273,
+  "xp": 63,
+  "eyeStyle": "vanilla",
+  "width": 0.941,
+  "height": 2.218
+}

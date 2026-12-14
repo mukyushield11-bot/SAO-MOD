@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_2f0d98d5a3",
+  "name": "鉄獄長バスティオン",
+  "template": "wolf",
+  "source": {
+    "category": "階層ボス",
+    "floor": 37,
+    "area": "獄舎",
+    "base": "鉄獄長バスティオン",
+    "variant": 0
+  },
+  "health": 1706,
+  "damage": 21,
+  "speed": 0.24,
+  "xp": 2350,
+  "eyeStyle": "boss",
+  "width": 4.5,
+  "height": 9.9
+}

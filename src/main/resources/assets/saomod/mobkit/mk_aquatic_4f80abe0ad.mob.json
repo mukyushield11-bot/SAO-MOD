@@ -1,0 +1,19 @@
+{
+  "id": "mk_aquatic_4f80abe0ad",
+  "name": "鋏海老",
+  "template": "wolf",
+  "source": {
+    "category": "水棲生物",
+    "floor": 34,
+    "area": "地下河",
+    "base": "鋏海老",
+    "variant": 0
+  },
+  "health": 119,
+  "damage": 13,
+  "speed": 0.3,
+  "xp": 46,
+  "eyeStyle": "vanilla",
+  "width": 1.1,
+  "height": 0.9
+}

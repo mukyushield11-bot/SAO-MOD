@@ -1,0 +1,19 @@
+{
+  "id": "mk_divine_0b1676252c",
+  "name": "《天空橋の災厄》グリフォン",
+  "template": "wolf",
+  "source": {
+    "category": "神獣・天使",
+    "floor": 69,
+    "area": "天空橋",
+    "base": "グリフォン",
+    "variant": 3
+  },
+  "health": 1654,
+  "damage": 63,
+  "speed": 0.37,
+  "xp": 996,
+  "eyeStyle": "vanilla",
+  "width": 4.8,
+  "height": 6.6
+}

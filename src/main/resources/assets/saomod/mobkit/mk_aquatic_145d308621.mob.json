@@ -1,0 +1,19 @@
+{
+  "id": "mk_aquatic_145d308621",
+  "name": "深海の灯籠鮟鱇",
+  "template": "wolf",
+  "source": {
+    "category": "水棲生物",
+    "floor": 63,
+    "area": "深海",
+    "base": "灯籠鮟鱇",
+    "variant": 1
+  },
+  "health": 373,
+  "damage": 30,
+  "speed": 0.252,
+  "xp": 150,
+  "eyeStyle": "vanilla",
+  "width": 1.484,
+  "height": 1.378
+}

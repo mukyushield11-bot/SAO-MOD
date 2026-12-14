@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_147e0601e1",
+  "name": "終末の黙示の騎士",
+  "template": "knight",
+  "source": {
+    "category": "悪魔・魔獣",
+    "floor": 98,
+    "area": "終末平原",
+    "base": "黙示の騎士",
+    "variant": 1
+  },
+  "health": 421,
+  "damage": 37,
+  "speed": 0.273,
+  "xp": 110,
+  "eyeStyle": "vanilla",
+  "width": 0.954,
+  "height": 2.385
+}

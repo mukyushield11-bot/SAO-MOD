@@ -1,0 +1,19 @@
+{
+  "id": "mk_rabbit_d8dd34ea8e",
+  "name": "牙鎧・疾風兎",
+  "template": "rabbit",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 67,
+    "area": "風車丘",
+    "base": "疾風兎",
+    "variant": 2
+  },
+  "health": 334,
+  "damage": 24,
+  "speed": 0.395,
+  "xp": 117,
+  "eyeStyle": "vanilla",
+  "width": 0.672,
+  "height": 1.008
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_spirit_5c53aedb74",
+  "name": "《光庭の覇者》聖樹の精",
+  "template": "tree",
+  "source": {
+    "category": "精霊",
+    "floor": 82,
+    "area": "光庭",
+    "base": "聖樹の精",
+    "variant": 3
+  },
+  "health": 1280,
+  "damage": 62,
+  "speed": 0.3,
+  "xp": 1128,
+  "eyeStyle": "vanilla",
+  "width": 3.6,
+  "height": 5.85
+}

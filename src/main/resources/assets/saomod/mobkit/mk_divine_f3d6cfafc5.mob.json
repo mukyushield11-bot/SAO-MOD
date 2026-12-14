@@ -1,0 +1,19 @@
+{
+  "id": "mk_divine_f3d6cfafc5",
+  "name": "白銀の白虎",
+  "template": "wolf",
+  "source": {
+    "category": "神獣・天使",
+    "floor": 50,
+    "area": "霊峰",
+    "base": "白虎",
+    "variant": 1
+  },
+  "health": 433,
+  "damage": 29,
+  "speed": 0.357,
+  "xp": 128,
+  "eyeStyle": "vanilla",
+  "width": 1.59,
+  "height": 2.014
+}

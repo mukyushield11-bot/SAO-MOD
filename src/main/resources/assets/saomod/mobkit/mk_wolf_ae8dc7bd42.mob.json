@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_ae8dc7bd42",
+  "name": "裂界獣ヴォイド",
+  "template": "wolf",
+  "source": {
+    "category": "階層ボス",
+    "floor": 91,
+    "area": "裂け目",
+    "base": "裂界獣ヴォイド",
+    "variant": 0
+  },
+  "health": 4134,
+  "damage": 40,
+  "speed": 0.3,
+  "xp": 5050,
+  "eyeStyle": "boss",
+  "width": 4.25,
+  "height": 6.4
+}

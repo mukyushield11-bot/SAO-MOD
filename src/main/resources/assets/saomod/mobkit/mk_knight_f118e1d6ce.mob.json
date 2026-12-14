@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_f118e1d6ce",
+  "name": "先鋒・忘却の魔術師",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 97,
+    "area": "忘却城",
+    "base": "忘却の魔術師",
+    "variant": 2
+  },
+  "health": 658,
+  "damage": 58,
+  "speed": 0.282,
+  "xp": 162,
+  "eyeStyle": "vanilla",
+  "width": 0.784,
+  "height": 2.15
+}

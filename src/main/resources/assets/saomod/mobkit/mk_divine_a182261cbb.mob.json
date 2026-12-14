@@ -1,0 +1,19 @@
+{
+  "id": "mk_divine_a182261cbb",
+  "name": "紅玉獅子",
+  "template": "wolf",
+  "source": {
+    "category": "神獣・天使",
+    "floor": 100,
+    "area": "紅玉宮",
+    "base": "紅玉獅子",
+    "variant": 0
+  },
+  "health": 809,
+  "damage": 47,
+  "speed": 0.34,
+  "xp": 114,
+  "eyeStyle": "vanilla",
+  "width": 1.7,
+  "height": 2.2
+}

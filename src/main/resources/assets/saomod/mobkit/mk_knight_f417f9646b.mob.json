@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_f417f9646b",
+  "name": "黒衣・斧鬼",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 77,
+    "area": "処刑場",
+    "base": "斧鬼",
+    "variant": 2
+  },
+  "health": 543,
+  "damage": 51,
+  "speed": 0.273,
+  "xp": 132,
+  "eyeStyle": "vanilla",
+  "width": 1.232,
+  "height": 2.218
+}

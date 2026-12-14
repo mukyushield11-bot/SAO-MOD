@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_844ef24d1a",
+  "name": "化石兵",
+  "template": "knight",
+  "source": {
+    "category": "アンデッド",
+    "floor": 36,
+    "area": "化石層",
+    "base": "化石兵",
+    "variant": 0
+  },
+  "health": 126,
+  "damage": 12,
+  "speed": 0.22,
+  "xp": 24,
+  "eyeStyle": "vanilla",
+  "width": 0.85,
+  "height": 2.0
+}

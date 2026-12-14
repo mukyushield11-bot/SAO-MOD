@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_b5a03eb8ea",
+  "name": "沼霧の沼狼",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 11,
+    "area": "葦原",
+    "base": "沼狼",
+    "variant": 1
+  },
+  "health": 82,
+  "damage": 9,
+  "speed": 0.326,
+  "xp": 22,
+  "eyeStyle": "vanilla",
+  "width": 0.954,
+  "height": 1.219
+}

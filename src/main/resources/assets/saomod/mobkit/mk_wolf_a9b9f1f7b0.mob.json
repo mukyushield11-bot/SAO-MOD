@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_a9b9f1f7b0",
+  "name": "ミイラ",
+  "template": "knight",
+  "source": {
+    "category": "アンデッド",
+    "floor": 26,
+    "area": "王墓",
+    "base": "ミイラ",
+    "variant": 0
+  },
+  "health": 94,
+  "damage": 10,
+  "speed": 0.22,
+  "xp": 19,
+  "eyeStyle": "vanilla",
+  "width": 0.7,
+  "height": 1.95
+}

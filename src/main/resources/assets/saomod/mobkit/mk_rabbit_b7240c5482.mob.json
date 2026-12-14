@@ -1,0 +1,19 @@
+{
+  "id": "mk_rabbit_b7240c5482",
+  "name": "粉雪の雪兎",
+  "template": "rabbit",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 41,
+    "area": "雪原",
+    "base": "雪兎",
+    "variant": 1
+  },
+  "health": 153,
+  "damage": 13,
+  "speed": 0.389,
+  "xp": 52,
+  "eyeStyle": "vanilla",
+  "width": 0.636,
+  "height": 0.901
+}

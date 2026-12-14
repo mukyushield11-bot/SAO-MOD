@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_ee965e9f0d",
+  "name": "鉄甲・タウロス",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 2,
+    "area": "牧草地",
+    "base": "タウロス",
+    "variant": 2
+  },
+  "health": 73,
+  "damage": 12,
+  "speed": 0.254,
+  "xp": 21,
+  "eyeStyle": "vanilla",
+  "width": 1.176,
+  "height": 2.128
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_mimic_1193b6dcb9",
+  "name": "黒白の番人",
+  "template": "knight",
+  "source": {
+    "category": "擬態・異形",
+    "floor": 99,
+    "area": "黒白門",
+    "base": "黒白の番人",
+    "variant": 0
+  },
+  "health": 548,
+  "damage": 47,
+  "speed": 0.29,
+  "xp": 57,
+  "eyeStyle": "vanilla",
+  "width": 0.9,
+  "height": 2.25
+}

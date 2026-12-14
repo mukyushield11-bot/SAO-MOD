@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_4051abfd97",
+  "name": "渦潮の海賊ゴブリン",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 62,
+    "area": "暗礁",
+    "base": "海賊ゴブリン",
+    "variant": 1
+  },
+  "health": 312,
+  "damage": 33,
+  "speed": 0.357,
+  "xp": 74,
+  "eyeStyle": "vanilla",
+  "width": 0.657,
+  "height": 1.569
+}

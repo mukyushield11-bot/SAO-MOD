@@ -1,0 +1,19 @@
+{
+  "id": "mk_spirit_c5def76edf",
+  "name": "《極夜の覇者》雪女",
+  "template": "wolf",
+  "source": {
+    "category": "精霊",
+    "floor": 47,
+    "area": "極夜",
+    "base": "雪女",
+    "variant": 3
+  },
+  "health": 705,
+  "damage": 38,
+  "speed": 0.34,
+  "xp": 708,
+  "eyeStyle": "vanilla",
+  "width": 3.0,
+  "height": 5.55
+}

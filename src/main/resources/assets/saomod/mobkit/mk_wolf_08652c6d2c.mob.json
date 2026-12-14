@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_08652c6d2c",
+  "name": "鋼爪・森狼",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 47,
+    "area": "極夜",
+    "base": "森狼",
+    "variant": 2
+  },
+  "health": 276,
+  "damage": 22,
+  "speed": 0.31,
+  "xp": 87,
+  "eyeStyle": "vanilla",
+  "width": 1.064,
+  "height": 1.344
+}

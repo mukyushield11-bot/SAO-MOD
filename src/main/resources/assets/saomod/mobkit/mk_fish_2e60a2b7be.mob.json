@@ -1,0 +1,19 @@
+{
+  "id": "mk_fish_2e60a2b7be",
+  "name": "氷湖の白鯨ノルド",
+  "template": "fish",
+  "source": {
+    "category": "階層ボス",
+    "floor": 43,
+    "area": "氷湖",
+    "base": "氷湖の白鯨ノルド",
+    "variant": 0
+  },
+  "health": 2418,
+  "damage": 23,
+  "speed": 0.25,
+  "xp": 2650,
+  "eyeStyle": "boss",
+  "width": 6.0,
+  "height": 7.75
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_135e2013b2",
+  "name": "死灰・商人の亡霊",
+  "template": "knight",
+  "source": {
+    "category": "アンデッド",
+    "floor": 78,
+    "area": "闇市場",
+    "base": "商人の亡霊",
+    "variant": 2
+  },
+  "health": 382,
+  "damage": 27,
+  "speed": 0.235,
+  "xp": 135,
+  "eyeStyle": "vanilla",
+  "width": 0.84,
+  "height": 2.184
+}

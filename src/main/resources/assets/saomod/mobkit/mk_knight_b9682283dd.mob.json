@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_b9682283dd",
+  "name": "呪骨・骨蜥蜴",
+  "template": "wolf",
+  "source": {
+    "category": "アンデッド",
+    "floor": 36,
+    "area": "化石層",
+    "base": "骨蜥蜴",
+    "variant": 2
+  },
+  "health": 183,
+  "damage": 17,
+  "speed": 0.282,
+  "xp": 72,
+  "eyeStyle": "vanilla",
+  "width": 0.896,
+  "height": 0.952
+}

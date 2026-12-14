@@ -1,0 +1,19 @@
+{
+  "id": "mk_spirit_c9f0fd7b5b",
+  "name": "共鳴・水飛沫の精",
+  "template": "wolf",
+  "source": {
+    "category": "精霊",
+    "floor": 20,
+    "area": "大瀑布",
+    "base": "水飛沫の精",
+    "variant": 2
+  },
+  "health": 150,
+  "damage": 13,
+  "speed": 0.32,
+  "xp": 96,
+  "eyeStyle": "vanilla",
+  "width": 1.176,
+  "height": 1.848
+}

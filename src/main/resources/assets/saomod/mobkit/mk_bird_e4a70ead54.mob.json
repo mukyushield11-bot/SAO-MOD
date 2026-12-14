@@ -1,0 +1,19 @@
+{
+  "id": "mk_bird_e4a70ead54",
+  "name": "浮雲のハーピー",
+  "template": "wolf",
+  "source": {
+    "category": "鳥・飛行生物",
+    "floor": 66,
+    "area": "浮島",
+    "base": "ハーピー",
+    "variant": 1
+  },
+  "health": 399,
+  "damage": 29,
+  "speed": 0.462,
+  "xp": 156,
+  "eyeStyle": "vanilla",
+  "width": 1.272,
+  "height": 2.014
+}

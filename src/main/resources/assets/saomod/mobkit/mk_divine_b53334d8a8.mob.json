@@ -1,0 +1,19 @@
+{
+  "id": "mk_divine_b53334d8a8",
+  "name": "九尾狐",
+  "template": "wolf",
+  "source": {
+    "category": "神獣・天使",
+    "floor": 89,
+    "area": "神獣園",
+    "base": "九尾狐",
+    "variant": 0
+  },
+  "health": 648,
+  "damage": 38,
+  "speed": 0.4,
+  "xp": 103,
+  "eyeStyle": "vanilla",
+  "width": 1.4,
+  "height": 1.9
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_spirit_d03044d167",
+  "name": "水草の精",
+  "template": "wolf",
+  "source": {
+    "category": "精霊",
+    "floor": 15,
+    "area": "湖畔",
+    "base": "水草の精",
+    "variant": 0
+  },
+  "health": 67,
+  "damage": 8,
+  "speed": 0.3,
+  "xp": 27,
+  "eyeStyle": "vanilla",
+  "width": 1.0,
+  "height": 1.6
+}

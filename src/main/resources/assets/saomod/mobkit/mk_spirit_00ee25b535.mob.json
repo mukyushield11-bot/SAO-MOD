@@ -1,0 +1,19 @@
+{
+  "id": "mk_spirit_00ee25b535",
+  "name": "《裂け目の覇者》歪みの精",
+  "template": "wolf",
+  "source": {
+    "category": "精霊",
+    "floor": 91,
+    "area": "裂け目",
+    "base": "歪みの精",
+    "variant": 3
+  },
+  "health": 1490,
+  "damage": 72,
+  "speed": 0.4,
+  "xp": 1236,
+  "eyeStyle": "vanilla",
+  "width": 3.3,
+  "height": 5.55
+}

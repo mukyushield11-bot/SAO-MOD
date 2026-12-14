@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_1d61b7fb66",
+  "name": "バラン・ザ・ジェネラルトーラス",
+  "template": "wolf",
+  "source": {
+    "category": "階層ボス",
+    "floor": 2,
+    "area": "牧草地",
+    "base": "バラン・ザ・ジェネラルトーラス",
+    "variant": 0
+  },
+  "health": 414,
+  "damage": 9,
+  "speed": 0.3,
+  "xp": 600,
+  "eyeStyle": "boss",
+  "width": 4.25,
+  "height": 6.4
+}

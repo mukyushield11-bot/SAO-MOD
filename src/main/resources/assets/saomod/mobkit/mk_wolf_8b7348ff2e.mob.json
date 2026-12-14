@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_8b7348ff2e",
+  "name": "剛角・雲羊",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 66,
+    "area": "浮島",
+    "base": "雲羊",
+    "variant": 2
+  },
+  "health": 352,
+  "damage": 24,
+  "speed": 0.282,
+  "xp": 117,
+  "eyeStyle": "vanilla",
+  "width": 1.064,
+  "height": 1.288
+}

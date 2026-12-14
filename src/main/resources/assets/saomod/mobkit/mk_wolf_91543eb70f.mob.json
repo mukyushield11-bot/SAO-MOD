@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_91543eb70f",
+  "name": "《化石層の主》牙虎",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 36,
+    "area": "化石層",
+    "base": "牙虎",
+    "variant": 3
+  },
+  "health": 428,
+  "damage": 28,
+  "speed": 0.35,
+  "xp": 288,
+  "eyeStyle": "vanilla",
+  "width": 3.15,
+  "height": 3.75
+}

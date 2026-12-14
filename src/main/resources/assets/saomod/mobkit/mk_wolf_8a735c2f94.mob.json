@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_8a735c2f94",
+  "name": "《鍛冶街の主》炭喰い犬",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 35,
+    "area": "鍛冶街",
+    "base": "炭喰い犬",
+    "variant": 3
+  },
+  "health": 376,
+  "damage": 22,
+  "speed": 0.33,
+  "xp": 276,
+  "eyeStyle": "vanilla",
+  "width": 2.55,
+  "height": 3.0
+}

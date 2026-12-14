@@ -1,0 +1,19 @@
+{
+  "id": "mk_golem_63b75e8690",
+  "name": "紅玉の天蓋の守護像",
+  "template": "wolf",
+  "source": {
+    "category": "ゴーレム・機械",
+    "floor": 100,
+    "area": "紅玉宮",
+    "base": "天蓋の守護像",
+    "variant": 1
+  },
+  "health": 1385,
+  "damage": 53,
+  "speed": 0.231,
+  "xp": 228,
+  "eyeStyle": "vanilla",
+  "width": 1.802,
+  "height": 2.968
+}

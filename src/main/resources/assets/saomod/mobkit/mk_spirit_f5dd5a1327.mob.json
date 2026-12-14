@@ -1,0 +1,19 @@
+{
+  "id": "mk_spirit_f5dd5a1327",
+  "name": "樹氷の雪松の精",
+  "template": "wolf",
+  "source": {
+    "category": "精霊",
+    "floor": 42,
+    "area": "針葉樹林",
+    "base": "雪松の精",
+    "variant": 1
+  },
+  "health": 249,
+  "damage": 20,
+  "speed": 0.294,
+  "xp": 108,
+  "eyeStyle": "vanilla",
+  "width": 1.219,
+  "height": 2.014
+}

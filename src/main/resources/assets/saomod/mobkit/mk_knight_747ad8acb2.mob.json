@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_747ad8acb2",
+  "name": "《納骨堂の災厄》骸骨弓兵",
+  "template": "knight",
+  "source": {
+    "category": "アンデッド",
+    "floor": 73,
+    "area": "納骨堂",
+    "base": "骸骨弓兵",
+    "variant": 3
+  },
+  "health": 683,
+  "damage": 38,
+  "speed": 0.28,
+  "xp": 504,
+  "eyeStyle": "vanilla",
+  "width": 1.95,
+  "height": 5.85
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_aquatic_d8f368d3bc",
+  "name": "《雷雲の覇者》帯電クラゲ",
+  "template": "wolf",
+  "source": {
+    "category": "水棲生物",
+    "floor": 68,
+    "area": "雷雲",
+    "base": "帯電クラゲ",
+    "variant": 3
+  },
+  "health": 1093,
+  "damage": 57,
+  "speed": 0.2,
+  "xp": 960,
+  "eyeStyle": "vanilla",
+  "width": 3.9,
+  "height": 4.8
+}

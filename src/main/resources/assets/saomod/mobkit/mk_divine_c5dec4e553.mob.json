@@ -1,0 +1,19 @@
+{
+  "id": "mk_divine_c5dec4e553",
+  "name": "《終末平原の主》終焉馬",
+  "template": "wolf",
+  "source": {
+    "category": "神獣・天使",
+    "floor": 98,
+    "area": "終末平原",
+    "base": "終焉馬",
+    "variant": 3
+  },
+  "health": 2630,
+  "damage": 90,
+  "speed": 0.39,
+  "xp": 1344,
+  "eyeStyle": "vanilla",
+  "width": 4.5,
+  "height": 7.2
+}

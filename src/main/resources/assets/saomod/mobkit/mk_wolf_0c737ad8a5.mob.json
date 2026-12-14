@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_0c737ad8a5",
+  "name": "虚空の虚空狼",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 91,
+    "area": "裂け目",
+    "base": "虚空狼",
+    "variant": 1
+  },
+  "health": 411,
+  "damage": 31,
+  "speed": 0.367,
+  "xp": 102,
+  "eyeStyle": "vanilla",
+  "width": 1.06,
+  "height": 1.378
+}

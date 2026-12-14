@@ -1,0 +1,19 @@
+{
+  "id": "mk_rabbit_1016e93de0",
+  "name": "時渡りの時計兎",
+  "template": "rabbit",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 95,
+    "area": "時の回廊",
+    "base": "時計兎",
+    "variant": 1
+  },
+  "health": 414,
+  "damage": 30,
+  "speed": 0.42,
+  "xp": 106,
+  "eyeStyle": "vanilla",
+  "width": 0.689,
+  "height": 0.954
+}

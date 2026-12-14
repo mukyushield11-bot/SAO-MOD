@@ -1,0 +1,19 @@
+{
+  "id": "mk_reptile_1954c014d3",
+  "name": "《竜の巣の主》火吹き蜥蜴",
+  "template": "wolf",
+  "source": {
+    "category": "爬虫類・両生類",
+    "floor": 10,
+    "area": "竜の巣",
+    "base": "火吹き蜥蜴",
+    "variant": 3
+  },
+  "health": 184,
+  "damage": 16,
+  "speed": 0.3,
+  "xp": 264,
+  "eyeStyle": "vanilla",
+  "width": 3.75,
+  "height": 3.0
+}

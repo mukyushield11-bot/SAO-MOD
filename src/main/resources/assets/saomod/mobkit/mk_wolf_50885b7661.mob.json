@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_50885b7661",
+  "name": "深河の怪腕ロブス",
+  "template": "wolf",
+  "source": {
+    "category": "階層ボス",
+    "floor": 34,
+    "area": "地下河",
+    "base": "深河の怪腕ロブス",
+    "variant": 0
+  },
+  "health": 1990,
+  "damage": 20,
+  "speed": 0.25,
+  "xp": 2200,
+  "eyeStyle": "boss",
+  "width": 6.0,
+  "height": 7.75
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_62b9fb320e",
+  "name": "黒衣・天馬騎士",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 69,
+    "area": "天空橋",
+    "base": "天馬騎士",
+    "variant": 2
+  },
+  "health": 480,
+  "damage": 46,
+  "speed": 0.348,
+  "xp": 120,
+  "eyeStyle": "vanilla",
+  "width": 1.254,
+  "height": 2.598
+}

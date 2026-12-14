@@ -1,0 +1,19 @@
+{
+  "id": "mk_aquatic_c516339a3c",
+  "name": "《地下河の主》洞窟魚",
+  "template": "fish",
+  "source": {
+    "category": "水棲生物",
+    "floor": 34,
+    "area": "地下河",
+    "base": "洞窟魚",
+    "variant": 3
+  },
+  "health": 390,
+  "damage": 20,
+  "speed": 0.28,
+  "xp": 552,
+  "eyeStyle": "vanilla",
+  "width": 2.7,
+  "height": 2.7
+}

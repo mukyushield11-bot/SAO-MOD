@@ -1,0 +1,19 @@
+{
+  "id": "mk_slime_485e96ec3f",
+  "name": "ヘドロスライム",
+  "template": "slime",
+  "source": {
+    "category": "スライム",
+    "floor": 14,
+    "area": "泥炭地",
+    "base": "ヘドロスライム",
+    "variant": 0
+  },
+  "health": 36,
+  "damage": 5,
+  "speed": 0.23,
+  "xp": 22,
+  "eyeStyle": "none",
+  "width": 1.0,
+  "height": 0.62
+}

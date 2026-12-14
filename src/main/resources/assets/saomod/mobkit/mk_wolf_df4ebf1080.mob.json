@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_df4ebf1080",
+  "name": "獄炎・魔猟犬",
+  "template": "wolf",
+  "source": {
+    "category": "悪魔・魔獣",
+    "floor": 74,
+    "area": "魔城",
+    "base": "魔猟犬",
+    "variant": 2
+  },
+  "health": 371,
+  "damage": 35,
+  "speed": 0.348,
+  "xp": 129,
+  "eyeStyle": "vanilla",
+  "width": 0.896,
+  "height": 1.288
+}

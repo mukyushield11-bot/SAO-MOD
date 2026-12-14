@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_e3483b237d",
+  "name": "《裂け目の主》虚空狼",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 91,
+    "area": "裂け目",
+    "base": "虚空狼",
+    "variant": 3
+  },
+  "health": 1035,
+  "damage": 54,
+  "speed": 0.35,
+  "xp": 612,
+  "eyeStyle": "vanilla",
+  "width": 3.0,
+  "height": 3.9
+}

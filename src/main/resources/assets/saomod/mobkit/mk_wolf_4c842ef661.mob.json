@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_4c842ef661",
+  "name": "《雲上庭園の主》白鹿",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 70,
+    "area": "雲上庭園",
+    "base": "白鹿",
+    "variant": 3
+  },
+  "health": 758,
+  "damage": 40,
+  "speed": 0.37,
+  "xp": 492,
+  "eyeStyle": "vanilla",
+  "width": 2.7,
+  "height": 5.25
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_boar_24c68c6130",
+  "name": "牙鎧・戦猪",
+  "template": "boar",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 25,
+    "area": "荒城",
+    "base": "戦猪",
+    "variant": 2
+  },
+  "health": 176,
+  "damage": 16,
+  "speed": 0.273,
+  "xp": 54,
+  "eyeStyle": "vanilla",
+  "width": 1.176,
+  "height": 1.232
+}

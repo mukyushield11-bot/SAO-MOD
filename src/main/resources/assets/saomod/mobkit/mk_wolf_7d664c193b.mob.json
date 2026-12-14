@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_7d664c193b",
+  "name": "《石窟の主》穴掘り鼠",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 24,
+    "area": "石窟",
+    "base": "穴掘り鼠",
+    "variant": 3
+  },
+  "health": 265,
+  "damage": 16,
+  "speed": 0.3,
+  "xp": 216,
+  "eyeStyle": "vanilla",
+  "width": 1.95,
+  "height": 1.95
+}

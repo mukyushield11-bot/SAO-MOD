@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_79a2ea8c39",
+  "name": "牙鎧・黒山羊",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 76,
+    "area": "呪いの森",
+    "base": "黒山羊",
+    "variant": 2
+  },
+  "health": 411,
+  "damage": 30,
+  "speed": 0.32,
+  "xp": 132,
+  "eyeStyle": "vanilla",
+  "width": 1.008,
+  "height": 1.456
+}

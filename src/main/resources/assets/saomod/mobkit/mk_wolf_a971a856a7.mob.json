@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_a971a856a7",
+  "name": "吹雪の牙スコル",
+  "template": "wolf",
+  "source": {
+    "category": "階層ボス",
+    "floor": 41,
+    "area": "雪原",
+    "base": "吹雪の牙スコル",
+    "variant": 0
+  },
+  "health": 2044,
+  "damage": 22,
+  "speed": 0.3,
+  "xp": 2550,
+  "eyeStyle": "boss",
+  "width": 4.25,
+  "height": 6.4
+}

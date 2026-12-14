@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_6e0f294632",
+  "name": "剛角・穴掘り鼠",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 24,
+    "area": "石窟",
+    "base": "穴掘り鼠",
+    "variant": 2
+  },
+  "health": 133,
+  "damage": 11,
+  "speed": 0.282,
+  "xp": 54,
+  "eyeStyle": "vanilla",
+  "width": 0.728,
+  "height": 0.728
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_88887f7e5d",
+  "name": "《廃坑の主》鉱石モグラ",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 31,
+    "area": "廃坑",
+    "base": "鉱石モグラ",
+    "variant": 3
+  },
+  "health": 321,
+  "damage": 19,
+  "speed": 0.22,
+  "xp": 252,
+  "eyeStyle": "vanilla",
+  "width": 2.55,
+  "height": 1.8
+}

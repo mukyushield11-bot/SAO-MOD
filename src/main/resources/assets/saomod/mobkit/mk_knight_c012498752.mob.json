@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_c012498752",
+  "name": "呪印・黙示の騎士",
+  "template": "knight",
+  "source": {
+    "category": "悪魔・魔獣",
+    "floor": 98,
+    "area": "終末平原",
+    "base": "黙示の騎士",
+    "variant": 2
+  },
+  "health": 530,
+  "damage": 45,
+  "speed": 0.244,
+  "xp": 165,
+  "eyeStyle": "vanilla",
+  "width": 1.008,
+  "height": 2.52
+}

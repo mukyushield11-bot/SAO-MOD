@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_35e6de09a7",
+  "name": "氷河アザラシ",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 43,
+    "area": "氷湖",
+    "base": "氷河アザラシ",
+    "variant": 0
+  },
+  "health": 144,
+  "damage": 13,
+  "speed": 0.2,
+  "xp": 27,
+  "eyeStyle": "vanilla",
+  "width": 0.95,
+  "height": 0.8
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_slime_a55e294fc4",
+  "name": "泥濘のヘドロスライム",
+  "template": "slime",
+  "source": {
+    "category": "スライム",
+    "floor": 14,
+    "area": "泥炭地",
+    "base": "ヘドロスライム",
+    "variant": 1
+  },
+  "health": 49,
+  "damage": 6,
+  "speed": 0.235,
+  "xp": 44,
+  "eyeStyle": "none",
+  "width": 1.06,
+  "height": 0.657
+}

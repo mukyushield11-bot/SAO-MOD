@@ -1,0 +1,19 @@
+{
+  "id": "mk_reptile_39c3675bf3",
+  "name": "硬皮・黄鱗蛇",
+  "template": "wolf",
+  "source": {
+    "category": "爬虫類・両生類",
+    "floor": 57,
+    "area": "硫黄沼",
+    "base": "黄鱗蛇",
+    "variant": 2
+  },
+  "health": 426,
+  "damage": 28,
+  "speed": 0.31,
+  "xp": 207,
+  "eyeStyle": "vanilla",
+  "width": 1.456,
+  "height": 1.792
+}

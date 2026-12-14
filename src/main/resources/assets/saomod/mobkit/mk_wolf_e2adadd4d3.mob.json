@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_e2adadd4d3",
+  "name": "ザ・スカル・リーパー",
+  "template": "wolf",
+  "source": {
+    "category": "階層ボス",
+    "floor": 75,
+    "area": "枯骨平原",
+    "base": "ザ・スカル・リーパー",
+    "variant": 0
+  },
+  "health": 3150,
+  "damage": 34,
+  "speed": 0.24,
+  "xp": 4250,
+  "eyeStyle": "boss",
+  "width": 4.25,
+  "height": 10.0
+}

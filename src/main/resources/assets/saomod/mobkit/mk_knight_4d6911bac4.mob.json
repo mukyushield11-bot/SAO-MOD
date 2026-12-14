@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_4d6911bac4",
+  "name": "商人の亡霊",
+  "template": "knight",
+  "source": {
+    "category": "アンデッド",
+    "floor": 78,
+    "area": "闇市場",
+    "base": "商人の亡霊",
+    "variant": 0
+  },
+  "health": 225,
+  "damage": 18,
+  "speed": 0.25,
+  "xp": 45,
+  "eyeStyle": "vanilla",
+  "width": 0.75,
+  "height": 1.95
+}

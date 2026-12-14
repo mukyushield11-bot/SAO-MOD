@@ -1,0 +1,19 @@
+{
+  "id": "mk_divine_c60b3fb2ec",
+  "name": "鉄翼天使",
+  "template": "bird",
+  "source": {
+    "category": "神獣・天使",
+    "floor": 85,
+    "area": "審判台",
+    "base": "鉄翼天使",
+    "variant": 0
+  },
+  "health": 621,
+  "damage": 37,
+  "speed": 0.33,
+  "xp": 99,
+  "eyeStyle": "vanilla",
+  "width": 1.3,
+  "height": 2.5
+}

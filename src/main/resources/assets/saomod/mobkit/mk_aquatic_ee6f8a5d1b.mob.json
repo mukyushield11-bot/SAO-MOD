@@ -1,0 +1,19 @@
+{
+  "id": "mk_aquatic_ee6f8a5d1b",
+  "name": "セイウチ",
+  "template": "wolf",
+  "source": {
+    "category": "水棲生物",
+    "floor": 48,
+    "area": "凍港",
+    "base": "セイウチ",
+    "variant": 0
+  },
+  "health": 184,
+  "damage": 16,
+  "speed": 0.24,
+  "xp": 60,
+  "eyeStyle": "vanilla",
+  "width": 1.6,
+  "height": 1.4
+}

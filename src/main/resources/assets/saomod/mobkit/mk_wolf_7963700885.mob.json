@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_7963700885",
+  "name": "剛角・蜜熊",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 18,
+    "area": "花園",
+    "base": "蜜熊",
+    "variant": 2
+  },
+  "health": 128,
+  "damage": 12,
+  "speed": 0.254,
+  "xp": 45,
+  "eyeStyle": "vanilla",
+  "width": 1.12,
+  "height": 1.456
+}

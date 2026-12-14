@@ -1,0 +1,19 @@
+{
+  "id": "mk_mimic_75e56bd0a9",
+  "name": "ポーションミミック",
+  "template": "chest",
+  "source": {
+    "category": "擬態・異形",
+    "floor": 6,
+    "area": "地下迷宮",
+    "base": "ミミック",
+    "variant": 1
+  },
+  "health": 76,
+  "damage": 11,
+  "speed": 0.284,
+  "xp": 22,
+  "eyeStyle": "vanilla",
+  "width": 1.113,
+  "height": 1.113
+}

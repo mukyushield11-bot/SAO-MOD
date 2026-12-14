@@ -1,0 +1,19 @@
+{
+  "id": "mk_golem_77e024a8ff",
+  "name": "白磁兵",
+  "template": "knight",
+  "source": {
+    "category": "ゴーレム・機械",
+    "floor": 81,
+    "area": "白雲門",
+    "base": "白磁兵",
+    "variant": 0
+  },
+  "health": 625,
+  "damage": 33,
+  "speed": 0.28,
+  "xp": 95,
+  "eyeStyle": "vanilla",
+  "width": 1.25,
+  "height": 2.4
+}

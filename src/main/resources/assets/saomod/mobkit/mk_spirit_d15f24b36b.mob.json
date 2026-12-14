@@ -1,0 +1,19 @@
+{
+  "id": "mk_spirit_d15f24b36b",
+  "name": "《火山麓の覇者》火花の精",
+  "template": "tree",
+  "source": {
+    "category": "精霊",
+    "floor": 51,
+    "area": "火山麓",
+    "base": "火花の精",
+    "variant": 3
+  },
+  "health": 783,
+  "damage": 43,
+  "speed": 0.42,
+  "xp": 756,
+  "eyeStyle": "vanilla",
+  "width": 2.85,
+  "height": 4.8
+}

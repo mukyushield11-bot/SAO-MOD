@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_c3c4a8e226",
+  "name": "死灰・屍犬",
+  "template": "wolf",
+  "source": {
+    "category": "アンデッド",
+    "floor": 26,
+    "area": "王墓",
+    "base": "屍犬",
+    "variant": 2
+  },
+  "health": 135,
+  "damage": 13,
+  "speed": 0.32,
+  "xp": 57,
+  "eyeStyle": "vanilla",
+  "width": 0.784,
+  "height": 1.064
+}

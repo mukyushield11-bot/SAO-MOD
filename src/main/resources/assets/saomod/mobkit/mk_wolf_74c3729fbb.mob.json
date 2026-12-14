@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_74c3729fbb",
+  "name": "金獅子",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 30,
+    "area": "太陽神殿",
+    "base": "金獅子",
+    "variant": 0
+  },
+  "health": 123,
+  "damage": 13,
+  "speed": 0.34,
+  "xp": 21,
+  "eyeStyle": "vanilla",
+  "width": 1.1,
+  "height": 1.45
+}

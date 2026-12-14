@@ -1,0 +1,19 @@
+{
+  "id": "mk_bird_3050a333ec",
+  "name": "鉤爪・火走り鳥",
+  "template": "bird",
+  "source": {
+    "category": "鳥・飛行生物",
+    "floor": 59,
+    "area": "竜骨道",
+    "base": "火走り鳥",
+    "variant": 2
+  },
+  "health": 450,
+  "damage": 32,
+  "speed": 0.432,
+  "xp": 213,
+  "eyeStyle": "vanilla",
+  "width": 1.344,
+  "height": 2.128
+}

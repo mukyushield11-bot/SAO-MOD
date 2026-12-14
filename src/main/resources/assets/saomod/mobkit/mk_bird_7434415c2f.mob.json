@@ -1,0 +1,19 @@
+{
+  "id": "mk_bird_7434415c2f",
+  "name": "赤土の岩燕",
+  "template": "wolf",
+  "source": {
+    "category": "鳥・飛行生物",
+    "floor": 9,
+    "area": "峡谷",
+    "base": "岩燕",
+    "variant": 1
+  },
+  "health": 59,
+  "damage": 7,
+  "speed": 0.504,
+  "xp": 42,
+  "eyeStyle": "vanilla",
+  "width": 0.954,
+  "height": 1.166
+}

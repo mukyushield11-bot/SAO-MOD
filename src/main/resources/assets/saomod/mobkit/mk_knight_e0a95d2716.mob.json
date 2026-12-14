@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_e0a95d2716",
+  "name": "首無し騎士",
+  "template": "knight",
+  "source": {
+    "category": "アンデッド",
+    "floor": 77,
+    "area": "処刑場",
+    "base": "首無し騎士",
+    "variant": 0
+  },
+  "health": 233,
+  "damage": 21,
+  "speed": 0.26,
+  "xp": 44,
+  "eyeStyle": "vanilla",
+  "width": 0.85,
+  "height": 1.95
+}

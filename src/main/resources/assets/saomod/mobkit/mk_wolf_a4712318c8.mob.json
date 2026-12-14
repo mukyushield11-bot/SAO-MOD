@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_a4712318c8",
+  "name": "《赤牙》ルグル",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 1,
+    "area": "草原",
+    "base": "ダイアウルフ",
+    "variant": 3
+  },
+  "health": 121,
+  "damage": 13,
+  "speed": 0.32,
+  "xp": 72,
+  "eyeStyle": "vanilla",
+  "width": 2.7,
+  "height": 3.45
+}

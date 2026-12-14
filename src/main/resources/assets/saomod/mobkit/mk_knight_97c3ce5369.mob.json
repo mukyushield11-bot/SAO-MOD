@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_97c3ce5369",
+  "name": "薔薇の騎士",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 18,
+    "area": "花園",
+    "base": "薔薇の騎士",
+    "variant": 0
+  },
+  "health": 95,
+  "damage": 14,
+  "speed": 0.31,
+  "xp": 15,
+  "eyeStyle": "vanilla",
+  "width": 0.82,
+  "height": 1.95
+}

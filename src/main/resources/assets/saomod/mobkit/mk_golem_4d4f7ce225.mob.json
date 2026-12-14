@@ -1,0 +1,19 @@
+{
+  "id": "mk_golem_4d4f7ce225",
+  "name": "塩の巨像",
+  "template": "golem",
+  "source": {
+    "category": "ゴーレム・機械",
+    "floor": 23,
+    "area": "塩湖",
+    "base": "塩の巨像",
+    "variant": 0
+  },
+  "health": 150,
+  "damage": 12,
+  "speed": 0.18,
+  "xp": 37,
+  "eyeStyle": "vanilla",
+  "width": 1.5,
+  "height": 2.6
+}

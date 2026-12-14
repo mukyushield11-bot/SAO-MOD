@@ -1,0 +1,19 @@
+{
+  "id": "mk_golem_5a76ee35ca",
+  "name": "重装・鐘の魔像",
+  "template": "wolf",
+  "source": {
+    "category": "ゴーレム・機械",
+    "floor": 83,
+    "area": "聖堂",
+    "base": "鐘の魔像",
+    "variant": 2
+  },
+  "health": 1154,
+  "damage": 49,
+  "speed": 0.184,
+  "xp": 291,
+  "eyeStyle": "vanilla",
+  "width": 1.792,
+  "height": 2.912
+}

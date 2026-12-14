@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_3e13e48844",
+  "name": "茨姫ロザリア",
+  "template": "wolf",
+  "source": {
+    "category": "階層ボス",
+    "floor": 18,
+    "area": "花園",
+    "base": "茨姫ロザリア",
+    "variant": 0
+  },
+  "health": 935,
+  "damage": 14,
+  "speed": 0.22,
+  "xp": 1400,
+  "eyeStyle": "boss",
+  "width": 4.75,
+  "height": 10.25
+}

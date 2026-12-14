@@ -1,0 +1,19 @@
+{
+  "id": "mk_aquatic_721f616197",
+  "name": "《暗礁の災厄》毒海月",
+  "template": "wolf",
+  "source": {
+    "category": "水棲生物",
+    "floor": 62,
+    "area": "暗礁",
+    "base": "毒海月",
+    "variant": 3
+  },
+  "health": 790,
+  "damage": 42,
+  "speed": 0.2,
+  "xp": 888,
+  "eyeStyle": "vanilla",
+  "width": 3.9,
+  "height": 4.8
+}

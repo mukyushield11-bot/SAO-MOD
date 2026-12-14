@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_c3763aea2e",
+  "name": "《灰の森の主》灰狼",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 53,
+    "area": "灰の森",
+    "base": "灰狼",
+    "variant": 3
+  },
+  "health": 610,
+  "damage": 35,
+  "speed": 0.33,
+  "xp": 384,
+  "eyeStyle": "vanilla",
+  "width": 2.85,
+  "height": 3.6
+}

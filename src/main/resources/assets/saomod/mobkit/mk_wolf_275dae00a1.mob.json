@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_275dae00a1",
+  "name": "万鏡の主ミラージュ",
+  "template": "wolf",
+  "source": {
+    "category": "階層ボス",
+    "floor": 87,
+    "area": "鏡の間",
+    "base": "万鏡の主ミラージュ",
+    "variant": 0
+  },
+  "health": 3318,
+  "damage": 38,
+  "speed": 0.25,
+  "xp": 4850,
+  "eyeStyle": "boss",
+  "width": 4.1,
+  "height": 9.6
+}

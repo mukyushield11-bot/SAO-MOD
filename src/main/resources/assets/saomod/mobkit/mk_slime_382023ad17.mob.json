@@ -1,0 +1,19 @@
+{
+  "id": "mk_slime_382023ad17",
+  "name": "薄氷の氷塊スライム",
+  "template": "slime",
+  "source": {
+    "category": "スライム",
+    "floor": 43,
+    "area": "氷湖",
+    "base": "氷塊スライム",
+    "variant": 1
+  },
+  "health": 112,
+  "damage": 12,
+  "speed": 0.235,
+  "xp": 102,
+  "eyeStyle": "none",
+  "width": 0.975,
+  "height": 0.869
+}

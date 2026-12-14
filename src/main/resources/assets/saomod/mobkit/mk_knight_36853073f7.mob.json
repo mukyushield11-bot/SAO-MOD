@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_36853073f7",
+  "name": "断罪の斧鬼",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 77,
+    "area": "処刑場",
+    "base": "斧鬼",
+    "variant": 1
+  },
+  "health": 431,
+  "damage": 42,
+  "speed": 0.304,
+  "xp": 88,
+  "eyeStyle": "vanilla",
+  "width": 1.166,
+  "height": 2.099
+}

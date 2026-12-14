@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_922524feab",
+  "name": "《魔城の覇者》双角悪魔",
+  "template": "knight",
+  "source": {
+    "category": "悪魔・魔獣",
+    "floor": 74,
+    "area": "魔城",
+    "base": "双角悪魔",
+    "variant": 3
+  },
+  "health": 804,
+  "damage": 53,
+  "speed": 0.28,
+  "xp": 516,
+  "eyeStyle": "vanilla",
+  "width": 2.55,
+  "height": 6.6
+}

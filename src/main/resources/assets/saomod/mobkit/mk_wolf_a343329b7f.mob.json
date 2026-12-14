@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_a343329b7f",
+  "name": "ヘルハウンド",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 51,
+    "area": "火山麓",
+    "base": "ヘルハウンド",
+    "variant": 0
+  },
+  "health": 180,
+  "damage": 18,
+  "speed": 0.36,
+  "xp": 31,
+  "eyeStyle": "vanilla",
+  "width": 0.95,
+  "height": 1.2
+}

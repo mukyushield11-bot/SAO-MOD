@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_c628c6dcaf",
+  "name": "《氷湖の主》氷河アザラシ",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 43,
+    "area": "氷湖",
+    "base": "氷河アザラシ",
+    "variant": 3
+  },
+  "health": 491,
+  "damage": 27,
+  "speed": 0.2,
+  "xp": 324,
+  "eyeStyle": "vanilla",
+  "width": 2.85,
+  "height": 2.4
+}

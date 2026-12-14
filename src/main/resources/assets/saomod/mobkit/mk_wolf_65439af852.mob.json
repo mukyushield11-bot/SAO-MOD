@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_65439af852",
+  "name": "剛角・砂狐",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 21,
+    "area": "砂丘",
+    "base": "砂狐",
+    "variant": 2
+  },
+  "health": 122,
+  "damage": 11,
+  "speed": 0.329,
+  "xp": 48,
+  "eyeStyle": "vanilla",
+  "width": 0.784,
+  "height": 1.008
+}

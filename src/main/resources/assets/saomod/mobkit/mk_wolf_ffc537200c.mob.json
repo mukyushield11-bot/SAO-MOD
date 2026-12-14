@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_ffc537200c",
+  "name": "流星の占星官サビク",
+  "template": "wolf",
+  "source": {
+    "category": "階層ボス",
+    "floor": 29,
+    "area": "星見台",
+    "base": "流星の占星官サビク",
+    "variant": 0
+  },
+  "health": 1290,
+  "damage": 18,
+  "speed": 0.25,
+  "xp": 1950,
+  "eyeStyle": "boss",
+  "width": 4.1,
+  "height": 9.6
+}

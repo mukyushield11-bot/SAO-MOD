@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_1db9421ce9",
+  "name": "ミノタウロス",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 40,
+    "area": "地底王国",
+    "base": "ミノタウロス",
+    "variant": 0
+  },
+  "health": 232,
+  "damage": 25,
+  "speed": 0.27,
+  "xp": 26,
+  "eyeStyle": "vanilla",
+  "width": 1.24,
+  "height": 2.15
+}

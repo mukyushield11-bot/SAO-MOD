@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_e1c3fe8fa0",
+  "name": "《太陽神殿の主》金獅子",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 30,
+    "area": "太陽神殿",
+    "base": "金獅子",
+    "variant": 3
+  },
+  "health": 418,
+  "damage": 28,
+  "speed": 0.34,
+  "xp": 252,
+  "eyeStyle": "vanilla",
+  "width": 3.3,
+  "height": 4.35
+}

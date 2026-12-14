@@ -1,0 +1,19 @@
+{
+  "id": "mk_divine_325f89381d",
+  "name": "白雲の槍天使",
+  "template": "wolf",
+  "source": {
+    "category": "神獣・天使",
+    "floor": 81,
+    "area": "白雲門",
+    "base": "槍天使",
+    "variant": 1
+  },
+  "health": 726,
+  "damage": 40,
+  "speed": 0.357,
+  "xp": 190,
+  "eyeStyle": "vanilla",
+  "width": 1.272,
+  "height": 2.544
+}

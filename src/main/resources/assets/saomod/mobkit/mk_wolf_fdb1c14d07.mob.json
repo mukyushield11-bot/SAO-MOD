@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_fdb1c14d07",
+  "name": "溺都提督バルバ",
+  "template": "wolf",
+  "source": {
+    "category": "階層ボス",
+    "floor": 17,
+    "area": "沈没街",
+    "base": "溺都提督バルバ",
+    "variant": 0
+  },
+  "health": 946,
+  "damage": 14,
+  "speed": 0.24,
+  "xp": 1350,
+  "eyeStyle": "boss",
+  "width": 4.5,
+  "height": 9.9
+}

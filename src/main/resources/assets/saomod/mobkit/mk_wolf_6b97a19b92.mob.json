@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_6b97a19b92",
+  "name": "金角鹿",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 82,
+    "area": "光庭",
+    "base": "金角鹿",
+    "variant": 0
+  },
+  "health": 263,
+  "damage": 22,
+  "speed": 0.37,
+  "xp": 47,
+  "eyeStyle": "vanilla",
+  "width": 0.95,
+  "height": 1.8
+}

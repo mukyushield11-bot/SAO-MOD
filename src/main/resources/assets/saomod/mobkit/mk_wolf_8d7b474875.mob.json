@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_8d7b474875",
+  "name": "灰燼の灰狼",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 53,
+    "area": "灰の森",
+    "base": "灰狼",
+    "variant": 1
+  },
+  "health": 242,
+  "damage": 20,
+  "speed": 0.347,
+  "xp": 64,
+  "eyeStyle": "vanilla",
+  "width": 1.007,
+  "height": 1.272
+}

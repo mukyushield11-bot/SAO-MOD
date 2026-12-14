@@ -1,0 +1,19 @@
+{
+  "id": "mk_divine_9868e4426c",
+  "name": "天光の六翼獣",
+  "template": "bird",
+  "source": {
+    "category": "神獣・天使",
+    "floor": 90,
+    "area": "天頂神殿",
+    "base": "六翼獣",
+    "variant": 1
+  },
+  "health": 954,
+  "damage": 48,
+  "speed": 0.399,
+  "xp": 208,
+  "eyeStyle": "vanilla",
+  "width": 1.802,
+  "height": 2.438
+}

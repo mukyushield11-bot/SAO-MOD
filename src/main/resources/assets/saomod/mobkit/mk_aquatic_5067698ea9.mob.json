@@ -1,0 +1,19 @@
+{
+  "id": "mk_aquatic_5067698ea9",
+  "name": "火口蟹",
+  "template": "wolf",
+  "source": {
+    "category": "水棲生物",
+    "floor": 52,
+    "area": "溶岩湖",
+    "base": "火口蟹",
+    "variant": 0
+  },
+  "health": 210,
+  "damage": 20,
+  "speed": 0.22,
+  "xp": 64,
+  "eyeStyle": "vanilla",
+  "width": 1.7,
+  "height": 1.1
+}

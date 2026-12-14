@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_cf45ad02e8",
+  "name": "剛角・ヘルハウンド",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 51,
+    "area": "火山麓",
+    "base": "ヘルハウンド",
+    "variant": 2
+  },
+  "health": 307,
+  "damage": 26,
+  "speed": 0.338,
+  "xp": 93,
+  "eyeStyle": "vanilla",
+  "width": 1.064,
+  "height": 1.344
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_divine_2e643c0b55",
+  "name": "霊気の鳳凰",
+  "template": "wolf",
+  "source": {
+    "category": "神獣・天使",
+    "floor": 89,
+    "area": "神獣園",
+    "base": "鳳凰",
+    "variant": 1
+  },
+  "health": 884,
+  "damage": 45,
+  "speed": 0.41,
+  "xp": 206,
+  "eyeStyle": "vanilla",
+  "width": 1.59,
+  "height": 2.544
+}

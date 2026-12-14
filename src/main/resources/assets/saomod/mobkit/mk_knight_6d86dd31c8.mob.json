@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_6d86dd31c8",
+  "name": "黒衣・黒曜の魔剣士",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 39,
+    "area": "黒曜洞",
+    "base": "黒曜の魔剣士",
+    "variant": 2
+  },
+  "health": 307,
+  "damage": 34,
+  "speed": 0.31,
+  "xp": 75,
+  "eyeStyle": "vanilla",
+  "width": 0.941,
+  "height": 2.218
+}

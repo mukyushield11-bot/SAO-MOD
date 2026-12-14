@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_bdbac41658",
+  "name": "黄昏の堕天王アザル",
+  "template": "wolf",
+  "source": {
+    "category": "階層ボス",
+    "floor": 86,
+    "area": "黄昏宮",
+    "base": "黄昏の堕天王アザル",
+    "variant": 0
+  },
+  "health": 3568,
+  "damage": 38,
+  "speed": 0.24,
+  "xp": 4800,
+  "eyeStyle": "boss",
+  "width": 4.5,
+  "height": 9.9
+}

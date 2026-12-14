@@ -1,0 +1,19 @@
+{
+  "id": "mk_divine_6d26e2824a",
+  "name": "《天頂神殿の災厄》熾天使",
+  "template": "wolf",
+  "source": {
+    "category": "神獣・天使",
+    "floor": 90,
+    "area": "天頂神殿",
+    "base": "熾天使",
+    "variant": 3
+  },
+  "health": 2486,
+  "damage": 85,
+  "speed": 0.36,
+  "xp": 1248,
+  "eyeStyle": "vanilla",
+  "width": 3.9,
+  "height": 7.8
+}

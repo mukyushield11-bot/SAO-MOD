@@ -1,0 +1,19 @@
+{
+  "id": "mk_spirit_55767c2caf",
+  "name": "星砂の星屑の精",
+  "template": "wolf",
+  "source": {
+    "category": "精霊",
+    "floor": 29,
+    "area": "星見台",
+    "base": "星屑の精",
+    "variant": 1
+  },
+  "health": 173,
+  "damage": 16,
+  "speed": 0.399,
+  "xp": 82,
+  "eyeStyle": "vanilla",
+  "width": 1.007,
+  "height": 1.643
+}

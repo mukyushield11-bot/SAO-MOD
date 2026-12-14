@@ -1,0 +1,19 @@
+{
+  "id": "mk_golem_f3ffb3a69c",
+  "name": "星光の星図人形",
+  "template": "golem",
+  "source": {
+    "category": "ゴーレム・機械",
+    "floor": 84,
+    "area": "星廊",
+    "base": "星図人形",
+    "variant": 1
+  },
+  "health": 969,
+  "damage": 43,
+  "speed": 0.284,
+  "xp": 196,
+  "eyeStyle": "vanilla",
+  "width": 1.378,
+  "height": 2.65
+}

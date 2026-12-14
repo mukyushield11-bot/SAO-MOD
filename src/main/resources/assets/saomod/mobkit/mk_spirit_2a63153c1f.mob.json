@@ -1,0 +1,19 @@
+{
+  "id": "mk_spirit_2a63153c1f",
+  "name": "結晶・雪松の精",
+  "template": "wolf",
+  "source": {
+    "category": "精霊",
+    "floor": 42,
+    "area": "針葉樹林",
+    "base": "雪松の精",
+    "variant": 2
+  },
+  "health": 313,
+  "damage": 23,
+  "speed": 0.263,
+  "xp": 162,
+  "eyeStyle": "vanilla",
+  "width": 1.288,
+  "height": 2.128
+}

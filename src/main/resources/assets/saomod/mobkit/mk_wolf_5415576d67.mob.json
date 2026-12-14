@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_5415576d67",
+  "name": "太古の牙虎",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 36,
+    "area": "化石層",
+    "base": "牙虎",
+    "variant": 1
+  },
+  "health": 170,
+  "damage": 16,
+  "speed": 0.367,
+  "xp": 48,
+  "eyeStyle": "vanilla",
+  "width": 1.113,
+  "height": 1.325
+}

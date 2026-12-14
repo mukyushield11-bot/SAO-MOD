@@ -1,0 +1,19 @@
+{
+  "id": "mk_aquatic_649d8996ca",
+  "name": "白波の滝登り鮭",
+  "template": "wolf",
+  "source": {
+    "category": "水棲生物",
+    "floor": 20,
+    "area": "大瀑布",
+    "base": "滝登り鮭",
+    "variant": 1
+  },
+  "health": 105,
+  "damage": 10,
+  "speed": 0.378,
+  "xp": 64,
+  "eyeStyle": "vanilla",
+  "width": 1.06,
+  "height": 1.166
+}

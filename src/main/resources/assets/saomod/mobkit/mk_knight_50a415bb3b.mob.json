@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_50a415bb3b",
+  "name": "《処刑場の災厄》首無し騎士",
+  "template": "knight",
+  "source": {
+    "category": "アンデッド",
+    "floor": 77,
+    "area": "処刑場",
+    "base": "首無し騎士",
+    "variant": 3
+  },
+  "health": 793,
+  "damage": 45,
+  "speed": 0.26,
+  "xp": 528,
+  "eyeStyle": "vanilla",
+  "width": 2.55,
+  "height": 5.85
+}

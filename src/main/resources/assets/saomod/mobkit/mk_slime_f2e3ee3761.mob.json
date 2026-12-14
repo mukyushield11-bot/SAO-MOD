@@ -1,0 +1,19 @@
+{
+  "id": "mk_slime_f2e3ee3761",
+  "name": "《氷湖の覇者》氷塊スライム",
+  "template": "slime",
+  "source": {
+    "category": "スライム",
+    "floor": 43,
+    "area": "氷湖",
+    "base": "氷塊スライム",
+    "variant": 3
+  },
+  "health": 747,
+  "damage": 26,
+  "speed": 0.212,
+  "xp": 612,
+  "eyeStyle": "none",
+  "width": 2.76,
+  "height": 2.46
+}

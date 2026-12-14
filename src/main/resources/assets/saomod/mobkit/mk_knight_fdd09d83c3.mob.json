@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_fdd09d83c3",
+  "name": "炎角鬼",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 55,
+    "area": "赤銅城",
+    "base": "炎角鬼",
+    "variant": 0
+  },
+  "health": 246,
+  "damage": 30,
+  "speed": 0.3,
+  "xp": 33,
+  "eyeStyle": "vanilla",
+  "width": 1.08,
+  "height": 1.95
+}

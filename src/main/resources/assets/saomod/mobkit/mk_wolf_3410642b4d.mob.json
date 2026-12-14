@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_3410642b4d",
+  "name": "名無き王レーテ",
+  "template": "wolf",
+  "source": {
+    "category": "階層ボス",
+    "floor": 97,
+    "area": "忘却城",
+    "base": "名無き王レーテ",
+    "variant": 0
+  },
+  "health": 3986,
+  "damage": 42,
+  "speed": 0.24,
+  "xp": 5350,
+  "eyeStyle": "boss",
+  "width": 4.25,
+  "height": 10.0
+}

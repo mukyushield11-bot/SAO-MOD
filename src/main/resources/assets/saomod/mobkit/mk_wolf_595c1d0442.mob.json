@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_595c1d0442",
+  "name": "死灰・リッチ",
+  "template": "knight",
+  "source": {
+    "category": "アンデッド",
+    "floor": 79,
+    "area": "死霊塔",
+    "base": "リッチ",
+    "variant": 2
+  },
+  "health": 426,
+  "damage": 33,
+  "speed": 0.235,
+  "xp": 135,
+  "eyeStyle": "vanilla",
+  "width": 0.896,
+  "height": 2.352
+}

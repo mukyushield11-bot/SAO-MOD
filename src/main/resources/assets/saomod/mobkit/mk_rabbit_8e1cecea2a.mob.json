@@ -1,0 +1,19 @@
+{
+  "id": "mk_rabbit_8e1cecea2a",
+  "name": "ゴールデンラビット",
+  "template": "rabbit",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 2,
+    "area": "牧草地",
+    "base": "ホーンラビット",
+    "variant": 3
+  },
+  "health": 78,
+  "damage": 9,
+  "speed": 0.36,
+  "xp": 84,
+  "eyeStyle": "vanilla",
+  "width": 1.8,
+  "height": 2.55
+}

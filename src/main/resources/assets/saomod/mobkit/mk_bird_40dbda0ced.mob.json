@@ -1,0 +1,19 @@
+{
+  "id": "mk_bird_40dbda0ced",
+  "name": "水晶蝙蝠",
+  "template": "bird",
+  "source": {
+    "category": "鳥・飛行生物",
+    "floor": 33,
+    "area": "結晶洞",
+    "base": "水晶蝙蝠",
+    "variant": 0
+  },
+  "health": 135,
+  "damage": 14,
+  "speed": 0.44,
+  "xp": 45,
+  "eyeStyle": "vanilla",
+  "width": 1.0,
+  "height": 1.25
+}

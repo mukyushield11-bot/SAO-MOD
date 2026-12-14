@@ -1,0 +1,19 @@
+{
+  "id": "mk_aquatic_9a5450037f",
+  "name": "毒海月",
+  "template": "wolf",
+  "source": {
+    "category": "水棲生物",
+    "floor": 62,
+    "area": "暗礁",
+    "base": "毒海月",
+    "variant": 0
+  },
+  "health": 232,
+  "damage": 21,
+  "speed": 0.2,
+  "xp": 74,
+  "eyeStyle": "vanilla",
+  "width": 1.3,
+  "height": 1.6
+}

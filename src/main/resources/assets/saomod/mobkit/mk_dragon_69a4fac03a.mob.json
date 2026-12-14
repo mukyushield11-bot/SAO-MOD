@@ -1,0 +1,19 @@
+{
+  "id": "mk_dragon_69a4fac03a",
+  "name": "竜火の竜骨兵",
+  "template": "knight",
+  "source": {
+    "category": "アンデッド",
+    "floor": 59,
+    "area": "竜骨道",
+    "base": "竜骨兵",
+    "variant": 1
+  },
+  "health": 246,
+  "damage": 20,
+  "speed": 0.284,
+  "xp": 70,
+  "eyeStyle": "vanilla",
+  "width": 0.848,
+  "height": 2.173
+}

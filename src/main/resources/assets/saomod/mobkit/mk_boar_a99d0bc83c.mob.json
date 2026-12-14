@@ -1,0 +1,19 @@
+{
+  "id": "mk_boar_a99d0bc83c",
+  "name": "戦猪",
+  "template": "boar",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 25,
+    "area": "荒城",
+    "base": "戦猪",
+    "variant": 0
+  },
+  "health": 104,
+  "damage": 11,
+  "speed": 0.29,
+  "xp": 18,
+  "eyeStyle": "vanilla",
+  "width": 1.05,
+  "height": 1.1
+}

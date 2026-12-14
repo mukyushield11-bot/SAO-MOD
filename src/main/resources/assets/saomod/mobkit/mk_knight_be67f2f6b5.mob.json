@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_be67f2f6b5",
+  "name": "黒衣・ミノタウロス",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 40,
+    "area": "地底王国",
+    "base": "ミノタウロス",
+    "variant": 2
+  },
+  "health": 394,
+  "damage": 37,
+  "speed": 0.254,
+  "xp": 78,
+  "eyeStyle": "vanilla",
+  "width": 1.389,
+  "height": 2.408
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_golem_fbd79e3005",
+  "name": "煤煙の暴走トロッコ",
+  "template": "wolf",
+  "source": {
+    "category": "ゴーレム・機械",
+    "floor": 38,
+    "area": "廃線",
+    "base": "暴走トロッコ",
+    "variant": 1
+  },
+  "health": 330,
+  "damage": 23,
+  "speed": 0.399,
+  "xp": 104,
+  "eyeStyle": "vanilla",
+  "width": 1.696,
+  "height": 2.014
+}

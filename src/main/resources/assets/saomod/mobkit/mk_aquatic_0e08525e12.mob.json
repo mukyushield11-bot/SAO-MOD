@@ -1,0 +1,19 @@
+{
+  "id": "mk_aquatic_0e08525e12",
+  "name": "大蟹",
+  "template": "wolf",
+  "source": {
+    "category": "水棲生物",
+    "floor": 17,
+    "area": "沈没街",
+    "base": "大蟹",
+    "variant": 0
+  },
+  "health": 79,
+  "damage": 10,
+  "speed": 0.22,
+  "xp": 29,
+  "eyeStyle": "vanilla",
+  "width": 1.7,
+  "height": 1.0
+}

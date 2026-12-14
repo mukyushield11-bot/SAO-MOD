@@ -1,0 +1,19 @@
+{
+  "id": "mk_spirit_67faf5195c",
+  "name": "共鳴・聖樹の精",
+  "template": "tree",
+  "source": {
+    "category": "精霊",
+    "floor": 82,
+    "area": "光庭",
+    "base": "聖樹の精",
+    "variant": 2
+  },
+  "health": 640,
+  "damage": 44,
+  "speed": 0.282,
+  "xp": 282,
+  "eyeStyle": "vanilla",
+  "width": 1.344,
+  "height": 2.184
+}

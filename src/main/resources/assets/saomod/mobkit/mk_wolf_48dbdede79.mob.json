@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_48dbdede79",
+  "name": "黒鉱の鉱夫の亡霊",
+  "template": "knight",
+  "source": {
+    "category": "アンデッド",
+    "floor": 31,
+    "area": "廃坑",
+    "base": "鉱夫の亡霊",
+    "variant": 1
+  },
+  "health": 132,
+  "damage": 13,
+  "speed": 0.252,
+  "xp": 42,
+  "eyeStyle": "vanilla",
+  "width": 0.742,
+  "height": 2.067
+}

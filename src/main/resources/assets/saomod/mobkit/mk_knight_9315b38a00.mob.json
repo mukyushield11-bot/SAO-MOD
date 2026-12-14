@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_9315b38a00",
+  "name": "先鋒・リザードマン",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 11,
+    "area": "葦原",
+    "base": "リザードマン",
+    "variant": 2
+  },
+  "health": 115,
+  "damage": 16,
+  "speed": 0.291,
+  "xp": 33,
+  "eyeStyle": "vanilla",
+  "width": 0.896,
+  "height": 2.038
+}

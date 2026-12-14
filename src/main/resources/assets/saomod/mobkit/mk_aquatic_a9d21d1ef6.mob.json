@@ -1,0 +1,19 @@
+{
+  "id": "mk_aquatic_a9d21d1ef6",
+  "name": "《凍港の主》セイウチ",
+  "template": "wolf",
+  "source": {
+    "category": "水棲生物",
+    "floor": 48,
+    "area": "凍港",
+    "base": "セイウチ",
+    "variant": 3
+  },
+  "health": 624,
+  "damage": 33,
+  "speed": 0.24,
+  "xp": 720,
+  "eyeStyle": "vanilla",
+  "width": 4.8,
+  "height": 4.2
+}

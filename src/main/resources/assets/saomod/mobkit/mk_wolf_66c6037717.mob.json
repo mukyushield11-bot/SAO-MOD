@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_66c6037717",
+  "name": "粉雪のスノーウルフ",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 41,
+    "area": "雪原",
+    "base": "スノーウルフ",
+    "variant": 1
+  },
+  "health": 186,
+  "damage": 16,
+  "speed": 0.347,
+  "xp": 52,
+  "eyeStyle": "vanilla",
+  "width": 1.007,
+  "height": 1.272
+}

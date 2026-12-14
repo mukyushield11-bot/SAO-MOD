@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_860b5bdcb5",
+  "name": "鉄甲・波の巫女",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 65,
+    "area": "海底神殿",
+    "base": "波の巫女",
+    "variant": 2
+  },
+  "health": 418,
+  "damage": 43,
+  "speed": 0.282,
+  "xp": 114,
+  "eyeStyle": "vanilla",
+  "width": 0.762,
+  "height": 2.106
+}

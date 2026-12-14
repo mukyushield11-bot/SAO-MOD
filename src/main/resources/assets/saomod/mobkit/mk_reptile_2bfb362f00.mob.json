@@ -1,0 +1,19 @@
+{
+  "id": "mk_reptile_2bfb362f00",
+  "name": "瘴気の鎧鰐",
+  "template": "wolf",
+  "source": {
+    "category": "爬虫類・両生類",
+    "floor": 19,
+    "area": "黒沼",
+    "base": "鎧鰐",
+    "variant": 1
+  },
+  "health": 131,
+  "damage": 13,
+  "speed": 0.273,
+  "xp": 62,
+  "eyeStyle": "vanilla",
+  "width": 1.696,
+  "height": 1.06
+}

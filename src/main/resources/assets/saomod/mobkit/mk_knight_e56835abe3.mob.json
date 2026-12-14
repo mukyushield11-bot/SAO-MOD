@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_e56835abe3",
+  "name": "先鋒・星読みの祭司",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 29,
+    "area": "星見台",
+    "base": "星読みの祭司",
+    "variant": 2
+  },
+  "health": 198,
+  "damage": 22,
+  "speed": 0.273,
+  "xp": 60,
+  "eyeStyle": "vanilla",
+  "width": 0.762,
+  "height": 2.106
+}

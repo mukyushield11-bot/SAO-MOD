@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_0aeb828c37",
+  "name": "黒山羊",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 76,
+    "area": "呪いの森",
+    "base": "黒山羊",
+    "variant": 0
+  },
+  "health": 242,
+  "damage": 20,
+  "speed": 0.34,
+  "xp": 44,
+  "eyeStyle": "vanilla",
+  "width": 0.9,
+  "height": 1.3
+}

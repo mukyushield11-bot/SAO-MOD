@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_51335db0bc",
+  "name": "狂乱・炎魔人",
+  "template": "knight",
+  "source": {
+    "category": "悪魔・魔獣",
+    "floor": 60,
+    "area": "大火口",
+    "base": "炎魔人",
+    "variant": 2
+  },
+  "health": 367,
+  "damage": 30,
+  "speed": 0.197,
+  "xp": 108,
+  "eyeStyle": "vanilla",
+  "width": 1.232,
+  "height": 2.912
+}

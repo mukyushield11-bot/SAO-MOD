@@ -1,0 +1,19 @@
+{
+  "id": "mk_reptile_22de7134ba",
+  "name": "鋼鱗・ケイブリザード",
+  "template": "wolf",
+  "source": {
+    "category": "爬虫類・両生類",
+    "floor": 6,
+    "area": "地下迷宮",
+    "base": "ケイブリザード",
+    "variant": 2
+  },
+  "health": 60,
+  "damage": 8,
+  "speed": 0.282,
+  "xp": 54,
+  "eyeStyle": "vanilla",
+  "width": 1.344,
+  "height": 1.008
+}

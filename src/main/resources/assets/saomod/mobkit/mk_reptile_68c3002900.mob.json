@@ -1,0 +1,19 @@
+{
+  "id": "mk_reptile_68c3002900",
+  "name": "毒腺・石化蜥蜴",
+  "template": "wolf",
+  "source": {
+    "category": "爬虫類・両生類",
+    "floor": 28,
+    "area": "石柱群",
+    "base": "石化蜥蜴",
+    "variant": 2
+  },
+  "health": 210,
+  "damage": 17,
+  "speed": 0.226,
+  "xp": 120,
+  "eyeStyle": "vanilla",
+  "width": 1.456,
+  "height": 1.12
+}

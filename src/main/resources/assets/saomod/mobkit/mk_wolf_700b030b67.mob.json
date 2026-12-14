@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_700b030b67",
+  "name": "《黒曜洞の主》黒曜熊",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 39,
+    "area": "黒曜洞",
+    "base": "黒曜熊",
+    "variant": 3
+  },
+  "health": 512,
+  "damage": 31,
+  "speed": 0.27,
+  "xp": 300,
+  "eyeStyle": "vanilla",
+  "width": 3.75,
+  "height": 4.65
+}

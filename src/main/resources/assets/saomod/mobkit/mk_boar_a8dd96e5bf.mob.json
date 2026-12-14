@@ -1,0 +1,19 @@
+{
+  "id": "mk_boar_a8dd96e5bf",
+  "name": "泥濘の泥豚",
+  "template": "boar",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 14,
+    "area": "泥炭地",
+    "base": "泥豚",
+    "variant": 1
+  },
+  "health": 82,
+  "damage": 8,
+  "speed": 0.294,
+  "xp": 26,
+  "eyeStyle": "vanilla",
+  "width": 1.06,
+  "height": 1.007
+}

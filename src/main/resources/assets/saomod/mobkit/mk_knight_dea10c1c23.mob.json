@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_dea10c1c23",
+  "name": "血の騎士",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 94,
+    "area": "血晶野",
+    "base": "血の騎士",
+    "variant": 0
+  },
+  "health": 402,
+  "damage": 42,
+  "speed": 0.32,
+  "xp": 53,
+  "eyeStyle": "vanilla",
+  "width": 0.86,
+  "height": 2.02
+}

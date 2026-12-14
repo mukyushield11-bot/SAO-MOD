@@ -1,0 +1,19 @@
+{
+  "id": "mk_slime_d3d3e225db",
+  "name": "晶洞スライム",
+  "template": "slime",
+  "source": {
+    "category": "スライム",
+    "floor": 33,
+    "area": "結晶洞",
+    "base": "晶洞スライム",
+    "variant": 0
+  },
+  "health": 67,
+  "damage": 8,
+  "speed": 0.22,
+  "xp": 41,
+  "eyeStyle": "none",
+  "width": 0.95,
+  "height": 0.8
+}

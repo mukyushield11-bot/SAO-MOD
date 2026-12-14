@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_f13ac5df8d",
+  "name": "《聖堂の災厄》聖騎士",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 83,
+    "area": "聖堂",
+    "base": "聖騎士",
+    "variant": 3
+  },
+  "health": 1166,
+  "damage": 78,
+  "speed": 0.3,
+  "xp": 564,
+  "eyeStyle": "vanilla",
+  "width": 2.58,
+  "height": 6.06
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_ce1393730c",
+  "name": "崩山のガルド",
+  "template": "wolf",
+  "source": {
+    "category": "階層ボス",
+    "floor": 9,
+    "area": "峡谷",
+    "base": "崩山のガルド",
+    "variant": 0
+  },
+  "health": 835,
+  "damage": 11,
+  "speed": 0.2,
+  "xp": 950,
+  "eyeStyle": "boss",
+  "width": 5.5,
+  "height": 11.1
+}

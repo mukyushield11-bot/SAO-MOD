@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_8605469e9b",
+  "name": "竹影の山猫",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 7,
+    "area": "竹林",
+    "base": "山猫",
+    "variant": 1
+  },
+  "health": 47,
+  "damage": 7,
+  "speed": 0.378,
+  "xp": 18,
+  "eyeStyle": "vanilla",
+  "width": 0.636,
+  "height": 0.742
+}

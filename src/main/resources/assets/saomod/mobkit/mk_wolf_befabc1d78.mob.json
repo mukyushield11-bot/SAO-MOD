@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_befabc1d78",
+  "name": "血晶の血牙虎",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 94,
+    "area": "血晶野",
+    "base": "血牙虎",
+    "variant": 1
+  },
+  "health": 428,
+  "damage": 32,
+  "speed": 0.378,
+  "xp": 106,
+  "eyeStyle": "vanilla",
+  "width": 1.166,
+  "height": 1.378
+}

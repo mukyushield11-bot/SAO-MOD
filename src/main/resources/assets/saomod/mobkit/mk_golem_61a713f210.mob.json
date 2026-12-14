@@ -1,0 +1,19 @@
+{
+  "id": "mk_golem_61a713f210",
+  "name": "《銅脈の覇者》銅の自動兵",
+  "template": "knight",
+  "source": {
+    "category": "ゴーレム・機械",
+    "floor": 32,
+    "area": "銅脈",
+    "base": "銅の自動兵",
+    "variant": 3
+  },
+  "health": 682,
+  "damage": 34,
+  "speed": 0.26,
+  "xp": 552,
+  "eyeStyle": "vanilla",
+  "width": 3.6,
+  "height": 6.6
+}

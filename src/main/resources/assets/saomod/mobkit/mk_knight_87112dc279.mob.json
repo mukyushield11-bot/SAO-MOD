@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_87112dc279",
+  "name": "先鋒・笹隠れの忍鬼",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 7,
+    "area": "竹林",
+    "base": "笹隠れの忍鬼",
+    "variant": 2
+  },
+  "health": 94,
+  "damage": 14,
+  "speed": 0.357,
+  "xp": 27,
+  "eyeStyle": "vanilla",
+  "width": 0.739,
+  "height": 2.038
+}

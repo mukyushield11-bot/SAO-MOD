@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_5fb9e3078f",
+  "name": "地脈の地底牛",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 40,
+    "area": "地底王国",
+    "base": "地底牛",
+    "variant": 1
+  },
+  "health": 205,
+  "damage": 15,
+  "speed": 0.263,
+  "xp": 52,
+  "eyeStyle": "vanilla",
+  "width": 1.325,
+  "height": 1.749
+}

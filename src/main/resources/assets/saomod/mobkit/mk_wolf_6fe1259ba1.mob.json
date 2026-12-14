@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_6fe1259ba1",
+  "name": "《血晶野の主》血牙虎",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 94,
+    "area": "血晶野",
+    "base": "血牙虎",
+    "variant": 3
+  },
+  "health": 1078,
+  "damage": 56,
+  "speed": 0.36,
+  "xp": 636,
+  "eyeStyle": "vanilla",
+  "width": 3.3,
+  "height": 3.9
+}

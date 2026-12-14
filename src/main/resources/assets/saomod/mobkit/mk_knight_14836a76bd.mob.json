@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_14836a76bd",
+  "name": "血晶の血の騎士",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 94,
+    "area": "血晶野",
+    "base": "血の騎士",
+    "variant": 1
+  },
+  "health": 543,
+  "damage": 50,
+  "speed": 0.336,
+  "xp": 106,
+  "eyeStyle": "vanilla",
+  "width": 0.912,
+  "height": 2.141
+}

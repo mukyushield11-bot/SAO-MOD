@@ -1,0 +1,19 @@
+{
+  "id": "mk_mimic_233e747682",
+  "name": "《無音都市の覇者》音喰い",
+  "template": "wolf",
+  "source": {
+    "category": "擬態・異形",
+    "floor": 93,
+    "area": "無音都市",
+    "base": "音喰い",
+    "variant": 3
+  },
+  "health": 1422,
+  "damage": 81,
+  "speed": 0.34,
+  "xp": 648,
+  "eyeStyle": "vanilla",
+  "width": 3.3,
+  "height": 3.9
+}

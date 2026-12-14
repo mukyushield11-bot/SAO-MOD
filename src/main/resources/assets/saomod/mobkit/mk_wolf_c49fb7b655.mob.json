@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_c49fb7b655",
+  "name": "胞子の母ミセリア",
+  "template": "wolf",
+  "source": {
+    "category": "階層ボス",
+    "floor": 13,
+    "area": "菌糸洞",
+    "base": "胞子の母ミセリア",
+    "variant": 0
+  },
+  "health": 754,
+  "damage": 13,
+  "speed": 0.22,
+  "xp": 1150,
+  "eyeStyle": "boss",
+  "width": 4.75,
+  "height": 10.25
+}

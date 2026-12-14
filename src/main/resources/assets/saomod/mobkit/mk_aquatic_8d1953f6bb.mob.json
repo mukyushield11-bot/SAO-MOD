@@ -1,0 +1,19 @@
+{
+  "id": "mk_aquatic_8d1953f6bb",
+  "name": "《珊瑚礁の災厄》珊瑚蟹",
+  "template": "wolf",
+  "source": {
+    "category": "水棲生物",
+    "floor": 61,
+    "area": "珊瑚礁",
+    "base": "珊瑚蟹",
+    "variant": 3
+  },
+  "health": 810,
+  "damage": 40,
+  "speed": 0.22,
+  "xp": 876,
+  "eyeStyle": "vanilla",
+  "width": 4.8,
+  "height": 3.3
+}

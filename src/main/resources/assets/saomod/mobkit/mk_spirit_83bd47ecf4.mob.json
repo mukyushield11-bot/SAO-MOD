@@ -1,0 +1,19 @@
+{
+  "id": "mk_spirit_83bd47ecf4",
+  "name": "珊瑚の珊瑚の精",
+  "template": "wolf",
+  "source": {
+    "category": "精霊",
+    "floor": 61,
+    "area": "珊瑚礁",
+    "base": "珊瑚の精",
+    "variant": 1
+  },
+  "health": 373,
+  "damage": 29,
+  "speed": 0.336,
+  "xp": 146,
+  "eyeStyle": "vanilla",
+  "width": 1.166,
+  "height": 1.802
+}

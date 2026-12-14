@@ -1,0 +1,19 @@
+{
+  "id": "mk_divine_0729feb796",
+  "name": "覚醒・六翼獣",
+  "template": "bird",
+  "source": {
+    "category": "神獣・天使",
+    "floor": 90,
+    "area": "天頂神殿",
+    "base": "六翼獣",
+    "variant": 2
+  },
+  "health": 1201,
+  "damage": 57,
+  "speed": 0.357,
+  "xp": 312,
+  "eyeStyle": "vanilla",
+  "width": 1.904,
+  "height": 2.576
+}

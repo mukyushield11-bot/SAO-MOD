@@ -1,0 +1,19 @@
+{
+  "id": "mk_boar_3606a34baf",
+  "name": "《森の暴君》グラド",
+  "template": "boar",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 2,
+    "area": "牧草地",
+    "base": "フレンジーボア",
+    "variant": 3
+  },
+  "health": 133,
+  "damage": 13,
+  "speed": 0.3,
+  "xp": 84,
+  "eyeStyle": "vanilla",
+  "width": 3.0,
+  "height": 3.15
+}

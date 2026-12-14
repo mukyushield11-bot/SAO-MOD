@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_63ca40fc53",
+  "name": "牙鎧・岩羊",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 28,
+    "area": "石柱群",
+    "base": "岩羊",
+    "variant": 2
+  },
+  "health": 163,
+  "damage": 13,
+  "speed": 0.31,
+  "xp": 60,
+  "eyeStyle": "vanilla",
+  "width": 0.952,
+  "height": 1.4
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_dacdb37acf",
+  "name": "日蝕の獅子王ラウ",
+  "template": "wolf",
+  "source": {
+    "category": "階層ボス",
+    "floor": 30,
+    "area": "太陽神殿",
+    "base": "日蝕の獅子王ラウ",
+    "variant": 0
+  },
+  "health": 1584,
+  "damage": 18,
+  "speed": 0.3,
+  "xp": 2000,
+  "eyeStyle": "boss",
+  "width": 4.25,
+  "height": 6.4
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_boar_af49b83a33",
+  "name": "アーマードボア",
+  "template": "boar",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 2,
+    "area": "牧草地",
+    "base": "フレンジーボア",
+    "variant": 2
+  },
+  "health": 66,
+  "damage": 9,
+  "speed": 0.282,
+  "xp": 21,
+  "eyeStyle": "vanilla",
+  "width": 1.12,
+  "height": 1.176
+}

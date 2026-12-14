@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_e7195982ca",
+  "name": "沼の呪術師",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 19,
+    "area": "黒沼",
+    "base": "沼の呪術師",
+    "variant": 0
+  },
+  "health": 84,
+  "damage": 13,
+  "speed": 0.28,
+  "xp": 15,
+  "eyeStyle": "vanilla",
+  "width": 0.68,
+  "height": 1.85
+}

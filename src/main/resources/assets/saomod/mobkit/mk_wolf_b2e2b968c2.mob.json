@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_b2e2b968c2",
+  "name": "《無音都市の主》沈黙猫",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 93,
+    "area": "無音都市",
+    "base": "沈黙猫",
+    "variant": 3
+  },
+  "health": 984,
+  "damage": 52,
+  "speed": 0.38,
+  "xp": 624,
+  "eyeStyle": "vanilla",
+  "width": 1.95,
+  "height": 2.25
+}

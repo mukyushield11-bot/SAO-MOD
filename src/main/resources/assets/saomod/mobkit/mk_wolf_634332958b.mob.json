@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_634332958b",
+  "name": "噴炎の火山牛",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 60,
+    "area": "大火口",
+    "base": "火山牛",
+    "variant": 1
+  },
+  "health": 313,
+  "damage": 23,
+  "speed": 0.263,
+  "xp": 72,
+  "eyeStyle": "vanilla",
+  "width": 1.378,
+  "height": 1.802
+}

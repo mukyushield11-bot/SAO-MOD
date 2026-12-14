@@ -1,0 +1,19 @@
+{
+  "id": "mk_aquatic_dcca0ad7c4",
+  "name": "虹色魚",
+  "template": "fish",
+  "source": {
+    "category": "水棲生物",
+    "floor": 61,
+    "area": "珊瑚礁",
+    "base": "虹色魚",
+    "variant": 0
+  },
+  "health": 222,
+  "damage": 17,
+  "speed": 0.32,
+  "xp": 73,
+  "eyeStyle": "vanilla",
+  "width": 0.9,
+  "height": 1.2
+}

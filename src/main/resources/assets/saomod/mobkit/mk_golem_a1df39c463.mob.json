@@ -1,0 +1,19 @@
+{
+  "id": "mk_golem_a1df39c463",
+  "name": "雷潮の貝殻巨兵",
+  "template": "golem",
+  "source": {
+    "category": "ゴーレム・機械",
+    "floor": 65,
+    "area": "海底神殿",
+    "base": "貝殻巨兵",
+    "variant": 1
+  },
+  "health": 612,
+  "damage": 31,
+  "speed": 0.21,
+  "xp": 158,
+  "eyeStyle": "vanilla",
+  "width": 1.802,
+  "height": 2.65
+}

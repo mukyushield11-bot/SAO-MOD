@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_e3952dc017",
+  "name": "黄昏の堕天使",
+  "template": "knight",
+  "source": {
+    "category": "悪魔・魔獣",
+    "floor": 86,
+    "area": "黄昏宮",
+    "base": "堕天使",
+    "variant": 1
+  },
+  "health": 355,
+  "damage": 34,
+  "speed": 0.304,
+  "xp": 98,
+  "eyeStyle": "vanilla",
+  "width": 0.742,
+  "height": 2.226
+}

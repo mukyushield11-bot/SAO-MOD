@@ -1,0 +1,19 @@
+{
+  "id": "mk_reptile_df198a6d3c",
+  "name": "清流のマッドフロッグ",
+  "template": "wolf",
+  "source": {
+    "category": "爬虫類・両生類",
+    "floor": 4,
+    "area": "水路",
+    "base": "マッドフロッグ",
+    "variant": 1
+  },
+  "health": 36,
+  "damage": 5,
+  "speed": 0.273,
+  "xp": 32,
+  "eyeStyle": "vanilla",
+  "width": 1.166,
+  "height": 0.954
+}

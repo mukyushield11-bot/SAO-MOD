@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_ace904388c",
+  "name": "《黄昏宮の災厄》堕天使",
+  "template": "knight",
+  "source": {
+    "category": "悪魔・魔獣",
+    "floor": 86,
+    "area": "黄昏宮",
+    "base": "堕天使",
+    "variant": 3
+  },
+  "health": 893,
+  "damage": 59,
+  "speed": 0.29,
+  "xp": 588,
+  "eyeStyle": "vanilla",
+  "width": 2.1,
+  "height": 6.3
+}

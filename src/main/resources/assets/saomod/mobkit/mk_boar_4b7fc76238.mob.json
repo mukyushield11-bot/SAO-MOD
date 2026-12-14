@@ -1,0 +1,19 @@
+{
+  "id": "mk_boar_4b7fc76238",
+  "name": "フレイムボア",
+  "template": "boar",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 2,
+    "area": "牧草地",
+    "base": "フレンジーボア",
+    "variant": 1
+  },
+  "health": 53,
+  "damage": 7,
+  "speed": 0.315,
+  "xp": 14,
+  "eyeStyle": "vanilla",
+  "width": 1.06,
+  "height": 1.113
+}

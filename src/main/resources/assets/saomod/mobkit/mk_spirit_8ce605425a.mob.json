@@ -1,0 +1,19 @@
+{
+  "id": "mk_spirit_8ce605425a",
+  "name": "《雪原の覇者》霜の精",
+  "template": "wolf",
+  "source": {
+    "category": "精霊",
+    "floor": 41,
+    "area": "雪原",
+    "base": "霜の精",
+    "variant": 3
+  },
+  "health": 599,
+  "damage": 33,
+  "speed": 0.32,
+  "xp": 636,
+  "eyeStyle": "vanilla",
+  "width": 3.0,
+  "height": 4.8
+}

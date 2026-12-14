@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_ca7b1a5539",
+  "name": "《竜の巣の覇者》竜牙兵",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 10,
+    "area": "竜の巣",
+    "base": "竜牙兵",
+    "variant": 3
+  },
+  "health": 231,
+  "damage": 23,
+  "speed": 0.3,
+  "xp": 132,
+  "eyeStyle": "vanilla",
+  "width": 2.4,
+  "height": 5.55
+}

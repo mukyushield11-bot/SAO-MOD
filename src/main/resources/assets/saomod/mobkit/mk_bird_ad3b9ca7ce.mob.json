@@ -1,0 +1,19 @@
+{
+  "id": "mk_bird_ad3b9ca7ce",
+  "name": "《星見台の主》砂梟",
+  "template": "bird",
+  "source": {
+    "category": "鳥・飛行生物",
+    "floor": 29,
+    "area": "星見台",
+    "base": "砂梟",
+    "variant": 3
+  },
+  "health": 380,
+  "damage": 22,
+  "speed": 0.38,
+  "xp": 492,
+  "eyeStyle": "vanilla",
+  "width": 3.3,
+  "height": 4.2
+}

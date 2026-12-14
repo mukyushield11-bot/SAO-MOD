@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_9c4c343acc",
+  "name": "塩晶の塩角牛",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 23,
+    "area": "塩湖",
+    "base": "塩角牛",
+    "variant": 1
+  },
+  "health": 136,
+  "damage": 12,
+  "speed": 0.273,
+  "xp": 34,
+  "eyeStyle": "vanilla",
+  "width": 1.272,
+  "height": 1.696
+}

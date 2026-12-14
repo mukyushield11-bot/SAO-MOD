@@ -1,0 +1,19 @@
+{
+  "id": "mk_slime_45056f4d6a",
+  "name": "浮雲の雲スライム",
+  "template": "slime",
+  "source": {
+    "category": "スライム",
+    "floor": 66,
+    "area": "浮島",
+    "base": "雲スライム",
+    "variant": 1
+  },
+  "health": 162,
+  "damage": 17,
+  "speed": 0.275,
+  "xp": 148,
+  "eyeStyle": "none",
+  "width": 1.166,
+  "height": 0.795
+}

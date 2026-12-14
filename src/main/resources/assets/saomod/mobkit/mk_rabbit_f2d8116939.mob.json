@@ -1,0 +1,19 @@
+{
+  "id": "mk_rabbit_f2d8116939",
+  "name": "《風車丘の主》疾風兎",
+  "template": "rabbit",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 67,
+    "area": "風車丘",
+    "base": "疾風兎",
+    "variant": 3
+  },
+  "health": 668,
+  "damage": 35,
+  "speed": 0.42,
+  "xp": 468,
+  "eyeStyle": "vanilla",
+  "width": 1.8,
+  "height": 2.7
+}

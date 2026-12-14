@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_f8268e7fa6",
+  "name": "獄炎・吸血鬼",
+  "template": "knight",
+  "source": {
+    "category": "悪魔・魔獣",
+    "floor": 72,
+    "area": "霧街",
+    "base": "吸血鬼",
+    "variant": 2
+  },
+  "health": 374,
+  "damage": 33,
+  "speed": 0.301,
+  "xp": 126,
+  "eyeStyle": "vanilla",
+  "width": 0.728,
+  "height": 2.184
+}

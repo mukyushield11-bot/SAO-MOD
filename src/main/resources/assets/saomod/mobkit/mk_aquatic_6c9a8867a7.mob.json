@@ -1,0 +1,19 @@
+{
+  "id": "mk_aquatic_6c9a8867a7",
+  "name": "潮錆の大蟹",
+  "template": "wolf",
+  "source": {
+    "category": "水棲生物",
+    "floor": 17,
+    "area": "沈没街",
+    "base": "大蟹",
+    "variant": 1
+  },
+  "health": 107,
+  "damage": 12,
+  "speed": 0.231,
+  "xp": 58,
+  "eyeStyle": "vanilla",
+  "width": 1.802,
+  "height": 1.06
+}

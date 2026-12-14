@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_5605128ae2",
+  "name": "《魔城の主》魔猟犬",
+  "template": "wolf",
+  "source": {
+    "category": "悪魔・魔獣",
+    "floor": 74,
+    "area": "魔城",
+    "base": "魔猟犬",
+    "variant": 3
+  },
+  "health": 743,
+  "damage": 51,
+  "speed": 0.37,
+  "xp": 516,
+  "eyeStyle": "vanilla",
+  "width": 2.4,
+  "height": 3.45
+}

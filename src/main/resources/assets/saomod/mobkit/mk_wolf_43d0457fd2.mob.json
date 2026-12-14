@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_43d0457fd2",
+  "name": "塩角牛",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 23,
+    "area": "塩湖",
+    "base": "塩角牛",
+    "variant": 0
+  },
+  "health": 100,
+  "damage": 10,
+  "speed": 0.26,
+  "xp": 17,
+  "eyeStyle": "vanilla",
+  "width": 1.2,
+  "height": 1.6
+}

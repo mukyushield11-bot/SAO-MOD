@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_a6d3637bcd",
+  "name": "呪印・堕天使",
+  "template": "knight",
+  "source": {
+    "category": "悪魔・魔獣",
+    "floor": 86,
+    "area": "黄昏宮",
+    "base": "堕天使",
+    "variant": 2
+  },
+  "health": 446,
+  "damage": 41,
+  "speed": 0.273,
+  "xp": 147,
+  "eyeStyle": "vanilla",
+  "width": 0.784,
+  "height": 2.352
+}

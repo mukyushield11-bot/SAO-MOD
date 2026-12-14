@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_6073d31842",
+  "name": "笹隠れの忍鬼",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 7,
+    "area": "竹林",
+    "base": "笹隠れの忍鬼",
+    "variant": 0
+  },
+  "health": 55,
+  "damage": 10,
+  "speed": 0.38,
+  "xp": 9,
+  "eyeStyle": "vanilla",
+  "width": 0.66,
+  "height": 1.82
+}

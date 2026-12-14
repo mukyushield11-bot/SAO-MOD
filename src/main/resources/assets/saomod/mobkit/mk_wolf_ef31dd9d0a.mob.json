@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_ef31dd9d0a",
+  "name": "牙鎧・山猫",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 7,
+    "area": "竹林",
+    "base": "山猫",
+    "variant": 2
+  },
+  "health": 59,
+  "damage": 8,
+  "speed": 0.338,
+  "xp": 27,
+  "eyeStyle": "vanilla",
+  "width": 0.672,
+  "height": 0.784
+}

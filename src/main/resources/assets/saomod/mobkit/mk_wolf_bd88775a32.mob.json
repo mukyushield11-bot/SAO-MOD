@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_bd88775a32",
+  "name": "狂乱・忘却の猟犬",
+  "template": "wolf",
+  "source": {
+    "category": "悪魔・魔獣",
+    "floor": 97,
+    "area": "忘却城",
+    "base": "忘却の猟犬",
+    "variant": 2
+  },
+  "health": 485,
+  "damage": 44,
+  "speed": 0.357,
+  "xp": 162,
+  "eyeStyle": "vanilla",
+  "width": 0.84,
+  "height": 1.232
+}

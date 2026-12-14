@@ -1,0 +1,19 @@
+{
+  "id": "mk_bird_d95974e154",
+  "name": "鉄翼・死霊鴉",
+  "template": "bird",
+  "source": {
+    "category": "鳥・飛行生物",
+    "floor": 79,
+    "area": "死霊塔",
+    "base": "死霊鴉",
+    "variant": 2
+  },
+  "health": 661,
+  "damage": 42,
+  "speed": 0.432,
+  "xp": 273,
+  "eyeStyle": "vanilla",
+  "width": 1.288,
+  "height": 1.68
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_bird_85f456c0a2",
+  "name": "雷光の雷鳥",
+  "template": "bird",
+  "source": {
+    "category": "鳥・飛行生物",
+    "floor": 68,
+    "area": "雷雲",
+    "base": "雷鳥",
+    "variant": 1
+  },
+  "health": 438,
+  "damage": 31,
+  "speed": 0.504,
+  "xp": 160,
+  "eyeStyle": "vanilla",
+  "width": 1.378,
+  "height": 1.802
+}

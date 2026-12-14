@@ -1,0 +1,19 @@
+{
+  "id": "mk_slime_ee1d43a02a",
+  "name": "帯電・塩晶スライム",
+  "template": "slime",
+  "source": {
+    "category": "スライム",
+    "floor": 23,
+    "area": "塩湖",
+    "base": "塩晶スライム",
+    "variant": 2
+  },
+  "health": 92,
+  "damage": 9,
+  "speed": 0.252,
+  "xp": 93,
+  "eyeStyle": "none",
+  "width": 0.986,
+  "height": 0.874
+}

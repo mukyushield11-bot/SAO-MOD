@@ -1,0 +1,19 @@
+{
+  "id": "mk_rabbit_25e3ab7f7b",
+  "name": "《時の回廊の主》時計兎",
+  "template": "rabbit",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 95,
+    "area": "時の回廊",
+    "base": "時計兎",
+    "variant": 3
+  },
+  "health": 1042,
+  "damage": 52,
+  "speed": 0.4,
+  "xp": 636,
+  "eyeStyle": "vanilla",
+  "width": 1.95,
+  "height": 2.7
+}

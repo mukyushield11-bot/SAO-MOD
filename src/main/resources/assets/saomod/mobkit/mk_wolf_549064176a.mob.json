@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_549064176a",
+  "name": "神獣の祖ハクオウ",
+  "template": "wolf",
+  "source": {
+    "category": "階層ボス",
+    "floor": 89,
+    "area": "神獣園",
+    "base": "神獣の祖ハクオウ",
+    "variant": 0
+  },
+  "health": 4050,
+  "damage": 39,
+  "speed": 0.3,
+  "xp": 4950,
+  "eyeStyle": "boss",
+  "width": 4.25,
+  "height": 6.4
+}

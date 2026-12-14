@@ -1,0 +1,19 @@
+{
+  "id": "mk_golem_e62218d390",
+  "name": "《魔城の災厄》リビングアーマー",
+  "template": "wolf",
+  "source": {
+    "category": "ゴーレム・機械",
+    "floor": 74,
+    "area": "魔城",
+    "base": "リビングアーマー",
+    "variant": 3
+  },
+  "health": 1860,
+  "damage": 63,
+  "speed": 0.28,
+  "xp": 1056,
+  "eyeStyle": "vanilla",
+  "width": 3.9,
+  "height": 7.2
+}

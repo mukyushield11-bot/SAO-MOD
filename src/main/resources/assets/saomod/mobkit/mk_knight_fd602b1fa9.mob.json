@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_fd602b1fa9",
+  "name": "《獄舎の災厄》看守オーガ",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 37,
+    "area": "獄舎",
+    "base": "看守オーガ",
+    "variant": 3
+  },
+  "health": 711,
+  "damage": 46,
+  "speed": 0.25,
+  "xp": 288,
+  "eyeStyle": "vanilla",
+  "width": 3.66,
+  "height": 6.36
+}

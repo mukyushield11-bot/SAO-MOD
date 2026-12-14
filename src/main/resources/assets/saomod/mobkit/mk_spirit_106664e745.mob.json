@@ -1,0 +1,19 @@
+{
+  "id": "mk_spirit_106664e745",
+  "name": "《湖畔の覇者》水草の精",
+  "template": "wolf",
+  "source": {
+    "category": "精霊",
+    "floor": 15,
+    "area": "湖畔",
+    "base": "水草の精",
+    "variant": 3
+  },
+  "health": 228,
+  "damage": 15,
+  "speed": 0.3,
+  "xp": 324,
+  "eyeStyle": "vanilla",
+  "width": 3.0,
+  "height": 4.8
+}

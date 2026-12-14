@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_5e00dfb471",
+  "name": "骨馬",
+  "template": "wolf",
+  "source": {
+    "category": "アンデッド",
+    "floor": 75,
+    "area": "枯骨平原",
+    "base": "骨馬",
+    "variant": 0
+  },
+  "health": 216,
+  "damage": 18,
+  "speed": 0.34,
+  "xp": 43,
+  "eyeStyle": "vanilla",
+  "width": 0.85,
+  "height": 1.85
+}

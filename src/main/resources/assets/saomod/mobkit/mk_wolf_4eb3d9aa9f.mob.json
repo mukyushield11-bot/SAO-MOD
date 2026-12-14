@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_4eb3d9aa9f",
+  "name": "焦熱のヘルハウンド",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 51,
+    "area": "火山麓",
+    "base": "ヘルハウンド",
+    "variant": 1
+  },
+  "health": 244,
+  "damage": 21,
+  "speed": 0.378,
+  "xp": 62,
+  "eyeStyle": "vanilla",
+  "width": 1.007,
+  "height": 1.272
+}

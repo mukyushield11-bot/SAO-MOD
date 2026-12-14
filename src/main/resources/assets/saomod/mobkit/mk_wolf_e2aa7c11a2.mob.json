@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_e2aa7c11a2",
+  "name": "呪骨・ボグゾンビ",
+  "template": "knight",
+  "source": {
+    "category": "アンデッド",
+    "floor": 14,
+    "area": "泥炭地",
+    "base": "ボグゾンビ",
+    "variant": 2
+  },
+  "health": 113,
+  "damage": 12,
+  "speed": 0.197,
+  "xp": 39,
+  "eyeStyle": "vanilla",
+  "width": 0.84,
+  "height": 2.128
+}

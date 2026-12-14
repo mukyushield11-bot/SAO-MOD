@@ -1,0 +1,19 @@
+{
+  "id": "mk_divine_473bbaaaf8",
+  "name": "旋風のグリフォン",
+  "template": "wolf",
+  "source": {
+    "category": "神獣・天使",
+    "floor": 69,
+    "area": "天空橋",
+    "base": "グリフォン",
+    "variant": 1
+  },
+  "health": 657,
+  "damage": 37,
+  "speed": 0.389,
+  "xp": 166,
+  "eyeStyle": "vanilla",
+  "width": 1.696,
+  "height": 2.332
+}

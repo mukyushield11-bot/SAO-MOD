@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_c602dc3620",
+  "name": "逆角鹿",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 92,
+    "area": "逆さの森",
+    "base": "逆角鹿",
+    "variant": 0
+  },
+  "health": 296,
+  "damage": 25,
+  "speed": 0.37,
+  "xp": 52,
+  "eyeStyle": "vanilla",
+  "width": 0.95,
+  "height": 1.8
+}

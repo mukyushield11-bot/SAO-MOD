@@ -1,0 +1,19 @@
+{
+  "id": "mk_aquatic_1ae9328560",
+  "name": "渦潮の鋸鮫",
+  "template": "fish",
+  "source": {
+    "category": "水棲生物",
+    "floor": 62,
+    "area": "暗礁",
+    "base": "鋸鮫",
+    "variant": 1
+  },
+  "health": 343,
+  "damage": 27,
+  "speed": 0.378,
+  "xp": 148,
+  "eyeStyle": "vanilla",
+  "width": 1.378,
+  "height": 1.272
+}

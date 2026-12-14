@@ -1,0 +1,19 @@
+{
+  "id": "mk_mimic_fc52689c12",
+  "name": "《黒白門の災厄》黒白の番人",
+  "template": "knight",
+  "source": {
+    "category": "擬態・異形",
+    "floor": 99,
+    "area": "黒白門",
+    "base": "黒白の番人",
+    "variant": 3
+  },
+  "health": 1864,
+  "damage": 99,
+  "speed": 0.29,
+  "xp": 684,
+  "eyeStyle": "vanilla",
+  "width": 2.7,
+  "height": 6.75
+}

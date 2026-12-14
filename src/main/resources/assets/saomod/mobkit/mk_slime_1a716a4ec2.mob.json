@@ -1,0 +1,19 @@
+{
+  "id": "mk_slime_1a716a4ec2",
+  "name": "メタルスライム",
+  "template": "slime",
+  "source": {
+    "category": "スライム",
+    "floor": 1,
+    "area": "草原",
+    "base": "アクアスライム",
+    "variant": 2
+  },
+  "health": 28,
+  "damage": 3,
+  "speed": 0.34,
+  "xp": 500,
+  "eyeStyle": "none",
+  "width": 0.72,
+  "height": 0.68
+}

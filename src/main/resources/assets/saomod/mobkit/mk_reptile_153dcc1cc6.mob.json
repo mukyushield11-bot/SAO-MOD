@@ -1,0 +1,19 @@
+{
+  "id": "mk_reptile_153dcc1cc6",
+  "name": "《地下迷宮の災厄》ケイブリザード",
+  "template": "wolf",
+  "source": {
+    "category": "爬虫類・両生類",
+    "floor": 6,
+    "area": "地下迷宮",
+    "base": "ケイブリザード",
+    "variant": 3
+  },
+  "health": 120,
+  "damage": 11,
+  "speed": 0.3,
+  "xp": 216,
+  "eyeStyle": "vanilla",
+  "width": 3.6,
+  "height": 2.7
+}

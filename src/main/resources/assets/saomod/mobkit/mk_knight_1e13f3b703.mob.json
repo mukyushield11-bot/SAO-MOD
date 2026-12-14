@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_1e13f3b703",
+  "name": "竜牙兵",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 10,
+    "area": "竜の巣",
+    "base": "竜牙兵",
+    "variant": 0
+  },
+  "health": 68,
+  "damage": 11,
+  "speed": 0.3,
+  "xp": 11,
+  "eyeStyle": "vanilla",
+  "width": 0.8,
+  "height": 1.85
+}

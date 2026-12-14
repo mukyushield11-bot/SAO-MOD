@@ -1,0 +1,19 @@
+{
+  "id": "mk_reptile_bf313228d7",
+  "name": "《硫黄沼の主》黄鱗蛇",
+  "template": "wolf",
+  "source": {
+    "category": "爬虫類・両生類",
+    "floor": 57,
+    "area": "硫黄沼",
+    "base": "黄鱗蛇",
+    "variant": 3
+  },
+  "health": 851,
+  "damage": 41,
+  "speed": 0.33,
+  "xp": 828,
+  "eyeStyle": "vanilla",
+  "width": 3.9,
+  "height": 4.8
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_golem_dc8a32dc12",
+  "name": "断罪の処刑人形",
+  "template": "golem",
+  "source": {
+    "category": "ゴーレム・機械",
+    "floor": 77,
+    "area": "処刑場",
+    "base": "処刑人形",
+    "variant": 1
+  },
+  "health": 798,
+  "damage": 39,
+  "speed": 0.252,
+  "xp": 182,
+  "eyeStyle": "vanilla",
+  "width": 1.484,
+  "height": 2.756
+}

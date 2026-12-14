@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_a4ad2224b8",
+  "name": "鋼爪・雷豹",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 68,
+    "area": "雷雲",
+    "base": "雷豹",
+    "variant": 2
+  },
+  "health": 384,
+  "damage": 30,
+  "speed": 0.376,
+  "xp": 120,
+  "eyeStyle": "vanilla",
+  "width": 1.12,
+  "height": 1.344
+}

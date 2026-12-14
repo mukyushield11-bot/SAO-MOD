@@ -1,0 +1,19 @@
+{
+  "id": "mk_bird_7a8af09848",
+  "name": "《霧街の災厄》吸血蝙蝠",
+  "template": "bird",
+  "source": {
+    "category": "鳥・飛行生物",
+    "floor": 72,
+    "area": "霧街",
+    "base": "吸血蝙蝠",
+    "variant": 3
+  },
+  "health": 1168,
+  "damage": 56,
+  "speed": 0.46,
+  "xp": 1008,
+  "eyeStyle": "vanilla",
+  "width": 3.3,
+  "height": 4.05
+}

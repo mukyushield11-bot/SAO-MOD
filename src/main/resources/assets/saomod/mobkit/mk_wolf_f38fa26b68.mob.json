@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_f38fa26b68",
+  "name": "剛角・沈黙猫",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 93,
+    "area": "無音都市",
+    "base": "沈黙猫",
+    "variant": 2
+  },
+  "health": 492,
+  "damage": 36,
+  "speed": 0.357,
+  "xp": 156,
+  "eyeStyle": "vanilla",
+  "width": 0.728,
+  "height": 0.84
+}

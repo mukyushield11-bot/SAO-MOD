@@ -1,0 +1,19 @@
+{
+  "id": "mk_slime_1b2c389423",
+  "name": "紫晶の晶洞スライム",
+  "template": "slime",
+  "source": {
+    "category": "スライム",
+    "floor": 33,
+    "area": "結晶洞",
+    "base": "晶洞スライム",
+    "variant": 1
+  },
+  "health": 90,
+  "damage": 10,
+  "speed": 0.224,
+  "xp": 82,
+  "eyeStyle": "none",
+  "width": 1.007,
+  "height": 0.848
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_52414ea1af",
+  "name": "骸骨弓兵",
+  "template": "knight",
+  "source": {
+    "category": "アンデッド",
+    "floor": 73,
+    "area": "納骨堂",
+    "base": "骸骨弓兵",
+    "variant": 0
+  },
+  "health": 201,
+  "damage": 18,
+  "speed": 0.28,
+  "xp": 42,
+  "eyeStyle": "vanilla",
+  "width": 0.65,
+  "height": 1.95
+}

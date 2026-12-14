@@ -1,0 +1,19 @@
+{
+  "id": "mk_golem_fcf7bf07cd",
+  "name": "氷柱ゴーレム",
+  "template": "golem",
+  "source": {
+    "category": "ゴーレム・機械",
+    "floor": 46,
+    "area": "氷窟",
+    "base": "氷柱ゴーレム",
+    "variant": 0
+  },
+  "health": 306,
+  "damage": 21,
+  "speed": 0.2,
+  "xp": 60,
+  "eyeStyle": "vanilla",
+  "width": 1.6,
+  "height": 2.6
+}

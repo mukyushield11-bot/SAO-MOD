@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_0ab7335e0a",
+  "name": "死灰・骸骨騎兵",
+  "template": "wolf",
+  "source": {
+    "category": "アンデッド",
+    "floor": 75,
+    "area": "枯骨平原",
+    "base": "骸骨騎兵",
+    "variant": 2
+  },
+  "health": 405,
+  "damage": 29,
+  "speed": 0.31,
+  "xp": 129,
+  "eyeStyle": "vanilla",
+  "width": 1.064,
+  "height": 2.912
+}

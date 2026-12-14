@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_eab73d1349",
+  "name": "地底の魚人",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 34,
+    "area": "地下河",
+    "base": "地底の魚人",
+    "variant": 0
+  },
+  "health": 132,
+  "damage": 17,
+  "speed": 0.3,
+  "xp": 23,
+  "eyeStyle": "vanilla",
+  "width": 0.78,
+  "height": 1.8
+}

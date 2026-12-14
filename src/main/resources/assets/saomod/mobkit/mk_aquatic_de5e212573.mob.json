@@ -1,0 +1,19 @@
+{
+  "id": "mk_aquatic_de5e212573",
+  "name": "《沈没街の主》大蟹",
+  "template": "wolf",
+  "source": {
+    "category": "水棲生物",
+    "floor": 17,
+    "area": "沈没街",
+    "base": "大蟹",
+    "variant": 3
+  },
+  "health": 270,
+  "damage": 20,
+  "speed": 0.22,
+  "xp": 348,
+  "eyeStyle": "vanilla",
+  "width": 5.1,
+  "height": 3.0
+}

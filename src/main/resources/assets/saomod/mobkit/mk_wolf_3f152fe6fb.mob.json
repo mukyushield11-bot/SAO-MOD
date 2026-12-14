@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_3f152fe6fb",
+  "name": "太陽の亡王ラメス",
+  "template": "wolf",
+  "source": {
+    "category": "階層ボス",
+    "floor": 26,
+    "area": "王墓",
+    "base": "太陽の亡王ラメス",
+    "variant": 0
+  },
+  "health": 1288,
+  "damage": 17,
+  "speed": 0.24,
+  "xp": 1800,
+  "eyeStyle": "boss",
+  "width": 4.25,
+  "height": 10.0
+}

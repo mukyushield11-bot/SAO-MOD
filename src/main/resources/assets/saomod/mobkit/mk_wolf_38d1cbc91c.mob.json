@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_38d1cbc91c",
+  "name": "葦の狩王サルガ",
+  "template": "wolf",
+  "source": {
+    "category": "階層ボス",
+    "floor": 11,
+    "area": "葦原",
+    "base": "葦の狩王サルガ",
+    "variant": 0
+  },
+  "health": 754,
+  "damage": 12,
+  "speed": 0.27,
+  "xp": 1050,
+  "eyeStyle": "boss",
+  "width": 4.6,
+  "height": 10.0
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_b721c693a4",
+  "name": "嵐の白鹿",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 70,
+    "area": "雲上庭園",
+    "base": "白鹿",
+    "variant": 1
+  },
+  "health": 301,
+  "damage": 23,
+  "speed": 0.389,
+  "xp": 82,
+  "eyeStyle": "vanilla",
+  "width": 0.954,
+  "height": 1.855
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_97ff461ac0",
+  "name": "断罪卿デュラハン",
+  "template": "wolf",
+  "source": {
+    "category": "階層ボス",
+    "floor": 77,
+    "area": "処刑場",
+    "base": "断罪卿デュラハン",
+    "variant": 0
+  },
+  "health": 3226,
+  "damage": 35,
+  "speed": 0.24,
+  "xp": 4350,
+  "eyeStyle": "boss",
+  "width": 4.5,
+  "height": 9.9
+}

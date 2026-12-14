@@ -1,0 +1,19 @@
+{
+  "id": "mk_spirit_d341398440",
+  "name": "結晶・霜の精",
+  "template": "wolf",
+  "source": {
+    "category": "精霊",
+    "floor": 41,
+    "area": "雪原",
+    "base": "霜の精",
+    "variant": 2
+  },
+  "health": 300,
+  "damage": 23,
+  "speed": 0.301,
+  "xp": 159,
+  "eyeStyle": "vanilla",
+  "width": 1.12,
+  "height": 1.792
+}

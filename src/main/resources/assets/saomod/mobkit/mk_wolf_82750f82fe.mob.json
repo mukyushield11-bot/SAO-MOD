@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_82750f82fe",
+  "name": "スケルトン",
+  "template": "knight",
+  "source": {
+    "category": "アンデッド",
+    "floor": 5,
+    "area": "古代遺跡",
+    "base": "スケルトン",
+    "variant": 0
+  },
+  "health": 34,
+  "damage": 5,
+  "speed": 0.27,
+  "xp": 8,
+  "eyeStyle": "vanilla",
+  "width": 0.65,
+  "height": 1.95
+}

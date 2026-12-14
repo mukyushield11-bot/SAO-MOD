@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_3905ab0c0b",
+  "name": "《古代遺跡の主》ジャイアントラット",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 5,
+    "area": "古代遺跡",
+    "base": "ジャイアントラット",
+    "variant": 3
+  },
+  "health": 107,
+  "damage": 11,
+  "speed": 0.32,
+  "xp": 96,
+  "eyeStyle": "vanilla",
+  "width": 1.95,
+  "height": 1.95
+}

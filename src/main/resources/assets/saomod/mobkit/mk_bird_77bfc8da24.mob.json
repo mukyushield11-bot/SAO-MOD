@@ -1,0 +1,19 @@
+{
+  "id": "mk_bird_77bfc8da24",
+  "name": "雷鳥",
+  "template": "bird",
+  "source": {
+    "category": "鳥・飛行生物",
+    "floor": 68,
+    "area": "雷雲",
+    "base": "雷鳥",
+    "variant": 0
+  },
+  "health": 325,
+  "damage": 27,
+  "speed": 0.48,
+  "xp": 80,
+  "eyeStyle": "vanilla",
+  "width": 1.3,
+  "height": 1.7
+}

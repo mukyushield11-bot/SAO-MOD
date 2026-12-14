@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_237122d415",
+  "name": "王墓のミイラ",
+  "template": "knight",
+  "source": {
+    "category": "アンデッド",
+    "floor": 26,
+    "area": "王墓",
+    "base": "ミイラ",
+    "variant": 1
+  },
+  "health": 126,
+  "damage": 12,
+  "speed": 0.231,
+  "xp": 38,
+  "eyeStyle": "vanilla",
+  "width": 0.742,
+  "height": 2.067
+}

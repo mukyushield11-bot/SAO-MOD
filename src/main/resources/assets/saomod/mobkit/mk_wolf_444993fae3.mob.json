@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_444993fae3",
+  "name": "鋼爪・黄昏狼",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 86,
+    "area": "黄昏宮",
+    "base": "黄昏狼",
+    "variant": 2
+  },
+  "health": 461,
+  "damage": 34,
+  "speed": 0.32,
+  "xp": 147,
+  "eyeStyle": "vanilla",
+  "width": 1.064,
+  "height": 1.4
+}

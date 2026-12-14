@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_dd03bf3700",
+  "name": "牙鎧・角鹿",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 16,
+    "area": "樹海",
+    "base": "角鹿",
+    "variant": 2
+  },
+  "health": 112,
+  "damage": 12,
+  "speed": 0.338,
+  "xp": 42,
+  "eyeStyle": "vanilla",
+  "width": 1.008,
+  "height": 1.904
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_1c0d6c4234",
+  "name": "ザ・グリーム・アイズ",
+  "template": "wolf",
+  "source": {
+    "category": "階層ボス",
+    "floor": 74,
+    "area": "魔城",
+    "base": "ザ・グリーム・アイズ",
+    "variant": 0
+  },
+  "health": 3423,
+  "damage": 34,
+  "speed": 0.3,
+  "xp": 4200,
+  "eyeStyle": "boss",
+  "width": 4.25,
+  "height": 6.4
+}

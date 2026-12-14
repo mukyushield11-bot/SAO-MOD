@@ -1,0 +1,19 @@
+{
+  "id": "mk_spirit_7a2bd11dc1",
+  "name": "風雪の精",
+  "template": "wolf",
+  "source": {
+    "category": "精霊",
+    "floor": 50,
+    "area": "霊峰",
+    "base": "風雪の精",
+    "variant": 0
+  },
+  "health": 222,
+  "damage": 21,
+  "speed": 0.4,
+  "xp": 62,
+  "eyeStyle": "vanilla",
+  "width": 1.15,
+  "height": 1.8
+}

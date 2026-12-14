@@ -1,0 +1,19 @@
+{
+  "id": "mk_spirit_aae1cd82a0",
+  "name": "雪女",
+  "template": "wolf",
+  "source": {
+    "category": "精霊",
+    "floor": 47,
+    "area": "極夜",
+    "base": "雪女",
+    "variant": 0
+  },
+  "health": 207,
+  "damage": 19,
+  "speed": 0.34,
+  "xp": 59,
+  "eyeStyle": "vanilla",
+  "width": 1.0,
+  "height": 1.85
+}

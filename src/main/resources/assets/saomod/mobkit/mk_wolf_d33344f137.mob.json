@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_d33344f137",
+  "name": "黒曜の黒曜熊",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 39,
+    "area": "黒曜洞",
+    "base": "黒曜熊",
+    "variant": 1
+  },
+  "health": 203,
+  "damage": 18,
+  "speed": 0.284,
+  "xp": 50,
+  "eyeStyle": "vanilla",
+  "width": 1.325,
+  "height": 1.643
+}

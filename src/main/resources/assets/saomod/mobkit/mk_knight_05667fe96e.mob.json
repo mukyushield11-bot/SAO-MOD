@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_05667fe96e",
+  "name": "深淵魚人",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 63,
+    "area": "深海",
+    "base": "深淵魚人",
+    "variant": 0
+  },
+  "health": 251,
+  "damage": 29,
+  "speed": 0.31,
+  "xp": 37,
+  "eyeStyle": "vanilla",
+  "width": 0.8,
+  "height": 1.85
+}

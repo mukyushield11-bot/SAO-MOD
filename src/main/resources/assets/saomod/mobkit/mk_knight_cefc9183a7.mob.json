@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_cefc9183a7",
+  "name": "赤熱の赤銅の騎兵",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 55,
+    "area": "赤銅城",
+    "base": "赤銅の騎兵",
+    "variant": 1
+  },
+  "health": 329,
+  "damage": 34,
+  "speed": 0.378,
+  "xp": 66,
+  "eyeStyle": "vanilla",
+  "width": 1.166,
+  "height": 2.417
+}

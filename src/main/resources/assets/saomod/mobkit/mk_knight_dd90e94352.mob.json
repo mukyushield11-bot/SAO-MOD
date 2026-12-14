@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_dd90e94352",
+  "name": "《終末平原の災厄》黙示の騎士",
+  "template": "knight",
+  "source": {
+    "category": "悪魔・魔獣",
+    "floor": 98,
+    "area": "終末平原",
+    "base": "黙示の騎士",
+    "variant": 3
+  },
+  "health": 1060,
+  "damage": 65,
+  "speed": 0.26,
+  "xp": 660,
+  "eyeStyle": "vanilla",
+  "width": 2.7,
+  "height": 6.75
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_bird_21a7db1662",
+  "name": "《氷晶宮の主》白孔雀",
+  "template": "wolf",
+  "source": {
+    "category": "鳥・飛行生物",
+    "floor": 49,
+    "area": "氷晶宮",
+    "base": "白孔雀",
+    "variant": 3
+  },
+  "health": 758,
+  "damage": 35,
+  "speed": 0.36,
+  "xp": 732,
+  "eyeStyle": "vanilla",
+  "width": 3.9,
+  "height": 5.7
+}

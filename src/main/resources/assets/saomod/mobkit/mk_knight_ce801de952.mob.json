@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_ce801de952",
+  "name": "深海の深淵魚人",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 63,
+    "area": "深海",
+    "base": "深淵魚人",
+    "variant": 1
+  },
+  "health": 339,
+  "damage": 35,
+  "speed": 0.326,
+  "xp": 74,
+  "eyeStyle": "vanilla",
+  "width": 0.848,
+  "height": 1.961
+}

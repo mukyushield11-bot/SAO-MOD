@@ -1,0 +1,19 @@
+{
+  "id": "mk_mimic_15f0fc6a87",
+  "name": "《逆さの森の覇者》迷い子の影",
+  "template": "knight",
+  "source": {
+    "category": "擬態・異形",
+    "floor": 92,
+    "area": "逆さの森",
+    "base": "迷い子の影",
+    "variant": 3
+  },
+  "health": 1263,
+  "damage": 73,
+  "speed": 0.36,
+  "xp": 648,
+  "eyeStyle": "vanilla",
+  "width": 1.86,
+  "height": 4.05
+}

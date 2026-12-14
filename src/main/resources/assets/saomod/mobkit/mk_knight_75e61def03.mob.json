@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_75e61def03",
+  "name": "《樹海の覇者》森ゴブリン",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 16,
+    "area": "樹海",
+    "base": "森ゴブリン",
+    "variant": 3
+  },
+  "health": 223,
+  "damage": 20,
+  "speed": 0.34,
+  "xp": 168,
+  "eyeStyle": "vanilla",
+  "width": 1.8,
+  "height": 4.26
+}

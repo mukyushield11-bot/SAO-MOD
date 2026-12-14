@@ -1,0 +1,19 @@
+{
+  "id": "mk_bird_5df2370fc1",
+  "name": "彗星鷹",
+  "template": "bird",
+  "source": {
+    "category": "鳥・飛行生物",
+    "floor": 88,
+    "area": "天文塔",
+    "base": "彗星鷹",
+    "variant": 0
+  },
+  "health": 474,
+  "damage": 35,
+  "speed": 0.52,
+  "xp": 100,
+  "eyeStyle": "vanilla",
+  "width": 1.3,
+  "height": 1.75
+}

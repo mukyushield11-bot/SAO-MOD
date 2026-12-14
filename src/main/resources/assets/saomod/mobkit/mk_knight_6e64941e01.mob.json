@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_6e64941e01",
+  "name": "沼底の巨人ドロス",
+  "template": "knight",
+  "source": {
+    "category": "階層ボス",
+    "floor": 14,
+    "area": "泥炭地",
+    "base": "沼底の巨人ドロス",
+    "variant": 0
+  },
+  "health": 1082,
+  "damage": 13,
+  "speed": 0.2,
+  "xp": 1200,
+  "eyeStyle": "boss",
+  "width": 5.5,
+  "height": 11.1
+}

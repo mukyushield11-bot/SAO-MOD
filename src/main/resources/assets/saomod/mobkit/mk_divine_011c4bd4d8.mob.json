@@ -1,0 +1,19 @@
+{
+  "id": "mk_divine_011c4bd4d8",
+  "name": "聖印・グリフォン",
+  "template": "wolf",
+  "source": {
+    "category": "神獣・天使",
+    "floor": 69,
+    "area": "天空橋",
+    "base": "グリフォン",
+    "variant": 2
+  },
+  "health": 827,
+  "damage": 44,
+  "speed": 0.348,
+  "xp": 249,
+  "eyeStyle": "vanilla",
+  "width": 1.792,
+  "height": 2.464
+}

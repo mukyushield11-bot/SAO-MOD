@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_2cfce23690",
+  "name": "朝露のタウロス",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 2,
+    "area": "牧草地",
+    "base": "タウロス",
+    "variant": 1
+  },
+  "health": 58,
+  "damage": 10,
+  "speed": 0.284,
+  "xp": 14,
+  "eyeStyle": "vanilla",
+  "width": 1.113,
+  "height": 2.014
+}

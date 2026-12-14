@@ -1,0 +1,19 @@
+{
+  "id": "mk_spirit_0a370cab55",
+  "name": "《硫黄沼の覇者》毒煙の精",
+  "template": "wolf",
+  "source": {
+    "category": "精霊",
+    "floor": 57,
+    "area": "硫黄沼",
+    "base": "毒煙の精",
+    "variant": 3
+  },
+  "health": 882,
+  "damage": 49,
+  "speed": 0.34,
+  "xp": 828,
+  "eyeStyle": "vanilla",
+  "width": 3.45,
+  "height": 5.25
+}

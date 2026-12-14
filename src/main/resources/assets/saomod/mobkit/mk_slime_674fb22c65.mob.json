@@ -1,0 +1,19 @@
+{
+  "id": "mk_slime_674fb22c65",
+  "name": "《結晶洞の災厄》晶洞スライム",
+  "template": "slime",
+  "source": {
+    "category": "スライム",
+    "floor": 33,
+    "area": "結晶洞",
+    "base": "晶洞スライム",
+    "variant": 3
+  },
+  "health": 603,
+  "damage": 21,
+  "speed": 0.202,
+  "xp": 492,
+  "eyeStyle": "none",
+  "width": 2.85,
+  "height": 2.4
+}

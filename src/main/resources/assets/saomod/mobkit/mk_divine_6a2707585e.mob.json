@@ -1,0 +1,19 @@
+{
+  "id": "mk_divine_6a2707585e",
+  "name": "聖印・紅玉獅子",
+  "template": "wolf",
+  "source": {
+    "category": "神獣・天使",
+    "floor": 100,
+    "area": "紅玉宮",
+    "base": "紅玉獅子",
+    "variant": 2
+  },
+  "health": 1375,
+  "damage": 66,
+  "speed": 0.32,
+  "xp": 342,
+  "eyeStyle": "vanilla",
+  "width": 1.904,
+  "height": 2.464
+}

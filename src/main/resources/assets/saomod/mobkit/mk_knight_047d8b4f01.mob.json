@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_047d8b4f01",
+  "name": "斧鬼",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 77,
+    "area": "処刑場",
+    "base": "斧鬼",
+    "variant": 0
+  },
+  "health": 319,
+  "damage": 35,
+  "speed": 0.29,
+  "xp": 44,
+  "eyeStyle": "vanilla",
+  "width": 1.1,
+  "height": 1.98
+}

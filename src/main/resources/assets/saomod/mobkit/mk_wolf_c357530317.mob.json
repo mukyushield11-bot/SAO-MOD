@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_c357530317",
+  "name": "穴熊",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 13,
+    "area": "菌糸洞",
+    "base": "穴熊",
+    "variant": 0
+  },
+  "health": 62,
+  "damage": 8,
+  "speed": 0.27,
+  "xp": 12,
+  "eyeStyle": "vanilla",
+  "width": 0.85,
+  "height": 0.75
+}

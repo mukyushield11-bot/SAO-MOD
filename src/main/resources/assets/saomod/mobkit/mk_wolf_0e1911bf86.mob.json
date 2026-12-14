@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_0e1911bf86",
+  "name": "雪崩の雪山羊",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 45,
+    "area": "白峰",
+    "base": "雪山羊",
+    "variant": 1
+  },
+  "health": 202,
+  "damage": 16,
+  "speed": 0.357,
+  "xp": 56,
+  "eyeStyle": "vanilla",
+  "width": 0.901,
+  "height": 1.325
+}

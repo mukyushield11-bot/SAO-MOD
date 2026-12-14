@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_dc93e21740",
+  "name": "《水路の主》リバーカワウソ",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 4,
+    "area": "水路",
+    "base": "リバーカワウソ",
+    "variant": 3
+  },
+  "health": 109,
+  "damage": 11,
+  "speed": 0.3,
+  "xp": 96,
+  "eyeStyle": "vanilla",
+  "width": 2.1,
+  "height": 2.1
+}

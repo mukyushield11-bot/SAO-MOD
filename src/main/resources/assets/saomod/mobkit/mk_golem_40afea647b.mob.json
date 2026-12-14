@@ -1,0 +1,19 @@
+{
+  "id": "mk_golem_40afea647b",
+  "name": "《沈没街の覇者》錨の魔像",
+  "template": "wolf",
+  "source": {
+    "category": "ゴーレム・機械",
+    "floor": 17,
+    "area": "沈没街",
+    "base": "錨の魔像",
+    "variant": 3
+  },
+  "health": 443,
+  "damage": 24,
+  "speed": 0.19,
+  "xp": 372,
+  "eyeStyle": "vanilla",
+  "width": 4.8,
+  "height": 7.2
+}

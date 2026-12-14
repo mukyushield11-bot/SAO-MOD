@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_5fd55350d6",
+  "name": "骨笛の奏者リベル",
+  "template": "knight",
+  "source": {
+    "category": "階層ボス",
+    "floor": 73,
+    "area": "納骨堂",
+    "base": "骨笛の奏者リベル",
+    "variant": 0
+  },
+  "health": 3074,
+  "damage": 34,
+  "speed": 0.24,
+  "xp": 4150,
+  "eyeStyle": "boss",
+  "width": 4.25,
+  "height": 10.0
+}

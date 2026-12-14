@@ -1,0 +1,19 @@
+{
+  "id": "mk_spirit_4147946d5c",
+  "name": "《霊峰の災厄》風雪の精",
+  "template": "wolf",
+  "source": {
+    "category": "精霊",
+    "floor": 50,
+    "area": "霊峰",
+    "base": "風雪の精",
+    "variant": 3
+  },
+  "health": 755,
+  "damage": 41,
+  "speed": 0.4,
+  "xp": 744,
+  "eyeStyle": "vanilla",
+  "width": 3.45,
+  "height": 5.4
+}

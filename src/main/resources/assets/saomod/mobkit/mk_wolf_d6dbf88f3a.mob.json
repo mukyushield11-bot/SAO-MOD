@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_d6dbf88f3a",
+  "name": "牙鎧・虚空狼",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 91,
+    "area": "裂け目",
+    "base": "虚空狼",
+    "variant": 2
+  },
+  "health": 518,
+  "damage": 37,
+  "speed": 0.329,
+  "xp": 153,
+  "eyeStyle": "vanilla",
+  "width": 1.12,
+  "height": 1.456
+}

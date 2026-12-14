@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_75c39e64aa",
+  "name": "《荒城の災厄》重装オーク",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 25,
+    "area": "荒城",
+    "base": "重装オーク",
+    "variant": 3
+  },
+  "health": 462,
+  "damage": 34,
+  "speed": 0.26,
+  "xp": 216,
+  "eyeStyle": "vanilla",
+  "width": 3.24,
+  "height": 5.64
+}

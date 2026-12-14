@@ -1,0 +1,19 @@
+{
+  "id": "mk_golem_ba19c3dc7c",
+  "name": "魔導・黒鉄巨兵",
+  "template": "golem",
+  "source": {
+    "category": "ゴーレム・機械",
+    "floor": 58,
+    "area": "黒鉄工廠",
+    "base": "黒鉄巨兵",
+    "variant": 2
+  },
+  "health": 723,
+  "damage": 37,
+  "speed": 0.175,
+  "xp": 216,
+  "eyeStyle": "vanilla",
+  "width": 2.016,
+  "height": 3.024
+}

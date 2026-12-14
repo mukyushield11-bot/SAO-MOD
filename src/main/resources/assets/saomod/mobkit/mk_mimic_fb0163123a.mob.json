@@ -1,0 +1,19 @@
+{
+  "id": "mk_mimic_fb0163123a",
+  "name": "擬装・呪いの魔導書",
+  "template": "chest",
+  "source": {
+    "category": "擬態・異形",
+    "floor": 79,
+    "area": "死霊塔",
+    "base": "呪いの魔導書",
+    "variant": 2
+  },
+  "health": 543,
+  "damage": 49,
+  "speed": 0.298,
+  "xp": 141,
+  "eyeStyle": "vanilla",
+  "width": 1.12,
+  "height": 1.512
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_ac3dabf3e4",
+  "name": "暗影の化け狸",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 78,
+    "area": "闇市場",
+    "base": "化け狸",
+    "variant": 1
+  },
+  "health": 325,
+  "damage": 23,
+  "speed": 0.336,
+  "xp": 90,
+  "eyeStyle": "vanilla",
+  "width": 0.795,
+  "height": 0.901
+}

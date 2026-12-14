@@ -1,0 +1,19 @@
+{
+  "id": "mk_spirit_faf44395d6",
+  "name": "暴走・毒煙の精",
+  "template": "wolf",
+  "source": {
+    "category": "精霊",
+    "floor": 57,
+    "area": "硫黄沼",
+    "base": "毒煙の精",
+    "variant": 2
+  },
+  "health": 441,
+  "damage": 34,
+  "speed": 0.32,
+  "xp": 207,
+  "eyeStyle": "vanilla",
+  "width": 1.288,
+  "height": 1.96
+}

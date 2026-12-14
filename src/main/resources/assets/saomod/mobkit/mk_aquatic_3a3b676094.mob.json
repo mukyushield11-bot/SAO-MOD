@@ -1,0 +1,19 @@
+{
+  "id": "mk_aquatic_3a3b676094",
+  "name": "鋸鮫",
+  "template": "fish",
+  "source": {
+    "category": "水棲生物",
+    "floor": 62,
+    "area": "暗礁",
+    "base": "鋸鮫",
+    "variant": 0
+  },
+  "health": 254,
+  "damage": 23,
+  "speed": 0.36,
+  "xp": 74,
+  "eyeStyle": "vanilla",
+  "width": 1.3,
+  "height": 1.2
+}

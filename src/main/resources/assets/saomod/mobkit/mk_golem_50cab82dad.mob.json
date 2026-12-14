@@ -1,0 +1,19 @@
+{
+  "id": "mk_golem_50cab82dad",
+  "name": "《廃線の覇者》暴走トロッコ",
+  "template": "wolf",
+  "source": {
+    "category": "ゴーレム・機械",
+    "floor": 38,
+    "area": "廃線",
+    "base": "暴走トロッコ",
+    "variant": 3
+  },
+  "health": 832,
+  "damage": 40,
+  "speed": 0.38,
+  "xp": 624,
+  "eyeStyle": "vanilla",
+  "width": 4.8,
+  "height": 5.7
+}

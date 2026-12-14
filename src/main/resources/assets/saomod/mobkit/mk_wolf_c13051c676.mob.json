@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_c13051c676",
+  "name": "《大火口の主》火山牛",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 60,
+    "area": "大火口",
+    "base": "火山牛",
+    "variant": 3
+  },
+  "health": 789,
+  "damage": 40,
+  "speed": 0.25,
+  "xp": 432,
+  "eyeStyle": "vanilla",
+  "width": 3.9,
+  "height": 5.1
+}

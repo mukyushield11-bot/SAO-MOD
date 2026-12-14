@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_d9a93edbdc",
+  "name": "牙鎧・鬣犬",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 22,
+    "area": "隊商路",
+    "base": "鬣犬",
+    "variant": 2
+  },
+  "health": 141,
+  "damage": 14,
+  "speed": 0.32,
+  "xp": 51,
+  "eyeStyle": "vanilla",
+  "width": 1.064,
+  "height": 1.232
+}

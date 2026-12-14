@@ -1,0 +1,19 @@
+{
+  "id": "mk_golem_fb0c0e27b9",
+  "name": "《鍛冶街の覇者》鋳鉄ゴーレム",
+  "template": "golem",
+  "source": {
+    "category": "ゴーレム・機械",
+    "floor": 35,
+    "area": "鍛冶街",
+    "base": "鋳鉄ゴーレム",
+    "variant": 3
+  },
+  "health": 852,
+  "damage": 37,
+  "speed": 0.18,
+  "xp": 588,
+  "eyeStyle": "vanilla",
+  "width": 5.1,
+  "height": 7.5
+}

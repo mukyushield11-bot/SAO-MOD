@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_e2873e4ace",
+  "name": "煤煙の鉄鼠",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 38,
+    "area": "廃線",
+    "base": "鉄鼠",
+    "variant": 1
+  },
+  "health": 153,
+  "damage": 13,
+  "speed": 0.336,
+  "xp": 50,
+  "eyeStyle": "vanilla",
+  "width": 0.689,
+  "height": 0.689
+}

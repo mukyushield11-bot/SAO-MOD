@@ -1,0 +1,19 @@
+{
+  "id": "mk_bird_dbf25a8b82",
+  "name": "風切・雷鳥",
+  "template": "bird",
+  "source": {
+    "category": "鳥・飛行生物",
+    "floor": 68,
+    "area": "雷雲",
+    "base": "雷鳥",
+    "variant": 2
+  },
+  "health": 552,
+  "damage": 37,
+  "speed": 0.451,
+  "xp": 240,
+  "eyeStyle": "vanilla",
+  "width": 1.456,
+  "height": 1.904
+}

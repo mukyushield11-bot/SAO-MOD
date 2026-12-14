@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_b34a3363b3",
+  "name": "鏡面騎士",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 87,
+    "area": "鏡の間",
+    "base": "鏡面騎士",
+    "variant": 0
+  },
+  "health": 363,
+  "damage": 38,
+  "speed": 0.31,
+  "xp": 49,
+  "eyeStyle": "vanilla",
+  "width": 0.86,
+  "height": 2.02
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_5a177da133",
+  "name": "砂塵の砂賊",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 22,
+    "area": "隊商路",
+    "base": "砂賊",
+    "variant": 1
+  },
+  "health": 131,
+  "damage": 17,
+  "speed": 0.357,
+  "xp": 34,
+  "eyeStyle": "vanilla",
+  "width": 0.827,
+  "height": 1.908
+}

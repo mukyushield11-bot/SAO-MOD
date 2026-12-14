@@ -1,0 +1,19 @@
+{
+  "id": "mk_reptile_438856d13e",
+  "name": "毒腺・沼蛇",
+  "template": "wolf",
+  "source": {
+    "category": "爬虫類・両生類",
+    "floor": 8,
+    "area": "毒沼",
+    "base": "沼蛇",
+    "variant": 2
+  },
+  "health": 74,
+  "damage": 10,
+  "speed": 0.263,
+  "xp": 60,
+  "eyeStyle": "vanilla",
+  "width": 1.456,
+  "height": 1.792
+}

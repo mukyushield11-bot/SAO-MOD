@@ -1,0 +1,19 @@
+{
+  "id": "mk_reptile_b79f537323",
+  "name": "鋼鱗・溶岩亀",
+  "template": "wolf",
+  "source": {
+    "category": "爬虫類・両生類",
+    "floor": 52,
+    "area": "溶岩湖",
+    "base": "溶岩亀",
+    "variant": 2
+  },
+  "health": 415,
+  "damage": 26,
+  "speed": 0.169,
+  "xp": 192,
+  "eyeStyle": "vanilla",
+  "width": 1.904,
+  "height": 1.232
+}

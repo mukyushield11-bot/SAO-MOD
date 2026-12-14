@@ -1,0 +1,19 @@
+{
+  "id": "mk_bird_8c0010bfd1",
+  "name": "鉤爪・雪鷲",
+  "template": "bird",
+  "source": {
+    "category": "鳥・飛行生物",
+    "floor": 45,
+    "area": "白峰",
+    "base": "雪鷲",
+    "variant": 2
+  },
+  "health": 330,
+  "damage": 25,
+  "speed": 0.395,
+  "xp": 171,
+  "eyeStyle": "vanilla",
+  "width": 1.568,
+  "height": 2.016
+}

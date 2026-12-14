@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_33b5356d3b",
+  "name": "《枯骨平原の主》骨馬",
+  "template": "wolf",
+  "source": {
+    "category": "アンデッド",
+    "floor": 75,
+    "area": "枯骨平原",
+    "base": "骨馬",
+    "variant": 3
+  },
+  "health": 734,
+  "damage": 38,
+  "speed": 0.34,
+  "xp": 516,
+  "eyeStyle": "vanilla",
+  "width": 2.55,
+  "height": 5.55
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_divine_6f8c4b6bd5",
+  "name": "六翼獣",
+  "template": "bird",
+  "source": {
+    "category": "神獣・天使",
+    "floor": 90,
+    "area": "天頂神殿",
+    "base": "六翼獣",
+    "variant": 0
+  },
+  "health": 706,
+  "damage": 41,
+  "speed": 0.38,
+  "xp": 104,
+  "eyeStyle": "vanilla",
+  "width": 1.7,
+  "height": 2.3
+}

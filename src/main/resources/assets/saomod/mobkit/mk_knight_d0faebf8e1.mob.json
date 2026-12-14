@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_d0faebf8e1",
+  "name": "《冥府の災厄》冥界の番兵",
+  "template": "knight",
+  "source": {
+    "category": "悪魔・魔獣",
+    "floor": 80,
+    "area": "冥府",
+    "base": "冥界の番兵",
+    "variant": 3
+  },
+  "health": 928,
+  "damage": 56,
+  "speed": 0.23,
+  "xp": 552,
+  "eyeStyle": "vanilla",
+  "width": 2.85,
+  "height": 6.9
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_slime_790f7ab63f",
+  "name": "マグマスライム",
+  "template": "slime",
+  "source": {
+    "category": "スライム",
+    "floor": 52,
+    "area": "溶岩湖",
+    "base": "マグマスライム",
+    "variant": 0
+  },
+  "health": 97,
+  "damage": 11,
+  "speed": 0.22,
+  "xp": 60,
+  "eyeStyle": "none",
+  "width": 0.98,
+  "height": 0.7
+}

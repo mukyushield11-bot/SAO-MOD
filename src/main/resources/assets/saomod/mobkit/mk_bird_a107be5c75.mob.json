@@ -1,0 +1,19 @@
+{
+  "id": "mk_bird_a107be5c75",
+  "name": "《竜骨道の主》火走り鳥",
+  "template": "bird",
+  "source": {
+    "category": "鳥・飛行生物",
+    "floor": 59,
+    "area": "竜骨道",
+    "base": "火走り鳥",
+    "variant": 3
+  },
+  "health": 900,
+  "damage": 45,
+  "speed": 0.46,
+  "xp": 852,
+  "eyeStyle": "vanilla",
+  "width": 3.6,
+  "height": 5.7
+}

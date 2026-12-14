@@ -1,0 +1,19 @@
+{
+  "id": "mk_bird_8b9a5ff11f",
+  "name": "《白峰の覇者》雪鷲",
+  "template": "bird",
+  "source": {
+    "category": "鳥・飛行生物",
+    "floor": 45,
+    "area": "白峰",
+    "base": "雪鷲",
+    "variant": 3
+  },
+  "health": 660,
+  "damage": 36,
+  "speed": 0.42,
+  "xp": 684,
+  "eyeStyle": "vanilla",
+  "width": 4.2,
+  "height": 5.4
+}

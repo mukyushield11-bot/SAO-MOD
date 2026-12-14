@@ -1,0 +1,19 @@
+{
+  "id": "mk_golem_df3594e5e0",
+  "name": "重装・ルインセンチネル",
+  "template": "golem",
+  "source": {
+    "category": "ゴーレム・機械",
+    "floor": 5,
+    "area": "古代遺跡",
+    "base": "ルインセンチネル",
+    "variant": 2
+  },
+  "health": 114,
+  "damage": 12,
+  "speed": 0.184,
+  "xp": 57,
+  "eyeStyle": "vanilla",
+  "width": 1.68,
+  "height": 2.576
+}

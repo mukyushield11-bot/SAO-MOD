@@ -1,0 +1,19 @@
+{
+  "id": "mk_bird_ec0ecb1b0a",
+  "name": "砂梟",
+  "template": "bird",
+  "source": {
+    "category": "鳥・飛行生物",
+    "floor": 29,
+    "area": "星見台",
+    "base": "砂梟",
+    "variant": 0
+  },
+  "health": 112,
+  "damage": 11,
+  "speed": 0.38,
+  "xp": 41,
+  "eyeStyle": "vanilla",
+  "width": 1.1,
+  "height": 1.4
+}

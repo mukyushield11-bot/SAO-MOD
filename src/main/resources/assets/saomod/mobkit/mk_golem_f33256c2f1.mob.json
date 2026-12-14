@@ -1,0 +1,19 @@
+{
+  "id": "mk_golem_f33256c2f1",
+  "name": "リビングアーマー",
+  "template": "wolf",
+  "source": {
+    "category": "ゴーレム・機械",
+    "floor": 74,
+    "area": "魔城",
+    "base": "リビングアーマー",
+    "variant": 0
+  },
+  "health": 547,
+  "damage": 31,
+  "speed": 0.28,
+  "xp": 88,
+  "eyeStyle": "vanilla",
+  "width": 1.3,
+  "height": 2.4
+}

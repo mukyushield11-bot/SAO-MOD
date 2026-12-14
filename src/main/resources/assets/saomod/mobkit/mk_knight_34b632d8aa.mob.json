@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_34b632d8aa",
+  "name": "赤熱の炎角鬼",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 55,
+    "area": "赤銅城",
+    "base": "炎角鬼",
+    "variant": 1
+  },
+  "health": 332,
+  "damage": 36,
+  "speed": 0.315,
+  "xp": 66,
+  "eyeStyle": "vanilla",
+  "width": 1.145,
+  "height": 2.067
+}

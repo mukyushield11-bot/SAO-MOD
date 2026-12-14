@@ -1,0 +1,19 @@
+{
+  "id": "mk_divine_a8f3844e43",
+  "name": "霊気の麒麟",
+  "template": "wolf",
+  "source": {
+    "category": "神獣・天使",
+    "floor": 89,
+    "area": "神獣園",
+    "base": "麒麟",
+    "variant": 1
+  },
+  "health": 867,
+  "damage": 44,
+  "speed": 0.378,
+  "xp": 206,
+  "eyeStyle": "vanilla",
+  "width": 1.484,
+  "height": 2.544
+}

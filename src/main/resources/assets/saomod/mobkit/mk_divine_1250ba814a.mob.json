@@ -1,0 +1,19 @@
+{
+  "id": "mk_divine_1250ba814a",
+  "name": "金装・聖獅子",
+  "template": "wolf",
+  "source": {
+    "category": "神獣・天使",
+    "floor": 83,
+    "area": "聖堂",
+    "base": "聖獅子",
+    "variant": 2
+  },
+  "health": 985,
+  "damage": 49,
+  "speed": 0.301,
+  "xp": 291,
+  "eyeStyle": "vanilla",
+  "width": 1.792,
+  "height": 2.352
+}

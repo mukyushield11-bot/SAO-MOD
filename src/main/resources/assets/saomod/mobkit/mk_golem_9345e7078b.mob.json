@@ -1,0 +1,19 @@
+{
+  "id": "mk_golem_9345e7078b",
+  "name": "《黒鉄工廠の覇者》黒鉄巨兵",
+  "template": "golem",
+  "source": {
+    "category": "ゴーレム・機械",
+    "floor": 58,
+    "area": "黒鉄工廠",
+    "base": "黒鉄巨兵",
+    "variant": 3
+  },
+  "health": 1446,
+  "damage": 53,
+  "speed": 0.19,
+  "xp": 864,
+  "eyeStyle": "vanilla",
+  "width": 5.4,
+  "height": 8.1
+}

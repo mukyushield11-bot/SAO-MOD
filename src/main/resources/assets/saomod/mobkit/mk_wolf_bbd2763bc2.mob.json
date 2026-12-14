@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_bbd2763bc2",
+  "name": "《熱砂の主》砂駱駝",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 27,
+    "area": "熱砂",
+    "base": "砂駱駝",
+    "variant": 3
+  },
+  "health": 348,
+  "damage": 19,
+  "speed": 0.3,
+  "xp": 228,
+  "eyeStyle": "vanilla",
+  "width": 3.3,
+  "height": 6.6
+}

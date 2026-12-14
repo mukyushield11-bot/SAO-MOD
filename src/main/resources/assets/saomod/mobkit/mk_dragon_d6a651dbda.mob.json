@@ -1,0 +1,19 @@
+{
+  "id": "mk_dragon_d6a651dbda",
+  "name": "噴火竜ヴェスパ",
+  "template": "dragon",
+  "source": {
+    "category": "階層ボス",
+    "floor": 60,
+    "area": "大火口",
+    "base": "噴火竜ヴェスパ",
+    "variant": 0
+  },
+  "health": 3483,
+  "damage": 29,
+  "speed": 0.26,
+  "xp": 3500,
+  "eyeStyle": "boss",
+  "width": 6.0,
+  "height": 9.75
+}

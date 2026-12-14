@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_3e99aeeec0",
+  "name": "終末騎将アポロス",
+  "template": "wolf",
+  "source": {
+    "category": "階層ボス",
+    "floor": 98,
+    "area": "終末平原",
+    "base": "終末騎将アポロス",
+    "variant": 0
+  },
+  "health": 4024,
+  "damage": 42,
+  "speed": 0.24,
+  "xp": 5400,
+  "eyeStyle": "boss",
+  "width": 4.5,
+  "height": 9.9
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_spider_bda3af7cb4",
+  "name": "砂海の大蠍ザハク",
+  "template": "spider",
+  "source": {
+    "category": "階層ボス",
+    "floor": 21,
+    "area": "砂丘",
+    "base": "砂海の大蠍ザハク",
+    "variant": 0
+  },
+  "health": 1153,
+  "damage": 15,
+  "speed": 0.27,
+  "xp": 1550,
+  "eyeStyle": "boss",
+  "width": 6.0,
+  "height": 5.6
+}

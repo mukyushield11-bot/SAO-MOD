@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_8c84f1520f",
+  "name": "《葦原の主》沼狼",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 11,
+    "area": "葦原",
+    "base": "沼狼",
+    "variant": 3
+  },
+  "health": 206,
+  "damage": 16,
+  "speed": 0.31,
+  "xp": 132,
+  "eyeStyle": "vanilla",
+  "width": 2.7,
+  "height": 3.45
+}

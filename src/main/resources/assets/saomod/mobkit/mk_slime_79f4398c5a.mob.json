@@ -1,0 +1,19 @@
+{
+  "id": "mk_slime_79f4398c5a",
+  "name": "クリスタルスライム",
+  "template": "slime",
+  "source": {
+    "category": "スライム",
+    "floor": 1,
+    "area": "草原",
+    "base": "アクアスライム",
+    "variant": 3
+  },
+  "health": 60,
+  "damage": 6,
+  "speed": 0.22,
+  "xp": 150,
+  "eyeStyle": "none",
+  "width": 0.78,
+  "height": 0.9
+}

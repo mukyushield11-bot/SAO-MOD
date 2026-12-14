@@ -1,0 +1,19 @@
+{
+  "id": "mk_spirit_cad417d638",
+  "name": "共鳴・歪みの精",
+  "template": "wolf",
+  "source": {
+    "category": "精霊",
+    "floor": 91,
+    "area": "裂け目",
+    "base": "歪みの精",
+    "variant": 2
+  },
+  "health": 745,
+  "damage": 51,
+  "speed": 0.376,
+  "xp": 309,
+  "eyeStyle": "vanilla",
+  "width": 1.232,
+  "height": 2.072
+}

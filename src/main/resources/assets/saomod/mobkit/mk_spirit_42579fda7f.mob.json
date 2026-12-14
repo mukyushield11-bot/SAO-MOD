@@ -1,0 +1,19 @@
+{
+  "id": "mk_spirit_42579fda7f",
+  "name": "粉雪の霜の精",
+  "template": "wolf",
+  "source": {
+    "category": "精霊",
+    "floor": 41,
+    "area": "雪原",
+    "base": "霜の精",
+    "variant": 1
+  },
+  "health": 238,
+  "damage": 20,
+  "speed": 0.336,
+  "xp": 106,
+  "eyeStyle": "vanilla",
+  "width": 1.06,
+  "height": 1.696
+}

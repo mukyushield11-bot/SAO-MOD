@@ -1,0 +1,19 @@
+{
+  "id": "mk_bird_cce55507b7",
+  "name": "雪崩の雪鷲",
+  "template": "bird",
+  "source": {
+    "category": "鳥・飛行生物",
+    "floor": 45,
+    "area": "白峰",
+    "base": "雪鷲",
+    "variant": 1
+  },
+  "health": 262,
+  "damage": 21,
+  "speed": 0.441,
+  "xp": 114,
+  "eyeStyle": "vanilla",
+  "width": 1.484,
+  "height": 1.908
+}

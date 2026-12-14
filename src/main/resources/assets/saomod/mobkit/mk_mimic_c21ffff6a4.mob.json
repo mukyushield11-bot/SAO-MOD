@@ -1,0 +1,19 @@
+{
+  "id": "mk_mimic_c21ffff6a4",
+  "name": "ミミック",
+  "template": "chest",
+  "source": {
+    "category": "擬態・異形",
+    "floor": 6,
+    "area": "地下迷宮",
+    "base": "ミミック",
+    "variant": 0
+  },
+  "health": 56,
+  "damage": 9,
+  "speed": 0.27,
+  "xp": 11,
+  "eyeStyle": "vanilla",
+  "width": 1.05,
+  "height": 1.05
+}

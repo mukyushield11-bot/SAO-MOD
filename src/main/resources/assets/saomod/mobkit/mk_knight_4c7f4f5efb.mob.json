@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_4c7f4f5efb",
+  "name": "氷盾兵",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 44,
+    "area": "雪砦",
+    "base": "氷盾兵",
+    "variant": 0
+  },
+  "health": 192,
+  "damage": 23,
+  "speed": 0.28,
+  "xp": 28,
+  "eyeStyle": "vanilla",
+  "width": 0.84,
+  "height": 1.85
+}

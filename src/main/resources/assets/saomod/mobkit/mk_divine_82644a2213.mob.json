@@ -1,0 +1,19 @@
+{
+  "id": "mk_divine_82644a2213",
+  "name": "金装・白虎",
+  "template": "wolf",
+  "source": {
+    "category": "神獣・天使",
+    "floor": 50,
+    "area": "霊峰",
+    "base": "白虎",
+    "variant": 2
+  },
+  "health": 545,
+  "damage": 34,
+  "speed": 0.32,
+  "xp": 192,
+  "eyeStyle": "vanilla",
+  "width": 1.68,
+  "height": 2.128
+}

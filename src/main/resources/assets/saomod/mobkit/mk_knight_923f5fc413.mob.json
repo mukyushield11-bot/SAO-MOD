@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_923f5fc413",
+  "name": "骸骨剣士",
+  "template": "knight",
+  "source": {
+    "category": "アンデッド",
+    "floor": 71,
+    "area": "墓地",
+    "base": "骸骨剣士",
+    "variant": 0
+  },
+  "health": 206,
+  "damage": 19,
+  "speed": 0.29,
+  "xp": 41,
+  "eyeStyle": "vanilla",
+  "width": 0.7,
+  "height": 1.98
+}

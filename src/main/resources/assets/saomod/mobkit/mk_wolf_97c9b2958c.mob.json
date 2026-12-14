@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_97c9b2958c",
+  "name": "鉱石モグラ",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 31,
+    "area": "廃坑",
+    "base": "鉱石モグラ",
+    "variant": 0
+  },
+  "health": 94,
+  "damage": 9,
+  "speed": 0.22,
+  "xp": 21,
+  "eyeStyle": "vanilla",
+  "width": 0.85,
+  "height": 0.6
+}

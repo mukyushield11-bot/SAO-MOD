@@ -1,0 +1,19 @@
+{
+  "id": "mk_aquatic_475cf31943",
+  "name": "鉄鰭・槍カジキ",
+  "template": "fish",
+  "source": {
+    "category": "水棲生物",
+    "floor": 64,
+    "area": "青海城",
+    "base": "槍カジキ",
+    "variant": 2
+  },
+  "health": 494,
+  "damage": 37,
+  "speed": 0.376,
+  "xp": 228,
+  "eyeStyle": "vanilla",
+  "width": 1.344,
+  "height": 1.344
+}

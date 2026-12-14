@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_2a693b29b1",
+  "name": "黒衣・重装オーク",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 25,
+    "area": "荒城",
+    "base": "重装オーク",
+    "variant": 2
+  },
+  "health": 231,
+  "damage": 23,
+  "speed": 0.244,
+  "xp": 54,
+  "eyeStyle": "vanilla",
+  "width": 1.21,
+  "height": 2.106
+}

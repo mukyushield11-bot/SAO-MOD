@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_643429c34f",
+  "name": "浮雲の雲羊",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 66,
+    "area": "浮島",
+    "base": "雲羊",
+    "variant": 1
+  },
+  "health": 279,
+  "damage": 20,
+  "speed": 0.315,
+  "xp": 78,
+  "eyeStyle": "vanilla",
+  "width": 1.007,
+  "height": 1.219
+}

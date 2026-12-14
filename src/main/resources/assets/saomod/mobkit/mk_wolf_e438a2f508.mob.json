@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_e438a2f508",
+  "name": "《極夜の主》森狼",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 47,
+    "area": "極夜",
+    "base": "森狼",
+    "variant": 3
+  },
+  "health": 552,
+  "damage": 32,
+  "speed": 0.33,
+  "xp": 348,
+  "eyeStyle": "vanilla",
+  "width": 2.85,
+  "height": 3.6
+}

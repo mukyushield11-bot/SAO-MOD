@@ -1,0 +1,19 @@
+{
+  "id": "mk_spirit_a0f743b4cc",
+  "name": "暴走・火花の精",
+  "template": "tree",
+  "source": {
+    "category": "精霊",
+    "floor": 51,
+    "area": "火山麓",
+    "base": "火花の精",
+    "variant": 2
+  },
+  "health": 391,
+  "damage": 30,
+  "speed": 0.395,
+  "xp": 189,
+  "eyeStyle": "vanilla",
+  "width": 1.064,
+  "height": 1.792
+}

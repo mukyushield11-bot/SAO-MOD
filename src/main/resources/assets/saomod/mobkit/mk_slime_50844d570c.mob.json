@@ -1,0 +1,19 @@
+{
+  "id": "mk_slime_50844d570c",
+  "name": "《塩湖の災厄》塩晶スライム",
+  "template": "slime",
+  "source": {
+    "category": "スライム",
+    "floor": 23,
+    "area": "塩湖",
+    "base": "塩晶スライム",
+    "variant": 3
+  },
+  "health": 459,
+  "damage": 16,
+  "speed": 0.221,
+  "xp": 372,
+  "eyeStyle": "none",
+  "width": 2.64,
+  "height": 2.34
+}

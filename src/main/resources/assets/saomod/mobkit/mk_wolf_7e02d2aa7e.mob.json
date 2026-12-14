@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_7e02d2aa7e",
+  "name": "苔石のジャイアントラット",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 5,
+    "area": "古代遺跡",
+    "base": "ジャイアントラット",
+    "variant": 1
+  },
+  "health": 43,
+  "damage": 6,
+  "speed": 0.336,
+  "xp": 16,
+  "eyeStyle": "vanilla",
+  "width": 0.689,
+  "height": 0.689
+}

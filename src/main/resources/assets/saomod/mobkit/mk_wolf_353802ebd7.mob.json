@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_353802ebd7",
+  "name": "霜壁の雪原ヤク",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 44,
+    "area": "雪砦",
+    "base": "雪原ヤク",
+    "variant": 1
+  },
+  "health": 230,
+  "damage": 18,
+  "speed": 0.263,
+  "xp": 56,
+  "eyeStyle": "vanilla",
+  "width": 1.378,
+  "height": 1.802
+}

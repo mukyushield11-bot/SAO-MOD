@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_7ca9dbd071",
+  "name": "《黄昏宮の主》黄昏狼",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 86,
+    "area": "黄昏宮",
+    "base": "黄昏狼",
+    "variant": 3
+  },
+  "health": 921,
+  "damage": 49,
+  "speed": 0.34,
+  "xp": 588,
+  "eyeStyle": "vanilla",
+  "width": 2.85,
+  "height": 3.75
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_golem_8ec14986c1",
+  "name": "砂岩の石翼ガーゴイル",
+  "template": "bird",
+  "source": {
+    "category": "ゴーレム・機械",
+    "floor": 28,
+    "area": "石柱群",
+    "base": "石翼ガーゴイル",
+    "variant": 1
+  },
+  "health": 242,
+  "damage": 18,
+  "speed": 0.273,
+  "xp": 84,
+  "eyeStyle": "vanilla",
+  "width": 1.59,
+  "height": 2.12
+}

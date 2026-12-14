@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_e40dcf0a39",
+  "name": "鎧骨・スケルトン",
+  "template": "knight",
+  "source": {
+    "category": "アンデッド",
+    "floor": 5,
+    "area": "古代遺跡",
+    "base": "スケルトン",
+    "variant": 2
+  },
+  "health": 58,
+  "damage": 8,
+  "speed": 0.254,
+  "xp": 24,
+  "eyeStyle": "vanilla",
+  "width": 0.728,
+  "height": 2.184
+}

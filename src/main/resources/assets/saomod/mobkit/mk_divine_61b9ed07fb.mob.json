@@ -1,0 +1,19 @@
+{
+  "id": "mk_divine_61b9ed07fb",
+  "name": "終焉馬",
+  "template": "wolf",
+  "source": {
+    "category": "神獣・天使",
+    "floor": 98,
+    "area": "終末平原",
+    "base": "終焉馬",
+    "variant": 0
+  },
+  "health": 774,
+  "damage": 45,
+  "speed": 0.39,
+  "xp": 112,
+  "eyeStyle": "vanilla",
+  "width": 1.5,
+  "height": 2.4
+}

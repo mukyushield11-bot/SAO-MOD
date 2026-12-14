@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_487c864306",
+  "name": "晶冠のエメリア",
+  "template": "wolf",
+  "source": {
+    "category": "階層ボス",
+    "floor": 33,
+    "area": "結晶洞",
+    "base": "晶冠のエメリア",
+    "variant": 0
+  },
+  "health": 1430,
+  "damage": 20,
+  "speed": 0.25,
+  "xp": 2150,
+  "eyeStyle": "boss",
+  "width": 4.1,
+  "height": 9.6
+}

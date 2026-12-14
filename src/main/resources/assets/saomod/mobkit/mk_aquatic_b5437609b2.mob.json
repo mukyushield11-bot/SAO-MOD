@@ -1,0 +1,19 @@
+{
+  "id": "mk_aquatic_b5437609b2",
+  "name": "溶岩の火口蟹",
+  "template": "wolf",
+  "source": {
+    "category": "水棲生物",
+    "floor": 52,
+    "area": "溶岩湖",
+    "base": "火口蟹",
+    "variant": 1
+  },
+  "health": 284,
+  "damage": 23,
+  "speed": 0.231,
+  "xp": 128,
+  "eyeStyle": "vanilla",
+  "width": 1.802,
+  "height": 1.166
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_85c8a3c312",
+  "name": "スノーウルフ",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 41,
+    "area": "雪原",
+    "base": "スノーウルフ",
+    "variant": 0
+  },
+  "health": 138,
+  "damage": 13,
+  "speed": 0.33,
+  "xp": 26,
+  "eyeStyle": "vanilla",
+  "width": 0.95,
+  "height": 1.2
+}

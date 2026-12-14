@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_9071ab157b",
+  "name": "星を呑むものグラビア",
+  "template": "wolf",
+  "source": {
+    "category": "階層ボス",
+    "floor": 96,
+    "area": "星喰いの巣",
+    "base": "星を呑むものグラビア",
+    "variant": 0
+  },
+  "health": 5132,
+  "damage": 42,
+  "speed": 0.23,
+  "xp": 5300,
+  "eyeStyle": "boss",
+  "width": 6.0,
+  "height": 9.25
+}

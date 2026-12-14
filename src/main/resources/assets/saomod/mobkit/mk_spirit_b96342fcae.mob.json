@@ -1,0 +1,19 @@
+{
+  "id": "mk_spirit_b96342fcae",
+  "name": "《星見台の覇者》星屑の精",
+  "template": "wolf",
+  "source": {
+    "category": "精霊",
+    "floor": 29,
+    "area": "星見台",
+    "base": "星屑の精",
+    "variant": 3
+  },
+  "health": 435,
+  "damage": 26,
+  "speed": 0.38,
+  "xp": 492,
+  "eyeStyle": "vanilla",
+  "width": 2.85,
+  "height": 4.65
+}

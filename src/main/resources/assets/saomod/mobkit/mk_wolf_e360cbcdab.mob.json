@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_e360cbcdab",
+  "name": "白門の聖将アルク",
+  "template": "wolf",
+  "source": {
+    "category": "階層ボス",
+    "floor": 81,
+    "area": "白雲門",
+    "base": "白門の聖将アルク",
+    "variant": 0
+  },
+  "health": 3378,
+  "damage": 36,
+  "speed": 0.24,
+  "xp": 4550,
+  "eyeStyle": "boss",
+  "width": 4.5,
+  "height": 9.9
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_1ef7ae9073",
+  "name": "黒衣・海馬騎士",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 64,
+    "area": "青海城",
+    "base": "海馬騎士",
+    "variant": 2
+  },
+  "health": 449,
+  "damage": 44,
+  "speed": 0.329,
+  "xp": 114,
+  "eyeStyle": "vanilla",
+  "width": 1.232,
+  "height": 2.576
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_spirit_ed6b26b52f",
+  "name": "《熱砂の覇者》蜃気楼の精",
+  "template": "wolf",
+  "source": {
+    "category": "精霊",
+    "floor": 27,
+    "area": "熱砂",
+    "base": "蜃気楼の精",
+    "variant": 3
+  },
+  "health": 399,
+  "damage": 24,
+  "speed": 0.36,
+  "xp": 468,
+  "eyeStyle": "vanilla",
+  "width": 3.3,
+  "height": 5.1
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_853db2d2cd",
+  "name": "黒豹",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 12,
+    "area": "雨林",
+    "base": "黒豹",
+    "variant": 0
+  },
+  "health": 66,
+  "damage": 10,
+  "speed": 0.38,
+  "xp": 12,
+  "eyeStyle": "vanilla",
+  "width": 0.95,
+  "height": 1.1
+}

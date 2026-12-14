@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_74ac4434f7",
+  "name": "《太陽神殿の災厄》神殿衛兵",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 30,
+    "area": "太陽神殿",
+    "base": "神殿衛兵",
+    "variant": 3
+  },
+  "health": 476,
+  "damage": 37,
+  "speed": 0.29,
+  "xp": 252,
+  "eyeStyle": "vanilla",
+  "width": 2.52,
+  "height": 5.94
+}

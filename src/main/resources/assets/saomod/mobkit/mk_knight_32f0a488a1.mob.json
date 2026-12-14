@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_32f0a488a1",
+  "name": "濃霧の吸血鬼",
+  "template": "knight",
+  "source": {
+    "category": "悪魔・魔獣",
+    "floor": 72,
+    "area": "霧街",
+    "base": "吸血鬼",
+    "variant": 1
+  },
+  "health": 297,
+  "damage": 28,
+  "speed": 0.336,
+  "xp": 84,
+  "eyeStyle": "vanilla",
+  "width": 0.689,
+  "height": 2.067
+}

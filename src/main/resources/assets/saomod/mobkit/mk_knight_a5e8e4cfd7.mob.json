@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_a5e8e4cfd7",
+  "name": "深緑の森ゴブリン",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 16,
+    "area": "樹海",
+    "base": "森ゴブリン",
+    "variant": 1
+  },
+  "health": 89,
+  "damage": 11,
+  "speed": 0.357,
+  "xp": 28,
+  "eyeStyle": "vanilla",
+  "width": 0.636,
+  "height": 1.505
+}

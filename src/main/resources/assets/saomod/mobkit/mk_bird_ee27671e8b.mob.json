@@ -1,0 +1,19 @@
+{
+  "id": "mk_bird_ee27671e8b",
+  "name": "風切・水晶蝙蝠",
+  "template": "bird",
+  "source": {
+    "category": "鳥・飛行生物",
+    "floor": 33,
+    "area": "結晶洞",
+    "base": "水晶蝙蝠",
+    "variant": 2
+  },
+  "health": 229,
+  "damage": 19,
+  "speed": 0.414,
+  "xp": 135,
+  "eyeStyle": "vanilla",
+  "width": 1.12,
+  "height": 1.4
+}

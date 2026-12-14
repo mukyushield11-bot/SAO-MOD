@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_f9f22bd1b2",
+  "name": "《砂丘の主》砂狐",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 21,
+    "area": "砂丘",
+    "base": "砂狐",
+    "variant": 3
+  },
+  "health": 243,
+  "damage": 16,
+  "speed": 0.35,
+  "xp": 192,
+  "eyeStyle": "vanilla",
+  "width": 2.1,
+  "height": 2.7
+}

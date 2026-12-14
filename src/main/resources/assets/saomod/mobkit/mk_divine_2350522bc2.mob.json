@@ -1,0 +1,19 @@
+{
+  "id": "mk_divine_2350522bc2",
+  "name": "覚醒・翼獅子",
+  "template": "bird",
+  "source": {
+    "category": "神獣・天使",
+    "floor": 69,
+    "area": "天空橋",
+    "base": "翼獅子",
+    "variant": 2
+  },
+  "health": 806,
+  "damage": 43,
+  "speed": 0.338,
+  "xp": 249,
+  "eyeStyle": "vanilla",
+  "width": 1.792,
+  "height": 2.352
+}

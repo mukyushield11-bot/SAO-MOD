@@ -1,0 +1,19 @@
+{
+  "id": "mk_mimic_e6771475f8",
+  "name": "《呪いの森の覇者》影法師",
+  "template": "knight",
+  "source": {
+    "category": "擬態・異形",
+    "floor": 76,
+    "area": "呪いの森",
+    "base": "影法師",
+    "variant": 3
+  },
+  "health": 1085,
+  "damage": 68,
+  "speed": 0.3,
+  "xp": 552,
+  "eyeStyle": "vanilla",
+  "width": 2.16,
+  "height": 5.76
+}

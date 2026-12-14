@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_19116c661c",
+  "name": "双影狼",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 99,
+    "area": "黒白門",
+    "base": "双影狼",
+    "variant": 0
+  },
+  "health": 344,
+  "damage": 29,
+  "speed": 0.36,
+  "xp": 55,
+  "eyeStyle": "vanilla",
+  "width": 1.0,
+  "height": 1.35
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_17f4e463a2",
+  "name": "星砂の星読みの祭司",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 29,
+    "area": "星見台",
+    "base": "星読みの祭司",
+    "variant": 1
+  },
+  "health": 157,
+  "damage": 18,
+  "speed": 0.304,
+  "xp": 40,
+  "eyeStyle": "vanilla",
+  "width": 0.721,
+  "height": 1.993
+}

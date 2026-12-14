@@ -1,0 +1,19 @@
+{
+  "id": "mk_reptile_f2bed56ac5",
+  "name": "鋼鱗・天秤蛇",
+  "template": "wolf",
+  "source": {
+    "category": "爬虫類・両生類",
+    "floor": 85,
+    "area": "審判台",
+    "base": "天秤蛇",
+    "variant": 2
+  },
+  "health": 692,
+  "damage": 41,
+  "speed": 0.282,
+  "xp": 291,
+  "eyeStyle": "vanilla",
+  "width": 1.568,
+  "height": 2.128
+}

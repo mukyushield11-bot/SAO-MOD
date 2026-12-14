@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_064b851c80",
+  "name": "《峡谷の主》グリズリー",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 9,
+    "area": "峡谷",
+    "base": "グリズリー",
+    "variant": 3
+  },
+  "health": 257,
+  "damage": 20,
+  "speed": 0.28,
+  "xp": 120,
+  "eyeStyle": "vanilla",
+  "width": 3.6,
+  "height": 4.5
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_spirit_51ce12b6da",
+  "name": "共鳴・珊瑚の精",
+  "template": "wolf",
+  "source": {
+    "category": "精霊",
+    "floor": 61,
+    "area": "珊瑚礁",
+    "base": "珊瑚の精",
+    "variant": 2
+  },
+  "health": 470,
+  "damage": 35,
+  "speed": 0.301,
+  "xp": 219,
+  "eyeStyle": "vanilla",
+  "width": 1.232,
+  "height": 1.904
+}

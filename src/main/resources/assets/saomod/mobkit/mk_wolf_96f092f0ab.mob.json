@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_96f092f0ab",
+  "name": "《花園の主》蜜熊",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 18,
+    "area": "花園",
+    "base": "蜜熊",
+    "variant": 3
+  },
+  "health": 255,
+  "damage": 17,
+  "speed": 0.27,
+  "xp": 180,
+  "eyeStyle": "vanilla",
+  "width": 3.0,
+  "height": 3.9
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_a854b51818",
+  "name": "《樹海の主》角鹿",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 16,
+    "area": "樹海",
+    "base": "角鹿",
+    "variant": 3
+  },
+  "health": 224,
+  "damage": 17,
+  "speed": 0.36,
+  "xp": 168,
+  "eyeStyle": "vanilla",
+  "width": 2.7,
+  "height": 5.1
+}

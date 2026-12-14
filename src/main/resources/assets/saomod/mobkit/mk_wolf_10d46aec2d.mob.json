@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_10d46aec2d",
+  "name": "迷宮皇アステリオ",
+  "template": "wolf",
+  "source": {
+    "category": "階層ボス",
+    "floor": 40,
+    "area": "地底王国",
+    "base": "迷宮皇アステリオ",
+    "variant": 0
+  },
+  "health": 1911,
+  "damage": 22,
+  "speed": 0.27,
+  "xp": 2500,
+  "eyeStyle": "boss",
+  "width": 4.6,
+  "height": 10.0
+}

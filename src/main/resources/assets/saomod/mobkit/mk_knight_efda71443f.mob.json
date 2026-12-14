@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_efda71443f",
+  "name": "白骨の骸骨弓兵",
+  "template": "knight",
+  "source": {
+    "category": "アンデッド",
+    "floor": 73,
+    "area": "納骨堂",
+    "base": "骸骨弓兵",
+    "variant": 1
+  },
+  "health": 271,
+  "damage": 22,
+  "speed": 0.294,
+  "xp": 84,
+  "eyeStyle": "vanilla",
+  "width": 0.689,
+  "height": 2.067
+}

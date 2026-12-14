@@ -1,0 +1,19 @@
+{
+  "id": "mk_spirit_d99ad128d9",
+  "name": "《火葬場の覇者》鬼火",
+  "template": "knight",
+  "source": {
+    "category": "精霊",
+    "floor": 56,
+    "area": "火葬場",
+    "base": "鬼火",
+    "variant": 3
+  },
+  "health": 847,
+  "damage": 46,
+  "speed": 0.4,
+  "xp": 816,
+  "eyeStyle": "vanilla",
+  "width": 2.85,
+  "height": 4.5
+}

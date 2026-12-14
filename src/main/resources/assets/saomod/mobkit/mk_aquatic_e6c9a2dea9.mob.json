@@ -1,0 +1,19 @@
+{
+  "id": "mk_aquatic_e6c9a2dea9",
+  "name": "珊瑚蟹",
+  "template": "wolf",
+  "source": {
+    "category": "水棲生物",
+    "floor": 61,
+    "area": "珊瑚礁",
+    "base": "珊瑚蟹",
+    "variant": 0
+  },
+  "health": 238,
+  "damage": 20,
+  "speed": 0.22,
+  "xp": 73,
+  "eyeStyle": "vanilla",
+  "width": 1.6,
+  "height": 1.1
+}

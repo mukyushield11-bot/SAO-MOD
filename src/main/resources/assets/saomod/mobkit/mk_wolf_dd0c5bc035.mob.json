@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_dd0c5bc035",
+  "name": "鏡面の鏡豹",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 87,
+    "area": "鏡の間",
+    "base": "鏡豹",
+    "variant": 1
+  },
+  "health": 381,
+  "damage": 29,
+  "speed": 0.41,
+  "xp": 98,
+  "eyeStyle": "vanilla",
+  "width": 1.06,
+  "height": 1.272
+}

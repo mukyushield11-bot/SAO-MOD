@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_0ed6050b2d",
+  "name": "剛角・雪豹",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 42,
+    "area": "針葉樹林",
+    "base": "雪豹",
+    "variant": 2
+  },
+  "health": 250,
+  "damage": 22,
+  "speed": 0.357,
+  "xp": 81,
+  "eyeStyle": "vanilla",
+  "width": 1.12,
+  "height": 1.288
+}

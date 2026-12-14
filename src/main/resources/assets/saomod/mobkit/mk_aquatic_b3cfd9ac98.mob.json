@@ -1,0 +1,19 @@
+{
+  "id": "mk_aquatic_b3cfd9ac98",
+  "name": "鉄鰭・洞窟魚",
+  "template": "fish",
+  "source": {
+    "category": "水棲生物",
+    "floor": 34,
+    "area": "地下河",
+    "base": "洞窟魚",
+    "variant": 2
+  },
+  "health": 195,
+  "damage": 14,
+  "speed": 0.263,
+  "xp": 138,
+  "eyeStyle": "vanilla",
+  "width": 1.008,
+  "height": 1.008
+}

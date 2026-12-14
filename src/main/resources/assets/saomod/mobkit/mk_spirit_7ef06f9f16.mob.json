@@ -1,0 +1,19 @@
+{
+  "id": "mk_spirit_7ef06f9f16",
+  "name": "歪みの精",
+  "template": "wolf",
+  "source": {
+    "category": "精霊",
+    "floor": 91,
+    "area": "裂け目",
+    "base": "歪みの精",
+    "variant": 0
+  },
+  "health": 438,
+  "damage": 36,
+  "speed": 0.4,
+  "xp": 103,
+  "eyeStyle": "vanilla",
+  "width": 1.1,
+  "height": 1.85
+}

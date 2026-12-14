@@ -1,0 +1,19 @@
+{
+  "id": "mk_reptile_4a004c8e2b",
+  "name": "《毒沼の主》沼蛇",
+  "template": "wolf",
+  "source": {
+    "category": "爬虫類・両生類",
+    "floor": 8,
+    "area": "毒沼",
+    "base": "沼蛇",
+    "variant": 3
+  },
+  "health": 148,
+  "damage": 14,
+  "speed": 0.28,
+  "xp": 240,
+  "eyeStyle": "vanilla",
+  "width": 3.9,
+  "height": 4.8
+}

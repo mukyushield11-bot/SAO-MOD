@@ -1,0 +1,19 @@
+{
+  "id": "mk_bird_d6e11b3ae5",
+  "name": "鉤爪・砂梟",
+  "template": "bird",
+  "source": {
+    "category": "鳥・飛行生物",
+    "floor": 29,
+    "area": "星見台",
+    "base": "砂梟",
+    "variant": 2
+  },
+  "health": 190,
+  "damage": 16,
+  "speed": 0.357,
+  "xp": 123,
+  "eyeStyle": "vanilla",
+  "width": 1.232,
+  "height": 1.568
+}

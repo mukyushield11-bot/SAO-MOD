@@ -1,0 +1,19 @@
+{
+  "id": "mk_boar_9da91227ac",
+  "name": "《黒鉄工廠の主》鉄甲犀",
+  "template": "boar",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 58,
+    "area": "黒鉄工廠",
+    "base": "鉄甲犀",
+    "variant": 3
+  },
+  "health": 806,
+  "damage": 42,
+  "speed": 0.27,
+  "xp": 420,
+  "eyeStyle": "vanilla",
+  "width": 4.8,
+  "height": 5.55
+}

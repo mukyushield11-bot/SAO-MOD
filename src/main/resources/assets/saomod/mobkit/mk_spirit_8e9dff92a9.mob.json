@@ -1,0 +1,19 @@
+{
+  "id": "mk_spirit_8e9dff92a9",
+  "name": "《珊瑚礁の覇者》珊瑚の精",
+  "template": "wolf",
+  "source": {
+    "category": "精霊",
+    "floor": 61,
+    "area": "珊瑚礁",
+    "base": "珊瑚の精",
+    "variant": 3
+  },
+  "health": 939,
+  "damage": 50,
+  "speed": 0.32,
+  "xp": 876,
+  "eyeStyle": "vanilla",
+  "width": 3.3,
+  "height": 5.1
+}

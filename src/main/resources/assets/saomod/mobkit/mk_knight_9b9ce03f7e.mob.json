@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_9b9ce03f7e",
+  "name": "白骨の骨鼠",
+  "template": "wolf",
+  "source": {
+    "category": "アンデッド",
+    "floor": 73,
+    "area": "納骨堂",
+    "base": "骨鼠",
+    "variant": 1
+  },
+  "health": 247,
+  "damage": 19,
+  "speed": 0.378,
+  "xp": 84,
+  "eyeStyle": "vanilla",
+  "width": 0.583,
+  "height": 0.742
+}

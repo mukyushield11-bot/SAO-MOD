@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_0a2fbcb561",
+  "name": "《塩湖の主》塩角牛",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 23,
+    "area": "塩湖",
+    "base": "塩角牛",
+    "variant": 3
+  },
+  "health": 342,
+  "damage": 20,
+  "speed": 0.26,
+  "xp": 204,
+  "eyeStyle": "vanilla",
+  "width": 3.6,
+  "height": 4.8
+}

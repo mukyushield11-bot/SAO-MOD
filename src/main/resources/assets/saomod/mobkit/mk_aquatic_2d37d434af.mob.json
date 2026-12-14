@@ -1,0 +1,19 @@
+{
+  "id": "mk_aquatic_2d37d434af",
+  "name": "雷光の帯電クラゲ",
+  "template": "wolf",
+  "source": {
+    "category": "水棲生物",
+    "floor": 68,
+    "area": "雷雲",
+    "base": "帯電クラゲ",
+    "variant": 1
+  },
+  "health": 434,
+  "damage": 34,
+  "speed": 0.21,
+  "xp": 160,
+  "eyeStyle": "vanilla",
+  "width": 1.378,
+  "height": 1.696
+}

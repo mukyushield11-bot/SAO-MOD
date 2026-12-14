@@ -1,0 +1,19 @@
+{
+  "id": "mk_golem_17159df215",
+  "name": "《峡谷の災厄》ロックゴーレム",
+  "template": "golem",
+  "source": {
+    "category": "ゴーレム・機械",
+    "floor": 9,
+    "area": "峡谷",
+    "base": "ロックゴーレム",
+    "variant": 3
+  },
+  "health": 320,
+  "damage": 21,
+  "speed": 0.18,
+  "xp": 276,
+  "eyeStyle": "vanilla",
+  "width": 5.1,
+  "height": 7.2
+}

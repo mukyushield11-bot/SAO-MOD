@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_7978024c87",
+  "name": "《審判台の災厄》審判官",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 85,
+    "area": "審判台",
+    "base": "審判官",
+    "variant": 3
+  },
+  "health": 1095,
+  "damage": 74,
+  "speed": 0.29,
+  "xp": 576,
+  "eyeStyle": "vanilla",
+  "width": 2.1,
+  "height": 5.76
+}

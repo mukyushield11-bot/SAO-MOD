@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_11d78d05e5",
+  "name": "黒煙機関グランツ",
+  "template": "wolf",
+  "source": {
+    "category": "階層ボス",
+    "floor": 38,
+    "area": "廃線",
+    "base": "黒煙機関グランツ",
+    "variant": 0
+  },
+  "health": 2442,
+  "damage": 21,
+  "speed": 0.19,
+  "xp": 2400,
+  "eyeStyle": "boss",
+  "width": 5.6,
+  "height": 11.0
+}

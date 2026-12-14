@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_c7e130bef7",
+  "name": "《天文塔の災厄》月の司祭",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 88,
+    "area": "天文塔",
+    "base": "月の司祭",
+    "variant": 3
+  },
+  "health": 1152,
+  "damage": 76,
+  "speed": 0.3,
+  "xp": 600,
+  "eyeStyle": "vanilla",
+  "width": 2.04,
+  "height": 5.7
+}

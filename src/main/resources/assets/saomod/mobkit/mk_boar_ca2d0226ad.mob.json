@@ -1,0 +1,19 @@
+{
+  "id": "mk_boar_ca2d0226ad",
+  "name": "《荒城の主》戦猪",
+  "template": "boar",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 25,
+    "area": "荒城",
+    "base": "戦猪",
+    "variant": 3
+  },
+  "health": 352,
+  "damage": 23,
+  "speed": 0.29,
+  "xp": 216,
+  "eyeStyle": "vanilla",
+  "width": 3.15,
+  "height": 3.3
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_e442e56132",
+  "name": "《逆さの森の主》逆角鹿",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 92,
+    "area": "逆さの森",
+    "base": "逆角鹿",
+    "variant": 3
+  },
+  "health": 1006,
+  "damage": 52,
+  "speed": 0.37,
+  "xp": 624,
+  "eyeStyle": "vanilla",
+  "width": 2.85,
+  "height": 5.4
+}

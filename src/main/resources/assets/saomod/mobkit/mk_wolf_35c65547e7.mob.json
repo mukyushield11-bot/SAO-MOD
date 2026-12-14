@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_35c65547e7",
+  "name": "天秤卿ユスティア",
+  "template": "wolf",
+  "source": {
+    "category": "階層ボス",
+    "floor": 85,
+    "area": "審判台",
+    "base": "天秤卿ユスティア",
+    "variant": 0
+  },
+  "health": 3530,
+  "damage": 38,
+  "speed": 0.24,
+  "xp": 4750,
+  "eyeStyle": "boss",
+  "width": 4.5,
+  "height": 9.9
+}

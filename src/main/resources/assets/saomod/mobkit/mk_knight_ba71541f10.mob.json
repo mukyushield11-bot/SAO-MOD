@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_ba71541f10",
+  "name": "《火葬場の主》骸骨猟犬",
+  "template": "wolf",
+  "source": {
+    "category": "アンデッド",
+    "floor": 56,
+    "area": "火葬場",
+    "base": "骸骨猟犬",
+    "variant": 3
+  },
+  "health": 543,
+  "damage": 33,
+  "speed": 0.36,
+  "xp": 408,
+  "eyeStyle": "vanilla",
+  "width": 2.1,
+  "height": 3.0
+}

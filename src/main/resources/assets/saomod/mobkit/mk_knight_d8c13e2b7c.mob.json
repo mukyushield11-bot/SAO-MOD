@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_d8c13e2b7c",
+  "name": "鬼火の骸骨猟犬",
+  "template": "wolf",
+  "source": {
+    "category": "アンデッド",
+    "floor": 56,
+    "area": "火葬場",
+    "base": "骸骨猟犬",
+    "variant": 1
+  },
+  "health": 215,
+  "damage": 19,
+  "speed": 0.378,
+  "xp": 68,
+  "eyeStyle": "vanilla",
+  "width": 0.742,
+  "height": 1.06
+}

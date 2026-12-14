@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_22d3b3eb10",
+  "name": "枯骨の骨馬",
+  "template": "wolf",
+  "source": {
+    "category": "アンデッド",
+    "floor": 75,
+    "area": "枯骨平原",
+    "base": "骨馬",
+    "variant": 1
+  },
+  "health": 292,
+  "damage": 22,
+  "speed": 0.357,
+  "xp": 86,
+  "eyeStyle": "vanilla",
+  "width": 0.901,
+  "height": 1.961
+}

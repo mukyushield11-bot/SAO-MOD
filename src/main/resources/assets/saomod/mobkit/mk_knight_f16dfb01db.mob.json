@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_f16dfb01db",
+  "name": "断罪の首無し騎士",
+  "template": "knight",
+  "source": {
+    "category": "アンデッド",
+    "floor": 77,
+    "area": "処刑場",
+    "base": "首無し騎士",
+    "variant": 1
+  },
+  "health": 315,
+  "damage": 26,
+  "speed": 0.273,
+  "xp": 88,
+  "eyeStyle": "vanilla",
+  "width": 0.901,
+  "height": 2.067
+}

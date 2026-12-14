@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_d1d973c719",
+  "name": "《巨大樹林の主》ワイルドフォックス",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 3,
+    "area": "巨大樹林",
+    "base": "ワイルドフォックス",
+    "variant": 3
+  },
+  "health": 104,
+  "damage": 11,
+  "speed": 0.34,
+  "xp": 84,
+  "eyeStyle": "vanilla",
+  "width": 2.1,
+  "height": 2.7
+}

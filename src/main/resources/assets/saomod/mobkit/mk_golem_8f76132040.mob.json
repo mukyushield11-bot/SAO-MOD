@@ -1,0 +1,19 @@
+{
+  "id": "mk_golem_8f76132040",
+  "name": "天球儀兵",
+  "template": "knight",
+  "source": {
+    "category": "ゴーレム・機械",
+    "floor": 88,
+    "area": "天文塔",
+    "base": "天球儀兵",
+    "variant": 0
+  },
+  "health": 783,
+  "damage": 38,
+  "speed": 0.25,
+  "xp": 102,
+  "eyeStyle": "vanilla",
+  "width": 1.5,
+  "height": 2.6
+}

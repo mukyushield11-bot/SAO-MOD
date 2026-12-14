@@ -1,0 +1,19 @@
+{
+  "id": "mk_bird_c8fbeb408d",
+  "name": "《天文塔の主》彗星鷹",
+  "template": "bird",
+  "source": {
+    "category": "鳥・飛行生物",
+    "floor": 88,
+    "area": "天文塔",
+    "base": "彗星鷹",
+    "variant": 3
+  },
+  "health": 1610,
+  "damage": 70,
+  "speed": 0.52,
+  "xp": 1200,
+  "eyeStyle": "vanilla",
+  "width": 3.9,
+  "height": 5.25
+}

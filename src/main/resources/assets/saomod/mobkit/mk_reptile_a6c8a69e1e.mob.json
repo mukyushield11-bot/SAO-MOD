@@ -1,0 +1,19 @@
+{
+  "id": "mk_reptile_a6c8a69e1e",
+  "name": "鎧鰐",
+  "template": "wolf",
+  "source": {
+    "category": "爬虫類・両生類",
+    "floor": 19,
+    "area": "黒沼",
+    "base": "鎧鰐",
+    "variant": 0
+  },
+  "health": 97,
+  "damage": 11,
+  "speed": 0.26,
+  "xp": 31,
+  "eyeStyle": "vanilla",
+  "width": 1.6,
+  "height": 1.0
+}

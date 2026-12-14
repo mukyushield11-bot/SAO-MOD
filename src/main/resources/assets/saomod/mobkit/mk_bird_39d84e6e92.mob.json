@@ -1,0 +1,19 @@
+{
+  "id": "mk_bird_39d84e6e92",
+  "name": "極夜の夜梟",
+  "template": "bird",
+  "source": {
+    "category": "鳥・飛行生物",
+    "floor": 47,
+    "area": "極夜",
+    "base": "夜梟",
+    "variant": 1
+  },
+  "health": 281,
+  "damage": 22,
+  "speed": 0.42,
+  "xp": 118,
+  "eyeStyle": "vanilla",
+  "width": 1.219,
+  "height": 1.59
+}

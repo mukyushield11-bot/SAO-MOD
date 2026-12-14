@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_7f241ec52d",
+  "name": "燻火の竜牙兵",
+  "template": "knight",
+  "source": {
+    "category": "亜人・戦士",
+    "floor": 10,
+    "area": "竜の巣",
+    "base": "竜牙兵",
+    "variant": 1
+  },
+  "health": 92,
+  "damage": 13,
+  "speed": 0.315,
+  "xp": 22,
+  "eyeStyle": "vanilla",
+  "width": 0.848,
+  "height": 1.961
+}

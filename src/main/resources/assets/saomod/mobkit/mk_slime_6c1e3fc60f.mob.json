@@ -1,0 +1,19 @@
+{
+  "id": "mk_slime_6c1e3fc60f",
+  "name": "《浮島の覇者》雲スライム",
+  "template": "slime",
+  "source": {
+    "category": "スライム",
+    "floor": 66,
+    "area": "浮島",
+    "base": "雲スライム",
+    "variant": 3
+  },
+  "health": 1080,
+  "damage": 36,
+  "speed": 0.248,
+  "xp": 888,
+  "eyeStyle": "none",
+  "width": 3.3,
+  "height": 2.25
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_3310a68e7c",
+  "name": "蒸気の赤毛猿",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 54,
+    "area": "噴気谷",
+    "base": "赤毛猿",
+    "variant": 1
+  },
+  "health": 234,
+  "damage": 19,
+  "speed": 0.357,
+  "xp": 66,
+  "eyeStyle": "vanilla",
+  "width": 0.901,
+  "height": 1.431
+}

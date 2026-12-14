@@ -1,0 +1,19 @@
+{
+  "id": "mk_wolf_666887a5bc",
+  "name": "《雪原の主》スノーウルフ",
+  "template": "wolf",
+  "source": {
+    "category": "獣・哺乳類",
+    "floor": 41,
+    "area": "雪原",
+    "base": "スノーウルフ",
+    "variant": 3
+  },
+  "health": 468,
+  "damage": 27,
+  "speed": 0.33,
+  "xp": 312,
+  "eyeStyle": "vanilla",
+  "width": 2.85,
+  "height": 3.6
+}

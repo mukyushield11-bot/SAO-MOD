@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_dbd0520b7d",
+  "name": "潮錆の骸骨水兵",
+  "template": "knight",
+  "source": {
+    "category": "アンデッド",
+    "floor": 17,
+    "area": "沈没街",
+    "base": "骸骨水兵",
+    "variant": 1
+  },
+  "health": 91,
+  "damage": 10,
+  "speed": 0.294,
+  "xp": 28,
+  "eyeStyle": "vanilla",
+  "width": 0.689,
+  "height": 2.067
+}

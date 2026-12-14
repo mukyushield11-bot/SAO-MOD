@@ -1,0 +1,19 @@
+{
+  "id": "mk_knight_a118689a74",
+  "name": "呪骨・凍死騎士",
+  "template": "knight",
+  "source": {
+    "category": "アンデッド",
+    "floor": 44,
+    "area": "雪砦",
+    "base": "凍死騎士",
+    "variant": 2
+  },
+  "health": 252,
+  "damage": 21,
+  "speed": 0.235,
+  "xp": 84,
+  "eyeStyle": "vanilla",
+  "width": 0.896,
+  "height": 2.296
+}

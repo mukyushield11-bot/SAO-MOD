@@ -1,0 +1,19 @@
+{
+  "id": "mk_bird_e0b7938c34",
+  "name": "《隊商路の覇者》砂鷹",
+  "template": "bird",
+  "source": {
+    "category": "鳥・飛行生物",
+    "floor": 22,
+    "area": "隊商路",
+    "base": "砂鷹",
+    "variant": 3
+  },
+  "health": 307,
+  "damage": 21,
+  "speed": 0.44,
+  "xp": 408,
+  "eyeStyle": "vanilla",
+  "width": 3.6,
+  "height": 4.5
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mk_slime_7946337c0e",
+  "name": "塩晶スライム",
+  "template": "slime",
+  "source": {
+    "category": "スライム",
+    "floor": 23,
+    "area": "塩湖",
+    "base": "塩晶スライム",
+    "variant": 0
+  },
+  "health": 51,
+  "damage": 6,
+  "speed": 0.24,
+  "xp": 31,
+  "eyeStyle": "none",
+  "width": 0.88,
+  "height": 0.78
+}

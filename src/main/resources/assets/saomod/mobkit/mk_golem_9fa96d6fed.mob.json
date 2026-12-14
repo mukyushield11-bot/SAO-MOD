@@ -1,0 +1,19 @@
+{
+  "id": "mk_golem_9fa96d6fed",
+  "name": "《処刑場の覇者》処刑人形",
+  "template": "golem",
+  "source": {
+    "category": "ゴーレム・機械",
+    "floor": 77,
+    "area": "処刑場",
+    "base": "処刑人形",
+    "variant": 3
+  },
+  "health": 2009,
+  "damage": 67,
+  "speed": 0.24,
+  "xp": 1092,
+  "eyeStyle": "vanilla",
+  "width": 4.2,
+  "height": 7.8
+}

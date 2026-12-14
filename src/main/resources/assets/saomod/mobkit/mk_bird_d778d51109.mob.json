@@ -1,0 +1,19 @@
+{
+  "id": "mk_bird_d778d51109",
+  "name": "鉄翼・白孔雀",
+  "template": "wolf",
+  "source": {
+    "category": "鳥・飛行生物",
+    "floor": 49,
+    "area": "氷晶宮",
+    "base": "白孔雀",
+    "variant": 2
+  },
+  "health": 379,
+  "damage": 24,
+  "speed": 0.338,
+  "xp": 183,
+  "eyeStyle": "vanilla",
+  "width": 1.456,
+  "height": 2.128
+}
