@@ -3494,18 +3494,38 @@ public class AbilityManager {
         message(player, name);
         sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 1.4F);
         // fix137: blade glow for the whole combo sequence.
-        skillGlow(player, target == null ? 16 : 6 + hits * interval + 8, 1);
+        // fix325: マザーズロザリオ runs ~74 ticks with its charge /
+        // sidestep / leap beats, longer than hits*interval suggests.
+        skillGlow(player, style == ComboStyle.MOTHERS_ROSARIO ? 90
+                : target == null ? 16 : 6 + hits * interval + 8, 1);
         if (target == null) {
             // fix150: no-target whiff also plays hit-by-hit (was: all
             // FX at once), so the motion reads at the slower tempo.
-            dash(player, 1.2, 0.2);
+            dash(player, style == ComboStyle.MOTHERS_ROSARIO ? 0.7 : 1.2,
+                    0.2);
             COMBOS.put(player.getUUID(), new Combo(null,
                     player.serverLevel(), player.getMainHandItem().getItem(),
                     hits, damagePerHit, now + 6, interval, style));
             return true;
         }
         faceTarget(player, target);
-        dash(player, 1.4, 0.25);
+        if (style == ComboStyle.MOTHERS_ROSARIO) {
+            // fix325: approach scaled to the gap, stopping at thrust
+            // range (~2.2 m) instead of a fixed dash that flew past
+            // a close target before hit 1 even landed.
+            Vec3 to = target.position().subtract(player.position());
+            Vec3 flatTo = new Vec3(to.x, 0, to.z);
+            double dist = flatTo.length();
+            if (dist > 2.4) {
+                double speed = Math.min(1.05, (dist - 2.2) * 0.42);
+                Vec3 v = flatTo.normalize().scale(speed);
+                player.setDeltaMovement(v.x, 0.12, v.z);
+                player.hurtMarked = true;
+                player.fallDistance = 0.0F;
+            }
+        } else {
+            dash(player, 1.4, 0.25);
+        }
         COMBOS.put(player.getUUID(), new Combo(target.getUUID(),
                 player.serverLevel(), player.getMainHandItem().getItem(),
                 hits, damagePerHit, now + 6, interval, style));
@@ -3600,17 +3620,37 @@ public class AbilityManager {
             }
             Arts.mark(target,"combo");
             faceTarget(player, target);
-            if (combo.style == ComboStyle.MOTHERS_ROSARIO
-                    && hitIndex == 3) {
-                // fix298: the charged thrust lunges in big.
+            if (combo.style == ComboStyle.MOTHERS_ROSARIO) {
+                // fix325: per-phase footwork instead of the generic
+                // dash-back-in, which rammed the player into the
+                // target between every thrust and erased the
+                // sidestep. Small step-ins only when actually out
+                // of thrust range; the charged hit 4 lunges to
+                // just short of the target, not through it.
                 Vec3 to = target.position().subtract(player.position());
                 Vec3 flatTo = new Vec3(to.x, 0, to.z);
                 double dist = flatTo.length();
                 if (dist > 0.001) {
-                    double speed = Math.min(0.85, dist * 0.45);
-                    Vec3 v = flatTo.normalize().scale(speed);
-                    player.setDeltaMovement(v.x, 0.08, v.z);
-                    player.hurtMarked = true;
+                    Vec3 dir = flatTo.normalize();
+                    double speed;
+                    if (hitIndex == 3) {
+                        speed = Math.max(0.32,
+                                Math.min(0.85, (dist - 1.5) * 0.55));
+                    } else if (hitIndex == 10) {
+                        speed = 0.0; // dive handled in rosarioMotion
+                    } else if (dist > 3.0) {
+                        speed = 0.38;
+                    } else if (dist > 2.4) {
+                        speed = 0.20;
+                    } else {
+                        speed = 0.08; // weight behind each thrust
+                    }
+                    if (speed > 0.0) {
+                        player.setDeltaMovement(dir.x * speed,
+                                Math.max(player.getDeltaMovement().y, 0.02),
+                                dir.z * speed);
+                        player.hurtMarked = true;
+                    }
                 }
             } else if (target.distanceToSqr(player) > 36.0) {
                 dash(player, 1.2, 0.2);
@@ -3674,6 +3714,17 @@ public class AbilityManager {
                 ComboStyle.MOTHERS_ROSARIO);
     }
 
+    /** fix325: セット／アイテム割当の《マザーズ・ロザリオ》も専用
+     *  演出で実行する。以前は SwordSkill.execute の汎用MULTIに
+     *  落ちて、ただの等間隔11連撃になっていた（高速3突き・溜め・
+     *  横ステップ・跳躍が全部なかった）。バフなし、CDは技定義通り。 */
+    static boolean mothersRosarioSet(ServerPlayer player, int now,
+                                     int cooldownTicks) {
+        return startCombo(player, now, cooldownTicks,
+                "ソードスキル「マザーズ・ロザリオ」", 11, 4.0F, 5,
+                ComboStyle.MOTHERS_ROSARIO);
+    }
+
     private static final DustParticleOptions ROSARIO_PURPLE =
             new DustParticleOptions(new Vector3f(0.62F, 0.25F, 0.95F), 1.2F);
     private static final DustParticleOptions ROSARIO_CORE =
@@ -3704,22 +3755,28 @@ public class AbilityManager {
         return 2.875F;
     }
 
-    /** fix298: ticks from this hit to the next, per phase. */
+    /** fix298/fix325: ticks from this hit to the next, per phase.
+     *  fix325 stretched the beats that were too fast to read in
+     *  game: opening thrusts 3->4 ticks (still high-speed, but
+     *  each swing registers), charge 14->16, sidestep 6->8 so
+     *  the step lands and settles before the six thrusts, and
+     *  leap 10->16 so the jump actually rises before the dive
+     *  (the old wait-tick steering cancelled the leap at once). */
     private static int rosarioDelayAfter(int hitIndex) {
         if (hitIndex < 2) {
-            return 3;   // high-speed opening thrusts
+            return 4;   // high-speed opening thrusts
         }
         if (hitIndex == 2) {
-            return 14;  // charge before the big thrust
+            return 16;  // charge before the big thrust
         }
         if (hitIndex == 3) {
-            return 6;   // sidestep beat
+            return 8;   // sidestep beat
         }
         if (hitIndex < 9) {
             return 4;   // six thrusts after the sidestep
         }
         if (hitIndex == 9) {
-            return 10;  // leap before the final thrust
+            return 16;  // leap up, then dive for the final thrust
         }
         return 5;
     }
@@ -3762,30 +3819,36 @@ public class AbilityManager {
             }
             case 3 -> {
                 if (target != null && target.isAlive()) {
-                    knockback(target, player.position(), 0.5);
+                    // fix325: gentler knockback -- at 0.5 the target
+                    // was launched away and the six thrusts became
+                    // a chase instead of a sidestep sequence.
+                    knockback(target, player.position(), 0.28);
                 }
                 // Sidestep to the right, circling the target.
-                Vec3 v = side.scale(0.9).add(flat.scale(0.15));
-                player.setDeltaMovement(v.x, 0.14, v.z);
+                // fix325: 0.9 flew ~4 m sideways; 0.62 with a
+                // slight step back lands at a clear side angle
+                // still inside thrust range.
+                Vec3 v = side.scale(0.62).add(flat.scale(-0.06));
+                player.setDeltaMovement(v.x, 0.12, v.z);
                 player.hurtMarked = true;
                 player.fallDistance = 0.0F;
             }
             case 9 -> {
                 // Leap up for the final thrust.
-                Vec3 v = flat.scale(0.28);
-                player.setDeltaMovement(v.x, 0.68, v.z);
+                Vec3 v = flat.scale(0.18);
+                player.setDeltaMovement(v.x, 0.74, v.z);
                 player.hurtMarked = true;
                 player.fallDistance = 0.0F;
             }
             case 10 -> {
                 if (target != null && target.isAlive()) {
-                    knockback(target, player.position(), 0.9);
+                    knockback(target, player.position(), 0.55);
                     sound(player, SoundEvents.PLAYER_ATTACK_CRIT,
                             1.0F, 1.4F);
                 }
                 // Dive through the target.
-                Vec3 v = flat.scale(0.55);
-                player.setDeltaMovement(v.x, -0.25, v.z);
+                Vec3 v = flat.scale(0.45);
+                player.setDeltaMovement(v.x, -0.30, v.z);
                 player.hurtMarked = true;
                 player.fallDistance = 0.0F;
             }
@@ -3794,17 +3857,23 @@ public class AbilityManager {
         }
     }
 
-    /** fix298: waiting beats between マザーズロザリオ hits.
+    /** fix298/fix325: waiting beats between マザーズロザリオ hits.
      *  hitsLeft == 8: charging hit 4 (light gathers to the blade,
-     *  feet planted). hitsLeft == 1: airborne before hit 11,
-     *  steering down onto the target so the dive connects. */
+     *  feet planted). hitsLeft == 7: sidestep settling.
+     *  hitsLeft == 1: airborne before hit 11 -- fix325 splits it
+     *  into a rising half (vertical velocity untouched, only
+     *  horizontal steering) and a diving half, because the old
+     *  code steered down from the first tick and the leap never
+     *  visibly happened. */
     private static void rosarioWaitTick(ServerPlayer player,
                                         LivingEntity target, Combo combo,
                                         int now) {
         player.fallDistance = 0.0F;
         if (combo.hitsLeft == 8) {
-            player.setDeltaMovement(
-                    player.getDeltaMovement().scale(0.6));
+            // Feet planted for the charge: no drifting or walking
+            // through the windup (vertical motion left alone).
+            Vec3 v = player.getDeltaMovement();
+            player.setDeltaMovement(0.0, v.y, 0.0);
             player.hurtMarked = true;
             Vec3 center = player.position().add(0, 1.35, 0)
                     .add(player.getLookAngle().scale(0.6));
@@ -3819,17 +3888,44 @@ public class AbilityManager {
             }
             if (now % 4 == 0) {
                 sound(player, SoundEvents.NOTE_BLOCK_CHIME.value(), 0.35F,
-                        1.2F + (14 - (combo.nextTick - now)) * 0.05F);
+                        1.2F + (16 - (combo.nextTick - now)) * 0.05F);
             }
-        } else if (combo.hitsLeft == 1 && target != null) {
-            Vec3 to = target.position()
-                    .add(0, target.getBbHeight() * 0.55, 0)
-                    .subtract(player.position().add(0, 1.0, 0));
-            if (to.lengthSqr() > 0.001) {
-                Vec3 v = to.normalize().scale(0.55);
-                player.setDeltaMovement(v.x,
-                        Math.min(-0.18, v.y), v.z);
-                player.hurtMarked = true;
+        } else if (combo.hitsLeft == 7) {
+            // Sidestep settling: bleed off the sideways velocity
+            // so the six thrusts start from a planted side angle
+            // instead of sliding past the target.
+            Vec3 v = player.getDeltaMovement();
+            player.setDeltaMovement(v.x * 0.82, v.y, v.z * 0.82);
+            player.hurtMarked = true;
+        } else if (combo.hitsLeft == 1) {
+            int remain = combo.nextTick - now;
+            if (remain > 7) {
+                // Rising half of the leap: keep the upward
+                // velocity, only drift horizontally toward the
+                // target so the dive starts above it.
+                if (target != null) {
+                    Vec3 to = target.position()
+                            .subtract(player.position());
+                    Vec3 flatTo = new Vec3(to.x, 0, to.z);
+                    if (flatTo.length() > 1.6) {
+                        Vec3 dir = flatTo.normalize().scale(0.22);
+                        player.setDeltaMovement(dir.x,
+                                player.getDeltaMovement().y, dir.z);
+                        player.hurtMarked = true;
+                    }
+                }
+            } else if (target != null) {
+                // Diving half: steer down onto the target so the
+                // final thrust connects from above.
+                Vec3 to = target.position()
+                        .add(0, target.getBbHeight() * 0.55, 0)
+                        .subtract(player.position().add(0, 1.0, 0));
+                if (to.lengthSqr() > 0.001) {
+                    Vec3 v = to.normalize().scale(0.62);
+                    player.setDeltaMovement(v.x,
+                            Math.min(-0.32, v.y), v.z);
+                    player.hurtMarked = true;
+                }
             }
         }
     }

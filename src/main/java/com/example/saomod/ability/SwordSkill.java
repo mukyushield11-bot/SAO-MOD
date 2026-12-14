@@ -453,6 +453,12 @@ public enum SwordSkill {
                                   SwordSkill skill) {
         int cooldown = skill.cooldownSeconds * 20;
         String name = "ソードスキル「" + skill.displayName + "」";
+        if (skill == MOTHERS_ROSARIO) {
+            // fix325: 専用演出（高速3突き→溜め大突き→横ステップ
+            // 6突き→跳躍大突き）で実行する。汎用MULTIの等間隔
+            // 連撃にしない。
+            return AbilityManager.mothersRosarioSet(player, now, cooldown);
+        }
         return switch (skill.kind) {
             case MULTI -> {
                 boolean ok = AbilityManager.multiHitCombo(player, now,
