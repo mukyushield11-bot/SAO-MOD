@@ -108,6 +108,35 @@ public class GunItem extends Item implements ChargeAbilityItem {
         }
     }
 
+    /** fix306: action type per gun -- drives the reload motion
+     *  (and the per-shot cocking cycle) in ClientSetup:
+     *  BOLT = lift/pull/push/lock the bolt, LEVER = swing the
+     *  lever down and back up, PUMP = slide the forend back and
+     *  forth, SEMI_AUTO = magazine swap + charging-handle/slide
+     *  rack. Default by class (shotguns pump, snipers/anti-
+     *  materiel bolt, everything else semi-auto); individual
+     *  semi-auto snipers (MSG90 / VSS / M107A1) override it in
+     *  ModGunItems. No lever-action gun is in the current
+     *  lineup, but the motion is implemented for when one is
+     *  added. */
+    public enum ActionType {
+        BOLT("ボルトアクション"),
+        LEVER("レバーアクション"),
+        PUMP("ポンプアクション"),
+        SEMI_AUTO("セミオート");
+
+        private final String label;
+
+        ActionType(String label) {
+            this.label = label;
+        }
+
+        /** Japanese action name, e.g. ボルトアクション. */
+        public String label() {
+            return label;
+        }
+    }
+
     /** fix21 scope fitted by class （ドルフロMOD/ゲリラMOD style):
      *  HIGH = circular scope overlay + mil-dot reticle + 2-stage zoom
      *  (sniper / anti-materiel incl. ヘカートⅡ), DOT = low-power dot
@@ -203,6 +232,7 @@ public class GunItem extends Item implements ChargeAbilityItem {
     }
 
     private final GunClass gunClass;
+    private final ActionType actionType;
     private final float damage;
     private final int intervalTicks;
     private final float spreadDeg;
@@ -266,8 +296,17 @@ public class GunItem extends Item implements ChargeAbilityItem {
 
     public GunItem(Properties properties, GunClass gunClass, float damage, int intervalTicks,
                    float spreadDeg, int pellets, double range, String ammoId) {
+        this(properties, gunClass, defaultAction(gunClass), damage,
+                intervalTicks, spreadDeg, pellets, range, ammoId);
+    }
+
+    /** fix306: explicit action type (semi-auto snipers etc.). */
+    public GunItem(Properties properties, GunClass gunClass,
+                   ActionType actionType, float damage, int intervalTicks,
+                   float spreadDeg, int pellets, double range, String ammoId) {
         super(properties);
         this.gunClass = gunClass;
+        this.actionType = actionType;
         this.damage = damage;
         this.intervalTicks = Math.max(1, intervalTicks);
         this.spreadDeg = spreadDeg;
@@ -276,8 +315,22 @@ public class GunItem extends Item implements ChargeAbilityItem {
         this.ammoId = ammoId;
     }
 
+    /** fix306: class-default action type. */
+    private static ActionType defaultAction(GunClass gunClass) {
+        return switch (gunClass) {
+            case SHOTGUN -> ActionType.PUMP;
+            case SNIPER, ANTIMATERIEL -> ActionType.BOLT;
+            default -> ActionType.SEMI_AUTO;
+        };
+    }
+
     public GunClass gunClass() {
         return gunClass;
+    }
+
+    /** fix306: ボルト/レバー/ポンプ/セミオート. */
+    public ActionType actionType() {
+        return actionType;
     }
 
     /** fix258: Japanese gun category name for display. */
@@ -347,16 +400,18 @@ public class GunItem extends Item implements ChargeAbilityItem {
         return size;
     }
 
-    /** Reload duration in ticks by class (placeholder). */
+    /** Reload duration in ticks by class. fix306: rifles 2 s
+     *  (40 ticks), pistols 0.5 s (10 ticks) per user spec;
+     *  SMG stays 2 s, shotgun/LMG/grenade keep their longer
+     *  placeholder times. The client reload motion runs for
+     *  exactly this long. */
     public int reloadTicks() {
         return switch (gunClass) {
-            case HANDGUN -> 30;
-            case SMG, ASSAULT_RIFLE -> 40;
-            case BATTLE_RIFLE -> 45;
+            case HANDGUN -> 10;
+            case SMG, ASSAULT_RIFLE, BATTLE_RIFLE, SNIPER,
+                    ANTIMATERIEL -> 40;
             case SHOTGUN -> 50;
-            case SNIPER -> 60;
             case GRENADE_LAUNCHER -> 60;
-            case ANTIMATERIEL -> 70;
             case LMG -> 90;
             case LIGHTBLADE -> 0;
         };
@@ -437,6 +492,15 @@ public class GunItem extends Item implements ChargeAbilityItem {
         tooltip.add(Component.literal(gunClass.description())
                 .withStyle(ChatFormatting.GRAY));
         if (gunClass != GunClass.LIGHTBLADE) {
+            // fix306: action type + reload time (rifle 2 s /
+            // pistol 0.5 s base; attachments modify it).
+            tooltip.add(Component.literal(
+                    "作動方式: " + actionType.label()
+                            + "（リロード "
+                            + String.format("%.1f",
+                                    reloadTicks(stack) / 20.0F)
+                            + "秒）")
+                    .withStyle(ChatFormatting.GRAY));
             tooltip.add(Component.literal(
                     "弾倉: " + magazineOf(stack) + " / " + magazineSize(stack)
                             + "（右クリック長押し=ADS / 左クリック=射撃 / R=リロード"
@@ -1151,7 +1215,13 @@ public class GunItem extends Item implements ChargeAbilityItem {
         return ForgeRegistries.ITEMS.getValue(new ResourceLocation(SaoMod.MOD_ID, ammoId));
     }
 
-    private int countAmmo(ServerPlayer player) {
+    /** fix306: also used client-side to decide whether the
+     *  reload motion should start on R (mirrors tryReload). */
+    public boolean hasAmmo(Player player) {
+        return countAmmo(player) > 0;
+    }
+
+    private int countAmmo(Player player) {
         Item ammo = ammoItem();
         if (ammo == null) {
             return 0;

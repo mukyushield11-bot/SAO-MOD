@@ -70,6 +70,20 @@ public final class GunAdsPose implements IClientItemExtensions {
                 grip.xRot += 0.25F * cock;
                 grip.zRot = side * 0.18F * cock;
             }
+            // fix306: reload motion in third person -- support
+            // arm pulls back (bolt/pump/rack) or drops (magazine
+            // swap shows as pull), grip arm drops for the lever
+            // swing, both arms cant with the gun.
+            float[] reload = ClientSetup.reloadThirdPerson();
+            if (reload[0] > 0.01F || reload[1] > 0.01F
+                    || Math.abs(reload[2]) > 0.01F) {
+                support.xRot += 0.80F * reload[0];
+                support.yRot -= side * 0.40F * reload[0];
+                support.zRot = side * 0.30F * reload[2];
+                grip.xRot += 0.65F * reload[1]
+                        + 0.15F * Math.abs(reload[2]);
+                grip.zRot = side * 0.35F * reload[2];
+            }
         }
     }
 
@@ -79,9 +93,15 @@ public final class GunAdsPose implements IClientItemExtensions {
                                             ItemStack stack) {
         if (stack.getItem() instanceof GunItem gun
                 && gun.gunClass() != GunItem.GunClass.LIGHTBLADE
-                && entity.isUsingItem()
-                && entity.getUsedItemHand() == hand
-                && entity.getUseItem() == stack) {
+                && ((entity.isUsingItem()
+                        && entity.getUsedItemHand() == hand
+                        && entity.getUseItem() == stack)
+                    // fix306: keep the two-handed pose while the
+                    // local player reloads, even off ADS, so the
+                    // action motion reads in third person.
+                    || (entity == Minecraft.getInstance().player
+                        && hand == InteractionHand.MAIN_HAND
+                        && ClientSetup.isReloadingLocal()))) {
             return GUN_ADS;
         }
         return null; // default ITEM pose while not aiming

@@ -44,7 +44,7 @@ public class ModGunItems {
     public static final RegistryObject<Item> G36K = gun("g36k", GunItem.GunClass.ASSAULT_RIFLE, 4.5F, 5, 3.0F, 1, 64.0, "ammo_556");
     public static final RegistryObject<Item> SCAR_L = gun("scar_l", GunItem.GunClass.ASSAULT_RIFLE, 4.5F, 5, 3.0F, 1, 64.0, "ammo_556");
     public static final RegistryObject<Item> HK21 = gun("hk21", GunItem.GunClass.LMG, 4.0F, 4, 5.0F, 1, 64.0, "ammo_762_nato");
-    public static final RegistryObject<Item> MSG90 = gun("msg90", GunItem.GunClass.SNIPER, 16.0F, 30, 0.4F, 1, 128.0, "ammo_762_nato");
+    public static final RegistryObject<Item> MSG90 = gun("msg90", GunItem.ActionType.SEMI_AUTO, GunItem.GunClass.SNIPER, 16.0F, 30, 0.4F, 1, 128.0, "ammo_762_nato");
     public static final RegistryObject<Item> XM8 = gun("xm8", GunItem.GunClass.ASSAULT_RIFLE, 4.5F, 5, 3.0F, 1, 64.0, "ammo_556");
     public static final RegistryObject<Item> MP7A1 = gun("mp7a1", GunItem.GunClass.SMG, 3.0F, 4, 4.0F, 1, 40.0, "ammo_46");
     public static final RegistryObject<Item> HK53 = gun("hk53", GunItem.GunClass.ASSAULT_RIFLE, 4.5F, 5, 3.0F, 1, 64.0, "ammo_556");
@@ -78,7 +78,7 @@ public class ModGunItems {
     public static final RegistryObject<Item> GALIL = gun("galil", GunItem.GunClass.ASSAULT_RIFLE, 4.5F, 5, 3.0F, 1, 64.0, "ammo_556");
     public static final RegistryObject<Item> ITHACA_M37 = gun("ithaca_m37", GunItem.GunClass.SHOTGUN, 2.5F, 18, 6.0F, 6, 24.0, "ammo_12gauge");
     public static final RegistryObject<Item> KTR09 = gun("ktr09", GunItem.GunClass.ASSAULT_RIFLE, 4.5F, 5, 3.0F, 1, 64.0, "ammo_762x39");
-    public static final RegistryObject<Item> M107A1 = gun("m107a1", GunItem.GunClass.ANTIMATERIEL, 26.0F, 45, 0.4F, 1, 160.0, "ammo_50bmg");
+    public static final RegistryObject<Item> M107A1 = gun("m107a1", GunItem.ActionType.SEMI_AUTO, GunItem.GunClass.ANTIMATERIEL, 26.0F, 45, 0.4F, 1, 160.0, "ammo_50bmg");
     public static final RegistryObject<Item> M14_EBR = gun("m14_ebr", GunItem.GunClass.BATTLE_RIFLE, 7.0F, 9, 2.0F, 1, 80.0, "ammo_762_nato");
     public static final RegistryObject<Item> M40A3 = gun("m40a3", GunItem.GunClass.SNIPER, 16.0F, 30, 0.4F, 1, 128.0, "ammo_762_nato");
     public static final RegistryObject<Item> M4A1 = gun("m4a1", GunItem.GunClass.ASSAULT_RIFLE, 4.5F, 5, 3.0F, 1, 64.0, "ammo_556");
@@ -92,7 +92,7 @@ public class ModGunItems {
     public static final RegistryObject<Item> PTRD1941 = gun("ptrd1941", GunItem.GunClass.ANTIMATERIEL, 26.0F, 45, 0.4F, 1, 160.0, "ammo_rare");
     public static final RegistryObject<Item> R93_TACTICAL2 = gun("r93_tactical2", GunItem.GunClass.SNIPER, 16.0F, 30, 0.4F, 1, 128.0, "ammo_338");
     public static final RegistryObject<Item> STM556 = gun("stm556", GunItem.GunClass.ASSAULT_RIFLE, 4.5F, 5, 3.0F, 1, 64.0, "ammo_556");
-    public static final RegistryObject<Item> VSS = gun("vss", GunItem.GunClass.SNIPER, 16.0F, 30, 0.4F, 1, 128.0, "ammo_rare");
+    public static final RegistryObject<Item> VSS = gun("vss", GunItem.ActionType.SEMI_AUTO, GunItem.GunClass.SNIPER, 16.0F, 30, 0.4F, 1, 128.0, "ammo_rare");
     public static final RegistryObject<Item> P90 = gun("p90", GunItem.GunClass.SMG, 3.0F, 4, 4.0F, 1, 40.0, "ammo_57");
     public static final RegistryObject<Item> P90_LLENN = gun("p90_llenn", GunItem.GunClass.SMG, 3.0F, 4, 4.0F, 1, 40.0, "ammo_57");
     public static final RegistryObject<Item> MGL_140 = gun("mgl_140", GunItem.GunClass.GRENADE_LAUNCHER, 12.0F, 30, 2.0F, 1, 64.0, "ammo_40mm");
@@ -127,6 +127,20 @@ public class ModGunItems {
         RegistryObject<Item> obj = ITEMS.register(id, () -> new GunItem(
                 new Item.Properties().durability(1024), cls, damage, intervalTicks,
                 spreadDeg, pellets, range, ammoId));
+        ALL_GUNS.add(obj);
+        return obj;
+    }
+
+    /** fix306: explicit action type, for guns whose action differs
+     *  from the class default (semi-auto snipers: MSG90 / VSS /
+     *  M107A1 -- the other snipers and anti-materiel rifles are
+     *  bolt-action, all shotguns are pump-action). */
+    private static RegistryObject<Item> gun(String id,
+            GunItem.ActionType action, GunItem.GunClass cls, float damage,
+            int intervalTicks, float spreadDeg, int pellets, double range, String ammoId) {
+        RegistryObject<Item> obj = ITEMS.register(id, () -> new GunItem(
+                new Item.Properties().durability(1024), cls, action, damage,
+                intervalTicks, spreadDeg, pellets, range, ammoId));
         ALL_GUNS.add(obj);
         return obj;
     }

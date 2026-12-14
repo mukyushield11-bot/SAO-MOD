@@ -163,6 +163,7 @@ public class ClientSetup {
             lastRecoilTick = -1000000L; // first shot in a new world recoils
             cockStartTick = -1000000L;
             cockSnapPlayed = true;
+            cancelReloadAnim();
         }
     }
 
@@ -274,6 +275,235 @@ public class ClientSetup {
      *  arm-pose transformer has no partial tick, so tick resolution. */
     public static float cockPullThirdPerson() {
         return cockPull(Minecraft.getInstance(), 0.0F);
+    }
+
+    // ---- fix306: リロードモーション by action type ----
+    // R starts a reload motion matched to the gun's action
+    // (GunItem.ActionType), running for exactly the reload
+    // duration (rifles 2 s / pistols 0.5 s base, fix306):
+    //   BOLT      cant the gun, support hand lifts/pulls the bolt,
+    //             dips to the magazine, pushes/locks the bolt
+    //   LEVER     cant the other way, grip hand swings the lever
+    //             down in an arc (muzzle dips), load, snap shut
+    //   PUMP      support hand slides the forend back/forward in
+    //             three strokes, dipping to the loading port
+    //   SEMI_AUTO cant, support hand drops (magazine out) and
+    //             rises (magazine in), then racks the charging
+    //             handle / slide at the end
+    // Client-only visual like cocking: no protocol change, other
+    // players do not see it (third person shows it for yourself).
+    // Started only when the server reload will actually begin
+    // (magazine not full, ammo or creative), cancelled by
+    // switching weapons or opening a screen.
+    private static long reloadStartTick = -1000000L;
+    private static float reloadDurationTicks = 40.0F;
+    private static GunItem.ActionType reloadAction;
+    private static net.minecraft.world.item.ItemStack reloadStack;
+    private static int reloadSoundStage;
+
+    /** Pose channels for one reload frame. Translations are in
+     *  blocks (x toward the gun side, +z toward the shooter),
+     *  rotations in degrees; support/grip offsets add onto the
+     *  fix99 arm placement in drawGunArms. */
+    private record ReloadPose(float gunX, float gunY, float gunZ,
+                              float roll, float pitch, float yaw,
+                              float supX, float supY, float supZ,
+                              float supRot,
+                              float gripX, float gripY, float gripZ,
+                              float gripRot) {
+        static final ReloadPose ZERO = new ReloadPose(
+                0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+    }
+
+    /** Smooth 0->1 ramp between a and b (progress p). */
+    private static float seg(float p, float a, float b) {
+        return smoothStep((p - a) / (b - a));
+    }
+
+    /** 0 -> 1 -> 0 pulse: rises a..b, falls c..d. */
+    private static float pulse(float p, float a, float b,
+                               float c, float d) {
+        return seg(p, a, b) * (1.0F - seg(p, c, d));
+    }
+
+    /** Reload progress 0..1, or -1 when not reloading. */
+    private static float reloadProgress(Minecraft mc, float partialTick) {
+        if (reloadAction == null || mc.level == null) {
+            return -1.0F;
+        }
+        float p = (mc.level.getGameTime() - reloadStartTick
+                + partialTick) / reloadDurationTicks;
+        return p < 0.0F || p >= 1.0F ? -1.0F : p;
+    }
+
+    /** True while the local reload motion is running (F5 pose). */
+    public static boolean isReloadingLocal() {
+        return reloadProgress(Minecraft.getInstance(), 0.0F) >= 0.0F;
+    }
+
+    /** 0..1 "off the scope" amount while reloading, so the scope
+     *  mask/FOV relax and the gun stays visible like cocking. */
+    private static float reloadScopeAmount() {
+        float p = reloadProgress(Minecraft.getInstance(), 0.0F);
+        return p < 0.0F ? 0.0F : pulse(p, 0.0F, 0.08F, 0.92F, 1.0F);
+    }
+
+    /** Third-person channels: support-arm pull, grip-arm drop and
+     *  gun cant, normalised roughly 0..1 (GunAdsPose). */
+    public static float[] reloadThirdPerson() {
+        Minecraft mc = Minecraft.getInstance();
+        float p = reloadProgress(mc, 0.0F);
+        if (p < 0.0F) {
+            return new float[]{0.0F, 0.0F, 0.0F};
+        }
+        ReloadPose pose = reloadPose(reloadAction, p,
+                mc.player != null && mc.player.getMainHandItem()
+                        .getItem() instanceof GunItem gun
+                        && gun.gunClass()
+                                == GunItem.GunClass.HANDGUN);
+        return new float[]{
+                Math.max(0.0F, pose.supZ()) / 0.30F,
+                Math.max(0.0F, -pose.gripY()) / 0.28F,
+                pose.roll() / 28.0F};
+    }
+
+    /** The four action motions. {@code handgun} scales the
+     *  semi-auto motion up so the 0.5 s pistol reload still
+     *  reads (magazine out/in + slide rack, compressed). */
+    private static ReloadPose reloadPose(GunItem.ActionType action,
+                                         float p, boolean handgun) {
+        float env = pulse(p, 0.0F, 0.10F, 0.90F, 1.0F);
+        return switch (action) {
+            case BOLT -> {
+                // Bolt open (pull back), magazine dip, bolt shut.
+                float pull = pulse(p, 0.10F, 0.30F, 0.70F, 0.88F);
+                float dip = pulse(p, 0.38F, 0.50F, 0.60F, 0.72F);
+                yield new ReloadPose(
+                        0.05F * env, -0.07F * env, 0.10F * pull,
+                        28.0F * env, -7.0F * env, -8.0F * env,
+                        0.12F * pull, 0.10F * pull - 0.24F * dip,
+                        0.30F * pull, 30.0F * pull,
+                        0.0F, -0.03F * env, 0.04F * env, 0.0F);
+            }
+            case LEVER -> {
+                // Lever swung down (grip hand arcs down/back,
+                // muzzle dips), load, snap shut with overshoot.
+                float open = pulse(p, 0.08F, 0.28F, 0.68F, 0.86F);
+                float dip = pulse(p, 0.36F, 0.48F, 0.58F, 0.70F);
+                float snap = pulse(p, 0.86F, 0.92F, 0.96F, 1.0F);
+                yield new ReloadPose(
+                        0.04F * env, -0.05F * env, 0.06F * open,
+                        -22.0F * env, 16.0F * open - 8.0F * snap,
+                        6.0F * env,
+                        -0.04F * env, -0.20F * dip, 0.08F * env,
+                        12.0F * dip,
+                        0.06F * open, -0.28F * open, 0.18F * open,
+                        -52.0F * open);
+            }
+            case PUMP -> {
+                // Three forend strokes with loading-port dips
+                // between them.
+                float stroke = Math.max(
+                        pulse(p, 0.14F, 0.26F, 0.34F, 0.44F),
+                        Math.max(pulse(p, 0.42F, 0.54F, 0.62F, 0.72F),
+                                pulse(p, 0.70F, 0.82F, 0.88F, 0.97F)));
+                float dip = Math.max(
+                        pulse(p, 0.30F, 0.40F, 0.46F, 0.54F),
+                        pulse(p, 0.58F, 0.68F, 0.74F, 0.82F));
+                yield new ReloadPose(
+                        0.03F * env, -0.05F * env, 0.05F * stroke,
+                        12.0F * env, -5.0F * env, -5.0F * env,
+                        0.05F * stroke, -0.18F * dip, 0.28F * stroke,
+                        20.0F * stroke,
+                        0.0F, -0.02F * env, 0.03F * env, 0.0F);
+            }
+            case SEMI_AUTO -> {
+                // Magazine out (hand drops), magazine in (hand
+                // rises), charging-handle / slide rack to finish.
+                float mag = pulse(p, 0.10F, 0.28F, 0.44F, 0.62F);
+                float rack = pulse(p, 0.70F, 0.82F, 0.88F, 0.98F);
+                float amp = handgun ? 1.25F : 1.0F;
+                yield new ReloadPose(
+                        0.04F * env, -0.06F * env,
+                        0.14F * rack * amp,
+                        -20.0F * env * amp, 8.0F * env, 7.0F * env,
+                        0.10F * rack, -0.34F * mag * amp
+                                + 0.08F * rack,
+                        0.10F * mag + 0.30F * rack * amp,
+                        26.0F * rack,
+                        0.0F, -0.03F * env, 0.04F * env, 0.0F);
+            }
+        };
+    }
+
+    /** fix306: start the reload motion if the server reload will
+     *  actually begin (same gates as GunItem.tryReload). */
+    private static void startReloadAnim(Minecraft mc, GunItem gun) {
+        if (mc.player == null || mc.level == null
+                || gun.gunClass() == GunItem.GunClass.LIGHTBLADE
+                || isReloadingLocal()) {
+            return;
+        }
+        net.minecraft.world.item.ItemStack stack =
+                mc.player.getMainHandItem();
+        if (GunItem.magazineOf(stack) >= gun.magazineSize(stack)
+                || (!mc.player.isCreative() && !gun.hasAmmo(mc.player))) {
+            return; // full / no ammo: server refuses, no motion
+        }
+        reloadStartTick = mc.level.getGameTime();
+        reloadDurationTicks = Math.max(1.0F, gun.reloadTicks(stack));
+        reloadAction = gun.actionType();
+        reloadStack = stack;
+        reloadSoundStage = 0;
+    }
+
+    private static void cancelReloadAnim() {
+        reloadAction = null;
+        reloadStack = null;
+        reloadStartTick = -1000000L;
+    }
+
+    /** Phase thresholds (progress, pitch) for the mechanical
+     *  clicks of each action; played from the client tick. */
+    private static float[][] reloadSoundCues(GunItem.ActionType action) {
+        return switch (action) {
+            case BOLT -> new float[][]{
+                    {0.12F, 1.0F}, {0.32F, 0.85F},
+                    {0.72F, 1.05F}, {0.90F, 1.25F}};
+            case LEVER -> new float[][]{
+                    {0.10F, 0.95F}, {0.30F, 0.8F},
+                    {0.70F, 1.0F}, {0.88F, 1.3F}};
+            case PUMP -> new float[][]{
+                    {0.16F, 0.9F}, {0.36F, 1.15F}, {0.44F, 0.9F},
+                    {0.64F, 1.15F}, {0.72F, 0.9F}, {0.90F, 1.2F}};
+            case SEMI_AUTO -> new float[][]{
+                    {0.14F, 1.1F}, {0.56F, 1.35F},
+                    {0.74F, 1.0F}, {0.92F, 1.3F}};
+        };
+    }
+
+    /** Client-tick upkeep: cancel on weapon switch, play the
+     *  phase clicks, clear when the motion ends. */
+    private static void tickReloadAnim(Minecraft mc) {
+        if (reloadAction == null || mc.player == null) {
+            return;
+        }
+        if (mc.player.getMainHandItem() != reloadStack) {
+            cancelReloadAnim(); // switched/dropped: server cancels too
+            return;
+        }
+        float p = reloadProgress(mc, 0.0F);
+        if (p < 0.0F) {
+            cancelReloadAnim();
+            return;
+        }
+        float[][] cues = reloadSoundCues(reloadAction);
+        while (reloadSoundStage < cues.length
+                && p >= cues[reloadSoundStage][0]) {
+            mc.player.playSound(SoundEvents.CROSSBOW_LOADING_MIDDLE,
+                    0.55F, cues[reloadSoundStage][1]);
+            reloadSoundStage++;
+        }
     }
 
     // ---- fix21 scope state (all client-side; only breathHeld is
@@ -1239,7 +1469,10 @@ public class ClientSetup {
         // below the reticle, but the mask is drawn over the hand).
         // Fading the mask with the pull shows the bolt/pump cycle,
         // then the scope view returns as the action snaps shut.
-        float cock = Math.min(1.0F, cockPullThirdPerson());
+        // fix306: same while reloading, so the action motion
+        // (bolt / lever / pump / magazine swap) is visible.
+        float cock = Math.max(Math.min(1.0F, cockPullThirdPerson()),
+                reloadScopeAmount());
         if (cock > 0.01F) {
             a *= 1.0F - 0.88F * cock;
         }
@@ -1362,7 +1595,9 @@ public class ClientSetup {
                         == net.minecraft.client.CameraType.FIRST_PERSON) {
             // fix304: relax the zoom while cocking, matching the
             // scope-mask fade (coming off the scope to cycle).
-            float cock = Math.min(1.0F, cockPullThirdPerson());
+            float cock = Math.max(
+                    Math.min(1.0F, cockPullThirdPerson()),
+                    reloadScopeAmount());
             float blend = adsBlend * (1.0F - 0.65F * cock);
             float zoom = 1.0F - (1.0F - adsZoomFactor(mc)) * blend;
             event.setFOV(event.getFOV() * zoom);
@@ -1390,13 +1625,20 @@ public class ClientSetup {
         }
         // fix256: cocking pull for this frame (0 when not cycling).
         float cock = cockPull(mc, event.getPartialTick());
+        // fix306: reload pose for this frame (ZERO when idle).
+        float reloadP = reloadProgress(mc, event.getPartialTick());
+        ReloadPose reload = reloadP >= 0.0F
+                ? reloadPose(reloadAction, reloadP,
+                        gun.gunClass() == GunItem.GunClass.HANDGUN)
+                : ReloadPose.ZERO;
         // fix21/99: looking through a rifle scope hides the gun model
         // and arms once ADS is mostly raised; the scope overlay is
         // the view. During the raise the two-handed pose is visible.
         // fix256: while cocking, the gun dips back into view below
         // the reticle (coming off the scope to work the bolt), then
         // hides again once the action has cycled.
-        if (isRifle(gun) && adsBlend > 0.6F && cock <= 0.01F) {
+        if (isRifle(gun) && adsBlend > 0.6F && cock <= 0.01F
+                && reloadP < 0.0F) {
             event.setCanceled(true);
             return;
         }
@@ -1407,7 +1649,7 @@ public class ClientSetup {
         // no arm at all while holding an item in first person. They
         // slide up with adsBlend so hip -> ADS reads as raising the
         // gun into the shoulder.
-        drawGunArms(event, mc, gun, cock);
+        drawGunArms(event, mc, gun, cock, reload);
         float side = mc.player.getMainArm() == HumanoidArm.RIGHT
                 ? 1.0F : -1.0F;
         if (adsBlend > 0.01F) {
@@ -1443,6 +1685,22 @@ public class ClientSetup {
             event.getPoseStack().mulPose(
                     Axis.XP.rotationDegrees(-9.0F * cock));
         }
+        if (reloadP >= 0.0F) {
+            // fix306: reload motion -- cant/pitch/yaw and pull
+            // from the action pose; rifle-scope ADS dips extra so
+            // the gun works below the reticle (mask/FOV relax in
+            // drawScopeOverlay / onComputeFov).
+            double dip = reload.gunY()
+                    - (isRifle(gun) && adsBlend > 0.6F ? 0.12 : 0.0);
+            event.getPoseStack().translate(
+                    side * reload.gunX(), dip, reload.gunZ());
+            event.getPoseStack().mulPose(
+                    Axis.ZP.rotationDegrees(side * reload.roll()));
+            event.getPoseStack().mulPose(
+                    Axis.YP.rotationDegrees(side * reload.yaw()));
+            event.getPoseStack().mulPose(
+                    Axis.XP.rotationDegrees(reload.pitch()));
+        }
     }
 
     /** fix99: first-person arms for the gun hold. Grip arm low on the
@@ -1450,7 +1708,8 @@ public class ClientSetup {
      *  its hand up at the handguard (skipped while the offhand holds
      *  something, so it never fights the offhand item render). */
     private static void drawGunArms(RenderHandEvent event, Minecraft mc,
-                                    GunItem gun, float cock) {
+                                    GunItem gun, float cock,
+                                    ReloadPose reload) {
         AbstractClientPlayer player = mc.player;
         if (player == null || player.isInvisible()
                 || !(mc.getEntityRenderDispatcher().getRenderer(player)
@@ -1470,16 +1729,24 @@ public class ClientSetup {
             // fix256: the support hand works the action -- it slides
             // back toward the receiver (+z) and in toward the grip
             // while cocking, then returns with the snap forward.
+            // fix306: the support hand does the reload work --
+            // bolt pull / pump stroke / magazine drop / rack --
+            // via the reload pose offsets.
             pose.translate(
-                    side * (-0.34 + 0.30 * raise + 0.09 * cock),
-                    -0.98 + 0.30 * raise - 0.07 * cock,
-                    -0.72 - 0.22 * raise + 0.28 * cock);
+                    side * (-0.34 + 0.30 * raise + 0.09 * cock
+                            + reload.supX()),
+                    -0.98 + 0.30 * raise - 0.07 * cock
+                            + reload.supY(),
+                    -0.72 - 0.22 * raise + 0.28 * cock
+                            + reload.supZ());
             pose.mulPose(Axis.YP.rotationDegrees(
                     side * (-18.0F - 14.0F * raise)));
             pose.mulPose(Axis.ZP.rotationDegrees(
-                    side * (-24.0F - 22.0F * raise - 24.0F * cock)));
+                    side * (-24.0F - 22.0F * raise - 24.0F * cock
+                            - reload.supRot())));
             pose.mulPose(Axis.XP.rotationDegrees(
-                    -16.0F * raise - 18.0F * cock));
+                    -16.0F * raise - 18.0F * cock
+                            - reload.supRot() * 0.6F));
             if (side > 0) {
                 renderer.renderLeftHand(pose, event.getMultiBufferSource(),
                         event.getPackedLight(), player);
@@ -1491,13 +1758,17 @@ public class ClientSetup {
         }
         // Grip arm at the lower corner on the gun side.
         pose.pushPose();
+        // fix306: grip hand mostly holds on, except lever-action
+        // where it swings the lever down in an arc.
         pose.translate(
-                side * 0.60,
-                -0.92 + 0.18 * raise - 0.02 * cock,
+                side * (0.60 + reload.gripX()),
+                -0.92 + 0.18 * raise - 0.02 * cock + reload.gripY(),
                 -0.58 - 0.10 * raise + recoilKick * 0.04F
-                        + 0.05 * cock);
+                        + 0.05 * cock + reload.gripZ());
         pose.mulPose(Axis.YP.rotationDegrees(side * 38.0F));
-        pose.mulPose(Axis.ZP.rotationDegrees(side * 10.0F));
+        pose.mulPose(Axis.ZP.rotationDegrees(
+                side * (10.0F + reload.gripRot())));
+        pose.mulPose(Axis.XP.rotationDegrees(reload.gripRot() * 0.7F));
         if (side > 0) {
             renderer.renderRightHand(pose, event.getMultiBufferSource(),
                     event.getPackedLight(), player);
@@ -1720,6 +1991,7 @@ public class ClientSetup {
             recoilRecover = 0.0F;
             cockStartTick = -1000000L;
             cockSnapPlayed = true;
+            cancelReloadAnim();
             breathHeldNow = false;
             // Unwind any sway offset still on the camera before dropping
             // the record, so opening a screen mid-ADS leaves no residue.
@@ -1754,8 +2026,15 @@ public class ClientSetup {
         while (RELOAD_KEY.consumeClick()) {
             if (holdingGunItem(mc)) {
                 ModNetwork.CHANNEL.sendToServer(new ModNetwork.ReloadPacket());
+                // fix306: action-matched reload motion, same
+                // duration as the server reload.
+                GunItem gun = heldGun(mc);
+                if (gun != null) {
+                    startReloadAnim(mc, gun);
+                }
             }
         }
+        tickReloadAnim(mc);
         // ADS = right-click hold (item use). Hecate II: bow draw counts.
         adsActive = holdingGun(mc) && mc.player.isUsingItem()
                 && mc.player.getUseItem() == mc.player.getMainHandItem();
@@ -1837,42 +2116,54 @@ public class ClientSetup {
         }
     }
 
-    /** fix256: start one cocking cycle. Duration / amplitude /
-     *  click pitch by gun class: bolt guns and the shotgun pump
-     *  cycle long and large, full-auto classes short and small. */
+    /** fix256: start one cocking cycle. fix306: keyed by the
+     *  gun's action type instead of its class, so semi-auto
+     *  snipers (MSG90 / VSS / M107A1) cycle like semi-autos, not
+     *  bolt guns. Bolt/lever/pump cycle long and large (manual
+     *  action worked by hand); semi-auto classes keep the
+     *  fix304 durations/amplitudes. */
     private static void startCocking(Minecraft mc, GunItem gun, long now) {
         cockStartTick = now;
         cockSnapPlayed = false;
-        switch (gun.gunClass()) {
-            case SNIPER, ANTIMATERIEL -> {
+        switch (gun.actionType()) {
+            case BOLT -> {
                 cockDurationTicks = 18.0F;
                 cockAmplitude = 1.4F;
                 cockPitch = 0.9F;
             }
-            case SHOTGUN -> {
+            case LEVER -> {
+                cockDurationTicks = 12.0F;
+                cockAmplitude = 1.15F;
+                cockPitch = 1.0F;
+            }
+            case PUMP -> {
                 cockDurationTicks = 14.0F;
                 cockAmplitude = 1.3F;
                 cockPitch = 1.0F;
             }
-            case GRENADE_LAUNCHER -> {
-                cockDurationTicks = 14.0F;
-                cockAmplitude = 1.2F;
-                cockPitch = 0.8F;
-            }
-            case HANDGUN -> {
-                cockDurationTicks = 9.0F;
-                cockAmplitude = 1.1F;
-                cockPitch = 1.5F;
-            }
-            case BATTLE_RIFLE -> {
-                cockDurationTicks = 10.0F;
-                cockAmplitude = 1.0F;
-                cockPitch = 1.1F;
-            }
-            default -> { // SMG / assault rifle / LMG: fast small cycle
-                cockDurationTicks = 7.0F;
-                cockAmplitude = 0.75F;
-                cockPitch = 1.3F;
+            case SEMI_AUTO -> {
+                switch (gun.gunClass()) {
+                    case GRENADE_LAUNCHER -> {
+                        cockDurationTicks = 14.0F;
+                        cockAmplitude = 1.2F;
+                        cockPitch = 0.8F;
+                    }
+                    case HANDGUN -> {
+                        cockDurationTicks = 9.0F;
+                        cockAmplitude = 1.1F;
+                        cockPitch = 1.5F;
+                    }
+                    case BATTLE_RIFLE, SNIPER, ANTIMATERIEL -> {
+                        cockDurationTicks = 10.0F;
+                        cockAmplitude = 1.0F;
+                        cockPitch = 1.1F;
+                    }
+                    default -> { // SMG / assault rifle / LMG
+                        cockDurationTicks = 7.0F;
+                        cockAmplitude = 0.75F;
+                        cockPitch = 1.3F;
+                    }
+                }
             }
         }
         // Pull-back click now; the snap-forward clack is played from
