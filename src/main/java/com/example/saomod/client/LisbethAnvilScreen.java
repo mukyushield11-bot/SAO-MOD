@@ -67,6 +67,10 @@ public class LisbethAnvilScreen extends AbstractContainerScreen<LisbethAnvilMenu
         Component status;
         if (menu.isForging()) {
             status = Component.literal("作成中…");
+        } else if (menu.hasRecipe() && !menu.canForge()) {
+            // fix372: 鍛冶（制作）スキル不足。結果プレビューは
+            // 見えるが、叩いても加工できない。
+            status = Component.literal("鍛冶スキル不足");
         } else if (menu.hasRecipe()) {
             status = Component.literal("閉じてハンマーで右クリック");
         } else {
@@ -75,8 +79,12 @@ public class LisbethAnvilScreen extends AbstractContainerScreen<LisbethAnvilMenu
         g.drawString(font, status, 20, 154,
                 menu.hasRecipe() && !menu.isForging() ? WARN : DIM, true);
         if (menu.hasRecipe() && !menu.isForging()) {
-            g.drawString(font, Component.literal("3回叩くと作成成功"),
-                    20, 166, DIM, true);
+            // fix372: 必要段階と現在の段階（マスタースミスは
+            // すべて使用可能なので現在表示がそのまま出る）。
+            g.drawString(font, Component.literal(
+                    "必要：" + menu.requiredStageName()
+                            + "（現在：" + menu.currentStageName() + "）"),
+                    20, 166, menu.canForge() ? DIM : WARN, true);
         }
         g.drawString(font, playerInventoryTitle,
                 inventoryLabelX, inventoryLabelY, DIM, true);

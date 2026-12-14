@@ -3,10 +3,12 @@ package com.example.saomod.menu;
 import com.example.saomod.ModBlocks;
 import com.example.saomod.ModItems;
 import com.example.saomod.ModMenus;
+import com.example.saomod.ability.SkillTree;
 import com.example.saomod.block.LisbethAnvilBlockEntity;
 import com.example.saomod.item.HammerItem;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalInt;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.Container;
@@ -52,41 +54,82 @@ public class LisbethAnvilMenu extends AbstractContainerMenu {
     public static final int SLOT_RESULT = 2;
     private static final int INV_START = 3;
 
-    private record Processing(Item a, Item b, Item result) {}
+    /**
+     * fix372: requiredStage = 制作系の段階（1=かけだし〜
+     * 5=マスタースミス）。鍛冶（制作）スキルがどこまで
+     * 進んでいるかで加工できる物を分ける。インゴット系は
+     * 段階順に、金木犀の剣はたつじん、SAコアで神器化する
+     * 3種はマスタースミスのみ。マスタースミスはすべて
+     * 使用可能（canForgeの明示バイパス）。
+     */
+    private record Processing(Item a, Item b, Item result,
+                              int requiredStage) {}
 
     private static List<Processing> recipes() {
         return List.of(
                 new Processing(ModItems.GIGAS_CEDAR_LOG.get(), Items.DARK_OAK_LOG,
-                        ModItems.GIGAS_CEDAR_INGOT.get()),
+                        ModItems.GIGAS_CEDAR_INGOT.get(), 1),
                 new Processing(ModItems.LARGE_MIRROR.get(), Items.DIAMOND,
-                        ModItems.LARGE_MIRROR_INGOT.get()),
+                        ModItems.LARGE_MIRROR_INGOT.get(), 2),
                 new Processing(Items.IRON_INGOT, ModItems.BLACK_LILY.get(),
-                        ModItems.BLACK_IRON_INGOT.get()),
+                        ModItems.BLACK_IRON_INGOT.get(), 3),
                 new Processing(ModItems.FRAGRANT_OLIVE_LOG.get(), Items.GOLD_INGOT,
-                        ModItems.FRAGRANT_OLIVE_SWORD.get()),
+                        ModItems.FRAGRANT_OLIVE_SWORD.get(), 4),
                 new Processing(ModItems.LAMBENT_LIGHT.get(), ModItems.SA_CORE.get(),
-                        ModItems.RADIANT_LIGHT.get()),
+                        ModItems.RADIANT_LIGHT.get(), 5),
                 new Processing(ModItems.HECATE_II.get(), ModItems.SA_CORE.get(),
-                        ModItems.ANNIHILATE_RAY.get()),
+                        ModItems.ANNIHILATE_RAY.get(), 5),
                 new Processing(ModItems.SWEEP_SABER.get(), ModItems.SA_CORE.get(),
-                        ModItems.VERDURAS_ANIMA.get()));
+                        ModItems.VERDURAS_ANIMA.get(), 5));
     }
 
-    /** Recipe result for the two materials (order does not matter). */
-    public static Optional<ItemStack> recipeResult(ItemStack left, ItemStack right) {
+    private static Optional<Processing> recipeFor(ItemStack left,
+                                                  ItemStack right) {
         if (left.isEmpty() || right.isEmpty()) {
             return Optional.empty();
         }
         for (Processing recipe : recipes()) {
             if ((left.is(recipe.a()) && right.is(recipe.b()))
                     || (left.is(recipe.b()) && right.is(recipe.a()))) {
-                return Optional.of(new ItemStack(recipe.result()));
+                return Optional.of(recipe);
             }
         }
         return Optional.empty();
     }
 
+    /** Recipe result for the two materials (order does not matter). */
+    public static Optional<ItemStack> recipeResult(ItemStack left, ItemStack right) {
+        return recipeFor(left, right)
+                .map(recipe -> new ItemStack(recipe.result()));
+    }
+
+    /** fix372: この組み合わせに必要な制作段階（レシピ無しは空）。 */
+    public static OptionalInt requiredStage(ItemStack left,
+                                            ItemStack right) {
+        Optional<Processing> recipe = recipeFor(left, right);
+        return recipe.isPresent()
+                ? OptionalInt.of(recipe.get().requiredStage())
+                : OptionalInt.empty();
+    }
+
+    /**
+     * fix372: このプレイヤーがこの組み合わせを加工できるか。
+     * 制作段階が必要段階以上なら可。マスタースミスはすべて
+     * 使用可能。クリエイティブはテスト用に免除。
+     */
+    public static boolean canForge(Player player, ItemStack left,
+                                   ItemStack right) {
+        OptionalInt required = requiredStage(left, right);
+        if (required.isEmpty()) {
+            return false;
+        }
+        return player.isCreative()
+                || SkillTree.isMasterSmith(player)
+                || SkillTree.craftStage(player) >= required.getAsInt();
+    }
+
     private final LisbethAnvilBlockEntity anvil;
+    private final Player player;
     private final SimpleContainer result = new SimpleContainer(1);
     private final ContainerLevelAccess access;
 
@@ -112,6 +155,7 @@ public class LisbethAnvilMenu extends AbstractContainerMenu {
                             LisbethAnvilBlockEntity anvil) {
         super(ModMenus.LISBETH_ANVIL.get(), windowId);
         this.anvil = anvil;
+        this.player = inventory.player;
         this.access = anvil.getLevel() == null
                 ? ContainerLevelAccess.NULL
                 : ContainerLevelAccess.create(
@@ -180,6 +224,28 @@ public class LisbethAnvilMenu extends AbstractContainerMenu {
 
     public boolean hasRecipe() {
         return anvil.hasRecipe();
+    }
+
+    /** fix372: 開いているプレイヤーが今の組み合わせを加工できるか。 */
+    public boolean canForge() {
+        return canForge(player,
+                anvil.getItem(LisbethAnvilBlockEntity.SLOT_LEFT),
+                anvil.getItem(LisbethAnvilBlockEntity.SLOT_RIGHT));
+    }
+
+    /** fix372: 必要段階の表示名（レシピ無しは空文字）。 */
+    public String requiredStageName() {
+        OptionalInt required = requiredStage(
+                anvil.getItem(LisbethAnvilBlockEntity.SLOT_LEFT),
+                anvil.getItem(LisbethAnvilBlockEntity.SLOT_RIGHT));
+        return required.isPresent()
+                ? SkillTree.craftStageName(required.getAsInt()) : "";
+    }
+
+    /** fix372: 開いているプレイヤーの制作段階の表示名。 */
+    public String currentStageName() {
+        return player.isCreative() ? "クリエイティブ"
+                : SkillTree.craftStageName(SkillTree.craftStage(player));
     }
 
     public boolean isForging() {

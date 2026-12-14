@@ -1,6 +1,7 @@
 package com.example.saomod.block;
 
 import com.example.saomod.ModBlockEntities;
+import com.example.saomod.ability.SkillTree;
 import com.example.saomod.item.HammerItem;
 import com.example.saomod.menu.LisbethAnvilMenu;
 import javax.annotation.Nullable;
@@ -105,6 +106,25 @@ public class LisbethAnvilBlock extends AnvilBlock implements EntityBlock {
             if (anvil.isForging()) {
                 player.displayClientMessage(
                         Component.literal("作成中…"), true);
+            } else if (anvil.hasRecipe()
+                    && !LisbethAnvilMenu.canForge(serverPlayer,
+                            anvil.getItem(LisbethAnvilBlockEntity.SLOT_LEFT),
+                            anvil.getItem(LisbethAnvilBlockEntity.SLOT_RIGHT))) {
+                // fix372: 鍛冶（制作）スキルが足りない加工は
+                // 叩けず、必要な段階を案内する（消費なし）。
+                level.playSound(null, pos, SoundEvents.ANVIL_USE,
+                        SoundSource.BLOCKS, 0.4F, 0.6F);
+                int required = LisbethAnvilMenu.requiredStage(
+                        anvil.getItem(LisbethAnvilBlockEntity.SLOT_LEFT),
+                        anvil.getItem(LisbethAnvilBlockEntity.SLOT_RIGHT))
+                        .orElse(0);
+                player.displayClientMessage(Component.literal(
+                        "鍛冶スキル不足："
+                                + SkillTree.craftStageName(required)
+                                + "が必要（現在："
+                                + SkillTree.craftStageName(
+                                        SkillTree.craftStage(player))
+                                + "）"), true);
             } else if (anvil.hasRecipe()) {
                 anvil.startForging(serverPlayer, hammerHand);
             } else {
@@ -149,12 +169,26 @@ public class LisbethAnvilBlock extends AnvilBlock implements EntityBlock {
             }
             level.playSound(null, pos, SoundEvents.ANVIL_PLACE,
                     SoundSource.BLOCKS, 0.35F, 1.5F);
-            player.displayClientMessage(Component.literal(
-                    anvil.hasRecipe()
-                            ? "ハンマーで右クリックして叩く（3回で作成）"
-                            : empty == LisbethAnvilBlockEntity.SLOT_LEFT
-                                    ? "素材も置いて"
-                                    : "アイテムと素材を置いた"), true);
+            String placedMessage;
+            if (anvil.hasRecipe()) {
+                // fix372: 置いた時点で必要段階と可否を知らせる。
+                int required = LisbethAnvilMenu.requiredStage(
+                        anvil.getItem(LisbethAnvilBlockEntity.SLOT_LEFT),
+                        anvil.getItem(LisbethAnvilBlockEntity.SLOT_RIGHT))
+                        .orElse(0);
+                placedMessage = LisbethAnvilMenu.canForge(serverPlayer,
+                        anvil.getItem(LisbethAnvilBlockEntity.SLOT_LEFT),
+                        anvil.getItem(LisbethAnvilBlockEntity.SLOT_RIGHT))
+                        ? "ハンマーで右クリックして叩く（3回で作成）"
+                        : "この加工には"
+                                + SkillTree.craftStageName(required)
+                                + "が必要";
+            } else {
+                placedMessage = empty == LisbethAnvilBlockEntity.SLOT_LEFT
+                        ? "素材も置いて" : "アイテムと素材を置いた";
+            }
+            player.displayClientMessage(
+                    Component.literal(placedMessage), true);
             return InteractionResult.CONSUME;
         }
 

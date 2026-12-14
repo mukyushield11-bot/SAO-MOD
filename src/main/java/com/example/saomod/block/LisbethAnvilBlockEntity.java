@@ -139,7 +139,12 @@ public class LisbethAnvilBlockEntity extends BlockEntity implements Container {
                         pos.getZ() + 0.5) <= STRIKER_RANGE_SQR
                 && striker.getItemInHand(anvil.strikerHand).getItem()
                         instanceof HammerItem;
-        if (!strikerOk || !anvil.hasRecipe()) {
+        // fix372: 加工可否（制作段階／マスタースミス）も
+        // 毎tick再検証する。途中で条件を失えば消費なしで中断。
+        if (!strikerOk || !anvil.hasRecipe()
+                || !LisbethAnvilMenu.canForge(striker,
+                        anvil.items.get(SLOT_LEFT),
+                        anvil.items.get(SLOT_RIGHT))) {
             anvil.cancelForging(striker);
             return;
         }

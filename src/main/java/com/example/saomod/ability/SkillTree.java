@@ -363,19 +363,19 @@ public final class SkillTree {
         // クラフト時に素材が残る確率が段階で上がる。Bキーバフの
         // 対象にはならない常時効果。
         CRAFT_NOVICE("craft_novice", "制作かけだし", "制作",
-                "クラフトしたとき10%で使用した素材が残る",
+                "クラフトしたとき10%で使用した素材が残る／リズベットの金床：ギガスシダーインゴット加工可",
                 "素材残り10%"),
         CRAFT_JOURNEYMAN("craft_journeyman", "制作いっぱし", "制作",
-                "クラフトしたとき15%で使用した素材が残る",
+                "クラフトしたとき15%で使用した素材が残る／リズベットの金床：大鏡インゴット加工可",
                 "素材残り15%"),
         CRAFT_SKILLED("craft_skilled", "制作うできき", "制作",
-                "クラフトしたとき20%で使用した素材が残る",
+                "クラフトしたとき20%で使用した素材が残る／リズベットの金床：黒鉄インゴット加工可",
                 "素材残り20%"),
         CRAFT_MASTER("craft_master", "制作たつじん", "制作",
-                "クラフトしたとき25%で使用した素材が残る",
+                "クラフトしたとき25%で使用した素材が残る／リズベットの金床：金木犀の剣加工可",
                 "素材残り25%"),
         MASTER_SMITH("master_smith", "マスタースミス", "制作",
-                "クラフトしたとき40%で使用した素材が残る",
+                "クラフトしたとき40%で使用した素材が残る／リズベットの金床の加工がすべて使用可能",
                 "素材残り40%"),
         // fix229: 採取3系統×5段階＋採取マスター（各1ランクだけ、
         // 名前の数字なし）。採掘/伐採/採取マスターは常時効果で
@@ -738,6 +738,32 @@ public final class SkillTree {
     /** 制作系の段階ごとの素材が残る確率（%）。 */
     private static final int[] CRAFT_REFUND_CHANCE =
             {10, 15, 20, 25, 40};
+
+    /**
+     * fix372: 所有する制作系の最高段階（0=未解放〜5=マスター
+     * スミス）。リズベットの金床の加工可否はこの段階で分ける。
+     */
+    public static int craftStage(Player player) {
+        int stage = 0;
+        for (int i = 0; i < CRAFT_STAGES.length; i++) {
+            if (normalSkillRank(player, CRAFT_STAGES[i]) > 0) {
+                stage = i + 1;
+            }
+        }
+        return stage;
+    }
+
+    /** fix372: マスタースミスか（金床の加工はすべて使用可能）。 */
+    public static boolean isMasterSmith(Player player) {
+        return normalSkillRank(player, NormalSkill.MASTER_SMITH) > 0;
+    }
+
+    /** fix372: 制作段階の表示名（0=未解放）。 */
+    public static String craftStageName(int stage) {
+        return stage <= 0 ? "未解放"
+                : CRAFT_STAGES[Math.min(stage, CRAFT_STAGES.length) - 1]
+                        .displayName(1);
+    }
 
     /** 精錬ランクごとの経験値2倍の確率（%、精錬1→5）。 */
     private static final int[] SMELT_DOUBLE_CHANCE =
