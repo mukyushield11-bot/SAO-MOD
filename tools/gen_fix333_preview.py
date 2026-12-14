@@ -85,10 +85,12 @@ for i, (pid, ja, slot, skirt) in enumerate(PIECES):
     icon = Image.open(RES / f"assets/saomod/textures/item/{pid}.png").convert("RGBA")
     icon = icon.resize((128 * SS, 128 * SS), Image.NEAREST)
     img.paste(icon, ((x + 18) * SS, (y + 34) * SS), icon)
-    text((x + 158, y + 40), ja, F(19), fill=(255, 255, 255))
-    text((x + 158, y + 78), slot, F(18, False), fill=(170, 220, 255))
+    lines = [ja[i:i + 7] for i in range(0, len(ja), 7)]
+    for li, ln in enumerate(lines[:2]):
+        text((x + 158, y + 36 + li * 24), ln, F(17), fill=(255, 255, 255))
+    text((x + 158, y + 92), slot, F(18, False), fill=(170, 220, 255))
     if skirt:
-        text((x + 158, y + 108), "裾あり", F(18, False), fill=(255, 210, 130))
+        text((x + 158, y + 120), "裾あり", F(18, False), fill=(255, 210, 130))
     text((x + 18, y + 168), pid, F(15, False), fill=(150, 165, 180))
 
 out = ROOT / "preview_fix333_armor.png"
