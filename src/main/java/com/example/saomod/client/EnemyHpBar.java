@@ -68,6 +68,21 @@ import org.joml.Vector4f;
  * middle sits nearest the player and the ends recede -- so the
  * curved part of the ribbon presents its front face to the
  * player instead of lying in a flat plane over the head.
+ *
+ * fix311 (user: the arc looks creepy, make it like the
+ * reference; then: change only the presentation, reference
+ * image-aa36db38.png): the arc is gone. Normal enemies get a
+ * straight angular SAO ribbon over the head -- slanted silver
+ * cap at the left end, white outline, glossy highlight stripe,
+ * and a folded tab curling up at the right end, still a
+ * camera-facing extruded prism, fill anchored right draining
+ * from the left (fix310 direction kept). Bosses change
+ * presentation only, front reference image-88747b70.png: red
+ * cursor and boss name float over the head, and the stacked
+ * angular bars (one per 100 max HP, top bar drains first)
+ * extend to the player's right of the boss in world space,
+ * left tips staggered (lower bars start further left), the
+ * cut-off right ends completed with the folded tab.
  */
 @Mod.EventBusSubscriber(modid = SaoMod.MOD_ID, value = Dist.CLIENT)
 public final class EnemyHpBar {
@@ -77,12 +92,6 @@ public final class EnemyHpBar {
     private static final int MAX_SHOWN = 14;
     private static final double NORMAL_RANGE = 40.0;
     private static final double BOSS_RANGE = 80.0;
-    /** Total angle of the 3D arc ribbon (radians). */
-    private static final double ARC_SPAN = 2.6;
-    private static final double BOSS_ARC_SPAN = 2.4;
-    /** Vertical squash of the facing arc (height = radius * this),
-     *  so it stays a shallow SAO arc instead of a tall rainbow. */
-    private static final double ARC_RISE = 0.62;
     private static final ResourceLocation WHITE_TEXTURE =
             new ResourceLocation("minecraft",
                     "textures/block/white_concrete.png");
@@ -248,159 +257,192 @@ public final class EnemyHpBar {
         }
         GHOST.put(e.getId(), ghost);
 
+        if (s.boss) {
+            // fix311 front reference: stacked angular bars extend
+            // to the player's right of the boss, top bar drains
+            // first, lower bars' left tips staggered further left.
+            int bars = Math.max(1,
+                    (int) Math.ceil(maxHp / HP_PER_BAR));
+            double halfW = clamp(e.getBbWidth() * 1.05, 1.25, 3.1);
+            double height = clamp(halfW * 0.085, 0.13, 0.24);
+            double bob = Math.sin((mc.level.getGameTime()
+                    + partialTick) * 0.15 + e.getId()) * 0.02;
+            Vec3 base = e.getPosition(partialTick)
+                    .add(0, e.getBbHeight() + 1.55 + bob, 0)
+                    .subtract(camera);
+            for (int row = 0; row < bars; row++) {
+                int i = bars - 1 - row;
+                float capacity = Math.min(HP_PER_BAR,
+                        maxHp - i * HP_PER_BAR);
+                Vec3 center = base
+                        .add(cameraRight.scale(
+                                halfW * 0.78 - row * halfW * 0.10))
+                        .add(cameraUp.scale(
+                                -row * (height + 0.055)));
+                ribbonLayers(consumer, matrix, normal, center, halfW,
+                        height,
+                        clampF((shownHp - i * HP_PER_BAR) / capacity),
+                        clampF((ghost - i * HP_PER_BAR) / capacity),
+                        alpha);
+            }
+            return;
+        }
         Vec3 pos = e.getPosition(partialTick);
         double bob = Math.sin((mc.level.getGameTime() + partialTick)
                 * 0.15 + e.getId()) * 0.02;
-        double radius = clamp(e.getBbWidth() * 0.78, 0.45,
-                s.boss ? 2.4 : 0.95);
-        double band = clamp(radius * 0.20, 0.085, 0.30);
-        double thick = clamp(radius * 0.11, 0.05, 0.13);
-        // fix308: billboard arc facing the player -- the ribbon
-        // plane is the camera's right/up plane, centred just over
-        // the head, so the gauge always presents its full face.
-        double span = s.boss ? BOSS_ARC_SPAN : ARC_SPAN;
-        Vec3 center = pos.add(0, e.getBbHeight()
-                + (s.boss ? 0.30 : 0.22) + bob, 0).subtract(camera);
-
-        int bars = s.boss
-                ? Math.max(1, (int) Math.ceil(maxHp / HP_PER_BAR)) : 1;
-        for (int i = 0; i < bars; i++) {
-            float capacity = s.boss
-                    ? Math.min(HP_PER_BAR, maxHp - i * HP_PER_BAR) : maxHp;
-            float frac = s.boss
-                    ? clampF((shownHp - i * HP_PER_BAR) / capacity)
-                    : clampF(shownHp / maxHp);
-            float ghostFrac = s.boss
-                    ? clampF((ghost - i * HP_PER_BAR) / capacity)
-                    : clampF(ghost / maxHp);
-            // Boss bars are concentric arcs (outer = later bars).
-            double radiusH = radius + i * (band + 0.05);
-            gaugeLayers(consumer, matrix, normal, center, radiusH,
-                    radiusH * ARC_RISE, band, thick, span, frac,
-                    ghostFrac, alpha);
-        }
+        double halfW = clamp(e.getBbWidth() * 0.85, 0.50, 1.05);
+        double height = clamp(halfW * 0.17, 0.09, 0.20);
+        Vec3 center = pos.add(0, e.getBbHeight() + 0.30 + bob, 0)
+                .subtract(camera);
+        ribbonLayers(consumer, matrix, normal, center, halfW, height,
+                clampF(shownHp / maxHp), clampF(ghost / maxHp), alpha);
     }
 
     /**
-     * One gauge = white outline underlay, dark track, pale ghost,
-     * coloured fill, each a slightly raised extruded ribbon so the
-     * layers never z-fight.
+     * fix311 angular SAO ribbon (reference image-e194cc65.png):
+     * white outline underlay, dark track, pale ghost, coloured
+     * fill with a glossy highlight stripe, silver cap at the
+     * slanted left end and a folded tab at the right end. Fill
+     * is anchored at the player's right and drains from the
+     * left (fix310 direction). Local coords: x in half-widths,
+     * y in half-heights; the bar body is the trapezoid
+     * (-0.84,1)-(0.88,1)-(0.80,-1)-(-1.00,-1).
      */
-    private static void gaugeLayers(VertexConsumer consumer,
-                                    Matrix4f matrix, Matrix3f normal,
-                                    Vec3 center, double radiusH,
-                                    double radiusV, double band,
-                                    double thick, double span,
-                                    float frac, float ghostFrac,
-                                    float alpha) {
-        // Layers step toward the camera (outline farthest, fill
-        // nearest) so the facing faces never z-fight.
-        arcRibbon3D(consumer, matrix, normal,
-                center.add(cameraForward.scale(0.012)), radiusH,
-                radiusV, band + 0.035, thick + 0.02, span, 1.0F,
-                0xFFFFFF, alpha * 0.95F);
-        arcRibbon3D(consumer, matrix, normal, center, radiusH,
-                radiusV, band, thick, span, 1.0F,
-                0x20262B, alpha * 0.88F);
+    private static void ribbonLayers(VertexConsumer consumer,
+                                     Matrix4f matrix, Matrix3f normal,
+                                     Vec3 center, double halfW,
+                                     double height, float frac,
+                                     float ghostFrac, float alpha) {
+        double halfH = height / 2.0;
+        double thick = 0.045;
+        // Outline: full silhouette (body + fold) expanded, behind.
+        ribbonShape(consumer, matrix, normal,
+                center.add(cameraForward.scale(0.014)), halfW, halfH,
+                1.0F, 0xFFFFFF, alpha * 0.95F, thick, 1.05, 1.45, true);
+        // Track.
+        ribbonShape(consumer, matrix, normal, center, halfW, halfH,
+                1.0F, 0x20262B, alpha * 0.88F, thick, 1.0, 1.0, false);
         if (ghostFrac > frac) {
-            arcRibbon3D(consumer, matrix, normal,
-                    center.add(cameraForward.scale(-0.006)), radiusH,
-                    radiusV, band * 0.92, thick, span, ghostFrac,
-                    0xD8E8EC, alpha * 0.9F);
+            ribbonShape(consumer, matrix, normal,
+                    center.add(cameraForward.scale(-0.007)), halfW,
+                    halfH * 0.88, ghostFrac, 0xD8E8EC, alpha * 0.9F,
+                    thick, 1.0, 1.0, false);
         }
         if (frac > 0.0F) {
-            arcRibbon3D(consumer, matrix, normal,
-                    center.add(cameraForward.scale(-0.012)), radiusH,
-                    radiusV, band * 0.92, thick, span, frac,
-                    hpColor(frac) & 0x00FFFFFF, alpha);
+            ribbonShape(consumer, matrix, normal,
+                    center.add(cameraForward.scale(-0.014)), halfW,
+                    halfH * 0.88, frac, hpColor(frac) & 0x00FFFFFF,
+                    alpha, thick, 1.0, 1.0, true);
         }
+        // Silver cap over the slanted left end, always visible.
+        polyPrism(consumer, matrix, normal,
+                center.add(cameraForward.scale(-0.020)), halfW, halfH,
+                new double[][] { { -0.84, 1 }, { -0.66, 1 },
+                        { -0.82, -1 }, { -1.00, -1 } },
+                0xC9D4DC, alpha, thick, 1.0, 1.0);
     }
 
-    /**
-     * Extruded annulus segment in the camera-facing plane
-     * (fix308): front, back, outer and inner faces with simple
-     * per-face shading, band width and thickness tapering toward
-     * both ends of the full arc. The arc is centred on the
-     * camera-up direction. fix310: fill is anchored at the
-     * player's right end and drains from the left (horizontal
-     * mirror of fix308), and the arc bows toward the camera so
-     * its curved middle is nearest the player and the arc reads
-     * from this side. {@code frac} 1 = whole arc.
-     */
-    private static void arcRibbon3D(VertexConsumer consumer,
+    /** Body trapezoid clipped to frac (right-anchored), plus the
+     *  folded right tab and highlight when {@code decorated}. */
+    private static void ribbonShape(VertexConsumer consumer,
                                     Matrix4f matrix, Matrix3f normal,
-                                    Vec3 center, double radiusH,
-                                    double radiusV, double band,
-                                    double thick, double span,
-                                    float frac, int rgb, float alpha) {
+                                    Vec3 center, double halfW,
+                                    double halfH, float frac, int rgb,
+                                    float alpha, double thick,
+                                    double expandX, double expandY,
+                                    boolean decorated) {
         if (frac <= 0.0F || alpha <= 0.01F) {
             return;
         }
+        double f = Math.min(1.0F, frac);
+        double cutTop = 0.88 - f * (0.88 + 0.84);
+        double cutBot = 0.80 - f * (0.80 + 1.00);
+        polyPrism(consumer, matrix, normal, center, halfW, halfH,
+                new double[][] { { cutTop, 1 }, { 0.88, 1 },
+                        { 0.80, -1 }, { cutBot, -1 } },
+                rgb, alpha, thick, expandX, expandY);
+        if (!decorated) {
+            return;
+        }
+        // Folded tab curling up at the right end + silver underside.
+        polyPrism(consumer, matrix, normal, center, halfW, halfH,
+                new double[][] { { 0.82, 0.90 }, { 0.94, 1.35 },
+                        { 1.04, 0.95 }, { 0.90, 0.45 } },
+                rgb, alpha, thick, expandX, expandY);
+        polyPrism(consumer, matrix, normal,
+                center.add(cameraForward.scale(-0.004)), halfW, halfH,
+                new double[][] { { 0.90, 0.45 }, { 1.04, 0.95 },
+                        { 0.98, 0.25 }, { 0.84, -0.05 } },
+                0xAEBCC6, alpha, thick, expandX, expandY);
+        // Glossy highlight stripe along the top of the fill.
+        if (f > 0.06F) {
+            polyPrism(consumer, matrix, normal,
+                    center.add(cameraForward.scale(-0.006)), halfW,
+                    halfH, new double[][] {
+                            { cutTop + 0.10, 0.82 }, { 0.84, 0.82 },
+                            { 0.83, 0.48 }, { cutTop + 0.07, 0.48 } },
+                    0xFFFFFF, alpha * 0.45F, thick * 0.5,
+                    expandX, expandY);
+        }
+    }
+
+    /** Extruded polygon prism in the camera right/up plane. */
+    private static void polyPrism(VertexConsumer consumer,
+                                  Matrix4f matrix, Matrix3f normal,
+                                  Vec3 center, double halfW,
+                                  double halfH, double[][] pts, int rgb,
+                                  float alpha, double thick,
+                                  double expandX, double expandY) {
         int a = (int) Math.round(255 * Math.min(1.0F, alpha));
         int r = (rgb >> 16) & 0xFF;
         int gr = (rgb >> 8) & 0xFF;
         int b = rgb & 0xFF;
-        // Angle in the right/up plane, 90 degrees = straight up
-        // on screen; fix310: start at the right end and fill
-        // toward the left, so the remaining HP sits on the
-        // player's right and drains from the left.
-        double start = Math.PI / 2.0 - span / 2.0;
-        double end = start + span * Math.min(1.0F, frac);
-        int segments = Math.max(6, (int) Math.round(40 * frac));
-        // How far the arc's middle bows toward the player
-        // (fix310), so the curved part is visible from this side
-        // and the ends recede behind it.
-        double bowDepth = clamp(radiusH * 0.38, 0.12, 0.60);
-        // Ring points per step: outer-front, inner-front,
-        // outer-back, inner-back (front = toward the player).
-        Vec3[][] ring = new Vec3[segments + 1][4];
-        for (int i = 0; i <= segments; i++) {
-            double t = (double) i / segments;
-            double angle = start + (end - start) * t;
-            // Position along the full arc measured from its left
-            // end, so taper and bow stay put as the fill drains.
-            double u = 1.0 - frac + frac * t;
-            double taper = 0.45 + 0.55
-                    * Math.pow(Math.sin(Math.PI * u), 0.7);
-            double halfBand = band * taper / 2.0;
-            double halfThick = thick * taper / 2.0;
-            double cos = Math.cos(angle);
-            double sin = Math.sin(angle);
-            Vec3 base = center
-                    .add(cameraRight.scale(cos * radiusH))
-                    .add(cameraUp.scale(sin * radiusV))
-                    .add(cameraForward.scale(
-                            -bowDepth * Math.sin(Math.PI * u)));
-            Vec3 radial = cameraRight.scale(cos)
-                    .add(cameraUp.scale(sin)).normalize();
-            Vec3 outer = base.add(radial.scale(halfBand));
-            Vec3 inner = base.add(radial.scale(-halfBand));
-            Vec3 front = cameraForward.scale(-halfThick);
-            Vec3 back = cameraForward.scale(halfThick);
-            ring[i][0] = outer.add(front);
-            ring[i][1] = inner.add(front);
-            ring[i][2] = outer.add(back);
-            ring[i][3] = inner.add(back);
+        int n = pts.length;
+        Vec3[] front = new Vec3[n];
+        Vec3[] back = new Vec3[n];
+        for (int i = 0; i < n; i++) {
+            double x = pts[i][0] * expandX
+                    + Math.signum(pts[i][0]) * (expandX - 1.0) * 0.4;
+            double y = pts[i][1] * expandY;
+            Vec3 base = center.add(cameraRight.scale(x * halfW))
+                    .add(cameraUp.scale(y * halfH));
+            front[i] = base.add(cameraForward.scale(-thick / 2.0));
+            back[i] = base.add(cameraForward.scale(thick / 2.0));
         }
-        for (int i = 0; i < segments; i++) {
-            Vec3[] p = ring[i];
-            Vec3[] q = ring[i + 1];
-            quad(consumer, matrix, normal, p[0], q[0], q[1], p[1],
-                    r, gr, b, a, 1.0F);   // front, brightest
-            quad(consumer, matrix, normal, p[2], q[2], q[0], p[0],
-                    r, gr, b, a, 0.72F);  // outer side
-            quad(consumer, matrix, normal, p[1], q[1], q[3], p[3],
-                    r, gr, b, a, 0.55F);  // inner side
-            quad(consumer, matrix, normal, p[3], q[3], q[2], p[2],
-                    r, gr, b, a, 0.40F);  // back
+        for (int i = 1; i + 1 < n; i++) {
+            tri(consumer, matrix, normal, front[0], front[i],
+                    front[i + 1], r, gr, b, a, 1.0F);
+            tri(consumer, matrix, normal, back[0], back[i + 1],
+                    back[i], r, gr, b, a, 0.40F);
         }
-        // End caps.
-        Vec3[] first = ring[0];
-        Vec3[] last = ring[segments];
-        quad(consumer, matrix, normal, first[0], first[1], first[3],
-                first[2], r, gr, b, a, 0.8F);
-        quad(consumer, matrix, normal, last[1], last[0], last[2],
-                last[3], r, gr, b, a, 0.8F);
+        for (int i = 0; i < n; i++) {
+            int j = (i + 1) % n;
+            quad(consumer, matrix, normal, front[i], front[j], back[j],
+                    back[i], r, gr, b, a, 0.65F);
+        }
+    }
+
+    /** One shaded triangle, both windings. */
+    private static void tri(VertexConsumer consumer, Matrix4f matrix,
+                            Matrix3f normal, Vec3 v0, Vec3 v1, Vec3 v2,
+                            int r, int gr, int b, int alpha, float shade) {
+        int sr = Math.min(255, (int) (r * shade));
+        int sg = Math.min(255, (int) (gr * shade));
+        int sb = Math.min(255, (int) (b * shade));
+        Vec3[] tri = { v0, v1, v2 };
+        for (int flip = 0; flip < 2; flip++) {
+            for (int v = 0; v < 3; v++) {
+                Vec3 c = tri[flip == 0 ? v : 2 - v];
+                consumer.vertex(matrix, (float) c.x, (float) c.y,
+                                (float) c.z)
+                        .color(sr, sg, sb, alpha)
+                        .uv(0.0F, 0.0F)
+                        .overlayCoords(OverlayTexture.NO_OVERLAY)
+                        .uv2(0xF000F0)
+                        .normal(normal, 0.0F, 1.0F, 0.0F)
+                        .endVertex();
+            }
+        }
     }
 
     /** One shaded quad, both windings (no culling surprises). */
@@ -427,35 +469,29 @@ public final class EnemyHpBar {
         }
     }
 
-    /** Small red cursor diamonds over the gauges (no name). */
+    /** Red cursor diamonds over normal gauges + boss HUD. */
     private static void drawCursors(GuiGraphics g, float partialTick,
                                     int screenWidth, int screenHeight) {
         Minecraft mc = Minecraft.getInstance();
         if (hidden(mc) || projection == null || modelView == null) {
             return;
         }
+        boolean bossShown = false;
         for (Shown s : collectShown(mc)) {
+            if (s.boss) {
+                if (!bossShown) {
+                    drawBossHud(g, mc, s, partialTick, screenWidth);
+                    bossShown = true;
+                }
+                continue;
+            }
             LivingEntity e = s.entity;
             float alpha = fade(s);
             if (alpha <= 0.02F) {
                 continue;
             }
             Vec3 pos = e.getPosition(partialTick);
-            int bars = s.boss ? Math.max(1, (int) Math.ceil(
-                    Math.max(1.0F, e.getMaxHealth()) / HP_PER_BAR)) : 1;
-            double radius = clamp(e.getBbWidth() * 0.78, 0.45,
-                    s.boss ? 2.4 : 0.95);
-            double band = clamp(radius * 0.20, 0.085, 0.30);
-            // Top of the outermost facing arc, along camera up;
-            // fix310: the arc middle bows toward the player, so
-            // the cursor follows it toward the camera too.
-            double outerRadius = radius + (bars - 1) * (band + 0.05);
-            double arcTop = outerRadius * ARC_RISE + 0.28;
-            Vec3 topWorld = pos.add(0, e.getBbHeight()
-                    + (s.boss ? 0.30 : 0.22), 0)
-                    .add(cameraUp.scale(arcTop))
-                    .add(cameraForward.scale(
-                            -clamp(outerRadius * 0.38, 0.12, 0.60)));
+            Vec3 topWorld = pos.add(0, e.getBbHeight() + 0.58, 0);
             double[] top = project(topWorld,
                     screenWidth, screenHeight);
             if (top == null || top[0] < -40 || top[0] > screenWidth + 40
@@ -464,11 +500,40 @@ public final class EnemyHpBar {
             }
             double bob = Math.sin((mc.level.getGameTime() + partialTick)
                     * 0.15 + e.getId()) * 1.0;
-            int cursorY = (int) Math.round(top[1] + bob);
-            int cursorSize = s.boss ? 4 : 3;
-            diamond(g, (int) Math.round(top[0]), cursorY, cursorSize,
-                    alpha);
+            diamond(g, (int) Math.round(top[0]),
+                    (int) Math.round(top[1] + bob), 3, alpha);
         }
+    }
+
+    /**
+     * fix311 boss name + cursor over the head (front reference
+     * image-88747b70.png); the bars themselves are world ribbons
+     * extending to the right (drawGauge3D).
+     */
+    private static void drawBossHud(GuiGraphics g, Minecraft mc,
+                                    Shown s, float partialTick,
+                                    int screenWidth) {
+        LivingEntity e = s.entity;
+        float alpha = fade(s);
+        if (alpha <= 0.02F) {
+            return;
+        }
+        Vec3 pos = e.getPosition(partialTick);
+        double bob = Math.sin((mc.level.getGameTime() + partialTick)
+                * 0.15 + e.getId()) * 0.02;
+        Vec3 nameWorld = pos.add(0, e.getBbHeight() + 1.95 + bob, 0);
+        double[] at = project(nameWorld, screenWidth,
+                mc.getWindow().getGuiScaledHeight());
+        if (at == null) {
+            return;
+        }
+        String name = e.getDisplayName().getString();
+        int nameW = mc.font.width(name);
+        int nameX = (int) Math.round(at[0] - nameW / 2.0);
+        int nameY = (int) Math.round(at[1]);
+        diamond(g, (int) Math.round(at[0]), nameY - 14, 4, alpha);
+        g.drawString(mc.font, name, nameX, nameY,
+                withAlpha(0xFFFFFFFF, alpha), true);
     }
 
     /**
