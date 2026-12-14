@@ -613,6 +613,12 @@ public class BossEntity extends Monster {
         if (!drop.isEmpty()) {
             this.spawnAtLocation(drop);
         }
+        // fix408: イルファングはカタナも確定ドロップ（1個、
+        // ドロップ増加の影響なし。コート・オブ・ミッドナイトと合わせて）。
+        if (kind == Kind.ILLFANG) {
+            this.spawnAtLocation(new ItemStack(
+                    com.example.saomod.ModSaopItems.KATANA.get()));
+        }
         // fix330: bosses also pay out credits like kit bosses.
         this.spawnAtLocation(new ItemStack(ModItems.CREDIT.get(),
                 100 + random.nextInt(100 + looting * 20)));
