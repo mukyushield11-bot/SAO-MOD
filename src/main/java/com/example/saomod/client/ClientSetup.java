@@ -1631,11 +1631,28 @@ public class ClientSetup {
 
     private static void onRenderHand(RenderHandEvent event) {
         Minecraft mc = Minecraft.getInstance();
-        GunItem gun = heldGun(mc);
-        if (gun == null || event.getHand() != InteractionHand.MAIN_HAND
-                || mc.player == null
+        if (mc.player == null
                 || mc.options.getCameraType()
                         != net.minecraft.client.CameraType.FIRST_PERSON) {
+            return;
+        }
+        // fix346: offhand pistol (dual pistols) mirrors the main
+        // gun's low corner pose (see below) so both sit in the
+        // lower corners and the centre of the screen stays open.
+        if (event.getHand() == InteractionHand.OFF_HAND) {
+            if (mc.player.getOffhandItem().getItem()
+                    instanceof GunItem offGun
+                    && offGun.gunClass()
+                            != GunItem.GunClass.LIGHTBLADE) {
+                float offSide = mc.player.getMainArm()
+                        == HumanoidArm.RIGHT ? -1.0F : 1.0F;
+                event.getPoseStack().translate(
+                        offSide * 0.10, -0.10, -0.08);
+            }
+            return;
+        }
+        GunItem gun = heldGun(mc);
+        if (gun == null) {
             return;
         }
         // fix256: cocking pull for this frame (0 when not cycling).
@@ -1667,15 +1684,25 @@ public class ClientSetup {
         drawGunArms(event, mc, gun, cock, reload);
         float side = mc.player.getMainArm() == HumanoidArm.RIGHT
                 ? 1.0F : -1.0F;
-        if (adsBlend > 0.01F) {
-            // Handguns come closer to centre (two-hand grip); long
-            // guns stay right, only lifting toward the eye line.
-            double inward = gun.gunClass() == GunItem.GunClass.HANDGUN
-                    ? 0.34 : 0.18;
-            event.getPoseStack().translate(
-                    -side * inward * adsBlend, 0.08 * adsBlend,
-                    -0.06 * adsBlend + recoilKick * 0.06F);
-        }
+        // fix346: hip pose like the reference screenshot -- the
+        // gun sits low in the right corner (pushed right and
+        // down, a little farther from the camera so it reads
+        // smaller) and the centre of the screen stays open and
+        // easy to see. Raising to ADS blends back to the fix99
+        // pose: handguns come closer to centre (two-hand grip),
+        // long guns stay right, only lifting toward the eye
+        // line; rifle scopes still hide the gun (above).
+        double hip = 1.0 - adsBlend;
+        boolean handgun =
+                gun.gunClass() == GunItem.GunClass.HANDGUN;
+        double hipX = handgun ? 0.09 : 0.14;
+        double hipY = handgun ? -0.09 : -0.12;
+        double inward = handgun ? 0.34 : 0.18;
+        event.getPoseStack().translate(
+                side * hipX * hip - side * inward * adsBlend,
+                hipY * hip + 0.08 * adsBlend,
+                -0.08 * hip - 0.06 * adsBlend
+                        + recoilKick * 0.06F);
         if (cock > 0.01F) {
             // fix256: work the action -- gun pulled back toward the
             // shooter (+z), dipped and canted toward the grip side,
@@ -1734,6 +1761,9 @@ public class ClientSetup {
         float side = player.getMainArm() == HumanoidArm.RIGHT
                 ? 1.0F : -1.0F;
         float raise = adsBlend;
+        // fix346: arms follow the gun into the low corner hip
+        // pose and come back up with ADS (raise).
+        float hip = 1.0F - raise;
         PoseStack pose = event.getPoseStack();
         // Support (left for right-handed) arm first, so the gun model
         // drawn afterwards overlaps the supporting hand.
@@ -1748,12 +1778,12 @@ public class ClientSetup {
             // bolt pull / pump stroke / magazine drop / rack --
             // via the reload pose offsets.
             pose.translate(
-                    side * (-0.34 + 0.30 * raise + 0.09 * cock
-                            + reload.supX()),
-                    -0.98 + 0.30 * raise - 0.07 * cock
-                            + reload.supY(),
-                    -0.72 - 0.22 * raise + 0.28 * cock
-                            + reload.supZ());
+                    side * (-0.34 + 0.30 * raise + 0.10 * hip
+                            + 0.09 * cock + reload.supX()),
+                    -0.98 + 0.30 * raise - 0.09 * hip
+                            - 0.07 * cock + reload.supY(),
+                    -0.72 - 0.22 * raise - 0.05 * hip
+                            + 0.28 * cock + reload.supZ());
             pose.mulPose(Axis.YP.rotationDegrees(
                     side * (-18.0F - 14.0F * raise)));
             pose.mulPose(Axis.ZP.rotationDegrees(
@@ -1776,9 +1806,11 @@ public class ClientSetup {
         // fix306: grip hand mostly holds on, except lever-action
         // where it swings the lever down in an arc.
         pose.translate(
-                side * (0.60 + reload.gripX()),
-                -0.92 + 0.18 * raise - 0.02 * cock + reload.gripY(),
-                -0.58 - 0.10 * raise + recoilKick * 0.04F
+                side * (0.60 + 0.13 * hip + reload.gripX()),
+                -0.92 + 0.18 * raise - 0.11 * hip
+                        - 0.02 * cock + reload.gripY(),
+                -0.58 - 0.10 * raise - 0.06 * hip
+                        + recoilKick * 0.04F
                         + 0.05 * cock + reload.gripZ());
         pose.mulPose(Axis.YP.rotationDegrees(side * 38.0F));
         pose.mulPose(Axis.ZP.rotationDegrees(
