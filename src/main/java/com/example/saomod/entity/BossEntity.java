@@ -606,6 +606,9 @@ public class BossEntity extends Monster {
             default -> new ItemStack(ModItems.SA_CORE.get());
         };
         this.spawnAtLocation(drop);
+        // fix330: bosses also pay out credits like kit bosses.
+        this.spawnAtLocation(new ItemStack(ModItems.CREDIT.get(),
+                100 + random.nextInt(100 + looting * 20)));
     }
 
     @Override

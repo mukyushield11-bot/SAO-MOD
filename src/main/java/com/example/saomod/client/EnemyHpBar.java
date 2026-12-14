@@ -2,6 +2,7 @@ package com.example.saomod.client;
 
 import com.example.saomod.SaoMod;
 import com.example.saomod.entity.BossEntity;
+import com.example.saomod.mobkit.KitMobs;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.ArrayList;
@@ -281,6 +282,10 @@ public final class EnemyHpBar {
                     || (living instanceof Mob mob
                             && mob.getTarget() == mc.player);
             boolean boss = (living instanceof BossEntity)
+                    // fix330: catalog kit floor bosses get the
+                    // name + stacked-bar boss display too.
+                    || (living instanceof KitMobs.Creature kit
+                            && kit.isFloorBoss())
                     || (hostile
                             && living.getMaxHealth() >= FOREIGN_BOSS_HP
                             && !SaoMod.MOD_ID.equals(namespaceOf(living)));

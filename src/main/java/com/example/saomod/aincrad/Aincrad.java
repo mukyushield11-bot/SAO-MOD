@@ -5,10 +5,9 @@ import com.example.saomod.ModItems;
 import com.example.saomod.ModEntities;
 import com.example.saomod.SaoMod;
 import com.example.saomod.entity.BossEntity;
-import com.example.saomod.entity.DemihumanWarriorEntity;
 import com.example.saomod.entity.InsectMobEntity;
-import com.example.saomod.entity.MammalMobEntity;
 import com.example.saomod.entity.SlimeMobEntity;
+import com.example.saomod.mobkit.KitMobs;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
@@ -304,14 +303,18 @@ public class Aincrad {
 
     // ---- fix257 quadrant gates + random quadrant themes -------
     // Floors 1-10 first (user: まず10層まで優先), expanded to
-    // floors 11-20 in fix287. Each quadrant gets a transfer
-    // gate; 20 blocks around it is 圏内.
+    // floors 11-20 in fix287 and to every floor in fix330
+    // (アインクラッド100層まで実装). Quadrant themes now cover
+    // floors 1-100; the transfer gate itself stays one peripheral
+    // gate on floors 2+ (fix307), 20 blocks around it is 圏内.
+    // Island radius/scale are unchanged (160 on floors 1-20, 80
+    // above) so already-generated floors keep their geometry.
 
     /** fix257: safe radius around each quadrant transfer gate. */
     static final int QUADRANT_GATE_SAFE_RADIUS = 20;
 
     private static boolean quadrantGateFloor(int floor) {
-        return floor >= 1 && floor <= 20;
+        return floor >= 1 && floor <= 100;
     }
 
     /**
@@ -501,12 +504,16 @@ public class Aincrad {
     static final int SETTLEMENT_SAFE_RADIUS = 18;
 
     /** Outer settlement centres (fix217 floors 2-10, fix287
-     *  extends them to floors 11-20). */
+     *  extends them to floors 11-20, fix330 to every floor;
+     *  radius-80 floors use closer spots that fit the island). */
     private static List<int[]> settlementCenters(int floor, int cx, int cz) {
         List<int[]> out = new ArrayList<>();
-        if (floor >= 2 && floor <= 20) {
+        if (floor >= 2) {
             int[] sign = QUADRANT_SIGNS[landmarkQuadrant(floor)];
-            for (int[] spot : new int[][]{{70, 34}, {34, 70}}) {
+            int[][] spots = scaleFor(floor) == 2
+                    ? new int[][]{{70, 34}, {34, 70}}
+                    : new int[][]{{38, 20}, {20, 38}};
+            for (int[] spot : spots) {
                 out.add(new int[]{cx + sign[0] * spot[0],
                         cz + sign[1] * spot[1]});
             }
@@ -1332,7 +1339,7 @@ public class Aincrad {
         scatter(level, floor, cx, cz, s, random);
         buildFeature(level, floor, cx, cz, s, random);
         buildLandmark(level, floor, cx, cz, s, random);
-        if (floor >= 2 && floor <= 20) {
+        if (floor >= 2) {
             buildFloorSettlements(level, floor, cx, cz, s);
         }
         // fix195: fill the widened island with outer districts,
@@ -1450,7 +1457,10 @@ public class Aincrad {
         int chosen = peripheralGateQuadrant(floor);
         int[] gate = peripheralGateCenter(floor, cx, cz);
         buildGateAt(level, floor, chosen, gate[0], gate[1]);
-        if (quadrantGateFloor(floor)) {
+        // fix330: only floors 2-20 ever had four quadrant gates
+        // to clear; floors 21+ gained quadrant themes only, so
+        // never clear plots there (player builds).
+        if (floor <= 20) {
             for (int q = 0; q < 4; q++) {
                 if (q == chosen) {
                     continue;
@@ -3587,7 +3597,9 @@ public class Aincrad {
     private static void buildFloorSettlements(ServerLevel level, int floor,
                                               int cx, int cz, Style s) {
         int[] sign = QUADRANT_SIGNS[landmarkQuadrant(floor)];
-        int[][] spots = {{70, 34}, {34, 70}};
+        // fix330: same centres the safe-zone check uses (closer
+        // spots on radius-80 floors 21-100).
+        List<int[]> spots = settlementCenters(floor, cx, cz);
         Block banner = switch (floor) {
             case 2 -> Blocks.BROWN_BANNER;
             case 3 -> Blocks.GREEN_BANNER;
@@ -3597,11 +3609,17 @@ public class Aincrad {
             case 7 -> Blocks.LIME_BANNER;
             case 8 -> Blocks.WHITE_BANNER;
             case 9 -> Blocks.PURPLE_BANNER;
-            default -> Blocks.RED_BANNER;
+            // fix330: floors 21+ banner follows the band theme.
+            default -> new Block[]{Blocks.GREEN_BANNER,
+                    Blocks.BROWN_BANNER, Blocks.LIME_BANNER,
+                    Blocks.BLUE_BANNER, Blocks.CYAN_BANNER,
+                    Blocks.GRAY_BANNER, Blocks.YELLOW_BANNER,
+                    Blocks.PURPLE_BANNER, Blocks.ORANGE_BANNER,
+                    Blocks.RED_BANNER}[bandFor(floor)];
         };
-        for (int i = 0; i < spots.length; i++) {
-            int x = cx + sign[0] * spots[i][0];
-            int z = cz + sign[1] * spots[i][1];
+        for (int i = 0; i < spots.size(); i++) {
+            int x = spots.get(i)[0];
+            int z = spots.get(i)[1];
             if (floor == 3) {
                 buildHollowTree(level, x, z, s);
                 buildHollowTree(level, x + sign[0] * 10, z + 6, s);
@@ -4761,7 +4779,8 @@ public class Aincrad {
         }
         if (floor == 1) {
             buildIllfangHall(level, g, ax, az, arenaR);
-        } else if (floor >= 2 && floor <= 20) {
+        } else if (floor >= 2) {
+            // fix330: themed boss hall on every floor 2-100.
             buildBossHall(level, floor, g, ax, az, arenaR, s);
         }
         buildDungeonMaze(level, floor, g, s, arenaWall);
@@ -5786,7 +5805,12 @@ public class Aincrad {
 
     // ---- bosses ----------------------------------------------------
 
-    /** Named boss per canonical floor; other floors cycle the roster. */
+    /**
+     * Hand-built boss for the ten canonical floors; every other
+     * floor uses its catalog kit boss (fix330, Boss100 pack --
+     * one named boss per floor, no more roster cycling).
+     * Returns null when the kit boss should be summoned.
+     */
     static RegistryObject<EntityType<BossEntity>> bossTypeFor(int floor) {
         return switch (floor) {
             case 1 -> ModEntities.ILLFANG_KOBOLD_LORD;
@@ -5799,15 +5823,16 @@ public class Aincrad {
             case 90 -> ModEntities.FATAL_SCYTHE;
             case 95 -> ModEntities.ABYSSAL_HORROR;
             case 100 -> ModEntities.INCARNATE_OF_RADIUS;
-            default -> {
-                List<RegistryObject<EntityType<BossEntity>>> cycle = List.of(
-                        ModEntities.ILLFANG_KOBOLD_LORD, ModEntities.KAGACHI_SAMURAI_LORD,
-                        ModEntities.GLEAM_EYES, ModEntities.SKULL_REAPER,
-                        ModEntities.NICHOLAS_RENEGADE, ModEntities.XRPHAN_WHITE_WYRM,
-                        ModEntities.SWORD_GOLEM, ModEntities.FATAL_SCYTHE);
-                yield cycle.get((floor - 1) % cycle.size());
-            }
+            default -> null;
         };
+    }
+
+    private static boolean isFloorBossMob(Mob mob, int floor) {
+        return mob.isAlive()
+                && mob.getPersistentData().getInt(TAG_FLOOR) == floor
+                && (mob instanceof BossEntity
+                        || (mob instanceof KitMobs.Creature kit
+                                && kit.isFloorBoss()));
     }
 
     public static boolean summonFloorBoss(ServerPlayer player, int floor) {
@@ -5815,15 +5840,23 @@ public class Aincrad {
         BlockPos c = center(floor);
         int[] arenaPos = arenaCenter(floor, c.getX(), c.getZ());
         BlockPos arena = new BlockPos(arenaPos[0], SURFACE_Y + 1, arenaPos[1]);
-        boolean alive = !level.getEntitiesOfClass(BossEntity.class,
+        boolean alive = !level.getEntitiesOfClass(Mob.class,
                 new AABB(arena).inflate(40),
-                e -> e.isAlive()
-                        && e.getPersistentData().getInt(TAG_FLOOR) == floor).isEmpty();
+                e -> isFloorBossMob(e, floor)).isEmpty();
         if (alive) {
             player.sendSystemMessage(Component.literal("§cボスは既に出現している"));
             return false;
         }
-        BossEntity boss = bossTypeFor(floor).get().create(level);
+        // fix330: canonical floors keep their hand-built boss,
+        // the other 90 floors summon their catalog kit boss.
+        Mob boss;
+        RegistryObject<EntityType<BossEntity>> fixed = bossTypeFor(floor);
+        if (fixed != null) {
+            boss = fixed.get().create(level);
+        } else {
+            KitMobs.Spec spec = KitMobs.bossForFloor(floor);
+            boss = spec == null ? null : spec.type().get().create(level);
+        }
         if (boss == null) {
             return false;
         }
@@ -5863,7 +5896,12 @@ public class Aincrad {
 
     @SubscribeEvent
     public static void onBossDeath(LivingDeathEvent event) {
-        if (!(event.getEntity() instanceof BossEntity boss)
+        // fix330: kit floor bosses drive the same progression
+        // as the hand-built BossEntity roster.
+        if (!(event.getEntity() instanceof Mob boss)
+                || !(boss instanceof BossEntity
+                        || (boss instanceof KitMobs.Creature kit
+                                && kit.isFloorBoss()))
                 || !(boss.level() instanceof ServerLevel level)
                 || !isAincrad(level)) {
             return;
@@ -5983,248 +6021,182 @@ public class Aincrad {
 
     // ---- floor enemies (Aincrad-only) ------------------------------
 
-    /**
-     * Larger per-band pools; each floor picks a rotated trio.
-     * fix251: pools follow the band terrain theme.
-     */
     private static EntityType<?> slime(SlimeMobEntity.Kind kind) {
         return ModEntities.slime(kind).get();
     }
 
     /**
-     * fix276: slime lords (《主》) are not in the regular pools;
-     * spawnFloorMobs swaps a field spawn for the theme's lord at
-     * 2% on floors 3+. Index = band / quadrant theme.
+     * fix330: catalog placement -- every monster on its own
+     * floor. The 1,300-monster catalog assigns exactly 12 field
+     * monsters (3 families x 4 variants) plus 1 floor boss to
+     * each floor; the pool is those 12, weighted by variant
+     * (base common, regional, armoured, named rare). Kit packs
+     * supply 1,096 of them through KitMobs, the insect families
+     * through InsectMobEntity (fix290, same catalog floors).
+     * The old vanilla band pools and the skin/fur demihuman and
+     * mammal pools are superseded by the kit versions; those
+     * entities stay registered for spawn eggs / existing worlds.
+     * Runtime only (registry objects resolve here, never in
+     * <clinit>; see fix282).
      */
-    private static final SlimeMobEntity.Kind[] LORD_BY_THEME = {
-        SlimeMobEntity.Kind.SKY_LORD_SLIME,      // 草原・森林
-        SlimeMobEntity.Kind.GLACIER_LORD_SLIME,  // 岩山・牧草地
-        SlimeMobEntity.Kind.BOG_LORD_SLIME,      // 巨大樹林
-        SlimeMobEntity.Kind.SALT_LORD_SLIME,     // 水路・湖
-        SlimeMobEntity.Kind.CAVERN_LORD_SLIME,   // 古代遺跡
-        SlimeMobEntity.Kind.CAVERN_LORD_SLIME,   // 迷宮
-        SlimeMobEntity.Kind.BOG_LORD_SLIME,      // 竹林・和風集落
-        SlimeMobEntity.Kind.BOG_LORD_SLIME,      // 湿地・毒沼
-        SlimeMobEntity.Kind.SALT_LORD_SLIME,     // 荒野・峡谷
-        SlimeMobEntity.Kind.CALDERA_LORD_SLIME,  // 火山・竜の巣
-    };
-
-    // fix282: built lazily on first use, NOT in <clinit>. Aincrad is
-    // an @Mod.EventBusSubscriber, so AutomaticEventSubscriber runs
-    // Class.forName during CONSTRUCT, before entity registration;
-    // a static initializer calling RegistryObject.get() threw "Registry Object not present:
-    // saomod:poison_slime" and crashed mod loading with
-    // ExceptionInInitializerError. mobTypesFor* only run at runtime,
-    // after registration, so first-use construction is safe.
-    private static EntityType<?>[][] bandPools;
-
-    private static EntityType<?>[][] bandPools() {
-        if (bandPools == null) {
-            bandPools = new EntityType<?>[][]{
-        // 草原・森林 (fix276: ポイズン / クラウド)
-        {EntityType.ZOMBIE, EntityType.SKELETON, EntityType.SPIDER,
-         slime(SlimeMobEntity.Kind.POISON_SLIME),
-         slime(SlimeMobEntity.Kind.CLOUD_SLIME), EntityType.WITCH},
-        // 岩山・牧草地 (fix276: ソルト / ジオード / アイス)
-        {EntityType.PILLAGER, slime(SlimeMobEntity.Kind.SALT_SLIME),
-         slime(SlimeMobEntity.Kind.GEODE_SLIME),
-         slime(SlimeMobEntity.Kind.ICE_SLIME),
-         EntityType.SPIDER, EntityType.VINDICATOR},
-        // 巨大樹林 (fix276: ポイズン / スラッジ / キュムラス)
-        {EntityType.SPIDER, EntityType.CAVE_SPIDER,
-         slime(SlimeMobEntity.Kind.POISON_SLIME),
-         slime(SlimeMobEntity.Kind.SLUDGE_SLIME),
-         slime(SlimeMobEntity.Kind.CUMULUS_SLIME), EntityType.WITCH},
-        // 水路・湖 (fix276: ブライン / アクア / ソルト)
-        {EntityType.DROWNED, slime(SlimeMobEntity.Kind.BRINE_SLIME),
-         slime(SlimeMobEntity.Kind.AQUA_SLIME), EntityType.WITCH,
-         EntityType.SPIDER, slime(SlimeMobEntity.Kind.SALT_SLIME)},
-        // 古代遺跡 (fix276: クリスタル / ジオード / メタル)
-        {EntityType.HUSK, slime(SlimeMobEntity.Kind.CRYSTAL_SLIME),
-         slime(SlimeMobEntity.Kind.GEODE_SLIME),
-         slime(SlimeMobEntity.Kind.METAL_SLIME),
-         EntityType.SKELETON, EntityType.SILVERFISH},
-        // 迷宮 (fix276: メタル / クリスタル / アメジスト)
-        {EntityType.SKELETON, slime(SlimeMobEntity.Kind.METAL_SLIME),
-         slime(SlimeMobEntity.Kind.CRYSTAL_SLIME),
-         EntityType.CAVE_SPIDER,
-         slime(SlimeMobEntity.Kind.AMETHYST_SLIME),
-         EntityType.VINDICATOR},
-        // 竹林・和風集落 (fix276: ポイズン / マイア)
-        {EntityType.SPIDER, slime(SlimeMobEntity.Kind.POISON_SLIME),
-         EntityType.ZOMBIE, EntityType.PILLAGER, EntityType.WITCH,
-         slime(SlimeMobEntity.Kind.MIRE_SLIME)},
-        // 湿地・毒沼 (fix276: スラッジ系)
-        {EntityType.WITCH, slime(SlimeMobEntity.Kind.SLUDGE_SLIME),
-         slime(SlimeMobEntity.Kind.MIRE_SLIME),
-         slime(SlimeMobEntity.Kind.POISON_SLIME), EntityType.DROWNED,
-         slime(SlimeMobEntity.Kind.STATIC_SLUDGE_SLIME)},
-        // 荒野・峡谷 (fix276: ソルト系 / メタル)
-        {EntityType.HUSK, slime(SlimeMobEntity.Kind.SALT_SLIME),
-         EntityType.PILLAGER, EntityType.VINDICATOR,
-         slime(SlimeMobEntity.Kind.STATIC_SALT_SLIME),
-         slime(SlimeMobEntity.Kind.METAL_SLIME)},
-        // 火山・竜の巣 (fix276: マグマ系)
-        {EntityType.BLAZE, slime(SlimeMobEntity.Kind.MAGMA_SLIME),
-         slime(SlimeMobEntity.Kind.LAVA_SLIME),
-         EntityType.WITHER_SKELETON,
-         slime(SlimeMobEntity.Kind.ARMORED_MAGMA_SLIME),
-         EntityType.ENDERMAN},
-            };
+    private static void addWeighted(List<EntityType<?>> out,
+                                    EntityType<?> type, int variant) {
+        int weight = variant == 0 ? 4
+                : variant == 1 ? 2 : 1;
+        for (int i = 0; i < weight; i++) {
+            out.add(type);
         }
-        return bandPools;
     }
 
-    private static EntityType<?>[] mobTypesFor(int floor) {
-        EntityType<?>[] known = switch (floor) {
-            // fix228: floor 1 = ダイアウルフ (forest/plains) +
-            // アクアスライム (plains/water). コボルト is boss-room
-            // only (Illfang sentinels), never field-spawned.
-            case 1 -> new EntityType<?>[]{ModEntities.DIRE_WOLF.get(),
-                    ModEntities.DIRE_WOLF.get(),
-                    slime(SlimeMobEntity.Kind.AQUA_SLIME)};
-            case 2 -> new EntityType<?>[]{EntityType.VINDICATOR, EntityType.PILLAGER, EntityType.ZOMBIE}; // トーラス族
-            case 3 -> new EntityType<?>[]{EntityType.SPIDER, EntityType.CAVE_SPIDER, EntityType.WITCH};
-            case 4 -> new EntityType<?>[]{EntityType.DROWNED, EntityType.SKELETON, EntityType.ZOMBIE};
-            case 5 -> new EntityType<?>[]{EntityType.HUSK, EntityType.SKELETON, EntityType.ZOMBIE};
-            case 6 -> new EntityType<?>[]{EntityType.SILVERFISH, EntityType.SPIDER, EntityType.WITCH};
-            case 7 -> new EntityType<?>[]{EntityType.SPIDER, EntityType.ZOMBIE, EntityType.SKELETON};
-            case 8 -> new EntityType<?>[]{EntityType.ZOMBIE, EntityType.SPIDER, EntityType.SKELETON};
-            case 9 -> new EntityType<?>[]{EntityType.CAVE_SPIDER, EntityType.SILVERFISH, EntityType.SKELETON};
-            case 10 -> new EntityType<?>[]{EntityType.VINDICATOR, EntityType.PILLAGER, EntityType.SKELETON};
-            case 11 -> new EntityType<?>[]{EntityType.ZOMBIE, EntityType.SKELETON, EntityType.CREEPER};
-            case 19 -> new EntityType<?>[]{EntityType.ZOMBIE_VILLAGER, EntityType.SKELETON, EntityType.WITCH};
-            case 20 -> new EntityType<?>[]{EntityType.SPIDER, EntityType.CAVE_SPIDER, EntityType.SILVERFISH};
-            case 28 -> new EntityType<?>[]{EntityType.SKELETON, EntityType.ZOMBIE, EntityType.PILLAGER};
-            case 27 -> new EntityType<?>[]{EntityType.SKELETON, EntityType.CAVE_SPIDER, EntityType.ZOMBIE};
-            case 35 -> new EntityType<?>[]{EntityType.ZOMBIE, EntityType.SPIDER, EntityType.WITCH};
-            case 39, 59 -> new EntityType<?>[]{EntityType.ZOMBIE, EntityType.SPIDER, EntityType.PILLAGER};
-            case 47 -> new EntityType<?>[]{EntityType.SPIDER, EntityType.WITCH, EntityType.ZOMBIE};
-            case 48, 49, 57 -> new EntityType<?>[]{EntityType.PILLAGER, EntityType.ZOMBIE, EntityType.SKELETON};
-            case 50 -> new EntityType<?>[]{EntityType.VINDICATOR, EntityType.PILLAGER, EntityType.WITCH};
-            case 56 -> new EntityType<?>[]{EntityType.PILLAGER, EntityType.VINDICATOR, EntityType.SKELETON};
-            case 61 -> new EntityType<?>[]{EntityType.VINDICATOR, EntityType.EVOKER, EntityType.PILLAGER};
-            case 74 -> new EntityType<?>[]{EntityType.SKELETON, EntityType.STRAY, EntityType.ZOMBIE};
-            case 55 -> new EntityType<?>[]{EntityType.VINDICATOR, EntityType.PILLAGER, EntityType.RAVAGER};
-            case 65 -> new EntityType<?>[]{EntityType.WITHER_SKELETON, EntityType.WITCH, EntityType.VEX};
-            case 75 -> new EntityType<?>[]{EntityType.VINDICATOR, EntityType.EVOKER, EntityType.PILLAGER};
-            case 100 -> new EntityType<?>[]{EntityType.WITHER_SKELETON, EntityType.EVOKER, EntityType.VEX};
-            default -> null;
+    /** Categories that fit each quadrant theme (BAND_NAMES). */
+    private static boolean themeAffinity(int theme, String category) {
+        return switch (theme) {
+            case 0 -> category.equals("獣・哺乳類")
+                    || category.equals("鳥・飛行生物")
+                    || category.equals("植物・菌類")
+                    || category.equals("昆虫・節足動物");
+            case 1 -> category.equals("ゴーレム・機械")
+                    || category.equals("獣・哺乳類")
+                    || category.equals("ドラゴン");
+            case 2 -> category.equals("植物・菌類")
+                    || category.equals("昆虫・節足動物")
+                    || category.equals("獣・哺乳類")
+                    || category.equals("精霊");
+            case 3 -> category.equals("水棲生物")
+                    || category.equals("スライム")
+                    || category.equals("爬虫類・両生類");
+            case 4 -> category.equals("アンデッド")
+                    || category.equals("ゴーレム・機械")
+                    || category.equals("擬態・異形")
+                    || category.equals("亜人・戦士");
+            case 5 -> category.equals("擬態・異形")
+                    || category.equals("アンデッド")
+                    || category.equals("ゴーレム・機械")
+                    || category.equals("亜人・戦士");
+            case 6 -> category.equals("亜人・戦士")
+                    || category.equals("獣・哺乳類")
+                    || category.equals("昆虫・節足動物");
+            case 7 -> category.equals("水棲生物")
+                    || category.equals("爬虫類・両生類")
+                    || category.equals("植物・菌類")
+                    || category.equals("精霊")
+                    || category.equals("スライム");
+            case 8 -> category.equals("アンデッド")
+                    || category.equals("亜人・戦士")
+                    || category.equals("爬虫類・両生類")
+                    || category.equals("ドラゴン");
+            case 9 -> category.equals("ドラゴン")
+                    || category.equals("悪魔・魔獣")
+                    || category.equals("スライム");
+            default -> false;
         };
-        if (known != null) {
-            return withDemihumans(floor, known);
-        }
-        EntityType<?>[] pool = bandPools()[(floor - 1) / 10];
-        return withDemihumans(floor, new EntityType<?>[]{
-            pool[floor % pool.length],
-            pool[(floor + 2) % pool.length],
-            pool[(floor + 4) % pool.length],
-        });
     }
 
     /**
-     * fix289/fix290/fix291: 亜人・戦士系, 昆虫・節足動物 and
-     * 獣・哺乳類 join the
-     * roster of their manifest floor (36 + 26 families; floor 1
-     * コボルト stays boss-room only). Tier 0/1/2 are common,
-     * the tier-3 《災厄》 is 1 slot in 12 per family. Runtime
-     * only (registry objects are resolved here, never in
-     * <clinit>; see fix282).
+     * Catalog pool for a floor. {@code field} excludes mimics
+     * (dungeon-only ambushers); {@code theme} >= 0 triples the
+     * weight of categories that fit that quadrant theme, so the
+     * same floor reads differently per quadrant while every
+     * monster still belongs to the floor.
      */
-    private static EntityType<?>[] withDemihumans(int floor,
-                                                  EntityType<?>[] base) {
+    private static EntityType<?>[] catalogPool(int floor,
+                                               boolean field,
+                                               int theme) {
         if (floor <= 1) {
-            return base;
+            // Floor 1 keeps its hand-placed roster: ダイアウルフ +
+            // アクアスライム in the field (fix228), the wolf
+            // variants rare, コボルト boss-room only.
+            return new EntityType<?>[]{
+                    ModEntities.DIRE_WOLF.get(),
+                    ModEntities.DIRE_WOLF.get(),
+                    ModEntities.DIRE_WOLF.get(),
+                    ModEntities.DIRE_WOLF.get(),
+                    slime(SlimeMobEntity.Kind.AQUA_SLIME),
+                    slime(SlimeMobEntity.Kind.AQUA_SLIME),
+                    ModEntities.NIGHT_WOLF.get(),
+                    ModEntities.FROST_WOLF.get(),
+                    ModEntities.RED_FANG_RUGUL.get()};
         }
-        // Each family contributes its 4 tiers in order.
-        java.util.List<java.util.List<EntityType<?>>> families =
-                new java.util.ArrayList<>();
-        java.util.List<EntityType<?>> family =
-                new java.util.ArrayList<>();
-        for (DemihumanWarriorEntity.Kind kind
-                : DemihumanWarriorEntity.Kind.values()) {
+        List<EntityType<?>> out = new ArrayList<>();
+        for (KitMobs.Spec spec : KitMobs.forFloor(floor)) {
+            if (field && "擬態・異形".equals(spec.category())) {
+                continue;
+            }
+            int copies = theme >= 0
+                    && themeAffinity(theme, spec.category()) ? 3 : 1;
+            for (int i = 0; i < copies; i++) {
+                addWeighted(out, spec.type().get(), spec.variant());
+            }
+        }
+        for (InsectMobEntity.Kind kind : InsectMobEntity.Kind.values()) {
             if (kind.floor() == floor) {
-                family.add(ModEntities.demihuman(kind).get());
-                if (family.size() == 4) {
-                    families.add(family);
-                    family = new java.util.ArrayList<>();
+                int copies = theme >= 0 && themeAffinity(theme,
+                        "昆虫・節足動物") ? 3 : 1;
+                for (int i = 0; i < copies; i++) {
+                    addWeighted(out, ModEntities.insect(kind).get(),
+                            kind.tier());
                 }
             }
         }
-        for (InsectMobEntity.Kind kind
-                : InsectMobEntity.Kind.values()) {
-            if (kind.floor() == floor) {
-                family.add(ModEntities.insect(kind).get());
-                if (family.size() == 4) {
-                    families.add(family);
-                    family = new java.util.ArrayList<>();
-                }
-            }
-        }
-        // fix291: mammals of this floor (floor-2 boar / rabbit
-        // families are the fix279 field mobs, added below).
-        for (MammalMobEntity.Kind kind
-                : MammalMobEntity.Kind.values()) {
-            if (kind.floor() == floor) {
-                family.add(ModEntities.mammal(kind).get());
-                if (family.size() == 4) {
-                    families.add(family);
-                    family = new java.util.ArrayList<>();
-                }
-            }
-        }
-        if (floor == 2) {
-            families.add(java.util.List.of(
-                    ModEntities.FRENZY_BOAR.get(),
-                    ModEntities.FLAME_BOAR.get(),
-                    ModEntities.ARMORED_BOAR.get(),
-                    ModEntities.GRADO_FOREST_TYRANT.get()));
-            families.add(java.util.List.of(
-                    ModEntities.HORN_RABBIT.get(),
-                    ModEntities.SNOW_RABBIT.get(),
-                    ModEntities.BLADE_RABBIT.get(),
-                    ModEntities.GOLDEN_RABBIT.get()));
-        }
-        if (families.isEmpty()) {
-            return base;
-        }
-        java.util.List<EntityType<?>> out = new java.util.ArrayList<>();
-        for (java.util.List<EntityType<?>> fam : families) {
-            out.add(fam.get(0));
-            out.add(fam.get(0));
-            out.add(fam.get(1));
-            out.add(fam.get(2));
-        }
-        out.add(base[0]);
-        out.add(base[1 % base.length]);
-        for (java.util.List<EntityType<?>> fam : families) {
-            out.add(fam.get(3));
-        }
-        while (out.size() < 12) {
-            out.add(base[out.size() % base.length]);
+        if (out.isEmpty()) {
+            // Should not happen (every floor has 12 catalog
+            // monsters); keep a harmless fallback.
+            out.add(ModEntities.DIRE_WOLF.get());
         }
         return out.toArray(new EntityType<?>[0]);
     }
 
+    /** Dungeon / trap / spawner pool (mimics included). */
+    private static EntityType<?>[] mobTypesFor(int floor) {
+        return catalogPool(floor, false, -1);
+    }
+
     /**
-     * fix257/fix287: field-mob pool follows the quadrant theme
-     * on floors 2-20 (floor 1 keeps ダイアウルフ/アクアスライム,
-     * floors 21+ keep their band/canonical roster). Enemy mob
-     * textures are user-made; this only reuses existing mobs.
+     * fix257/fix287/fix330: pool follows the quadrant theme on
+     * every floor (category affinity weighting; the monsters
+     * themselves are the floor's catalog roster).
      */
     private static EntityType<?>[] mobTypesForQuadrant(int floor,
                                                        int dx, int dz) {
-        if (floor <= 1 || floor > 20 || quadrantOf(dx, dz) < 0) {
-            return mobTypesFor(floor);
+        int quadrant = quadrantOf(dx, dz);
+        int theme = quadrant >= 0
+                ? themeForQuadrant(floor, quadrant) : -1;
+        return catalogPool(floor, false, theme);
+    }
+
+    /** Field pool: no mimics, quadrant-theme weighted. */
+    private static EntityType<?>[] mobTypesForField(int floor,
+                                                    int dx, int dz) {
+        int quadrant = quadrantOf(dx, dz);
+        int theme = quadrant >= 0
+                ? themeForQuadrant(floor, quadrant) : -1;
+        return catalogPool(floor, true, theme);
+    }
+
+    /**
+     * fix330: floor scaling for spawned mobs. Catalog monsters
+     * (kit / insect / field / slime) already carry floor-scaled
+     * stats in their definitions, so only non-SAO mobs (vanilla
+     * leftovers) get the old multiplier -- applying it on top
+     * made high-floor trash mobs boss-strength. Also drops the
+     * generic custom name: SAO monsters show their real name.
+     */
+    private static void scaleFloorMob(Mob mob, int floor) {
+        boolean sao = SaoMod.MOD_ID.equals(BuiltInRegistries.ENTITY_TYPE
+                .getKey(mob.getType()).getNamespace());
+        if (!sao) {
+            var health = mob.getAttribute(Attributes.MAX_HEALTH);
+            if (health != null) {
+                health.setBaseValue(health.getBaseValue()
+                        * (1.0 + floor * 0.06));
+            }
+            var attack = mob.getAttribute(Attributes.ATTACK_DAMAGE);
+            if (attack != null) {
+                attack.setBaseValue(attack.getBaseValue()
+                        * (1.0 + floor * 0.03));
+            }
         }
-        EntityType<?>[] pool = bandPools()[
-                themeForQuadrant(floor, quadrantOf(dx, dz))];
-        int shift = floor + quadrantOf(dx, dz);
-        return withDemihumans(floor, new EntityType<?>[]{
-            pool[shift % pool.length],
-            pool[(shift + 2) % pool.length],
-            pool[(shift + 4) % pool.length],
-        });
+        mob.setHealth(mob.getMaxHealth());
     }
 
     private static int tickCounter;
@@ -6403,22 +6375,7 @@ public class Aincrad {
                 }
                 mob.moveTo(x + 0.5, SURFACE_Y + 1.0, z + 0.5,
                         random.nextFloat() * 360.0F, 0.0F);
-                var health = mob.getAttribute(Attributes.MAX_HEALTH);
-                if (health != null) {
-                    health.setBaseValue(health.getBaseValue()
-                            * (1.0 + floor * 0.06));
-                }
-                var attack = mob.getAttribute(Attributes.ATTACK_DAMAGE);
-                if (attack != null) {
-                    attack.setBaseValue(attack.getBaseValue()
-                            * (1.0 + floor * 0.03));
-                }
-                mob.setHealth(mob.getMaxHealth());
-                if (!(mob instanceof
-                        com.example.saomod.entity.FieldMobEntity)) {
-                    mob.setCustomName(Component.literal(
-                            "第" + floor + "層のトラップの魔物"));
-                }
+                scaleFloorMob(mob, floor);
                 mob.getPersistentData().putInt(TAG_FLOOR, floor);
                 mob.setTarget(player);
                 level.addFreshEntity(mob);
@@ -6453,6 +6410,8 @@ public class Aincrad {
                             gate[1] - safe - 16, gate[0] + safe + 16,
                             SURFACE_Y + 32, gate[1] + safe + 16),
                     e -> e.isAlive() && !(e instanceof BossEntity)
+                            && !(e instanceof KitMobs.Creature kit
+                                    && kit.isFloorBoss())
                             && !e.getPersistentData().getBoolean(TAG_AMBIENT)
                             && (e.getPersistentData().getInt(TAG_FLOOR) == floor
                                     // fix295: only vanilla/other-mod
@@ -6488,7 +6447,9 @@ public class Aincrad {
                 e -> e.isAlive()
                         && e.getPersistentData().getInt(TAG_FLOOR) == floor
                         && !e.getPersistentData().getBoolean(TAG_AMBIENT)
-                        && !(e instanceof BossEntity)).size();
+                        && !(e instanceof BossEntity)
+                        && !(e instanceof KitMobs.Creature kit
+                                && kit.isFloorBoss())).size();
         if (nearby >= 12) {
             return;
         }
@@ -6534,7 +6495,7 @@ public class Aincrad {
                     || !level.getBlockState(pos.above()).isAir()) {
                 continue;
             }
-            EntityType<?>[] types = mobTypesForQuadrant(floor,
+            EntityType<?>[] types = mobTypesForField(floor,
                     x - c.getX(), z - c.getZ());
             EntityType<?> type = types[random.nextInt(types.length)];
             // fix228: アクアスライム favour wet ground in the field
@@ -6545,13 +6506,15 @@ public class Aincrad {
                     && !hasWaterNearby(level, x, z)) {
                 type = ModEntities.DIRE_WOLF.get();
             }
-            // fix276: slime lord (《主》) rare spawn, theme-matched.
-            if (floor >= 3 && random.nextFloat() < 0.02F) {
-                int theme = quadrantGateFloor(floor)
-                        ? themeForQuadrant(floor,
-                                quadrantOf(x - c.getX(), z - c.getZ()))
-                        : (floor - 1) / 10;
-                type = slime(LORD_BY_THEME[theme]);
+            // fix330: aquatic catalog monsters only spawn at the
+            // water's edge in the field (they still haunt the
+            // maze / trap / spawner pools).
+            KitMobs.Spec kitSpec = KitMobs.spec(
+                    BuiltInRegistries.ENTITY_TYPE.getKey(type).getPath());
+            if (kitSpec != null
+                    && "水棲生物".equals(kitSpec.category())
+                    && !hasWaterNearby(level, x, z)) {
+                continue;
             }
             Mob mob = (Mob) type.create(level);
             if (mob == null) {
@@ -6559,23 +6522,7 @@ public class Aincrad {
             }
             mob.moveTo(x + 0.5, SURFACE_Y + 1.0, z + 0.5,
                     random.nextFloat() * 360.0F, 0.0F);
-            // Dungeon-field enemies (fix220): same scaling as
-            // the maze mobs, no longer "easy field" scaling.
-            var health = mob.getAttribute(Attributes.MAX_HEALTH);
-            if (health != null) {
-                health.setBaseValue(health.getBaseValue() * (1.0 + floor * 0.06));
-            }
-            var attack = mob.getAttribute(Attributes.ATTACK_DAMAGE);
-            if (attack != null) {
-                attack.setBaseValue(attack.getBaseValue() * (1.0 + floor * 0.03));
-            }
-            mob.setHealth(mob.getMaxHealth());
-            if (!(mob instanceof
-                    com.example.saomod.entity.FieldMobEntity)
-                    && !(mob instanceof SlimeMobEntity)) {
-                mob.setCustomName(Component.literal(
-                        "第" + floor + "層のダンジョンの魔物"));
-            }
+            scaleFloorMob(mob, floor);
             mob.getPersistentData().putInt(TAG_FLOOR, floor);
             mob.setPersistenceRequired();
             level.addFreshEntity(mob);
@@ -6643,23 +6590,7 @@ public class Aincrad {
             }
             mob.moveTo(x + 0.5, SURFACE_Y + 1.0, z + 0.5,
                     random.nextFloat() * 360.0F, 0.0F);
-            var health = mob.getAttribute(Attributes.MAX_HEALTH);
-            if (health != null) {
-                health.setBaseValue(health.getBaseValue()
-                        * (1.0 + floor * 0.06));
-            }
-            var attack = mob.getAttribute(Attributes.ATTACK_DAMAGE);
-            if (attack != null) {
-                attack.setBaseValue(attack.getBaseValue()
-                        * (1.0 + floor * 0.03));
-            }
-            mob.setHealth(mob.getMaxHealth());
-            if (!(mob instanceof
-                    com.example.saomod.entity.FieldMobEntity)
-                    && !(mob instanceof SlimeMobEntity)) {
-                mob.setCustomName(Component.literal(
-                        "第" + floor + "層の迷宮の魔物"));
-            }
+            scaleFloorMob(mob, floor);
             mob.getPersistentData().putInt(TAG_FLOOR, floor);
             mob.setPersistenceRequired();
             level.addFreshEntity(mob);
