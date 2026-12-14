@@ -2615,5 +2615,8 @@
   "item.saomod.blood_oath_male_boots": "血盟騎士団（男）ブーツ",
   "item.saomod.blue_knight_chestplate": "青騎士チェストプレート",
   "item.saomod.blue_knight_leggings": "青騎士レギンス",
-  "item.saomod.blue_knight_boots": "青騎士ブーツ"
+  "item.saomod.blue_knight_boots": "青騎士ブーツ",
+  "entity.saomod.armed_group_member": "武装集団員",
+  "item.saomod.armed_group_member_spawn_egg": "武装集団員 スポーンエッグ",
+  "item.saomod.gun_skin_ticket": "銃スキン"
 }

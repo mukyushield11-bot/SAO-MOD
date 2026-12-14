@@ -6,6 +6,7 @@ import com.example.saomod.item.BlueRoseSwordItem;
 import com.example.saomod.item.FlameBowItem;
 import com.example.saomod.item.OliveSwordItem;
 import com.example.saomod.item.GunItem;
+import com.example.saomod.item.GunSkinTicketItem;
 import com.example.saomod.item.NerveGearItem;
 import com.example.saomod.item.RedRoseSwordItem;
 import com.example.saomod.item.SilvaryEternityItem;
@@ -114,6 +115,12 @@ public class ModItems {
     public static final RegistryObject<Item> CRYSTALLITE_INGOT = simple("crystallite_ingot");
     // fix166: GGO currency spent at the 総督府 shops (GgoMerchantEntity).
     public static final RegistryObject<Item> CREDIT = simple("credit");
+    // fix359: 銃スキン ticket dropped by the 武装集団 camp gunmen;
+    // right-click with a gun in the offhand to apply its skin.
+    public static final RegistryObject<Item> GUN_SKIN_TICKET =
+            ITEMS.register("gun_skin_ticket",
+                    () -> new GunSkinTicketItem(
+                            new Item.Properties().stacksTo(16)));
     // fix332: 白竜のうんこ -- dropped by breaking the 白竜の排泄物
     // ブロック inside the floor-55 ice dragon's nest.
     public static final RegistryObject<Item> WHITE_WYRM_DUNG =

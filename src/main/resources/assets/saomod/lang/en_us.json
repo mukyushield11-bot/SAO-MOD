@@ -2615,5 +2615,8 @@
   "item.saomod.blood_oath_male_boots": "Blood Oath (Male) Boots",
   "item.saomod.blue_knight_chestplate": "Blue Knight Chestplate",
   "item.saomod.blue_knight_leggings": "Blue Knight Leggings",
-  "item.saomod.blue_knight_boots": "Blue Knight Boots"
+  "item.saomod.blue_knight_boots": "Blue Knight Boots",
+  "entity.saomod.armed_group_member": "Armed Group Member",
+  "item.saomod.armed_group_member_spawn_egg": "Armed Group Member Spawn Egg",
+  "item.saomod.gun_skin_ticket": "Gun Skin"
 }

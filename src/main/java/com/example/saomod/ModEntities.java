@@ -13,6 +13,7 @@ import com.example.saomod.entity.SinonEntity;
 import com.example.saomod.entity.YuiEntity;
 import com.example.saomod.entity.ThrownWeaponEntity;
 import com.example.saomod.entity.UntouchableGunmanEntity;
+import com.example.saomod.entity.ArmedGroupEntity;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
@@ -353,6 +354,18 @@ public class ModEntities {
                             .sized(0.6F, 1.8F).clientTrackingRange(10)
                             .build("untouchable_gunman"));
 
+    /** fix359: 武装集団 -- hostile gunmen guarding a field camp
+     *  (ggo.ArmedGroupCamp builds the camp and spawns the group;
+     *  no natural spawn placement). */
+    public static final RegistryObject<EntityType<ArmedGroupEntity>>
+            ARMED_GROUP_MEMBER =
+            ENTITIES.register("armed_group_member", () ->
+                    EntityType.Builder.<ArmedGroupEntity>of(
+                                    ArmedGroupEntity::new,
+                                    MobCategory.MONSTER)
+                            .sized(0.6F, 1.8F).clientTrackingRange(10)
+                            .build("armed_group_member"));
+
     private static RegistryObject<EntityType<SaoCharacterEntity>> registerCharacter(
             String id, SaoCharacterEntity.Kind kind) {
         return ENTITIES.register(id, () ->
@@ -464,6 +477,8 @@ public class ModEntities {
         event.put(GGO_MERCHANT.get(), GgoMerchantEntity.attributes().build());
         event.put(UNTOUCHABLE_GUNMAN.get(),
                 UntouchableGunmanEntity.attributes().build());
+        event.put(ARMED_GROUP_MEMBER.get(),
+                ArmedGroupEntity.attributes().build());
         event.put(SINON.get(), SinonEntity.attributes().build());
         // fix280: SAO NPC stats from the Kind table (placeholders).
         for (SaoNpcEntity.Kind kind : SaoNpcEntity.Kind.values()) {

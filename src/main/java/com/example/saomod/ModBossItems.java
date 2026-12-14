@@ -274,6 +274,20 @@ public class ModBossItems {
         return obj;
     }
 
+    // fix359: 武装集団 spawn egg (debug / placement).
+    public static final RegistryObject<Item> ARMED_GROUP_SPAWN_EGG =
+            armedGroupEgg();
+
+    private static RegistryObject<Item> armedGroupEgg() {
+        RegistryObject<Item> obj = ITEMS.register(
+                "armed_group_member_spawn_egg",
+                () -> new ForgeSpawnEggItem(
+                        ModEntities.ARMED_GROUP_MEMBER,
+                        0x3A4A2E, 0xC22A2A, new Item.Properties()));
+        ALL.add(obj);
+        return obj;
+    }
+
     private static RegistryObject<Item> npcEgg() {
         RegistryObject<Item> obj = ITEMS.register("yui_spawn_egg",
                 () -> new ForgeSpawnEggItem(ModEntities.YUI,

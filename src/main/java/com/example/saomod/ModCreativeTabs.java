@@ -115,6 +115,11 @@ public class ModCreativeTabs {
                         output.accept(ModItems.SA_CORE.get());
                         output.accept(ModItems.CRYSTALLITE_INGOT.get());
                         output.accept(ModItems.CREDIT.get());
+                        // fix359: 銃スキン ticket (武装集団 drop).
+                        output.accept(com.example.saomod.item
+                                .GunSkinTicketItem.create(
+                                        com.example.saomod.ggo
+                                                .GunSkin.CAMO));
                         // fix332: 白竜のうんこ + 排泄物ブロック (55層の巣).
                         output.accept(ModItems.WHITE_WYRM_DUNG.get());
                         output.accept(ModItems.WHITE_WYRM_DUNG_BLOCK.get());
