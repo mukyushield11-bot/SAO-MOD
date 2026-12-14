@@ -10,7 +10,7 @@ assert 'if (!dragMoved && target == dragFromSlot)' in S
 assert 'sendSkillSet(dragFromSlot, "");' in S
 assert "sendSkillSet(target, dragSkill.id);" in S
 assert "slot == dragFromSlot && dragMoved" in S  # 空き preview
-SS = 3; W, H = 1280, 760
+SS = 3; W, H = 1280, 810
 img = Image.new("RGB", (W*SS, H*SS), (0x14, 0x08, 0x26))
 d = ImageDraw.Draw(img, "RGBA")
 def F(s, b=True):
