@@ -1146,7 +1146,16 @@ public class ClientSetup {
                 "bullet_circle",
                 (gui, guiGraphics, partialTick, screenWidth, screenHeight) -> {
                     Minecraft mc = Minecraft.getInstance();
-                    if (mc.player == null) {
+                    // fix328: the circle is first-person only. In
+                    // second-person (front) / third-person (back)
+                    // views it is not drawn, but the internal bullet
+                    // circle still exists: GunItem.currentSpreadDeg /
+                    // circleOffsetDeg keep driving the server-side
+                    // shot spread and centre drift exactly as before.
+                    if (mc.player == null
+                            || mc.options.getCameraType()
+                                    != net.minecraft.client.CameraType
+                                            .FIRST_PERSON) {
                         return;
                     }
                     ItemStack heldStack = mc.player.getMainHandItem();
