@@ -53,6 +53,18 @@ public final class WeaponCategories {
             "verduras_anima",
             "silvary_eternity");
 
+    /** fix397: 神器のうちソードスキルを持つ例外3種 --
+     *  ラディアント・ライト（マザーズ・ロザリオ）/
+     *  シルヴァリー・エタニティ（形態スキル、杖形態を除く）/
+     *  夜空の剣（スニークのサイクロンのみ）。発光するのは
+     *  ソードスキルがある武器だけなので、この3種はその
+     *  ソードスキルの溜め・発生条件・発動中だけ光り、他の
+     *  神器11種は武装完全支配術 / 記憶解放術を含め一切光らない。 */
+    public static final Set<String> SHINKI_SWORD_SKILL_IDS = Set.of(
+            "radiant_light",
+            "silvary_eternity",
+            "night_sky_sword");
+
     /** 神器シリーズ14全部（ラディアント・ライト含む、fix201:
      *  神器に熟練度はない）。 */
     public static final Set<String> SHINKI_IDS = Set.of(
@@ -119,6 +131,27 @@ public final class WeaponCategories {
         ResourceLocation id = ForgeRegistries.ITEMS.getKey(item);
         return id != null && SaoMod.MOD_ID.equals(id.getNamespace())
                 && SHINKI_NO_GLOW_IDS.contains(id.getPath());
+    }
+
+    /** fix397: True for the 神器 exceptions that have a sword
+     *  skill （ラディアント・ライト / シルヴァリー・エタニティ /
+     *  夜空の剣サイクロン). Only these may glow, and only for
+     *  that skill -- never for 武装完全支配術 / 記憶解放術. */
+    public static boolean isShinkiSwordSkill(ItemStack stack) {
+        return !stack.isEmpty() && isShinkiSwordSkill(stack.getItem());
+    }
+
+    public static boolean isShinkiSwordSkill(Item item) {
+        ResourceLocation id = ForgeRegistries.ITEMS.getKey(item);
+        return id != null && SaoMod.MOD_ID.equals(id.getNamespace())
+                && SHINKI_SWORD_SKILL_IDS.contains(id.getPath());
+    }
+
+    /** fix397: True for 神器 with no sword skill at all (the other
+     *  11): they cannot fire a sword skill (set skills included)
+     *  and never glow. */
+    public static boolean isShinkiWithoutSwordSkill(ItemStack stack) {
+        return isShinki(stack) && !isShinkiSwordSkill(stack);
     }
 
     public static boolean isUniqueItem(ItemStack stack) {

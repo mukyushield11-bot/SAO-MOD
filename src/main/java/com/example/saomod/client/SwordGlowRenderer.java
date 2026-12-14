@@ -9,6 +9,7 @@ import com.example.saomod.item.AbilitySwordItem;
 import com.example.saomod.item.GunItem;
 import com.example.saomod.item.HammerItem;
 import com.example.saomod.item.ReturningThrowingWeaponItem;
+import com.example.saomod.item.SilvaryEternityItem;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -110,6 +111,16 @@ import org.joml.Vector3f;
  * full pulse at the required 8 m. Cooldown is not synced, so the
  * ready pulse can show during cooldown; execution / charge glow
  * (full strength) always win over the pulse.
+ *
+ * <p>fix397: glow is only for weapons that have a sword skill.
+ * Of the 神器, only the exceptions with one may glow, and only
+ * for that skill: ラディアント・ライト (マザーズ・ロザリオ),
+ * シルヴァリー・エタニティ (form skills, staff form excluded --
+ * its X is 記憶解放術 and right-hold only shows guidance), and
+ * 夜空の剣 (sneak サイクロン only; its right-hold charge is
+ * 武装完全支配術 and never glows). The other 11 神器 cannot
+ * fire a sword skill at all (set skills included) and never
+ * glow -- charge, ready and execution alike.
  */
 @Mod.EventBusSubscriber(modid = SaoMod.MOD_ID, value = Dist.CLIENT)
 public final class SwordGlowRenderer {
@@ -357,8 +368,22 @@ public final class SwordGlowRenderer {
      *  other than ラディアント・ライト (fix140: their charge is
      *  武装完全支配術 / スーパーアカウント, not a sword skill). */
     private static boolean chargeGlows(ItemStack stack) {
-        if (stack.isEmpty() || WeaponCategories.isShinkiNoGlow(stack)) {
+        if (stack.isEmpty()) {
             return false;
+        }
+        // fix397: 神器 charge glow only when the charge itself is
+        // the sword skill: ラディアント・ライト (マザーズ・
+        // ロザリオ) and シルヴァリー form skills (staff excluded).
+        // 夜空の剣 right-hold is 武装完全支配術, so no glow; the
+        // other 11 神器 have no sword skill and never glow.
+        if (WeaponCategories.isShinki(stack)) {
+            String shinkiPath = itemId(stack);
+            shinkiPath = shinkiPath.substring(
+                    shinkiPath.indexOf(':') + 1);
+            return shinkiPath.equals("radiant_light")
+                    || (shinkiPath.equals("silvary_eternity")
+                            && SilvaryEternityItem.formOf(stack)
+                                    != SilvaryEternityItem.Form.STAFF);
         }
         String id = itemId(stack);
         String path = id.substring(id.indexOf(':') + 1);
@@ -387,6 +412,47 @@ public final class SwordGlowRenderer {
                 "diamond_sword", "netherite_sword").contains(path);
     }
 
+    /** fix397: execution glow gate. The packet is only broadcast
+     *  for sword skills, so the 神器 exceptions （ラディアント /
+     *  シルヴァリー形態スキル / 夜空サイクロン) glow in the main
+     *  hand; 神器 without a sword skill never do, and a 神器 in
+     *  the off hand never does (their skill route is main-hand). */
+    private static boolean executionGlows(ItemStack stack,
+                                          InteractionHand hand) {
+        if (!WeaponCategories.isShinki(stack)) {
+            return true;
+        }
+        return hand == InteractionHand.MAIN_HAND
+                && WeaponCategories.isShinkiSwordSkill(stack);
+    }
+
+    /** fix397: ready-glow gate for one hand in one motion slot.
+     *  神器 exceptions glow only where their sword skill fires:
+     *  ラディアント / シルヴァリー (staff excluded) in any
+     *  non-NORMAL motion, 夜空の剣 on sneak only. Other 神器
+     *  never; a 神器 in the off hand never (main-hand route). */
+    private static boolean readyGlows(ItemStack stack,
+                                      InteractionHand hand,
+                                      SkillTree.MotionSlot slot) {
+        if (WeaponCategories.isShinki(stack)) {
+            if (hand != InteractionHand.MAIN_HAND) {
+                return false;
+            }
+            String path = itemId(stack);
+            path = path.substring(path.indexOf(':') + 1);
+            return switch (path) {
+                case "radiant_light" -> true;
+                case "silvary_eternity" ->
+                        SilvaryEternityItem.formOf(stack)
+                                != SilvaryEternityItem.Form.STAFF;
+                case "night_sky_sword" ->
+                        slot == SkillTree.MotionSlot.SNEAK;
+                default -> false;
+            };
+        }
+        return chargeGlows(stack);
+    }
+
     /** Glow intensity 0..1 for one hand, or -1 for no glow. */
     private static float intensity(Minecraft mc, LivingEntity entity,
                                    InteractionHand hand) {
@@ -401,8 +467,7 @@ public final class SwordGlowRenderer {
             String wantId = hand == InteractionHand.MAIN_HAND
                     ? glow.mainItemId : glow.offItemId;
             if (remain > 0 && (glow.handMask & bit) != 0
-                    && !WeaponCategories.isShinkiNoGlow(
-                            entity.getItemInHand(hand))
+                    && executionGlows(entity.getItemInHand(hand), hand)
                     && (wantId == null || wantId.equals(heldId))) {
                 // Full strength, easing out over the last 5 ticks so
                 // the blade settles back to its normal texture
@@ -467,11 +532,13 @@ public final class SwordGlowRenderer {
             return -1.0F;
         }
         ItemStack stack = player.getItemInHand(hand);
-        if (!chargeGlows(stack)) {
-            return -1.0F;
-        }
         SkillTree.MotionSlot slot = SkillTree.motionOf(player);
         if (slot == SkillTree.MotionSlot.NORMAL) {
+            return -1.0F;
+        }
+        // fix397: only weapons with a sword skill glow; 神器 only
+        // the exceptions, only where that skill fires.
+        if (!readyGlows(stack, hand, slot)) {
             return -1.0F;
         }
         if (hand == InteractionHand.OFF_HAND
@@ -528,15 +595,20 @@ public final class SwordGlowRenderer {
         String id = itemId(stack);
         String path = id.substring(id.indexOf(':') + 1);
         boolean saomod = id.startsWith(SaoMod.MOD_ID + ":");
-        if (saomod && ("radiant_light".equals(path)
-                || "silvary_eternity".equals(path))) {
+        if (saomod && "radiant_light".equals(path)) {
             return true;
+        }
+        if (saomod && "silvary_eternity".equals(path)) {
+            // fix397: staff form has no sword skill (X = 記憶解放術,
+            // left-click only shows guidance), so no ready glow.
+            return SilvaryEternityItem.formOf(stack)
+                    != SilvaryEternityItem.Form.STAFF;
         }
         if (saomod && "night_sky_sword".equals(path)) {
             return slot == SkillTree.MotionSlot.SNEAK;
         }
-        if (WeaponCategories.isShinkiNoGlow(stack)) {
-            return false; // 神器 arts stay on right-hold / X
+        if (WeaponCategories.isShinkiWithoutSwordSkill(stack)) {
+            return false; // fix397: no sword skill, set skills too
         }
         if (setSkillWouldFire(mc, player, slot)) {
             return true;
@@ -608,10 +680,12 @@ public final class SwordGlowRenderer {
         if (path.equals("night_sky_sword")) {
             return slot == SkillTree.MotionSlot.SNEAK;
         }
-        if (WeaponCategories.isShinkiNoGlow(stack)
-                && !path.equals("radiant_light")
-                && !path.equals("silvary_eternity")) {
-            return false;
+        if (path.equals("silvary_eternity")) {
+            return SilvaryEternityItem.formOf(stack)
+                    != SilvaryEternityItem.Form.STAFF;
+        }
+        if (WeaponCategories.isShinkiWithoutSwordSkill(stack)) {
+            return false; // fix397: 神器 without a sword skill
         }
         String category = ModSaopItems.CATEGORY.get(path);
         if (category != null) {

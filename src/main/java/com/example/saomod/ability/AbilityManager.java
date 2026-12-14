@@ -841,16 +841,20 @@ public class AbilityManager {
     /** fix137: broadcast the sword-skill blade glow (the blade renders
      *  as one flat colour -- the sword's own -- on every client).
      *  handMask: 1 = main, 2 = off, 3 = both.
-     *  fix140: glow is for sword skills only; 神器 other than
-     *  ラディアント・ライト never glow （武装完全支配術 / 記憶解放術 /
-     *  スーパーアカウント / 形態スキル included), so any hand holding
-     *  one is masked out here at the single broadcast point. */
+     *  fix140/fix397: glow is only for weapons that have a sword
+     *  skill. Of the 神器 only the exceptions with one glow, in
+     *  the main hand, for that skill （ラディアント・ライト /
+     *  シルヴァリー形態スキル / 夜空サイクロン); 神器 without a
+     *  sword skill never glow （武装完全支配術 / 記憶解放術 /
+     *  スーパーアカウント included), and neither does a 神器 in
+     *  the off hand. Masked here at the single broadcast point. */
     public static void skillGlow(ServerPlayer player, int durationTicks,
                                  int handMask) {
-        if (WeaponCategories.isShinkiNoGlow(player.getMainHandItem())) {
+        if (WeaponCategories.isShinkiWithoutSwordSkill(
+                player.getMainHandItem())) {
             handMask &= ~1;
         }
-        if (WeaponCategories.isShinkiNoGlow(player.getOffhandItem())) {
+        if (WeaponCategories.isShinki(player.getOffhandItem())) {
             handMask &= ~2;
         }
         if (handMask == 0) {
