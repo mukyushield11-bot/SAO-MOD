@@ -130,6 +130,16 @@ import org.joml.Vector4f;
  * longer rolls and swings the bar. The HP/ghost easing is now
  * time-based instead of per-frame, so the drain speed does
  * not change with frame rate.
+ *
+ * fix322 (user: the semicircle looks distorted; base it on
+ * the straight reference image-06f90256.png): the semicircle
+ * bend is removed entirely. Normal and boss gauges are the
+ * straight stepped ribbon from the reference as-is -- thick
+ * white border, near-black empty track, pale ghost, flat
+ * vivid fill anchored at the right and draining from the
+ * left, thin highlight, and the lower-right cut-away step.
+ * Boss rows lengthen to the left with right tips aligned.
+ * No arc mapping remains, so the silhouette cannot warp.
  */
 @Mod.EventBusSubscriber(modid = SaoMod.MOD_ID, value = Dist.CLIENT)
 public final class EnemyHpBar {
@@ -336,14 +346,13 @@ public final class EnemyHpBar {
         GHOST.put(e.getId(), ghost);
 
         if (s.boss) {
-            // fix311 front reference: stacked angular bars extend
+            // fix311 front reference: stacked straight bars extend
             // to the player's right of the boss, top bar drains
             // first, lower bars' left tips staggered further left.
             int bars = bossBars(maxHp);
             double halfW = bossHalfW(e);
-            double radiusX = halfW * 0.88;
-            double radiusY = bossRadiusY(halfW);
-            double band = clamp(radiusX * 0.11, 0.12, 0.22);
+            double barHalfW = halfW * 0.88;
+            double barHeight = bossBarHeight(halfW);
             double spacing = bossSpacing(halfW);
             Vec3 base = e.getPosition(partialTick)
                     .add(0, e.getBbHeight() + bossBaseLift(maxHp, e), 0)
@@ -359,9 +368,9 @@ public final class EnemyHpBar {
                         .add(cameraRight.scale(
                                 halfW * 0.78 - row * halfW * 0.045))
                         .add(cameraUp.scale(-row * spacing));
-                arcLayers(consumer, matrix, normal, center,
-                        radiusX + row * halfW * 0.045,
-                        radiusY, band,
+                straightLayers(consumer, matrix, normal, center,
+                        barHalfW + row * halfW * 0.045,
+                        barHeight,
                         clampF((shownHp - i * HP_PER_BAR) / capacity),
                         clampF((ghost - i * HP_PER_BAR) / capacity),
                         alpha);
@@ -370,21 +379,17 @@ public final class EnemyHpBar {
         }
         Vec3 pos = e.getPosition(partialTick);
         double halfW = clamp(e.getBbWidth() * 0.85, 0.50, 1.05);
-        double radiusX = halfW * 0.92;
-        double radiusY = normalRadiusY(halfW);
-        double band = clamp(radiusX * 0.24, 0.10, 0.20);
-        // Arc tips sit at center height, the belly of the
-        // semicircle dips radiusY below it: lift the center so
-        // the belly clears the head.
+        double barHalfW = halfW * 0.92;
+        double barHeight = normalBarHeight(halfW);
         Vec3 center = pos.add(0,
-                e.getBbHeight() + 0.28 + radiusY, 0)
+                e.getBbHeight() + 0.34, 0)
                 .subtract(camera);
-        arcLayers(consumer, matrix, normal, center, radiusX, radiusY,
-                band, clampF(shownHp / maxHp),
+        straightLayers(consumer, matrix, normal, center, barHalfW,
+                barHeight, clampF(shownHp / maxHp),
                 clampF(ghost / maxHp), alpha);
     }
 
-    // ---- fix315 semicircle layout helpers (shared with HUD) ----
+    // ---- fix322 straight-bar layout helpers (shared with HUD) ----
 
     private static int bossBars(float maxHp) {
         return Math.max(1, (int) Math.ceil(maxHp / HP_PER_BAR));
@@ -394,142 +399,135 @@ public final class EnemyHpBar {
         return clamp(e.getBbWidth() * 1.05, 1.25, 3.1);
     }
 
-    private static double bossRadiusY(double halfW) {
-        return clamp(halfW * 0.30, 0.30, 0.68);
+    private static double bossBarHeight(double halfW) {
+        return clamp(halfW * 0.13, 0.18, 0.30);
     }
 
     private static double bossSpacing(double halfW) {
-        return bossRadiusY(halfW) * 0.78 + 0.10;
+        return bossBarHeight(halfW) + 0.07;
     }
 
-    /** Height of the top boss arc center above the head. */
+    /** Height of the top boss bar center above the head. */
     private static double bossBaseLift(float maxHp, LivingEntity e) {
         double halfW = bossHalfW(e);
-        return 0.55 + bossRadiusY(halfW)
-                + (bossBars(maxHp) - 1) * bossSpacing(halfW);
+        return 0.48 + (bossBars(maxHp) - 1) * bossSpacing(halfW);
     }
 
-    private static double normalRadiusY(double halfW) {
-        return clamp(halfW * 0.62, 0.30, 0.62);
+    private static double normalBarHeight(double halfW) {
+        return clamp(halfW * 0.22, 0.14, 0.24);
     }
 
     /**
-     * fix315 semicircular HP bar, fix318 material: the straight
-     * reference ribbon (image-3a855068.png) bent into a
-     * semicircle as-is -- thick white border, near-black track,
-     * pale ghost and flat vivid fill flush inside the border
-     * (no dark inner margin), thin pale highlight line near the
-     * outer edge, and the right half stepped thin. Fill is
-     * anchored at the player's right tip and drains along the
-     * arc from the left tip (fix310 direction).
+     * fix322 straight HP bar based directly on reference
+     * image-06f90256.png: thick white border, near-black track,
+     * pale ghost and flat vivid fill flush inside the border,
+     * a thin pale highlight near the top edge, and the stepped
+     * lower-right cut-away. Fill is anchored at the player's
+     * right tip and drains from the left (fix310 direction).
+     * The previous semicircle mapping is gone, so the bar's
+     * proportions and step stay undistorted at every angle.
      */
-    private static void arcLayers(VertexConsumer consumer,
-                                  Matrix4f matrix, Matrix3f normal,
-                                  Vec3 center, double radiusX,
-                                  double radiusY, double band,
-                                  float frac, float ghostFrac,
-                                  float alpha) {
+    private static void straightLayers(VertexConsumer consumer,
+                                       Matrix4f matrix,
+                                       Matrix3f normal,
+                                       Vec3 center, double halfW,
+                                       double height, float frac,
+                                       float ghostFrac,
+                                       float alpha) {
         double thick = 0.045;
-        double stepDrop = band * 0.55;
-        // Thick white border, expanded on both edges.
-        arcBand(consumer, matrix, normal,
+        // Thick white border, expanded on every edge.
+        straightBand(consumer, matrix, normal,
                 center.add(cameraForward.scale(0.014)),
-                radiusX, radiusY, -0.030, band + 0.030, stepDrop,
-                1.0F, 0xFFFFFF, alpha, thick, false);
+                halfW, height, -0.030, 1.0F, 0xFFFFFF, alpha,
+                thick, false);
         // Near-black empty track.
-        arcBand(consumer, matrix, normal, center, radiusX, radiusY,
-                0.0, band, stepDrop, 1.0F, 0x23272C,
-                alpha * 0.97F, thick, false);
+        straightBand(consumer, matrix, normal, center, halfW,
+                height, 0.0, 1.0F, 0x23272C, alpha * 0.97F,
+                thick, false);
         if (ghostFrac > frac) {
-            arcBand(consumer, matrix, normal,
+            straightBand(consumer, matrix, normal,
                     center.add(cameraForward.scale(-0.007)),
-                    radiusX, radiusY, 0.014, band - 0.014, stepDrop,
-                    ghostFrac, 0xD7E3EA, alpha * 0.95F, thick,
-                    false);
+                    halfW, height, 0.014, ghostFrac, 0xD7E3EA,
+                    alpha * 0.95F, thick, false);
         }
         if (frac > 0.0F) {
-            arcBand(consumer, matrix, normal,
+            straightBand(consumer, matrix, normal,
                     center.add(cameraForward.scale(-0.014)),
-                    radiusX, radiusY, 0.014, band - 0.014, stepDrop,
-                    frac, hpColor(frac) & 0x00FFFFFF, alpha, thick,
-                    true);
+                    halfW, height, 0.014, frac,
+                    hpColor(frac) & 0x00FFFFFF, alpha, thick, true);
         }
     }
 
     /**
-     * One semicircular arc band clipped to frac. Arc parameter
-     * s runs 0 at the left tip, through the belly at the bottom,
-     * to 1 at the right tip; the kept part is s >= 1 - frac, so
-     * the fill stays anchored at the right tip. The band's inner
-     * edge sits at {@code innerInset} on the thick left half and
-     * steps up by {@code stepDrop} across s 0.52-0.58, leaving
-     * the right half a thin band -- the straight reference's
-     * cut-away lower right, wrapped onto the arc. Drawn as short
-     * extruded trapezoid segments in the camera right/up plane.
+     * One straight stepped band clipped to frac. Coordinates
+     * are normalized: x -1 (left) to 1 (right), y -0.5 (bottom
+     * of the thick left half) to 0.5 (top). The kept part starts
+     * at x = 1 - 2*frac, anchoring the fill at the right tip.
+     * The bottom edge steps diagonally up between x -0.04 and
+     * x 0.20, leaving the right half thin, exactly as in the
+     * straight reference. Inset is in blocks and shrinks the
+     * silhouette on all edges (negative expands the border).
      */
-    private static void arcBand(VertexConsumer consumer,
-                                Matrix4f matrix, Matrix3f normal,
-                                Vec3 center, double radiusX,
-                                double radiusY, double outerInset,
-                                double innerInset, double stepDrop,
-                                float frac, int rgb, float alpha,
-                                double thick, boolean decorated) {
+    private static void straightBand(VertexConsumer consumer,
+                                     Matrix4f matrix,
+                                     Matrix3f normal, Vec3 center,
+                                     double halfW, double height,
+                                     double inset, float frac,
+                                     int rgb, float alpha,
+                                     double thick,
+                                     boolean decorated) {
         if (frac <= 0.0F || alpha <= 0.01F) {
             return;
         }
-        double start = 1.0 - Math.min(1.0F, frac);
-        int segments = 64;
-        for (int i = 0; i < segments; i++) {
-            double s0 = Math.max(start, i / (double) segments);
-            double s1 = (i + 1) / (double) segments;
-            if (s1 <= start) {
-                continue;
-            }
-            double[][] pts = {
-                    arcPoint(s0, radiusX, radiusY, outerInset),
-                    arcPoint(s1, radiusX, radiusY, outerInset),
-                    arcPoint(s1, radiusX, radiusY,
-                            innerAt(s1, innerInset, stepDrop)),
-                    arcPoint(s0, radiusX, radiusY,
-                            innerAt(s0, innerInset, stepDrop)) };
-            polyPrism(consumer, matrix, normal, center, radiusX,
-                    radiusY, pts, rgb, alpha, thick, 1.0, 1.0);
-            if (decorated) {
-                // Thin pale highlight line near the outer edge,
-                // running the whole fill like the reference.
-                double band = innerInset + 0.014;
+        double ix = inset / halfW;
+        double iy = inset / height;
+        double left = -1.0 + ix;
+        double right = 1.0 - ix;
+        double top = 0.5 - iy;
+        double start = Math.max(left,
+                1.0 - 2.0 * Math.min(1.0F, frac) + ix);
+        if (start >= right) {
+            return;
+        }
+        java.util.List<double[]> outline = new ArrayList<>();
+        outline.add(new double[] { start, top });
+        outline.add(new double[] { right, top });
+        outline.add(new double[] { right,
+                straightBottom(1.0) + iy });
+        if (start < 0.20) {
+            outline.add(new double[] { Math.max(start, 0.20),
+                    straightBottom(0.20) + iy });
+        }
+        if (start < -0.04) {
+            outline.add(new double[] { -0.04,
+                    straightBottom(-0.04) + iy });
+        }
+        outline.add(new double[] { start,
+                straightBottom((start - ix)) + iy });
+        polyPrism(consumer, matrix, normal, center, halfW, height,
+                outline.toArray(new double[0][]), rgb, alpha, thick,
+                1.0, 1.0);
+        if (decorated) {
+            // Thin pale highlight just under the top edge,
+            // running through the fill like the reference.
+            double hx0 = Math.max(start + 0.10, -0.84);
+            double hx1 = Math.min(right - 0.08, 0.92);
+            if (hx1 > hx0) {
                 double[][] gloss = {
-                        arcPoint(s0, radiusX, radiusY, band * 0.18),
-                        arcPoint(s1, radiusX, radiusY, band * 0.18),
-                        arcPoint(s1, radiusX, radiusY, band * 0.30),
-                        arcPoint(s0, radiusX, radiusY, band * 0.30) };
+                        { hx0, 0.30 }, { hx1, 0.30 },
+                        { hx1, 0.39 }, { hx0, 0.39 } };
                 polyPrism(consumer, matrix, normal,
                         center.add(cameraForward.scale(-0.006)),
-                        radiusX, radiusY, gloss, 0xFFFFFF,
+                        halfW, height, gloss, 0xFFFFFF,
                         alpha * 0.55F, thick * 0.5, 1.0, 1.0);
             }
         }
     }
 
-    /** Inner-edge inset at arc position s (stepped right half). */
-    private static double innerAt(double s, double innerInset,
-                                  double stepDrop) {
-        double t = clamp((s - 0.52) / 0.06, 0.0, 1.0);
-        return innerInset - stepDrop * t;
-    }
-
-    /**
-     * Point on the semicircle in normalized coords (x in
-     * radiusX units, y in radiusY units) for polyPrism, inset
-     * toward the arc center by {@code inset} blocks.
-     */
-    private static double[] arcPoint(double s, double radiusX,
-                                     double radiusY, double inset) {
-        double angle = Math.PI + s * Math.PI;
-        double ix = Math.max(0.05, (radiusX - inset) / radiusX);
-        double iy = Math.max(0.05, (radiusY - inset) / radiusY);
-        return new double[] { Math.cos(angle) * ix,
-                Math.sin(angle) * iy };
+    /** Bottom edge y at normalized x (stepped right half). */
+    private static double straightBottom(double x) {
+        double t = clamp((x + 0.04) / 0.24, 0.0, 1.0);
+        return -0.5 + 0.58 * t;
     }
 
     /** Extruded polygon prism in the camera right/up plane. */
@@ -638,8 +636,7 @@ public final class EnemyHpBar {
             }
             Vec3 pos = e.getPosition(partialTick);
             double halfW = clamp(e.getBbWidth() * 0.85, 0.50, 1.05);
-            Vec3 topWorld = pos.add(0, e.getBbHeight() + 0.52
-                    + normalRadiusY(halfW), 0);
+            Vec3 topWorld = pos.add(0, e.getBbHeight() + 0.62, 0);
             double[] top = project(topWorld,
                     screenWidth, screenHeight);
             if (top == null || top[0] < -40 || top[0] > screenWidth + 40
