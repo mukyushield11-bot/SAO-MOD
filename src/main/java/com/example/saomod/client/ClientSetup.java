@@ -16,6 +16,7 @@ import com.example.saomod.item.HammerItem;
 import com.example.saomod.item.MateChopperItem;
 import com.example.saomod.item.ReturningThrowingWeaponItem;
 import com.example.saomod.item.SilvaryEternityItem;
+import com.example.saomod.item.ThrowingWeaponItem;
 import com.example.saomod.network.ModNetwork;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -447,6 +448,10 @@ public class ClientSetup {
         }
         event.register(new ModelResourceLocation(SaoMod.MOD_ID,
                 "hecate_ii_3d", "inventory"));
+        // fix299: the extending ヴァリアブル・シックル blade head is
+        // rendered directly by ThrownWeaponRenderer.
+        event.register(new ModelResourceLocation(SaoMod.MOD_ID,
+                "variable_sickle_blade", "inventory"));
     }
 
     @SubscribeEvent
@@ -518,6 +523,28 @@ public class ClientSetup {
             // (SCYTHE category is not in heldCats, register explicitly).
             ItemProperties.register(ModSaopItems.VARIABLE_SICKLE.get(), held,
                     ClientSetup::heldPredicate);
+            // fix299: while the blade is extended toward the enemy
+            // (blade_out NBT flag, set server-side), the held model
+            // swaps to the handle/shaft only.
+            ItemProperties.register(ModSaopItems.VARIABLE_SICKLE.get(),
+                    new ResourceLocation(SaoMod.MOD_ID, "blade_out"),
+                    (stack, level, entity, seed) ->
+                            ThrowingWeaponItem.bladeOut(stack, level)
+                                    ? 1.0F : 0.0F);
+            // fix300: while only the 霜鱗鞭 lash is extended toward the
+            // enemy (whip_out NBT flag, set server-side), the held
+            // model swaps to the handle only.
+            ItemProperties.register(ModItems.FROST_SCALE_WHIP.get(),
+                    new ResourceLocation(SaoMod.MOD_ID, "whip_out"),
+                    (stack, level, entity, seed) -> stack.hasTag()
+                            && stack.getTag().getBoolean(
+                                    com.example.saomod.ability.AbilityManager.WHIP_OUT_TAG)
+                            && (level == null || !stack.getTag().contains(
+                                    com.example.saomod.ability.AbilityManager.WHIP_OUT_EXPIRY_TAG)
+                                    || stack.getTag().getLong(
+                                            com.example.saomod.ability.AbilityManager.WHIP_OUT_EXPIRY_TAG)
+                                            > level.getGameTime())
+                            ? 1.0F : 0.0F);
             ItemProperties.register(ModSaopItems.LIBERATOR_SHIELD.get(),
                     new ResourceLocation("blocking"),
                     (stack, level, entity, seed) -> entity != null
@@ -922,8 +949,12 @@ public class ClientSetup {
                     // linear pxPerDeg approximation, which kept even
                     // a 42 deg offset ~25% short of the screen edge;
                     // sprinting now really reaches the corners.
+                    // fix302: partialTick clock so the centre glides
+                    // per frame (server evaluates the same wander
+                    // on whole ticks).
                     double[] offset = gun.circleOffsetDeg(mc.player, heldStack,
-                            adsActive, breathHeldNow);
+                            adsActive, breathHeldNow,
+                            mc.player.tickCount + partialTick);
                     int cx = screenWidth / 2 + Math.round(scopeKickX)
                             + (int) Math.round(focalPx
                                     * Math.tan(Math.toRadians(offset[0])));

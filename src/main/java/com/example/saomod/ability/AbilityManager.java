@@ -233,6 +233,11 @@ public class AbilityManager {
     public static final String PETALS_OUT_TAG = "saomod_petals_out";
     /** fix12: game-time expiry for the flag above (dropped/given swords). */
     public static final String PETALS_OUT_EXPIRY_TAG = "saomod_petals_out_expiry";
+    /** fix300: NBT flag on the held 霜鱗鞭 while only its whip lash is
+     *  extended toward the enemy (handle stays in the hand, held model
+     *  swaps to handle-only). Synced with the equipment. */
+    public static final String WHIP_OUT_TAG = "saomod_whip_out";
+    public static final String WHIP_OUT_EXPIRY_TAG = "saomod_whip_out_expiry";
     /** fix12: on a frozen mob's persistent data, so chunk unload/reload
      *  can restore its original NoAI instead of leaving it AI-less. */
     private static final String FROZEN_TAG = "saomod_frozen";
@@ -3352,23 +3357,79 @@ public class AbilityManager {
 
     private static void frostWhipAttack(ServerPlayer player, int now) {
         // 右長押し溜め = 長リーチ攻撃（武装完全支配術の発動形、CD 3秒）。
+        // fix300: like the ヴァリアブル・シックル blade (fix299), only
+        // the whip lash extends toward the enemy -- the handle stays in
+        // the hand (held model swaps to handle-only via the whip_out
+        // NBT flag) and the lash retracts back into it. The item never
+        // leaves the hand; damage is dealt by the extending lash tip
+        // entity (piercing, hostile mobs only, 12 m reach).
+        ItemStack held = player.getMainHandItem();
+        if (held.hasTag() && held.getTag().getBoolean(WHIP_OUT_TAG)
+                && held.getTag().getLong(WHIP_OUT_EXPIRY_TAG)
+                        > player.serverLevel().getGameTime()) {
+            message(player, "鞭が戻るまで待って");
+            return;
+        }
         if (!player.isCreative() && now < SWORD_SKILL_COOLDOWN_END
                 .getOrDefault(player.getUUID(), 0)) {
             message(player, "クールダウン中");
             return;
         }
         SWORD_SKILL_COOLDOWN_END.put(player.getUUID(), now + 3 * 20);
-        coneDamage(player, 12.0, 0.85, 10.0F, ParticleTypes.SNOWFLAKE);
-        Vec3 start = player.getEyePosition();
-        Vec3 dir = player.getLookAngle();
-        for (double d = 1; d <= 12; d += 0.8) {
-            Vec3 p = start.add(dir.scale(d))
-                    .add(0, Math.sin(d * 1.5) * 0.3, 0);
-            player.serverLevel().sendParticles(ParticleTypes.SNOWFLAKE,
-                    p.x, p.y, p.z, 2, 0.1, 0.1, 0.1, 0.01);
+        ItemStack lash = held.copy();
+        lash.setCount(1);
+        if (lash.hasTag()) {
+            lash.getTag().remove(WHIP_OUT_TAG);
+            lash.getTag().remove(WHIP_OUT_EXPIRY_TAG);
         }
-        sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 0.8F);
+        held.getOrCreateTag().putBoolean(WHIP_OUT_TAG, true);
+        held.getTag().putLong(WHIP_OUT_EXPIRY_TAG,
+                player.serverLevel().getGameTime() + 200L);
+        ThrownWeaponEntity tip = new ThrownWeaponEntity(
+                player.serverLevel(), player, lash, 10.0F, true, false, true);
+        tip.setBladeOnly(true);
+        Vec3 dir = frostWhipDirection(player);
+        tip.setDeltaMovement(dir.scale(2.4));
+        tip.setYRot((float) (Math.atan2(dir.x, dir.z) * (180.0 / Math.PI)));
+        tip.setXRot((float) (Math.atan2(dir.y, dir.horizontalDistance())
+                * (180.0 / Math.PI)));
+        player.serverLevel().addFreshEntity(tip);
+        sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 1.3F);
         message(player, "霜鱗鞭 武装完全支配術: 長リーチ攻撃");
+    }
+
+    /** fix300: direction the 霜鱗鞭 lash extends: toward the hostile
+     *  enemy nearest the crosshair within its 12 m reach and a narrow
+     *  cone (line of sight required), else the look direction. */
+    private static Vec3 frostWhipDirection(ServerPlayer player) {
+        Vec3 eye = player.getEyePosition();
+        Vec3 look = player.getLookAngle();
+        LivingEntity best = null;
+        double bestScore = Double.MAX_VALUE;
+        for (LivingEntity candidate : enemies(player, 12.0, true)) {
+            Vec3 center = candidate.position()
+                    .add(0.0, candidate.getBbHeight() * 0.55, 0.0);
+            Vec3 to = center.subtract(eye);
+            double dist = to.length();
+            if (dist < 1.0E-4 || dist > 12.0) {
+                continue;
+            }
+            double dot = to.normalize().dot(look);
+            if (dot < 0.92 || !player.hasLineOfSight(candidate)) {
+                continue;
+            }
+            double score = (1.0 - dot) * 100.0 + dist * 0.05;
+            if (score < bestScore) {
+                bestScore = score;
+                best = candidate;
+            }
+        }
+        if (best == null) {
+            return look;
+        }
+        Vec3 center = best.position()
+                .add(0.0, best.getBbHeight() * 0.55, 0.0);
+        return center.subtract(eye).normalize();
     }
 
     private static void tryStartFrostMemory(ServerPlayer player, int now) {

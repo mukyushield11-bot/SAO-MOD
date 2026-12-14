@@ -1,0 +1,160 @@
+{
+  "textures": {
+    "all": "saomod:item/variable_sickle_held",
+    "particle": "saomod:item/variable_sickle_held"
+  },
+  "elements": [
+    {
+      "from": [
+        2.0312,
+        2.4062,
+        8.28
+      ],
+      "to": [
+        11.4062,
+        10.375,
+        8.32
+      ],
+      "faces": {
+        "south": {
+          "uv": [
+            2.0312,
+            5.625,
+            11.4062,
+            13.5938
+          ],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "from": [
+        2.0312,
+        2.4062,
+        7.68
+      ],
+      "to": [
+        11.4062,
+        10.375,
+        7.72
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            11.4062,
+            5.625,
+            2.0312,
+            13.5938
+          ],
+          "texture": "#all"
+        }
+      }
+    }
+  ],
+  "display": {
+    "thirdperson_righthand": {
+      "rotation": [
+        0,
+        -90,
+        55
+      ],
+      "translation": [
+        -0.953,
+        4.667,
+        1.331
+      ],
+      "scale": [
+        2.215,
+        2.215,
+        2.215
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        0,
+        90,
+        -55
+      ],
+      "translation": [
+        -0.953,
+        4.667,
+        1.331
+      ],
+      "scale": [
+        2.215,
+        2.215,
+        2.215
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        0,
+        -90,
+        25
+      ],
+      "translation": [
+        0.753,
+        4.009,
+        1.768
+      ],
+      "scale": [
+        1.119,
+        1.119,
+        1.119
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        0,
+        90,
+        -25
+      ],
+      "translation": [
+        0.753,
+        4.009,
+        1.768
+      ],
+      "scale": [
+        1.119,
+        1.119,
+        1.119
+      ]
+    },
+    "ground": {
+      "translation": [
+        0,
+        2,
+        0
+      ],
+      "scale": [
+        0.979,
+        0.979,
+        0.979
+      ]
+    },
+    "fixed": {
+      "rotation": [
+        0,
+        180,
+        0
+      ],
+      "scale": [
+        1.399,
+        1.399,
+        1.399
+      ]
+    },
+    "gui": {
+      "rotation": [
+        30,
+        225,
+        0
+      ],
+      "scale": [
+        1.189,
+        1.189,
+        1.189
+      ]
+    }
+  }
+}

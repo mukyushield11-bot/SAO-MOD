@@ -1381,7 +1381,7 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
                 case "liberator_sword" ->
                         "剣単体では右長押し=ソードスキル「ヴォーパル・ストライク」。リベレイターの盾と両方装備ではガード保持でソードスキル「神聖剣」20秒カウンター状態（敵の攻撃を無効化して反撃）、反撃は盾で弾いて剣で斬るモーションで、その間は無敵。盾は構えると大きく表示される";
                 case "macuahuitl" -> "右長押し=専用ソードスキル「マザーズロザリオ」11連撃";
-                case "variable_sickle" -> "ソードスキルなし。右長押しで溜めて投げる→貫通して手元に戻る（鎌）";
+                case "variable_sickle" -> "ソードスキルなし。右長押しで溜めて離すと、柄は手元に残ったまま刀身だけが敵に向かって伸び、貫通して柄に戻る（鎌）";
                 default -> "右長押し=ソードスキル";
             };
             lines.add(Component.literal(desc));
@@ -1398,7 +1398,7 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
                 case "fragrant_olive_sword" -> "X=武装完全支配術（ホーミング花弁、通常攻撃不可）。右クリック=花の盾。記憶解放術なし";
                 case "black_lily_sword" -> "右長押し=武装完全支配術（攻撃↑・敵ウィザー・自分再生）、発動中X=記憶解放術（再生なし・防御無視・素早さ↑）";
                 case "twin_wing_blade" -> "両手必須。X=武装完全支配術（攻撃↑）、発動中X=記憶解放術（ファンネル、HP3秒に1）";
-                case "frost_scale_whip" -> "右長押し=長リーチ攻撃。X=記憶解放術「本来の蛇の呼び覚まし」（自動追尾で標的・ドロップを引き寄せる）";
+                case "frost_scale_whip" -> "右長押し=柄は手元に残り鞭の部分だけが敵に向かって伸びる長リーチ攻撃（12m）。X=記憶解放術「本来の蛇の呼び覚まし」（自動追尾で標的・ドロップを引き寄せる）";
                 case "radiant_light" -> "右長押し=マザーズロザリオ+バフ30秒。X=スーパーアカウント001:ステイシア（範囲選択してY上下）";
                 case "annihilate_ray" -> "通常攻撃不可。持つとチャージ、完了後右長押し=スーパーアカウント002:ソルス。心意中X=ヘカートⅡ化（無限・威力50）";
                 case "verduras_anima" -> "右長押し=スーパーアカウント003:テラリア（再生・攻撃↑・空きオフハンドにトーテム）";

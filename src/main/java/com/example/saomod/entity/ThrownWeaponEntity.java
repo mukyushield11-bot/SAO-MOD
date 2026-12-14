@@ -80,6 +80,14 @@ public class ThrownWeaponEntity extends Projectile implements IEntityAdditionalS
      *  Never picked up, given, dropped or saved. */
     private static final EntityDataAccessor<Boolean> DATA_FUNNEL =
             SynchedEntityData.defineId(ThrownWeaponEntity.class, EntityDataSerializers.BOOLEAN);
+    /** fix299: ヴァリアブル・シックル blade head only. The handle
+     *  stays in the owner's hand (blade_out NBT flag swaps the held
+     *  model to handle-only); this entity is just the extending /
+     *  retracting blade, tethered to the handle by a chain. It is
+     *  never given back, dropped or saved -- on retract it simply
+     *  rejoins the handle and the flag is cleared. */
+    private static final EntityDataAccessor<Boolean> DATA_BLADE_ONLY =
+            SynchedEntityData.defineId(ThrownWeaponEntity.class, EntityDataSerializers.BOOLEAN);
 
     private static final double MAX_RETURN_RANGE_SQR = 48.0 * 48.0;
     private static final int MAX_RETURN_TICKS = 200;
@@ -126,6 +134,7 @@ public class ThrownWeaponEntity extends Projectile implements IEntityAdditionalS
         entityData.define(DATA_RETURNING, false);
         entityData.define(DATA_STUCK, false);
         entityData.define(DATA_FUNNEL, false);
+        entityData.define(DATA_BLADE_ONLY, false);
     }
 
     public ItemStack getItemStack() {
@@ -156,15 +165,85 @@ public class ThrownWeaponEntity extends Projectile implements IEntityAdditionalS
         }
     }
 
-    /** Funnel blades are transient visual copies: never persist them. */
+    public boolean isBladeOnly() {
+        return entityData.get(DATA_BLADE_ONLY);
+    }
+
+    public void setBladeOnly(boolean bladeOnly) {
+        entityData.set(DATA_BLADE_ONLY, bladeOnly);
+    }
+
+    /** fix300: this blade-only entity is the 霜鱗鞭 lash (only the whip
+     *  part extends; the handle stays in the hand like fix299). */
+    public boolean isFrostWhipLash() {
+        ResourceLocation id = BuiltInRegistries.ITEM
+                .getKey(getItemStack().getItem());
+        return isBladeOnly() && id != null
+                && "frost_scale_whip".equals(id.getPath());
+    }
+
+    /** Which hand the handle is in (renderer tether anchor). */
+    public boolean preferMainHand() {
+        return preferMainHand;
+    }
+
+    /** Funnel blades and the extended sickle blade are transient:
+     *  never persist them (the handle in the hand is the item). */
     @Override
     public boolean shouldBeSaved() {
-        return !isFunnel() && super.shouldBeSaved();
+        return !isFunnel() && !isBladeOnly() && super.shouldBeSaved();
+    }
+
+    /** fix299: however the blade ends (retract, owner death/logout,
+     *  chunk unload), clear the handle's blade_out flag server-side
+     *  so the held model becomes the full scythe again. */
+    @Override
+    public void remove(RemovalReason reason) {
+        if (isBladeOnly() && !level().isClientSide
+                && getOwner() instanceof Player player) {
+            clearBladeOutFlag(player);
+        }
+        super.remove(reason);
+    }
+
+    private void clearBladeOutFlag(Player player) {
+        // fix300: also clears the 霜鱗鞭 whip_out flag (same idea: the
+        // handle stayed in the hand, only the lash was out).
+        java.util.function.Consumer<ItemStack> clear = stack -> {
+            if (!stack.hasTag()) {
+                return;
+            }
+            if (ThrowingWeaponItem.isVariableSickle(stack)) {
+                stack.getTag().remove(ThrowingWeaponItem.BLADE_OUT_TAG);
+                stack.getTag().remove(ThrowingWeaponItem.BLADE_OUT_EXPIRY_TAG);
+            }
+            ResourceLocation id = BuiltInRegistries.ITEM
+                    .getKey(stack.getItem());
+            if (id != null && "frost_scale_whip".equals(id.getPath())) {
+                stack.getTag().remove("saomod_whip_out");
+                stack.getTag().remove("saomod_whip_out_expiry");
+            }
+        };
+        for (InteractionHand hand : InteractionHand.values()) {
+            clear.accept(player.getItemInHand(hand));
+        }
+        // The handle may have been swapped into the inventory while
+        // the blade/lash was out; clear it there too.
+        for (ItemStack stack : player.getInventory().items) {
+            clear.accept(stack);
+        }
     }
 
     private ThrowStats stats() {
         if (getItemStack().getItem() instanceof ThrowingWeaponItem weapon) {
             return weapon.throwStats();
+        }
+        if (isFrostWhipLash()) {
+            // fix300: returning lash -- pierces along its line, no
+            // gravity, turns back at the 12 m reach (range cap in
+            // tickOutboundServer) or on block hit.
+            return new ThrowStats(ThrowingWeaponItem.Mode.RETURNING,
+                    10.0F, 2.4F, 2.4F, 0.0, 16, 8, 0, false, 0.0F, 1.0F);
         }
         // Fallback if the stack is somehow not a throwing weapon.
         return new ThrowStats(ThrowingWeaponItem.Mode.CONSUMABLE, 6.0F, 1.6F, 1.6F,
@@ -178,6 +257,13 @@ public class ThrownWeaponEntity extends Projectile implements IEntityAdditionalS
 
     @Override
     protected boolean canHitEntity(Entity entity) {
+        // fix300: the 霜鱗鞭 lash is an art -- hostile mobs only,
+        // never allies / animals / other players.
+        if (isFrostWhipLash()
+                && !(entity instanceof net.minecraft.world.entity.monster.Monster)
+                && !(entity instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon)) {
+            return false;
+        }
         return !isFunnel() && super.canHitEntity(entity)
                 && entity instanceof LivingEntity
                 && entity != getOwner()
@@ -215,6 +301,17 @@ public class ThrownWeaponEntity extends Projectile implements IEntityAdditionalS
             tickReturn();
             return;
         }
+        if (isBladeOnly() && !level().isClientSide) {
+            // fix299: the blade is part of the held handle; if the
+            // owner dies / leaves / changes dimension it retracts
+            // into nothing instead of dropping as an item.
+            Entity owner = getOwner();
+            if (!(owner instanceof Player player) || !player.isAlive()
+                    || player.level() != level() || player.isSpectator()) {
+                discard();
+                return;
+            }
+        }
         Vec3 motion = getDeltaMovement();
         if (!level().isClientSide) {
             HitResult hit = ProjectileUtil.getHitResultOnMoveVector(this, this::canHitEntity);
@@ -240,13 +337,17 @@ public class ThrownWeaponEntity extends Projectile implements IEntityAdditionalS
         flightTicks++;
         ThrowStats stats = stats();
         if (stats.returning() && flightTicks % 2 == 0 && level() instanceof ServerLevel server) {
-            server.sendParticles(ParticleTypes.CRIT, getX(), getY(), getZ(),
-                    1, 0.05, 0.05, 0.05, 0.0);
+            server.sendParticles(isFrostWhipLash()
+                            ? ParticleTypes.SNOWFLAKE : ParticleTypes.CRIT,
+                    getX(), getY(), getZ(), 1, 0.05, 0.05, 0.05, 0.0);
         }
         if (stats.returning()) {
             Entity owner = getOwner();
+            // fix300: the whip lash reaches 12 m, then retracts.
+            double maxRangeSqr = isFrostWhipLash()
+                    ? 12.0 * 12.0 : MAX_RETURN_RANGE_SQR;
             boolean tooFar = owner != null && owner.level() == level()
-                    && distanceToSqr(owner) > MAX_RETURN_RANGE_SQR;
+                    && distanceToSqr(owner) > maxRangeSqr;
             if (flightTicks > stats.maxFlightTicks() || tooFar
                     || getDeltaMovement().lengthSqr() < 0.01) {
                 startReturn();
@@ -311,6 +412,9 @@ public class ThrownWeaponEntity extends Projectile implements IEntityAdditionalS
         List<LivingEntity> candidates = new ArrayList<>(
                 level().getEntitiesOfClass(LivingEntity.class, swept,
                         e -> e.isAlive() && e != owner
+                                && (!isFrostWhipLash()
+                                        || e instanceof net.minecraft.world.entity.monster.Monster
+                                        || e instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon)
                                 && !hitEntities.contains(e.getUUID())
                                 && (e.getBoundingBox().inflate(0.4).contains(from)
                                         || e.getBoundingBox().inflate(0.4)
@@ -447,7 +551,11 @@ public class ThrownWeaponEntity extends Projectile implements IEntityAdditionalS
             }
             // Placeholder per-item specials.
             ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
-            if (id != null && id.getPath().equals("spine_of_shumarugoa")) {
+            if (isFrostWhipLash()) {
+                // fix300: frost scales chill the target briefly.
+                target.addEffect(new MobEffectInstance(
+                        MobEffects.MOVEMENT_SLOWDOWN, 40, 1));
+            } else if (id != null && id.getPath().equals("spine_of_shumarugoa")) {
                 target.addEffect(new MobEffectInstance(MobEffects.POISON, 60, 0));
             } else if (id != null && id.getPath().equals("jet_black_throwing_dagger")) {
                 target.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 40, 0));
@@ -477,6 +585,14 @@ public class ThrownWeaponEntity extends Projectile implements IEntityAdditionalS
     }
 
     private void giveToOwner(Player player) {
+        if (isBladeOnly()) {
+            // fix299: blade rejoins the handle still in the hand;
+            // nothing is given (the item never left it).
+            level().playSound(null, player.blockPosition(),
+                    SoundEvents.TRIDENT_RETURN, SoundSource.PLAYERS, 0.7F, 1.6F);
+            discard(); // clears the blade_out flag
+            return;
+        }
         if (creativeCopy) {
             discard(); // creative: hand item was never taken, give nothing
             return;
@@ -506,6 +622,10 @@ public class ThrownWeaponEntity extends Projectile implements IEntityAdditionalS
 
     /** Drop the carried item where the projectile is (or discard a creative/broken copy). */
     private void dropOrDiscard() {
+        if (isBladeOnly()) {
+            discard(); // fix299: blade only; never drop a copy
+            return;
+        }
         if (!creativeCopy && !willBreak && !getItemStack().isEmpty()) {
             ItemStack copy = getItemStack().copy();
             copy.setCount(1);
@@ -533,11 +653,13 @@ public class ThrownWeaponEntity extends Projectile implements IEntityAdditionalS
     public void writeSpawnData(FriendlyByteBuf buffer) {
         Entity owner = getOwner();
         buffer.writeInt(owner != null ? owner.getId() : -1);
+        buffer.writeBoolean(preferMainHand);
     }
 
     @Override
     public void readSpawnData(FriendlyByteBuf buffer) {
         int ownerId = buffer.readInt();
+        preferMainHand = buffer.readBoolean();
         if (ownerId >= 0) {
             Entity owner = level().getEntity(ownerId);
             if (owner != null) {
@@ -566,6 +688,7 @@ public class ThrownWeaponEntity extends Projectile implements IEntityAdditionalS
         tag.putBoolean("Returning", isReturning());
         tag.putBoolean("Stuck", isStuck());
         tag.putBoolean("Funnel", isFunnel());
+        tag.putBoolean("BladeOnly", isBladeOnly());
         tag.putInt("FlightTicks", flightTicks);
         tag.putInt("PickupDelay", pickupDelay);
         // fix12: full flight state, so a chunk reload does not reset
@@ -601,6 +724,7 @@ public class ThrownWeaponEntity extends Projectile implements IEntityAdditionalS
         entityData.set(DATA_RETURNING, tag.getBoolean("Returning"));
         entityData.set(DATA_STUCK, tag.getBoolean("Stuck"));
         setFunnel(tag.getBoolean("Funnel"));
+        setBladeOnly(tag.getBoolean("BladeOnly"));
         if (isReturning()) {
             noPhysics = true;
         }

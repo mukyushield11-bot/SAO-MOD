@@ -144,10 +144,12 @@ public class ModSaopItems {
     public static final RegistryObject<Item> JUMONJI_YARI = weapon("jumonji_yari", "LANCE", 8.0F, -2.6F);
     public static final RegistryObject<Item> GUILTY_THORN = weapon("guilty_thorn", "LANCE", 8.0F, -2.6F);
     public static final RegistryObject<Item> IRON_SCYTHE = weapon("iron_scythe", "SCYTHE", 10.0F, -2.6F);
-    // fix134: ヴァリアブル・シックル (unique item). No sword skill:
-    // right-click hold charges and throws it, it pierces and homes
-    // back (ReturningThrowingWeaponItem). Category SCYTHE keeps the
-    // scythe combo and excludes dual wield / X single-shoot.
+    // fix134: ヴァリアブル・シックル (unique item). No sword skill.
+    // fix299: right-click hold charges; on release only the blade
+    // head extends toward the enemy on a chain while the handle
+    // stays in the hand, pierces, then retracts into the handle
+    // (ThrowingWeaponItem blade-only mode). Category SCYTHE keeps
+    // the scythe combo and excludes dual wield / X single-shoot.
     public static final RegistryObject<Item> VARIABLE_SICKLE = variableSickle();
     // fix185: オブジェクト・イレイザー・ツール. Creative-only admin
     // sword: no recipe/loot/trade, creative tab only. Blade always
@@ -173,8 +175,8 @@ public class ModSaopItems {
                         new Item.Properties(),
                         new ThrowingWeaponItem.ThrowStats(
                                 ThrowingWeaponItem.Mode.RETURNING,
-                                16.0F, 1.2F, 1.6F, 0.01, 3, 40, 10,
-                                false, 35.0F, 1.2F)));
+                                16.0F, 1.2F, 1.6F, 0.002, 3, 40, 10,
+                                false, 0.0F, 1.2F)));
         ALL.add(obj);
         return obj;
     }
