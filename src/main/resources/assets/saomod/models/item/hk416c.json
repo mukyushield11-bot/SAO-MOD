@@ -51,6 +51,41 @@
         "saomod:skin": 6
       },
       "model": "saomod:item/hk416c_3d_cyber"
+    },
+    {
+      "predicate": {
+        "saomod:held": 1,
+        "saomod:skin": 7
+      },
+      "model": "saomod:item/hk416c_3d_abyss"
+    },
+    {
+      "predicate": {
+        "saomod:held": 1,
+        "saomod:skin": 8
+      },
+      "model": "saomod:item/hk416c_3d_crystal"
+    },
+    {
+      "predicate": {
+        "saomod:held": 1,
+        "saomod:skin": 9
+      },
+      "model": "saomod:item/hk416c_3d_argent"
+    },
+    {
+      "predicate": {
+        "saomod:held": 1,
+        "saomod:skin": 10
+      },
+      "model": "saomod:item/hk416c_3d_champion"
+    },
+    {
+      "predicate": {
+        "saomod:held": 1,
+        "saomod:skin": 11
+      },
+      "model": "saomod:item/hk416c_3d_rogue"
     }
   ]
 }
