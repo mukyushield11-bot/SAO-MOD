@@ -12,6 +12,7 @@ import com.example.saomod.ability.SkillTree;
 import com.example.saomod.ability.SwordSkill;
 import com.example.saomod.SaoMod;
 import com.example.saomod.entity.BossEntity;
+import com.example.saomod.ggo.GunSkin;
 import com.example.saomod.item.GunItem;
 import com.example.saomod.item.HammerItem;
 import com.example.saomod.item.MateChopperItem;
@@ -61,6 +62,7 @@ import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraftforge.client.event.InputEvent;
 import net.minecraftforge.client.event.ModelEvent;
+import net.minecraftforge.client.event.RegisterColorHandlersEvent;
 import net.minecraftforge.client.event.RenderGuiEvent;
 import net.minecraftforge.client.event.RenderHandEvent;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
@@ -654,6 +656,22 @@ public class ClientSetup {
         }
     }
 
+    /** fix355: tint the flat gun icon toward its skin colour
+     *  (tintindex 0 = generated layer0). The held 3D model
+     *  faces carry no tintindex, so the skin atlas shows
+     *  untinted there. */
+    @SubscribeEvent
+    public static void onRegisterItemColors(
+            RegisterColorHandlersEvent.Item event) {
+        net.minecraft.client.color.item.ItemColor color =
+                (stack, tintIndex) -> tintIndex == 0
+                        ? GunSkin.of(stack).iconTint : 0xFFFFFF;
+        for (RegistryObject<Item> gun : ModGunItems.ALL_GUNS) {
+            event.register(color, gun.get());
+        }
+        event.register(color, ModItems.HECATE_II.get());
+    }
+
     @SubscribeEvent
     public static void onRegisterAdditionalModels(
             ModelEvent.RegisterAdditional event) {
@@ -676,9 +694,27 @@ public class ClientSetup {
             }
             event.register(new ModelResourceLocation(SaoMod.MOD_ID,
                     path + "_3d", "inventory"));
+            // fix355: skin variants, fetched directly by the
+            // customize screen preview.
+            for (GunSkin skin : GunSkin.values()) {
+                if (skin != GunSkin.DEFAULT) {
+                    event.register(new ModelResourceLocation(
+                            SaoMod.MOD_ID,
+                            path + "_3d" + skin.modelSuffix(),
+                            "inventory"));
+                }
+            }
         }
         event.register(new ModelResourceLocation(SaoMod.MOD_ID,
                 "hecate_ii_3d", "inventory"));
+        for (GunSkin skin : GunSkin.values()) {
+            if (skin != GunSkin.DEFAULT) {
+                event.register(new ModelResourceLocation(
+                        SaoMod.MOD_ID,
+                        "hecate_ii_3d" + skin.modelSuffix(),
+                        "inventory"));
+            }
+        }
         // fix299: the extending ヴァリアブル・シックル blade head is
         // rendered directly by ThrownWeaponRenderer.
         event.register(new ModelResourceLocation(SaoMod.MOD_ID,
@@ -730,6 +766,20 @@ public class ClientSetup {
             }
             ItemProperties.register(ModItems.HECATE_II.get(), held,
                     ClientSetup::heldPredicate);
+            // fix355: gun skin (NBT ordinal) -- base-model
+            // overrides combine held+skin to swap the held 3D
+            // model for its skin variant; the flat icon stays
+            // and is tinted by the colour handler below.
+            ResourceLocation skin =
+                    new ResourceLocation(SaoMod.MOD_ID, "skin");
+            for (RegistryObject<Item> gun : ModGunItems.ALL_GUNS) {
+                ItemProperties.register(gun.get(), skin,
+                        (stack, level, entity, seed) ->
+                                GunSkin.of(stack).ordinal());
+            }
+            ItemProperties.register(ModItems.HECATE_II.get(), skin,
+                    (stack, level, entity, seed) ->
+                            GunSkin.of(stack).ordinal());
             // fix18: concept/base swords held in ModItems.
             for (RegistryObject<Item> sword : java.util.List.of(
                     ModItems.NIGHT_SKY_SWORD, ModItems.BLUE_ROSE_SWORD,

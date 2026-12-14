@@ -9,6 +9,48 @@
         "saomod:held": 1
       },
       "model": "saomod:item/fn_fal_3d"
+    },
+    {
+      "predicate": {
+        "saomod:held": 1,
+        "saomod:skin": 1
+      },
+      "model": "saomod:item/fn_fal_3d_camo"
+    },
+    {
+      "predicate": {
+        "saomod:held": 1,
+        "saomod:skin": 2
+      },
+      "model": "saomod:item/fn_fal_3d_desert"
+    },
+    {
+      "predicate": {
+        "saomod:held": 1,
+        "saomod:skin": 3
+      },
+      "model": "saomod:item/fn_fal_3d_arctic"
+    },
+    {
+      "predicate": {
+        "saomod:held": 1,
+        "saomod:skin": 4
+      },
+      "model": "saomod:item/fn_fal_3d_pink"
+    },
+    {
+      "predicate": {
+        "saomod:held": 1,
+        "saomod:skin": 5
+      },
+      "model": "saomod:item/fn_fal_3d_gold"
+    },
+    {
+      "predicate": {
+        "saomod:held": 1,
+        "saomod:skin": 6
+      },
+      "model": "saomod:item/fn_fal_3d_cyber"
     }
   ]
 }

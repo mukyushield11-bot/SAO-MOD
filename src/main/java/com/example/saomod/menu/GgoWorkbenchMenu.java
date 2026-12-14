@@ -3,6 +3,7 @@ package com.example.saomod.menu;
 import com.example.saomod.ModBlocks;
 import com.example.saomod.ModMenus;
 import com.example.saomod.equipment.EquipmentData;
+import com.example.saomod.ggo.GunSkin;
 import com.example.saomod.item.GunAttachmentItem;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.entity.player.Inventory;
@@ -127,6 +128,24 @@ public class GgoWorkbenchMenu extends AbstractContainerMenu {
             return;
         }
         super.clicked(slotId, button, clickType, player);
+    }
+
+    /** fix355: skin swatch buttons (id = GunSkin ordinal) from
+     *  the customize screen. Vanilla menu-button packet, so no
+     *  protocol change. Server re-validates: GGOカスタマイズ
+     *  unlocked, equipment slot holds a gun, valid skin. */
+    @Override
+    public boolean clickMenuButton(Player player, int id) {
+        if (attachmentsLocked) {
+            return false;
+        }
+        if (!GunSkin.apply(equipmentStack(), id)) {
+            return false;
+        }
+        attachments.container().setChanged();
+        slots.get(SLOT_EQUIPMENT).setChanged();
+        broadcastChanges();
+        return true;
     }
 
     @Override

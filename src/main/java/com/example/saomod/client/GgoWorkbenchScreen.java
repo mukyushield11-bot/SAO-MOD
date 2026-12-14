@@ -1,6 +1,7 @@
 package com.example.saomod.client;
 
 import com.example.saomod.equipment.EquipmentData;
+import com.example.saomod.ggo.GunSkin;
 import com.example.saomod.item.GunAttachmentItem;
 import com.example.saomod.item.GunItem;
 import com.example.saomod.menu.GgoWorkbenchMenu;
@@ -143,6 +144,17 @@ public class GgoWorkbenchScreen
     /** English slot captions from the reference, per slot ordinal. */
     private static final String[] SLOT_EN = {
             "SIGHTS", "BARREL", "UNDER BARREL", "BULLET", "STOCK"};
+    /** fix355: skin swatch panel, right side under the muzzle
+     *  slot: label + 4x2 swatch grid + current skin name. */
+    private static final int SKIN_PANEL_X = 294;
+    private static final int SKIN_PANEL_Y = 106;
+    private static final int SKIN_PANEL_W = 80;
+    private static final int SKIN_PANEL_H = 64;
+    private static final int SKIN_GRID_X = 300;
+    private static final int SKIN_GRID_Y = 124;
+    private static final int SKIN_CELL = 20;
+    private static final int SKIN_SWATCH = 16;
+
     /** Leader-line target points on the gun, per slot ordinal. */
     private static final int[][] LEADER_TO = {
             {190, 64}, {244, 92}, {226, 114}, {174, 118}, {136, 94}};
@@ -253,6 +265,47 @@ public class GgoWorkbenchScreen
                     x + slot.x + 17, y + slot.y + 17, SLOT_BG);
             frame(g, x + slot.x - 1, y + slot.y - 1, 18, 18,
                     FRAME_DIM, 1);
+        }
+
+        // fix355: skin swatch panel (gun tab only; the skill
+        // tab overlays this area with its own panel).
+        if (!skillTab) {
+            boolean hasGun = EquipmentData.isAttachableGun(stack);
+            GunSkin current = GunSkin.of(stack);
+            g.fill(x + SKIN_PANEL_X, y + SKIN_PANEL_Y,
+                    x + SKIN_PANEL_X + SKIN_PANEL_W,
+                    y + SKIN_PANEL_Y + SKIN_PANEL_H, PANEL);
+            frame(g, x + SKIN_PANEL_X, y + SKIN_PANEL_Y,
+                    SKIN_PANEL_W, SKIN_PANEL_H, FRAME_DIM, 1);
+            g.drawString(font, "スキン", x + SKIN_PANEL_X + 6,
+                    y + SKIN_PANEL_Y + 4, hasGun ? INK : INK_DIM,
+                    false);
+            for (GunSkin skin : GunSkin.values()) {
+                int cx = x + SKIN_GRID_X
+                        + (skin.ordinal() % 4) * SKIN_CELL;
+                int cy = y + SKIN_GRID_Y
+                        + (skin.ordinal() / 4) * SKIN_CELL;
+                // Three diagonal bands of the skin colours.
+                for (int i = 0; i < SKIN_SWATCH; i++) {
+                    int band = Math.min(2, i * 3 / SKIN_SWATCH);
+                    int c = 0xFF000000 | skin.swatch[band];
+                    if (!hasGun) {
+                        c = 0xFF2A3138;
+                    }
+                    g.fill(cx + i, cy, cx + i + 1,
+                            cy + SKIN_SWATCH, c);
+                }
+                boolean selected = hasGun && skin == current;
+                frame(g, cx - 1, cy - 1, SKIN_SWATCH + 2,
+                        SKIN_SWATCH + 2,
+                        selected ? FRAME : SLOT_EDGE,
+                        selected ? 2 : 1);
+            }
+            String name = hasGun ? current.label : "銃を置くと選択可";
+            g.drawString(font, name,
+                    x + SKIN_PANEL_X + SKIN_PANEL_W - 6
+                            - font.width(name),
+                    y + SKIN_PANEL_Y + 4, INK_DIM, false);
         }
     }
 
@@ -413,9 +466,12 @@ public class GgoWorkbenchScreen
         if (id == null) {
             return false;
         }
+        // fix355: preview the chosen skin variant model.
         BakedModel model = mc.getModelManager().getModel(
                 new ModelResourceLocation(id.getNamespace(),
-                        id.getPath() + "_3d", "inventory"));
+                        id.getPath() + "_3d"
+                                + GunSkin.of(stack).modelSuffix(),
+                        "inventory"));
         if (model == mc.getModelManager().getMissingModel()) {
             return false;
         }
@@ -662,6 +718,37 @@ public class GgoWorkbenchScreen
                 mouseX, mouseY)) {
             return true;
         }
+        // fix355: skin swatches. Optimistic local apply for an
+        // instant preview; the server re-validates and its
+        // broadcast is authoritative.
+        if (!skillTab && button == 0
+                && EquipmentData.isAttachableGun(
+                        menu.equipmentStack())) {
+            for (GunSkin skin : GunSkin.values()) {
+                int cx = SKIN_GRID_X
+                        + (skin.ordinal() % 4) * SKIN_CELL;
+                int cy = SKIN_GRID_Y
+                        + (skin.ordinal() / 4) * SKIN_CELL;
+                if (rx >= cx && rx < cx + SKIN_SWATCH
+                        && ry >= cy && ry < cy + SKIN_SWATCH) {
+                    GunSkin.apply(menu.equipmentStack(),
+                            skin.ordinal());
+                    if (minecraft != null
+                            && minecraft.gameMode != null) {
+                        minecraft.gameMode.handleInventoryButtonClick(
+                                menu.containerId, skin.ordinal());
+                        minecraft.getSoundManager().play(
+                                net.minecraft.client.resources.sounds
+                                        .SimpleSoundInstance.forUI(
+                                                net.minecraft.sounds
+                                                        .SoundEvents
+                                                        .UI_BUTTON_CLICK,
+                                                1.0F));
+                    }
+                    return true;
+                }
+            }
+        }
         // Enlarged click areas: each 26px slot frame acts as its
         // slot (equipment chip left of the inventory, fix314).
         // The centre gun window is display-only: dragging there
@@ -803,6 +890,24 @@ public class GgoWorkbenchScreen
             skillPanel.render(g, leftPos, topPos, mouseX, mouseY, sword);
         }
         renderTabs(g);
+        // fix355: skin swatch hover name.
+        if (!skillTab && EquipmentData.isAttachableGun(
+                menu.equipmentStack())) {
+            for (GunSkin skin : GunSkin.values()) {
+                int cx = leftPos + SKIN_GRID_X
+                        + (skin.ordinal() % 4) * SKIN_CELL;
+                int cy = topPos + SKIN_GRID_Y
+                        + (skin.ordinal() / 4) * SKIN_CELL;
+                if (mouseX >= cx && mouseX < cx + SKIN_SWATCH
+                        && mouseY >= cy
+                        && mouseY < cy + SKIN_SWATCH) {
+                    g.renderTooltip(font,
+                            Component.literal("スキン: " + skin.label),
+                            mouseX, mouseY);
+                    return;
+                }
+            }
+        }
         if (skillTab && mouseY - topPos < SkillSetPanel.Y
                 + SkillSetPanel.H) {
             skillPanel.renderTooltip(g, leftPos, topPos, mouseX, mouseY);

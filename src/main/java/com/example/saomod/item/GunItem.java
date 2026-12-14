@@ -3,6 +3,7 @@ package com.example.saomod.item;
 import com.example.saomod.SaoMod;
 import com.example.saomod.ability.SkillTree;
 import com.example.saomod.equipment.EquipmentData;
+import com.example.saomod.ggo.GunSkin;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Optional;
@@ -588,6 +589,12 @@ public class GunItem extends Item implements ChargeAbilityItem {
                 .withStyle(ChatFormatting.AQUA));
         tooltip.add(Component.literal(gunClass.description())
                 .withStyle(ChatFormatting.GRAY));
+        // fix355: chosen skin (cosmetic, set in Customize).
+        GunSkin skin = GunSkin.of(stack);
+        if (skin != GunSkin.DEFAULT) {
+            tooltip.add(Component.literal("スキン: " + skin.label)
+                    .withStyle(ChatFormatting.LIGHT_PURPLE));
+        }
         if (gunClass != GunClass.LIGHTBLADE) {
             // fix306: action type + reload time (rifle 2 s /
             // pistol 0.5 s base; attachments modify it).
