@@ -346,6 +346,37 @@ public class AbilityManager {
     /** fix329: X combo cooldown (placeholder, creative = none). */
     private static final int LIGHTBLADE_PISTOL_COOLDOWN_TICKS = 12 * 20;
 
+    /** fix331: 光剣単体 (no offhand pistol) right-click skill:
+     *  leap head-first into a forward somersault and rush the
+     *  opponent while rotating, striking as the flip completes
+     *  (or on contact). Replaces the plain フォトン・スラッシュ /
+     *  バーチカル・スクエア presentation for a solo light blade;
+     *  with an offhand pistol the right-click skill stays as
+     *  before and X runs the fix329 combo instead. */
+    private static class LightbladeSpinDive {
+        final ServerLevel level;
+        final ItemStack mainStack;
+        final UUID targetId; // may be null (whiff: rush forward)
+        final Vec3 dir;      // fixed rush direction on a whiff
+        final int startTick;
+
+        LightbladeSpinDive(ServerLevel level, ItemStack mainStack,
+                           UUID targetId, Vec3 dir, int startTick) {
+            this.level = level;
+            this.mainStack = mainStack;
+            this.targetId = targetId;
+            this.dir = dir;
+            this.startTick = startTick;
+        }
+    }
+
+    private static final Map<UUID, LightbladeSpinDive>
+            LIGHTBLADE_SPIN_DIVES = new HashMap<>();
+    /** fix331: one full head-first rotation over the rush. */
+    private static final int LIGHTBLADE_SPIN_DIVE_TICKS = 18;
+    private static final int LIGHTBLADE_SPIN_DIVE_COOLDOWN_TICKS = 6 * 20;
+    private static final float LIGHTBLADE_SPIN_DIVE_DAMAGE = 18.0F;
+
 
     /** fix235: 心意フィニッシャー -- while 心意 (Incarnation) is
      *  active, every sword skill ends with one extra hit: after the
@@ -707,6 +738,14 @@ public class AbilityManager {
         // 武器割当（専用武器含む）に落ちる。
         if (SkillTree.tryMotionSkill(player, now, slot)) {
             return true;
+        }
+        // fix331: 光剣単体 (オフハンドにピストルなし) は右クリック
+        // (通常) / 動作中左クリックで頭から回転して突っ込む。
+        // オフハンドピストル時は従来の右クリック技のまま (X が
+        // fix329 の特殊モーション)。
+        if (GunItem.isLightblade(player.getMainHandItem())
+                && !GunItem.isHandgun(player.getOffhandItem())) {
+            return startLightbladeSpinDive(player, now);
         }
         if (player.getMainHandItem().is(ModSaopItems.LIBERATOR_SWORD.get())
                 && hasLiberatorPair(player)) {
@@ -1693,6 +1732,7 @@ public class AbilityManager {
         Cast.tick(now);
         tickCombos(event.getServer(), now);
         tickLightbladePistolCombos(event.getServer(), now);
+        tickLightbladeSpinDives(event.getServer(), now);
         tickIncarnationFinishers(event.getServer(), now);
         tickHomingArrows(event.getServer(), now);
         tickSolus(event.getServer(), now);
@@ -2384,6 +2424,7 @@ public class AbilityManager {
         PENDING_SKILLS.remove(playerId);
         STARBURST_COMBOS.remove(playerId);
         COMBOS.remove(playerId);
+        LIGHTBLADE_SPIN_DIVES.remove(playerId);
         FINISHERS.remove(playerId);
         TERRAIN.remove(playerId);
         DUAL_NEXT_MAIN.remove(playerId);
@@ -2411,6 +2452,7 @@ public class AbilityManager {
         DUAL_WIELDING.clear();
         DELAYED_CUTS.clear();
         COMBOS.clear();
+        LIGHTBLADE_SPIN_DIVES.clear();
         FINISHERS.clear();
         HOMING_ARROWS.clear();
         SOLUS_TARGETS.clear();
@@ -3683,6 +3725,150 @@ public class AbilityManager {
                         1.0F, 0.8F);
                 afterSwordSkillStrike(player, combo.targetId);
             }
+        }
+    }
+
+    // ---- fix331: 光剣単体 右クリック 回転突入 ----
+
+    /** Solo light blade sword skill: leap up, tip head-first into
+     *  a forward somersault (one full vertical rotation, the same
+     *  client body-turn as スターバースト's flip) and rush the
+     *  opponent while rotating, blade out, striking on contact or
+     *  as the rotation completes. No target: rush straight ahead
+     *  and strike the air. Shares the sword-skill cooldown
+     *  (placeholder 6 s, creative = none). */
+    private static boolean startLightbladeSpinDive(ServerPlayer player,
+                                                   int now) {
+        if (LIGHTBLADE_SPIN_DIVES.containsKey(player.getUUID())) {
+            return true; // already diving
+        }
+        int cooldownEnd = SWORD_SKILL_COOLDOWN_END
+                .getOrDefault(player.getUUID(), 0);
+        if (!player.isCreative() && now < cooldownEnd) {
+            message(player, "ソードスキル クールダウン中（あと"
+                    + remainSec(cooldownEnd, now) + "秒）");
+            return false;
+        }
+        LivingEntity target = lungeTarget(player);
+        if (target != null) {
+            faceTarget(player, target);
+        }
+        message(player, "ソードスキル「フォトン・スラッシュ（回転突入）」");
+        SkillTree.noteSkillUsedByName(player, "フォトン・スラッシュ");
+        if (!player.isCreative()) {
+            SWORD_SKILL_COOLDOWN_END.put(player.getUUID(),
+                    now + LIGHTBLADE_SPIN_DIVE_COOLDOWN_TICKS);
+        }
+        skillGlow(player, LIGHTBLADE_SPIN_DIVE_TICKS + 8, 1);
+        player.swing(InteractionHand.MAIN_HAND, true);
+        Vec3 dir = comboDirection(player, target);
+        // Leap up and tip head-first into the rotation; the tick
+        // handler steers the rush from here.
+        ModNetwork.CHANNEL.send(
+                PacketDistributor.TRACKING_ENTITY_AND_SELF
+                        .with(() -> player),
+                new ModNetwork.StarburstSpinPacket(player.getId(),
+                        LIGHTBLADE_SPIN_DIVE_TICKS, true));
+        player.setDeltaMovement(dir.x * 0.85, 0.62, dir.z * 0.85);
+        player.hurtMarked = true;
+        player.fallDistance = 0.0F;
+        sound(player, SoundEvents.BEACON_AMBIENT, 0.8F, 2.0F);
+        sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 0.9F, 1.3F);
+        LIGHTBLADE_SPIN_DIVES.put(player.getUUID(),
+                new LightbladeSpinDive(player.serverLevel(),
+                        player.getMainHandItem(),
+                        target != null ? target.getUUID() : null,
+                        dir, now));
+        return true;
+    }
+
+    private static void tickLightbladeSpinDives(
+            net.minecraft.server.MinecraftServer server, int now) {
+        if (LIGHTBLADE_SPIN_DIVES.isEmpty()) {
+            return;
+        }
+        for (UUID playerId
+                : new ArrayList<>(LIGHTBLADE_SPIN_DIVES.keySet())) {
+            LightbladeSpinDive dive =
+                    LIGHTBLADE_SPIN_DIVES.get(playerId);
+            ServerPlayer player =
+                    server.getPlayerList().getPlayer(playerId);
+            if (player == null || !player.isAlive()
+                    || player.level() != dive.level
+                    || player.getMainHandItem() != dive.mainStack
+                    || !GunItem.isLightblade(player.getMainHandItem())
+                    || GunItem.isHandgun(player.getOffhandItem())) {
+                LIGHTBLADE_SPIN_DIVES.remove(playerId);
+                continue; // logout / death / swap cancels
+            }
+            player.fallDistance = 0.0F;
+            LivingEntity target = null;
+            if (dive.targetId != null) {
+                Entity e = dive.level.getEntity(dive.targetId);
+                if (e instanceof LivingEntity living
+                        && living.isAlive()) {
+                    target = living;
+                }
+            }
+            int elapsed = now - dive.startTick;
+            boolean contact = target != null && elapsed >= 8
+                    && player.distanceToSqr(target) <= 3.2 * 3.2;
+            if (contact || elapsed >= LIGHTBLADE_SPIN_DIVE_TICKS
+                    || (elapsed >= 6 && player.horizontalCollision)) {
+                LIGHTBLADE_SPIN_DIVES.remove(playerId);
+                if (target != null) {
+                    faceTarget(player, target);
+                }
+                // Strike as the flip completes / on contact.
+                player.swing(InteractionHand.MAIN_HAND, true);
+                dash(player, 0.35, 0.12);
+                skillConeDamage(player, 6.5, 0.55,
+                        LIGHTBLADE_SPIN_DIVE_DAMAGE,
+                        ParticleTypes.END_ROD);
+                sound(player, SoundEvents.PLAYER_ATTACK_CRIT,
+                        1.0F, 0.9F);
+                sound(player, SoundEvents.BEACON_AMBIENT, 0.7F, 1.6F);
+                afterSwordSkillStrike(player, dive.targetId);
+                continue;
+            }
+            // Steer the rush: speed ramps up while rotating, the
+            // arc rises first then dives head-first at the target
+            // (straight ahead on a whiff).
+            Vec3 dir = comboDirection(player, target);
+            if (target == null) {
+                dir = dive.dir;
+            }
+            double speed = 0.85 + 0.6 * elapsed
+                    / (double) LIGHTBLADE_SPIN_DIVE_TICKS;
+            double vy;
+            if (elapsed < 6) {
+                vy = 0.42 - elapsed * 0.07;
+            } else if (target != null) {
+                vy = Math.max(-0.55, Math.min(0.3,
+                        (target.getY() + 0.9 - player.getY()) * 0.18));
+            } else {
+                vy = -0.22;
+            }
+            player.setDeltaMovement(dir.x * speed, vy, dir.z * speed);
+            player.hurtMarked = true;
+            // Blade trail: a ring in the rotation plane (facing
+            // the rush direction) around the body, so the spin
+            // reads as a glowing wheel while diving.
+            Vec3 center = player.position().add(0.0, 0.9, 0.0);
+            for (int i = 0; i < 10; i++) {
+                double angle = Math.PI * 2 * i / 10
+                        + elapsed * 0.9;
+                Vec3 pos = center
+                        .add(dir.scale(Math.cos(angle) * 1.15))
+                        .add(0.0, Math.sin(angle) * 1.15, 0.0);
+                player.serverLevel().sendParticles(
+                        ParticleTypes.END_ROD, pos.x, pos.y, pos.z,
+                        1, 0.0, 0.0, 0.0, 0.0);
+            }
+            Vec3 tip = center.add(dir.scale(1.2));
+            player.serverLevel().sendParticles(
+                    ParticleTypes.CRIT, tip.x, tip.y, tip.z,
+                    2, 0.15, 0.15, 0.15, 0.0);
         }
     }
 

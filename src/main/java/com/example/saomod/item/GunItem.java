@@ -634,6 +634,13 @@ public class GunItem extends Item implements ChargeAbilityItem {
                 }
                 tooltip.add(Component.literal(line.toString()));
             }
+        } else {
+            // fix331: solo light blade right-click = spin dive;
+            // with an offhand pistol X runs the special motion.
+            tooltip.add(Component.literal(
+                    "単体: 右クリック長押しで頭から回転して突っ込む"
+                            + "／オフハンドピストルでX特殊モーション")
+                    .withStyle(ChatFormatting.GOLD));
         }
     }
 
