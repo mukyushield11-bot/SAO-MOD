@@ -160,7 +160,10 @@ public class GunItem extends Item implements ChargeAbilityItem {
     public static final float BULLET_CIRCLE_BASE_SPREAD_DEG = 7.0F;
 
     /** fix252: the bullet circle constantly pulses -- expanding and
-     *  shrinking on a 1-second cycle, from its original size up.
+     *  shrinking on a cycle, from its original size up.
+     *  fix302: the user liked the feel but asked for slower motion,
+     *  so the pulse period doubled to 2 seconds (amplitudes and
+     *  sizes unchanged).
      *  The swing is large: standing still up to x1.6, walking up
      *  to x3.0, sprinting up to x3.6, on top of the movement
      *  blow-up and the centre wander. ADS / breath-hold calm it.
@@ -172,7 +175,7 @@ public class GunItem extends Item implements ChargeAbilityItem {
      *  The pulse lives in currentSpreadDeg, shared by the client
      *  drawing and the server shot, so the circle on screen is
      *  still where the bullet can land at that moment. */
-    public static final float BULLET_CIRCLE_PULSE_PERIOD_TICKS = 20.0F;
+    public static final float BULLET_CIRCLE_PULSE_PERIOD_TICKS = 40.0F;
     public static final float BULLET_CIRCLE_PULSE_BASE_EXTRA = 0.6F;
     public static final float BULLET_CIRCLE_PULSE_MOVE_EXTRA = 1.4F;
     public static final float BULLET_CIRCLE_PULSE_MAX_EXTRA = 2.6F;
@@ -733,8 +736,8 @@ public class GunItem extends Item implements ChargeAbilityItem {
         // BULLET_CIRCLE_BASE_SPREAD_DEG); the per-gun spreadDeg in
         // the data table no longer sizes the circle.
         // fix252: pulse -- the circle repeatedly expands from its
-        // original size and shrinks back on a fixed 1-second
-        // cycle. The swing is large and grows with movement
+        // original size and shrinks back on a fixed cycle
+        // (fix302: 2 seconds, was 1). The swing is large and grows with movement
         // (still up to x1.6, walking x3.0, sprinting x3.6);
         // ADS / breath-hold calm it. Fixed period keeps the
         // phase continuous when starting/stopping.
@@ -823,6 +826,18 @@ public class GunItem extends Item implements ChargeAbilityItem {
     /** fix171: grip / stock steady the wandering centre. */
     public double[] circleOffsetDeg(Player player, ItemStack stack,
                                     boolean ads, boolean breathHeld) {
+        return circleOffsetDeg(player, stack, ads, breathHeld,
+                player.tickCount);
+    }
+
+    /** fix302: as above with the clock given explicitly -- the
+     *  client passes tickCount + partialTick so the centre glides
+     *  per frame instead of stepping 20 times a second (which read
+     *  as fast/jittery); the server passes tickCount and evaluates
+     *  the same deterministic wander, so they still agree. */
+    public double[] circleOffsetDeg(Player player, ItemStack stack,
+                                    boolean ads, boolean breathHeld,
+                                    double timeTicks) {
         float amp = movementAmp(player, ads, breathHeld);
         double steady = 1.0;
         if (EquipmentData.hasAttachment(stack, "vertical_grip")) {
@@ -843,7 +858,7 @@ public class GunItem extends Item implements ChargeAbilityItem {
         // fix204: the centre never sits on the crosshair. Standing
         // still it wanders around the crosshair (~4.5 deg); crouching
         // it stays near the crosshair and moves slowly (~1.5 deg,
-        // new target every 24 ticks); walking / sprinting throws it
+        // new target every 40 ticks since fix302); walking / sprinting throws it
         // all over the screen, into the corners (cap 40 deg, cf. the
         // user's sketch). ADS / breath-hold pull it back in.
         double floorRadius = breathHeld ? 0.5
@@ -863,18 +878,22 @@ public class GunItem extends Item implements ChargeAbilityItem {
         // each edge/corner once the client projects with tan, see
         // ClientSetup), not a centre-biased disk. ADS / breath-hold
         // / crouching keep the fix204 behaviour; grip / stock shrink
-        // the rectangle a little. New target every 2 ticks.
+        // the rectangle a little. New target every 5 ticks
+        // (fix302; was 2).
         boolean fullScreen = player.isSprinting() && !ads && !breathHeld
                 && !crouching;
         // Target period by state: crouch slow, still gentle, sprint
         // frantic (fix186: 3 ticks, fix206: 2 ticks full-screen).
-        long period = fullScreen ? 2L
-                : crouching ? 24L
-                : amp < 0.15F ? 12L
-                : amp < 0.7F ? 7L
-                : amp < 1.2F ? 5L : 3L;
-        long segment = Math.floorDiv(player.tickCount, period);
-        double frac = (player.tickCount - segment * period) / (double) period;
+        // fix302: every period roughly doubled so the centre drifts
+        // to its next target about half as fast (same radius / same
+        // screen coverage, just slower motion).
+        long period = fullScreen ? 5L
+                : crouching ? 40L
+                : amp < 0.15F ? 24L
+                : amp < 0.7F ? 14L
+                : amp < 1.2F ? 10L : 6L;
+        long segment = (long) Math.floor(timeTicks / period);
+        double frac = (timeTicks - segment * period) / (double) period;
         double smooth = frac * frac * (3.0 - 2.0 * frac);
         double[] from = fullScreen
                 ? wanderRect(seed, segment, 50.0 * steady, 33.0 * steady)
@@ -882,18 +901,27 @@ public class GunItem extends Item implements ChargeAbilityItem {
         double[] to = fullScreen
                 ? wanderRect(seed, segment + 1, 50.0 * steady, 33.0 * steady)
                 : wanderPoint(seed, segment + 1, radius, minFrac);
-        // Per-tick random jitter (deterministic hash of the tick, so
-        // client and server still agree). Tiny while crouching /
-        // still so the slow wander reads as slow; wild at speed.
-        double jitterAmp = crouching ? 0.05
+        // Random jitter (deterministic hash, so client and server
+        // still agree). Tiny while crouching / still so the slow
+        // wander reads as slow; wild at speed. fix302: amplitude
+        // halved and the value now glides between hashes taken
+        // every 4 ticks instead of jumping every tick, so the
+        // shaking reads as a slow sway rather than a buzz.
+        double jitterAmp = (crouching ? 0.05
                 : fullScreen ? 2.2
-                : Math.max(0.18, amp);
-        long j1 = splitmix64(seed ^ player.tickCount * 0xD1B54A32D192ED03L);
-        long j2 = splitmix64(j1);
-        double jitterYaw = ((j1 >>> 11) * 0x1.0p-53 * 2.0 - 1.0)
-                * 0.9 * jitterAmp;
-        double jitterPitch = ((j2 >>> 11) * 0x1.0p-53 * 2.0 - 1.0)
-                * 0.8 * jitterAmp;
+                : Math.max(0.18, amp)) * 0.5;
+        long jitterPeriod = 4L;
+        long jitterSegment = (long) Math.floor(timeTicks / jitterPeriod);
+        double jitterFrac = (timeTicks - jitterSegment * jitterPeriod)
+                / (double) jitterPeriod;
+        double jitterSmooth = jitterFrac * jitterFrac
+                * (3.0 - 2.0 * jitterFrac);
+        double[] jitterFrom = jitterPoint(seed, jitterSegment, jitterAmp);
+        double[] jitterTo = jitterPoint(seed, jitterSegment + 1, jitterAmp);
+        double jitterYaw = jitterFrom[0]
+                + (jitterTo[0] - jitterFrom[0]) * jitterSmooth;
+        double jitterPitch = jitterFrom[1]
+                + (jitterTo[1] - jitterFrom[1]) * jitterSmooth;
         // Velocity bias kept small so strafing does not make the
         // offset predictable; randomness dominates (fix186).
         double yawOff = -right * 3.0
@@ -912,6 +940,17 @@ public class GunItem extends Item implements ChargeAbilityItem {
         yawOff = Math.max(-yawClamp, Math.min(yawClamp, yawOff));
         pitchOff = Math.max(-pitchClamp, Math.min(pitchClamp, pitchOff));
         return new double[]{yawOff, pitchOff};
+    }
+
+    /** fix302: deterministic jitter value for one 4-tick segment
+     *  (splitmix64 hash of the segment, shared by client/server). */
+    private static double[] jitterPoint(long seed, long segment,
+                                        double jitterAmp) {
+        long j1 = splitmix64(seed ^ segment * 0xD1B54A32D192ED03L);
+        long j2 = splitmix64(j1);
+        return new double[]{
+                ((j1 >>> 11) * 0x1.0p-53 * 2.0 - 1.0) * 0.9 * jitterAmp,
+                ((j2 >>> 11) * 0x1.0p-53 * 2.0 - 1.0) * 0.8 * jitterAmp};
     }
 
     /** Deterministic random point in a disk (splitmix64 hash), shared
