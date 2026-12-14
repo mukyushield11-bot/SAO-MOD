@@ -82,8 +82,10 @@ public class ModNetwork {
     // set moved into the Customize frame); decode changed.
     // fix348: OpenRobotShopPacket + RobotBuyPacket appended last
     // (お手伝いロボット card-wall weapon shop); protocol bumped.
+    // fix358: RollPacket appended last (sprint + sneak roll);
+    // protocol bumped.
     private static final String PROTOCOL_VERSION =
-            "36-robotshop1";
+            "37-roll1";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(SaoMod.MOD_ID, "main"),
             () -> PROTOCOL_VERSION,
@@ -213,6 +215,12 @@ public class ModNetwork {
                 RobotBuyPacket::encode,
                 RobotBuyPacket::decode,
                 RobotBuyPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        // fix358: sprint + sneak roll (client -> server).
+        CHANNEL.registerMessage(nextId++, RollPacket.class,
+                RollPacket::encode,
+                RollPacket::decode,
+                RollPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_SERVER));
     }
 
@@ -1367,6 +1375,44 @@ public class ModNetwork {
                                 instanceof com.example.saomod.entity
                                         .GgoMerchantEntity robot) {
                     robot.buyWeapon(player, packet.index);
+                }
+            });
+            ctx.setPacketHandled(true);
+        }
+    }
+
+    /** fix358: client -> server, sneak pressed while sprinting
+     *  (ローリング). Carries the horizontal movement direction;
+     *  the server re-validates speed / ground / cooldown in
+     *  RollManager before dashing. */
+    public static class RollPacket {
+        private final double dirX;
+        private final double dirZ;
+
+        public RollPacket(double dirX, double dirZ) {
+            this.dirX = dirX;
+            this.dirZ = dirZ;
+        }
+
+        public static void encode(RollPacket packet,
+                                  FriendlyByteBuf buf) {
+            buf.writeDouble(packet.dirX);
+            buf.writeDouble(packet.dirZ);
+        }
+
+        public static RollPacket decode(FriendlyByteBuf buf) {
+            return new RollPacket(buf.readDouble(), buf.readDouble());
+        }
+
+        public static void handle(RollPacket packet,
+                                  Supplier<NetworkEvent.Context> ctxSupplier) {
+            NetworkEvent.Context ctx = ctxSupplier.get();
+            ctx.enqueueWork(() -> {
+                ServerPlayer player = ctx.getSender();
+                if (player != null) {
+                    com.example.saomod.ability.RollManager
+                            .handleRoll(player, packet.dirX,
+                                    packet.dirZ);
                 }
             });
             ctx.setPacketHandled(true);
