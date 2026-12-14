@@ -46,8 +46,13 @@ public class AincradGateBlock extends Block {
         if (bossGate) {
             // fix398: no block-click summon. The boss appears
             // when a player enters the boss room past this gate.
+            // fix434: wide-field floors have an open-air arena.
             serverPlayer.sendSystemMessage(Component.literal(
-                    "§c迷宮区の門の先がボス部屋だ。入ればボス戦が始まる"));
+                    Aincrad.isAincrad(level)
+                            && Aincrad.wideFieldFloor(
+                                    Aincrad.floorAt(pos))
+                            ? "§cこの先は屋外のボス場だ。入ればボス戦が始まる"
+                            : "§c迷宮区の門の先がボス部屋だ。入ればボス戦が始まる"));
             return InteractionResult.CONSUME;
         }
         // fix221: ascension gate above the boss room.

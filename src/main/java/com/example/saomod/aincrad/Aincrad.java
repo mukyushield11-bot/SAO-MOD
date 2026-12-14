@@ -261,6 +261,21 @@ import net.minecraftforge.registries.RegistryObject;
  * regenerate once on next visit (layout432 bit, progression
  * kept), like fix427.
  *
+ * fix434: twelve wide-field floors (24 / 41 / 60 / 79 / 98
+ * jungle, 32 / 52 / 71 / 88 snow mountain, 46 savanna, 64
+ * desert oasis, 82 volcanic field) are the counterpart of
+ * the whole-dungeon floors: no labyrinth district at all --
+ * the whole island is open relief terrain (mountains /
+ * jungle canopy / dunes / lava pools, a river through the
+ * jungle) fought over in the field, with the boss in an
+ * open-air arena (low broken ring, no roof / hall / maze;
+ * entering the ring still starts the fight and the
+ * ascension stair stays). Gate / settlements stay flat safe
+ * clearings, a trail runs gate -> arena, field mobs spawn
+ * on the actual terrain height in every quadrant (denser),
+ * and already-generated wide floors regenerate once on next
+ * visit (layout434 bit, progression kept).
+ *
  * fix332: floor 55's field has the ice dragon's nest
  * (氷のドラゴンの巣) on the west side: a snow / packed-ice bowl
  * with an ice-spike rim, 白竜の排泄物ブロック inside (breaking
@@ -359,6 +374,46 @@ public class Aincrad {
         };
     }
 
+    /**
+     * fix434: wide-field floors -- no labyrinth district, the
+     * whole island is open terrain (snow mountain / jungle /
+     * savanna / desert / volcanic field) and the boss is
+     * fought in an open-air arena. Spread over the bands from
+     * 21 up; canonical boss floors, whole-dungeon floors,
+     * floor 22 (no monsters) and floor 100 are out.
+     */
+    public static boolean wideFieldFloor(int floor) {
+        return switch (floor) {
+            case 24, 32, 41, 46, 52, 60, 64, 71, 79, 82, 88, 98
+                    -> true;
+            default -> false;
+        };
+    }
+
+    // Wide-field biomes (fix434).
+    private static final int W_JUNGLE = 0, W_SNOW = 1,
+            W_SAVANNA = 2, W_DESERT = 3, W_VOLCANO = 4;
+
+    private static int wideFieldBiome(int floor) {
+        return switch (floor) {
+            case 32, 52, 71, 88 -> W_SNOW;
+            case 46 -> W_SAVANNA;
+            case 64 -> W_DESERT;
+            case 82 -> W_VOLCANO;
+            default -> W_JUNGLE;
+        };
+    }
+
+    private static String wideFieldLabel(int floor) {
+        return switch (wideFieldBiome(floor)) {
+            case W_SNOW -> "広い雪山";
+            case W_SAVANNA -> "広いサバンナ草原";
+            case W_DESERT -> "広い砂漠とオアシス";
+            case W_VOLCANO -> "広い火山原";
+            default -> "広いジャングル";
+        };
+    }
+
     /** Quadrant index of an offset, or -1 on the cross axes. */
     private static int quadrantOf(int dx, int dz) {
         if (dx == 0 || dz == 0) {
@@ -413,7 +468,9 @@ public class Aincrad {
     private static String quadrantThemeLabel(int floor) {
         return wholeDungeonFloor(floor)
                 ? "階層全体が迷宮"
-                : BAND_NAMES[bandFor(floor)];
+                : wideFieldFloor(floor)
+                        ? wideFieldLabel(floor)
+                        : BAND_NAMES[bandFor(floor)];
     }
 
     /**
@@ -477,7 +534,7 @@ public class Aincrad {
             // the safe circle does not swallow the maze entrance.
             // fix432: whole-dungeon floors have no outside -- the
             // gate plaza is the maze entrance, so no avoidance.
-            if (!wholeDungeonFloor(floor)
+            if (!wholeDungeonFloor(floor) && !wideFieldFloor(floor)
                     && dx >= maze.x0() - 10 && dx <= maze.x0() + maze.n() * DUNGEON_CELL + 10
                     && dz >= maze.z0() - 10
                     && dz <= maze.z0() + maze.n() * DUNGEON_CELL + 10) {
@@ -626,7 +683,8 @@ public class Aincrad {
         }
         // fix432: on whole-dungeon floors the gate safe pocket
         // sits inside the maze rectangle and still counts.
-        if (wholeDungeonFloor(floor)) {
+        // fix434: wide-field floors have no maze rectangle.
+        if (wholeDungeonFloor(floor) || wideFieldFloor(floor)) {
             return true;
         }
         DungeonGeom g = dungeonGeom(floor, c.getX(), c.getZ());
@@ -964,6 +1022,10 @@ public class Aincrad {
         // default label already contains it).
         if (wholeDungeonFloor(floor)) {
             return base + "（" + quadrantThemeLabel(floor) + "）";
+        }
+        if (wideFieldFloor(floor)) {
+            return base + "（" + wideFieldLabel(floor)
+                    + "・迷宮区なし）";
         }
         boolean canonical = !base.startsWith(BAND_NAMES[(floor - 1) / 10]);
         return floor > 10 && canonical
@@ -1344,6 +1406,73 @@ public class Aincrad {
             }
             default -> { }
         }
+        // fix434: wide-field floors wear their biome palette
+        // everywhere (island, settlements, arena), not the band.
+        if (wideFieldFloor(floor)) {
+            switch (wideFieldBiome(floor)) {
+                case W_SNOW -> {
+                    s.surface = Blocks.SNOW_BLOCK;
+                    s.sub = Blocks.PACKED_ICE;
+                    s.accent = Blocks.STONE;
+                    s.log = Blocks.SPRUCE_LOG;
+                    s.leaves = Blocks.SPRUCE_LEAVES;
+                    s.wall = Blocks.COBBLESTONE;
+                    s.roof = Blocks.SPRUCE_PLANKS;
+                    s.road = Blocks.GRAVEL;
+                    s.plaza = Blocks.STONE_BRICKS;
+                    s.lamp = Blocks.LANTERN;
+                    s.edgeWall = Blocks.COBBLESTONE_WALL;
+                }
+                case W_SAVANNA -> {
+                    s.surface = Blocks.GRASS_BLOCK;
+                    s.sub = Blocks.COARSE_DIRT;
+                    s.accent = Blocks.ACACIA_LOG;
+                    s.log = Blocks.ACACIA_LOG;
+                    s.leaves = Blocks.ACACIA_LEAVES;
+                    s.wall = Blocks.ACACIA_PLANKS;
+                    s.roof = Blocks.HAY_BLOCK;
+                    s.road = Blocks.DIRT_PATH;
+                    s.plaza = Blocks.COBBLESTONE;
+                }
+                case W_DESERT -> {
+                    s.surface = Blocks.SAND;
+                    s.sub = Blocks.SANDSTONE;
+                    s.accent = Blocks.SMOOTH_SANDSTONE;
+                    s.log = Blocks.ACACIA_LOG;
+                    s.leaves = Blocks.DEAD_BUSH;
+                    s.wall = Blocks.SANDSTONE;
+                    s.roof = Blocks.ORANGE_TERRACOTTA;
+                    s.road = Blocks.SMOOTH_SANDSTONE;
+                    s.plaza = Blocks.SMOOTH_SANDSTONE;
+                }
+                case W_VOLCANO -> {
+                    s.surface = Blocks.BLACKSTONE;
+                    s.sub = Blocks.BASALT;
+                    s.accent = Blocks.MAGMA_BLOCK;
+                    s.log = Blocks.CRIMSON_STEM;
+                    s.leaves = Blocks.NETHER_WART_BLOCK;
+                    s.wall = Blocks.POLISHED_BLACKSTONE_BRICKS;
+                    s.roof = Blocks.RED_NETHER_BRICKS;
+                    s.road = Blocks.POLISHED_BLACKSTONE;
+                    s.plaza = Blocks.POLISHED_BLACKSTONE;
+                    s.lamp = Blocks.SOUL_LANTERN;
+                    s.edgeWall = Blocks.BLACKSTONE_WALL;
+                }
+                default -> { // jungle
+                    s.surface = Blocks.GRASS_BLOCK;
+                    s.sub = Blocks.DIRT;
+                    s.accent = Blocks.MOSSY_COBBLESTONE;
+                    s.log = Blocks.JUNGLE_LOG;
+                    s.leaves = Blocks.JUNGLE_LEAVES;
+                    s.wall = Blocks.JUNGLE_PLANKS;
+                    s.roof = Blocks.DARK_OAK_PLANKS;
+                    s.road = Blocks.DIRT_PATH;
+                    s.plaza = Blocks.MOSSY_STONE_BRICKS;
+                }
+            }
+            s.feature = F_HILL;
+            s.trees = 0; // wide-field builder plants its own
+        }
         return s;
     }
 
@@ -1378,13 +1507,15 @@ public class Aincrad {
         // (unlocked/cleared/visited) lives on the player, not
         // here, so it is kept.
         boolean regenerate427 = data.isGenerated(floor)
-                && !data.hasLayout432(floor);
+                && (!data.hasLayout432(floor)
+                        || (wideFieldFloor(floor)
+                                && !data.hasLayout434(floor)));
         if (regenerate427) {
             data.clearRetrofitsForLayout427(floor);
             SaoMod.LOGGER.info(
                     "Aincrad floor {} regenerating for unified "
-                            + "theme / whole-dungeon layout "
-                            + "(fix432)", floor);
+                            + "theme / whole-dungeon / wide-field "
+                            + "layout (fix432/fix434)", floor);
         }
         if (data.isGenerated(floor) && !regenerate427) {
             // fix307: one-time peripheral-gate retrofit.
@@ -1405,10 +1536,12 @@ public class Aincrad {
         // any of them as "already generated" instead of the old
         // behaviour of rebuilding the whole floor once whenever
         // the marker version changed.
-        if (!regenerate427 && hasGenerationMarker(level, cx, cz)) {
+        if (!regenerate427 && !wideFieldFloor(floor)
+                && hasGenerationMarker(level, cx, cz)) {
             data.markGenerated(floor);
             data.markLayout427(floor);
             data.markLayout432(floor);
+            data.markLayout434(floor);
             retrofitPeripheralLayout(level, floor, data);
             ensureWhiteWyrmNest(level, floor, data);
             ensureFloorDecor(level, floor, data);
@@ -1433,10 +1566,16 @@ public class Aincrad {
         // fix432: whole-dungeon floors are maze rim to rim --
         // no roads, field, landmark, settlements or districts.
         boolean whole = wholeDungeonFloor(floor);
+        // fix434: wide-field floors are open terrain rim to
+        // rim -- no roads, districts, landmarks or maze.
+        boolean wide = wideFieldFloor(floor);
         buildIsland(level, floor, cx, cz, s, random);
-        if (!whole) {
+        if (!whole && !wide) {
             buildRoadsAndPlaza(level, floor, cx, cz, s);
             buildQuadrantRoads(level, floor, cx, cz, s);
+        }
+        if (wide) {
+            buildWideField(level, floor, cx, cz, s, random);
         }
         // fix307: the centre transfer-gate plaza / main town is
         // floor 1 only. Floors 2-100 keep their roads, landmarks,
@@ -1446,13 +1585,17 @@ public class Aincrad {
             buildTransferGatePlaza(level, cx, cz, s);
         }
         int outer = 0;
-        if (!whole) {
+        if (!whole && !wide) {
             scatter(level, floor, cx, cz, s, random);
             buildFeature(level, floor, cx, cz, s, random);
             buildLandmark(level, floor, cx, cz, s, random);
-            if (floor >= 2) {
-                buildFloorSettlements(level, floor, cx, cz, s);
-            }
+        }
+        if (!whole && floor >= 2) {
+            // fix434: settlements sit in the flat clearings the
+            // wide-field builder left for them.
+            buildFloorSettlements(level, floor, cx, cz, s);
+        }
+        if (!whole && !wide) {
             // fix195: fill the widened island with outer
             // districts, then field terrain (which only touches
             // open ground) and the boss arena / dungeon last.
@@ -1465,7 +1608,7 @@ public class Aincrad {
         // before the dungeon-field ruins, whose plotClear check
         // then keeps ruins off these structures, and before the
         // quadrant walls / boss arena, which stay untouched.
-        if (!whole) {
+        if (!whole && !wide) {
             buildBandThemeLandmarks(level, floor, cx, cz, s);
             // fix220: dungeon ruins outside towns/villages.
             buildDungeonFieldRuins(level, floor, cx, cz, s);
@@ -1484,10 +1627,12 @@ public class Aincrad {
         // fix334: small field buildings + labyrinth dressing.
         // Last, so plotClear sees every earlier structure and
         // only open ground is used.
-        buildFloorDecor(level, floor, cx, cz, s);
-        // fix335: small item props (planters / lanterns /
-        // hanging decor), after the small buildings.
-        buildSmallProps(level, floor, cx, cz, s);
+        if (!wide) {
+            buildFloorDecor(level, floor, cx, cz, s);
+            // fix335: small item props (planters / lanterns /
+            // hanging decor), after the small buildings.
+            buildSmallProps(level, floor, cx, cz, s);
+        }
         // fix427: grand quadrant architecture (arches /
         // pavilions / fountains / lamp avenues), last so its
         // plot checks see every earlier structure.
@@ -1512,6 +1657,8 @@ public class Aincrad {
         set(level, cx, SURFACE_Y - 2, cz, Blocks.AMETHYST_BLOCK);
         // fix432: chiseled deepslate marks the unified layout.
         set(level, cx, SURFACE_Y - 1, cz, Blocks.CHISELED_DEEPSLATE);
+        // fix434: obsidian under the combo marks wide-field.
+        set(level, cx, SURFACE_Y - 4, cz, Blocks.OBSIDIAN);
         if (!whole) {
             spawnAmbient(level, floor, cx, cz, s);
         }
@@ -1519,13 +1666,15 @@ public class Aincrad {
         data.markGenerated(floor);
         data.markLayout427(floor);
         data.markLayout432(floor);
+        data.markLayout434(floor);
         data.markPeripheralLayout(floor);
         data.markDecor334(floor);
         data.markDecor335(floor);
         keepGateChunksLoaded(level, data, floor);
         SaoMod.LOGGER.info(
                 "Aincrad floor {} generated (fix432 unified{}, {} outer buildings, {} grand quadrant builds) at {},{}",
-                floor, whole ? " whole-dungeon" : "",
+                floor, whole ? " whole-dungeon"
+                        : wide ? " wide-field" : "",
                 outer, grand, cx, cz);
     }
 
@@ -1780,7 +1929,11 @@ public class Aincrad {
                 if (quadrantGateFloor(floor)
                         && r > (mainTownFloor(floor) ? 28 : 0)
                         && quadrant >= 0) {
-                    Block[] theme = THEMES[themeForQuadrant(floor, quadrant)];
+                    // fix434: wide-field palette, not the band.
+                    Block[] theme = wideFieldFloor(floor)
+                            ? new Block[]{s.surface, s.sub,
+                                    s.accent, s.log, s.leaves}
+                            : THEMES[themeForQuadrant(floor, quadrant)];
                     surface = hash < 14 ? theme[1]
                             : hash < 22 ? theme[2] : theme[0];
                     sub = theme[1];
@@ -2478,6 +2631,418 @@ public class Aincrad {
                 }
             }
         }
+    }
+
+    // ---- fix434 wide-field floors ---------------------------------
+    // Snow mountain / jungle / savanna / desert / volcanic
+    // field: the whole island is open relief terrain with no
+    // labyrinth district. The gate, settlements and boss arena
+    // (incl. the ascension stair) sit in flat clearings; a
+    // trail runs from the gate to the arena so the boss is
+    // findable across the field.
+
+    /** Flat clearings on a wide-field floor: {dx, dz, radius}
+     *  for the gate, the settlements and the boss arena. */
+    private static List<int[]> wideClearings(int floor, int cx, int cz) {
+        List<int[]> out = new ArrayList<>();
+        int[] gate = peripheralGateCenter(floor, cx, cz);
+        out.add(new int[]{gate[0] - cx, gate[1] - cz, 26});
+        for (int[] spot : settlementCenters(floor, cx, cz)) {
+            out.add(new int[]{spot[0] - cx, spot[1] - cz, 24});
+        }
+        int[] arena = arenaCenter(floor, cx, cz);
+        // 38 covers the arena disc + ascension stair / shrine.
+        out.add(new int[]{arena[0] - cx, arena[1] - cz, 38});
+        return out;
+    }
+
+    /** Jungle river centreline z at dx (fix434). */
+    private static double wideRiverZ(int floor, int dx) {
+        return Math.sin(dx * 0.025 + floor * 1.7) * 36.0;
+    }
+
+    /**
+     * Relief height (blocks above SURFACE_Y) at an offset on a
+     * wide-field floor: smooth sine-noise mountains / dunes,
+     * flattened in the clearings and at the rim, carved by
+     * the jungle river. Deterministic, so generation, trees
+     * and the trail all agree.
+     */
+    private static int wideHeight(int floor, int dx, int dz,
+                                  List<int[]> clearings) {
+        int biome = wideFieldBiome(floor);
+        if (biome == W_JUNGLE
+                && Math.abs(dz - wideRiverZ(floor, dx)) < 4.5) {
+            return 0; // riverbed
+        }
+        double phase = floor * 0.913;
+        double n = 0.55 * Math.sin(dx * 0.045 + phase)
+                + 0.35 * Math.sin(dz * 0.06 - phase * 1.3)
+                + 0.30 * Math.sin((dx + dz) * 0.028 + phase * 2.1)
+                + 0.20 * Math.sin((dx - dz) * 0.09 - phase);
+        double t = Math.max(0.0, Math.min(1.0, (n + 1.4) / 2.8));
+        double h = switch (biome) {
+            case W_SNOW -> Math.pow(t, 1.7) * 17.0;
+            case W_DESERT -> Math.pow(
+                    0.5 + 0.5 * Math.sin(dx * 0.07
+                            + Math.sin(dz * 0.03 + phase) * 2.2
+                            + phase), 1.4) * 8.0 + t * 2.0;
+            case W_VOLCANO -> Math.pow(t, 1.5) * 12.0;
+            case W_SAVANNA -> t * 5.0;
+            default -> t * 7.0; // jungle rolling hills
+        };
+        double factor = 1.0;
+        for (int[] clear : clearings) {
+            double d = Math.hypot(dx - clear[0], dz - clear[1]);
+            if (d < clear[2]) {
+                return 0;
+            }
+            factor = Math.min(factor, (d - clear[2]) / 14.0);
+        }
+        double r = Math.hypot(dx, dz);
+        int radius = radiusFor(floor);
+        if (r > radius - 20) {
+            factor = Math.min(factor,
+                    Math.max(0.0, (radius - r) / 20.0));
+        }
+        return (int) Math.round(h * Math.max(0.0,
+                Math.min(1.0, factor)));
+    }
+
+    /** Top block of a wide-field column (fix434). */
+    private static Block wideTopBlock(int floor, int dx, int dz,
+                                      int h, int hash) {
+        return switch (wideFieldBiome(floor)) {
+            case W_SNOW -> h >= 12 && hash < 120
+                    ? Blocks.STONE : Blocks.SNOW_BLOCK;
+            case W_SAVANNA -> hash < 60
+                    ? Blocks.COARSE_DIRT : Blocks.GRASS_BLOCK;
+            case W_DESERT -> hash < 40
+                    ? Blocks.SMOOTH_SANDSTONE : Blocks.SAND;
+            case W_VOLCANO -> hash < 50 ? Blocks.MAGMA_BLOCK
+                    : hash < 110 ? Blocks.BASALT
+                    : Blocks.BLACKSTONE;
+            default -> hash < 50 ? Blocks.PODZOL
+                    : hash < 90 ? Blocks.MOSS_BLOCK
+                    : Blocks.GRASS_BLOCK;
+        };
+    }
+
+    /** Fill block under a wide-field column top (fix434). */
+    private static Block wideFillBlock(int floor, int h, int y) {
+        return switch (wideFieldBiome(floor)) {
+            case W_SNOW -> y > h - 2 ? Blocks.PACKED_ICE
+                    : Blocks.STONE;
+            case W_DESERT -> Blocks.SANDSTONE;
+            case W_VOLCANO -> y % 2 == 0
+                    ? Blocks.BASALT : Blocks.BLACKSTONE;
+            default -> y > h - 2 ? Blocks.DIRT : Blocks.STONE;
+        };
+    }
+
+    /**
+     * Build the open terrain of a wide-field floor: relief
+     * columns, jungle river / desert oasis / volcano lava
+     * pools, ground cover, the gate->arena trail and trees.
+     * Runs right after buildIsland; settlements, the open
+     * boss arena and the gate are built afterwards into the
+     * flat clearings left here.
+     */
+    private static void buildWideField(ServerLevel level, int floor,
+                                       int cx, int cz, Style s,
+                                       Random random) {
+        int biome = wideFieldBiome(floor);
+        int radius = radiusFor(floor);
+        List<int[]> clearings = wideClearings(floor, cx, cz);
+        int[] gate = peripheralGateCenter(floor, cx, cz);
+        int[] arena = arenaCenter(floor, cx, cz);
+        int[] oasis = featureCenter(floor, cx, cz);
+        for (int dx = -radius + 2; dx <= radius - 2; dx++) {
+            for (int dz = -radius + 2; dz <= radius - 2; dz++) {
+                double r = Math.hypot(dx, dz);
+                if (r > radius - 2) {
+                    continue;
+                }
+                int x = cx + dx;
+                int z = cz + dz;
+                int h = wideHeight(floor, dx, dz, clearings);
+                int hash = (dx * 31 + dz * 17 + floor * 101) & 0xFF;
+                boolean clearing = false;
+                for (int[] clear : clearings) {
+                    if (Math.hypot(dx - clear[0], dz - clear[1])
+                            < clear[2]) {
+                        clearing = true;
+                        break;
+                    }
+                }
+                // Water / lava features sit in the low ground.
+                boolean river = biome == W_JUNGLE && !clearing
+                        && Math.abs(dz - wideRiverZ(floor, dx)) < 3.5;
+                boolean pond = biome == W_DESERT && !clearing
+                        && Math.hypot(x - oasis[0], z - oasis[1]) < 11;
+                boolean lava = biome == W_VOLCANO && !clearing
+                        && h <= 1 && cellHash(dx, dz, floor, 6) < 34;
+                if (river || pond) {
+                    set(level, x, SURFACE_Y, z, Blocks.WATER);
+                    set(level, x, SURFACE_Y - 1, z,
+                            biome == W_DESERT ? Blocks.SAND
+                                    : Blocks.GRAVEL);
+                    continue;
+                }
+                if (lava) {
+                    set(level, x, SURFACE_Y, z, Blocks.LAVA);
+                    set(level, x, SURFACE_Y - 1, z,
+                            Blocks.MAGMA_BLOCK);
+                    continue;
+                }
+                for (int y = 1; y < h; y++) {
+                    set(level, x, SURFACE_Y + y, z,
+                            wideFillBlock(floor, h, y));
+                }
+                if (h > 0) {
+                    set(level, x, SURFACE_Y + h, z,
+                            wideTopBlock(floor, dx, dz, h, hash));
+                } else if (!clearing) {
+                    set(level, x, SURFACE_Y, z,
+                            wideTopBlock(floor, dx, dz, 0, hash));
+                }
+                // Ground cover (never in the clearings).
+                if (clearing) {
+                    continue;
+                }
+                Block cover = switch (biome) {
+                    case W_SNOW -> hash < 26 ? Blocks.SNOW
+                            : hash < 34 ? Blocks.DEAD_BUSH : null;
+                    case W_SAVANNA -> hash < 70
+                            ? Blocks.TALL_GRASS
+                            : hash < 78 ? Blocks.DEAD_BUSH : null;
+                    case W_DESERT -> hash < 18
+                            ? Blocks.DEAD_BUSH : null;
+                    case W_VOLCANO -> hash < 10
+                            ? Blocks.SOUL_CAMPFIRE : null;
+                    default -> hash < 60 ? Blocks.FERN
+                            : hash < 110 ? Blocks.TALL_GRASS
+                            : hash < 122 ? Blocks.BROWN_MUSHROOM
+                            : null;
+                };
+                if (cover != null) {
+                    set(level, x, SURFACE_Y + h + 1, z, cover);
+                }
+            }
+        }
+        // Trail from the transfer gate to the boss arena, laid
+        // over the relief so the way across the field reads.
+        Block trail = switch (biome) {
+            case W_SNOW, W_VOLCANO -> Blocks.GRAVEL;
+            case W_DESERT -> Blocks.SMOOTH_SANDSTONE;
+            default -> Blocks.DIRT_PATH;
+        };
+        double length = Math.hypot(arena[0] - gate[0],
+                arena[1] - gate[1]);
+        for (double t = 0.0; t <= 1.0; t += 0.5 / length) {
+            int x = (int) Math.round(
+                    gate[0] + (arena[0] - gate[0]) * t);
+            int z = (int) Math.round(
+                    gate[1] + (arena[1] - gate[1]) * t);
+            for (int ox = -1; ox <= 1; ox++) {
+                for (int oz = -1; oz <= 1; oz++) {
+                    int h = wideHeight(floor, x + ox - cx,
+                            z + oz - cz, clearings);
+                    set(level, x + ox, SURFACE_Y + h, z + oz, trail);
+                    Block above = level.getBlockState(new BlockPos(
+                            x + ox, SURFACE_Y + h + 1, z + oz))
+                            .getBlock();
+                    if (above == Blocks.FERN
+                            || above == Blocks.TALL_GRASS
+                            || above == Blocks.SNOW
+                            || above == Blocks.DEAD_BUSH) {
+                        set(level, x + ox, SURFACE_Y + h + 1,
+                                z + oz, Blocks.AIR);
+                    }
+                }
+            }
+        }
+        // Trees / cacti / basalt spikes on a jittered grid.
+        double density = switch (biome) {
+            case W_JUNGLE -> 0.78;
+            case W_SNOW -> 0.55;
+            case W_SAVANNA -> 0.30;
+            case W_DESERT -> 0.14;
+            default -> 0.22;
+        };
+        for (int gx = -radius + 10; gx <= radius - 10; gx += 11) {
+            for (int gz = -radius + 10; gz <= radius - 10; gz += 11) {
+                int hash = cellHash(gx, gz, floor, 11);
+                if (hash > density * 256) {
+                    continue;
+                }
+                int dx = gx + (hash % 7) - 3;
+                int dz = gz + ((hash / 7) % 7) - 3;
+                if (Math.hypot(dx, dz) > radius - 8) {
+                    continue;
+                }
+                boolean blocked = false;
+                for (int[] clear : clearings) {
+                    if (Math.hypot(dx - clear[0], dz - clear[1])
+                            < clear[2] + 5) {
+                        blocked = true;
+                        break;
+                    }
+                }
+                // Keep the trail walkable.
+                if (!blocked && segmentDistance(
+                        cx + dx, cz + dz,
+                        gate[0], gate[1], arena[0], arena[1]) < 5) {
+                    blocked = true;
+                }
+                if (blocked) {
+                    continue;
+                }
+                int h = wideHeight(floor, dx, dz, clearings);
+                int x = cx + dx;
+                int z = cz + dz;
+                Block ground = level.getBlockState(new BlockPos(
+                        x, SURFACE_Y + h, z)).getBlock();
+                if (ground == Blocks.WATER || ground == Blocks.LAVA
+                        || ground == trail) {
+                    continue;
+                }
+                buildWideTree(level, floor, x, SURFACE_Y + h, z,
+                        hash, random);
+            }
+        }
+    }
+
+    /** Distance from a point to a segment (fix434 trail). */
+    private static double segmentDistance(double px, double pz,
+                                          double ax, double az,
+                                          double bx, double bz) {
+        double vx = bx - ax;
+        double vz = bz - az;
+        double len2 = vx * vx + vz * vz;
+        double t = len2 == 0 ? 0
+                : Math.max(0.0, Math.min(1.0,
+                        ((px - ax) * vx + (pz - az) * vz) / len2));
+        return Math.hypot(px - (ax + vx * t), pz - (az + vz * t));
+    }
+
+    /** One wide-field tree / cactus / spike (fix434). */
+    private static void buildWideTree(ServerLevel level, int floor,
+                                      int x, int groundY, int z,
+                                      int hash, Random random) {
+        int biome = wideFieldBiome(floor);
+        if (biome == W_DESERT) {
+            int h = 2 + (hash % 2);
+            set(level, x, groundY, z, Blocks.SAND);
+            for (int y = 1; y <= h; y++) {
+                set(level, x, groundY + y, z, Blocks.CACTUS);
+            }
+            return;
+        }
+        if (biome == W_VOLCANO) {
+            int h = 3 + (hash % 4);
+            for (int y = 1; y <= h; y++) {
+                set(level, x, groundY + y, z, Blocks.BASALT);
+            }
+            set(level, x, groundY + h + 1, z, Blocks.MAGMA_BLOCK);
+            return;
+        }
+        Block log = biome == W_SNOW ? Blocks.SPRUCE_LOG
+                : biome == W_SAVANNA ? Blocks.ACACIA_LOG
+                : Blocks.JUNGLE_LOG;
+        Block leaves = biome == W_SNOW ? Blocks.SPRUCE_LEAVES
+                : biome == W_SAVANNA ? Blocks.ACACIA_LEAVES
+                : Blocks.JUNGLE_LEAVES;
+        int trunk = biome == W_JUNGLE ? 10 + (hash % 7)
+                : biome == W_SNOW ? 7 + (hash % 5)
+                : 5 + (hash % 3);
+        for (int y = 1; y <= trunk; y++) {
+            set(level, x, groundY + y, z, log);
+            if (biome == W_JUNGLE && y <= trunk - 2) {
+                // Thick jungle trunk with a root flare.
+                set(level, x + 1, groundY + y, z, log);
+                set(level, x, groundY + y, z + 1, log);
+                set(level, x + 1, groundY + y, z + 1, log);
+            }
+        }
+        if (biome == W_SNOW) {
+            // Spruce cone.
+            for (int layer = 0; layer < 4; layer++) {
+                int y = groundY + trunk - 3 + layer;
+                int rad = 2 - layer / 2;
+                for (int ox = -rad; ox <= rad; ox++) {
+                    for (int oz = -rad; oz <= rad; oz++) {
+                        if (ox == 0 && oz == 0) {
+                            continue;
+                        }
+                        if (Math.abs(ox) == rad
+                                && Math.abs(oz) == rad
+                                && (hash + layer) % 2 == 0) {
+                            continue;
+                        }
+                        setState(level, x + ox, y, z + oz,
+                                propLeaves(leaves));
+                    }
+                }
+            }
+            setState(level, x, groundY + trunk + 1, z,
+                    propLeaves(leaves));
+            return;
+        }
+        // Jungle / savanna canopy: two flat layers.
+        int canopy = biome == W_JUNGLE ? 3 : 2;
+        for (int layer = 0; layer < 2; layer++) {
+            int y = groundY + trunk + layer;
+            int rad = canopy - layer;
+            for (int ox = -rad; ox <= rad; ox++) {
+                for (int oz = -rad; oz <= rad; oz++) {
+                    if (Math.abs(ox) == rad && Math.abs(oz) == rad
+                            && (hash + ox + oz) % 2 == 0) {
+                        continue;
+                    }
+                    setState(level, x + ox, y, z + oz,
+                            propLeaves(leaves));
+                }
+            }
+        }
+        setState(level, x, groundY + trunk + 2, z,
+                propLeaves(leaves));
+    }
+
+    /**
+     * Standing Y on wide-field terrain at (x, z), or -1 when
+     * there is no safe ground (water / lava / canopy / void).
+     * Plants with no collision count as open air (fix434).
+     */
+    private static int groundY(ServerLevel level, int x, int z) {
+        for (int y = SURFACE_Y + 26; y >= SURFACE_Y; y--) {
+            BlockPos groundPos = new BlockPos(x, y - 1, z);
+            BlockState ground = level.getBlockState(groundPos);
+            if (ground.isAir() || ground.is(Blocks.WATER)
+                    || ground.is(Blocks.LAVA)
+                    || ground.is(Blocks.CACTUS)
+                    || ground.is(Blocks.MAGMA_BLOCK)
+                    || ground.is(Blocks.SOUL_CAMPFIRE)
+                    || level.getBlockState(new BlockPos(x, y, z))
+                            .is(Blocks.WATER)
+                    || level.getBlockState(new BlockPos(x, y, z))
+                            .is(Blocks.LAVA)
+                    || ground.getBlock() instanceof LeavesBlock
+                    || ground.getCollisionShape(level, groundPos)
+                            .isEmpty()) {
+                continue;
+            }
+            BlockPos pos = new BlockPos(x, y, z);
+            BlockPos above = pos.above();
+            if (level.getBlockState(pos)
+                            .getCollisionShape(level, pos).isEmpty()
+                    && level.getBlockState(above)
+                            .getCollisionShape(level, above)
+                            .isEmpty()) {
+                return y;
+            }
+        }
+        return -1;
     }
 
     private static final Block[] FLOWERS = {
@@ -4132,7 +4697,10 @@ public class Aincrad {
                     "§b転移門 §7（"
                             + BAND_NAMES[bandFor(floor)]
                             + (wholeDungeonFloor(floor)
-                                    ? "・階層全体が迷宮" : "")
+                                    ? "・階層全体が迷宮"
+                                    : wideFieldFloor(floor)
+                                            ? "・" + wideFieldLabel(floor)
+                                            : "")
                             + "／右クリック）"));
             crystal.setCustomNameVisible(true);
             crystal.setNoGravity(true);
@@ -4614,6 +5182,11 @@ public class Aincrad {
     /** fix334: field small buildings + labyrinth dressing. */
     private static int[] buildFloorDecor(ServerLevel level, int floor,
                                          int cx, int cz, Style s) {
+        // fix434: wide-field floors stay open (no buildings
+        // buried in the relief, no labyrinth dressing).
+        if (wideFieldFloor(floor)) {
+            return new int[]{0, 0};
+        }
         // fix432: whole-dungeon floors get labyrinth dressing only.
         int field = wholeDungeonFloor(floor) ? 0
                 : buildFieldDecor(level, floor, cx, cz, s);
@@ -5305,6 +5878,9 @@ public class Aincrad {
     /** fix335: field + labyrinth small item props. */
     private static int[] buildSmallProps(ServerLevel level, int floor,
                                          int cx, int cz, Style s) {
+        if (wideFieldFloor(floor)) {
+            return new int[]{0, 0}; // fix434: stay open
+        }
         int field = wholeDungeonFloor(floor) ? 0
                 : buildFieldProps(level, floor, cx, cz, s);
         int dungeon = buildDungeonProps(level, floor, cx, cz, s);
@@ -5671,8 +6247,8 @@ public class Aincrad {
      */
     private static int buildGrandQuadrants(ServerLevel level, int floor,
                                            int cx, int cz, Style s) {
-        if (wholeDungeonFloor(floor)) {
-            return 0; // fix432: no field architecture in the maze
+        if (wholeDungeonFloor(floor) || wideFieldFloor(floor)) {
+            return 0; // fix432/fix434: no quadrant architecture
         }
         int f = scaleFor(floor) / 2;
         int[] feature = featureCenter(floor, cx, cz);
@@ -6227,9 +6803,12 @@ public class Aincrad {
                     continue;
                 }
                 int ring = (int) Math.round(r);
+                // fix434: wide-field arena floor is the biome
+                // ground itself (snow / grass / sand / basalt).
                 set(level, ax + dx, SURFACE_Y, az + dz,
                         r > arenaR - 1 ? s.accent
                                 : ring % 4 == 0 ? s.accent
+                                : wideFieldFloor(floor) ? s.surface
                                 : Blocks.POLISHED_BLACKSTONE_BRICKS);
                 if (r > arenaR - 0.5 && r <= arenaR + 1) {
                     // Boss-room opening on the town-facing diagonal,
@@ -6238,14 +6817,23 @@ public class Aincrad {
                             / Math.sqrt(2.0);
                     double side = (dx * g.signZ() - dz * g.signX())
                             / Math.sqrt(2.0);
-                    if (!(towardTown > arenaR - 2.5
+                    // fix434: open-air ring -- 3-high broken
+                    // wall with eight gaps, no roof over it.
+                    boolean wideGap = wideFieldFloor(floor)
+                            && (Math.abs(dx) <= 3
+                                    || Math.abs(dz) <= 3
+                                    || Math.abs(Math.abs(dx)
+                                            - Math.abs(dz)) <= 3);
+                    if (!wideGap && !(towardTown > arenaR - 2.5
                             && Math.abs(side) <= 3.0)) {
-                        for (int y = 1; y <= 15; y++) {
+                        int wallTop = wideFieldFloor(floor) ? 3 : 15;
+                        for (int y = 1; y <= wallTop; y++) {
                             // fix203: ring wall = Immortal Object
                             // dungeon-wall block (accent cap stays
                             // accent, protected as structure).
                             set(level, ax + dx, SURFACE_Y + y, az + dz,
-                                    y == 11 ? s.accent
+                                    y == 11 || (wideFieldFloor(floor)
+                                            && y == 3) ? s.accent
                                             : ModBlocks.dungeonWallFor(arenaWall));
                         }
                     }
@@ -6263,11 +6851,25 @@ public class Aincrad {
         }
         if (floor == 1) {
             buildIllfangHall(level, g, ax, az, arenaR);
-        } else if (floor >= 2) {
+        } else if (floor >= 2 && !wideFieldFloor(floor)) {
             // fix330: themed boss hall on every floor 2-100.
+            // fix434: wide-field bosses get no hall / roof.
             buildBossHall(level, floor, g, ax, az, arenaR, s);
         }
-        buildDungeonMaze(level, floor, g, s, arenaWall);
+        if (wideFieldFloor(floor)) {
+            // Lamp posts around the open arena centre.
+            for (int[] post : new int[][]{{8, 8}, {8, -8},
+                    {-8, 8}, {-8, -8}}) {
+                for (int y = 1; y <= 3; y++) {
+                    set(level, ax + post[0], SURFACE_Y + y,
+                            az + post[1], s.accent);
+                }
+                set(level, ax + post[0], SURFACE_Y + 4,
+                        az + post[1], s.lamp);
+            }
+        } else {
+            buildDungeonMaze(level, floor, g, s, arenaWall);
+        }
         // fix221: sealed ascension stair + next-floor gate shrine
         // behind the boss room (all floors except 100).
         if (floor < 100) {
@@ -7987,6 +8589,15 @@ public class Aincrad {
                 default -> EntityType.SHEEP; // 草原・森林
             };
         };
+        if (wideFieldFloor(floor)) {
+            animal = switch (wideFieldBiome(floor)) {
+                case W_SNOW -> EntityType.FOX;
+                case W_SAVANNA -> EntityType.HORSE;
+                case W_DESERT -> EntityType.CAMEL;
+                case W_VOLCANO -> EntityType.BAT;
+                default -> EntityType.OCELOT;
+            };
+        }
         if (animal != null) {
             int[] fc = featureCenter(floor, cx, cz);
             int ax = fc[0];
@@ -8011,7 +8622,13 @@ public class Aincrad {
 
     private static void spawnAmbientMob(ServerLevel level, int floor,
                                         EntityType<?> type, int x, int z, String name) {
-        BlockPos pos = new BlockPos(x, SURFACE_Y + 1, z);
+        // fix434: stand on the wide-field terrain, not in it.
+        int gy = wideFieldFloor(floor) ? groundY(level, x, z)
+                : SURFACE_Y + 1;
+        if (gy < 0) {
+            return;
+        }
+        BlockPos pos = new BlockPos(x, gy, z);
         if (!level.getBlockState(pos).isAir()
                 || !level.getBlockState(pos.above()).isAir()) {
             return;
@@ -8020,7 +8637,7 @@ public class Aincrad {
         if (mob == null) {
             return;
         }
-        mob.moveTo(x + 0.5, SURFACE_Y + 1.0, z + 0.5, 0.0F, 0.0F);
+        mob.moveTo(x + 0.5, gy, z + 0.5, 0.0F, 0.0F);
         if (name != null) {
             mob.setCustomName(Component.literal(name));
         }
@@ -8226,8 +8843,8 @@ public class Aincrad {
      */
     private static void ensureDungeonEntrance(ServerLevel level,
                                               int floor) {
-        if (wholeDungeonFloor(floor)) {
-            return; // fix432: entrance is the gate plaza
+        if (wholeDungeonFloor(floor) || wideFieldFloor(floor)) {
+            return; // fix432/fix434: no maze entrance to repair
         }
         BlockPos c = center(floor);
         DungeonGeom g = dungeonGeom(floor, c.getX(), c.getZ());
@@ -8350,6 +8967,9 @@ public class Aincrad {
         BlockPos c = center(floor);
         int dx = player.getBlockX() - c.getX();
         int dz = player.getBlockZ() - c.getZ();
+        if (wideFieldFloor(floor)) {
+            return; // fix434: no trap rooms in the open field
+        }
         if (!wholeDungeonFloor(floor)
                 && quadrantOf(dx, dz) != dungeonQuadrant(floor)) {
             return;
@@ -8492,7 +9112,8 @@ public class Aincrad {
                         && !(e instanceof BossEntity)
                         && !(e instanceof KitMobs.Creature kit
                                 && kit.isFloorBoss())).size();
-        if (nearby >= 12) {
+        // fix434: wide-field floors fight denser in the open.
+        if (nearby >= (wideFieldFloor(floor) ? 18 : 12)) {
             return;
         }
         Random random = new Random(level.getGameTime() + player.getId());
@@ -8508,7 +9129,8 @@ public class Aincrad {
         if (!configFor(floor).fieldMonsters()) {
             return; // e.g. floor 22: no field monsters
         }
-        for (int attempt = 0; attempt < 8; attempt++) {
+        int attempts = wideFieldFloor(floor) ? 14 : 8;
+        for (int attempt = 0; attempt < attempts; attempt++) {
             double angle = random.nextDouble() * Math.PI * 2;
             double dist = 24 + random.nextDouble() * 16;
             int x = player.getBlockX() + (int) Math.round(Math.cos(angle) * dist);
@@ -8523,8 +9145,9 @@ public class Aincrad {
             // quadrant is handled by spawnDungeonMob above.
             if (isSafeZone(floor, c.getX(), c.getZ(), x, z)
                     || fromCenter > radiusFor(floor) - 3 || fromArena < ARENA_R + 5
-                    || quadrantOf(x - c.getX(), z - c.getZ())
-                            == dungeonQuadrant(floor)) {
+                    || (!wideFieldFloor(floor)
+                            && quadrantOf(x - c.getX(), z - c.getZ())
+                                    == dungeonQuadrant(floor))) {
                 continue;
             }
             // Villages beyond the fixed settlements (outer
@@ -8532,10 +9155,17 @@ public class Aincrad {
             if (!level.getEntitiesOfClass(
                     net.minecraft.world.entity.npc.Villager.class,
                     new AABB(x - 16, SURFACE_Y - 4, z - 16,
-                            x + 16, SURFACE_Y + 12, z + 16)).isEmpty()) {
+                            x + 16, SURFACE_Y + 28, z + 16)).isEmpty()) {
                 continue;
             }
-            BlockPos pos = new BlockPos(x, SURFACE_Y + 1, z);
+            // fix434: spawn on the terrain surface (mountain /
+            // jungle floor), never buried inside the relief.
+            int gy = wideFieldFloor(floor) ? groundY(level, x, z)
+                    : SURFACE_Y + 1;
+            if (gy < 0) {
+                continue;
+            }
+            BlockPos pos = new BlockPos(x, gy, z);
             if (!level.getBlockState(pos).isAir()
                     || !level.getBlockState(pos.above()).isAir()) {
                 continue;
@@ -8565,7 +9195,7 @@ public class Aincrad {
             if (mob == null) {
                 return;
             }
-            mob.moveTo(x + 0.5, SURFACE_Y + 1.0, z + 0.5,
+            mob.moveTo(x + 0.5, gy, z + 0.5,
                     random.nextFloat() * 360.0F, 0.0F);
             scaleFloorMob(mob, floor);
             if (!mobFits(level, mob)) {
@@ -8582,7 +9212,7 @@ public class Aincrad {
     private static boolean hasWaterNearby(ServerLevel level, int x, int z) {
         for (int dx = -6; dx <= 6; dx += 2) {
             for (int dz = -6; dz <= 6; dz += 2) {
-                for (int dy = -2; dy <= 1; dy++) {
+                for (int dy = -2; dy <= 8; dy++) {
                     if (level.getBlockState(new BlockPos(
                             x + dx, SURFACE_Y + dy, z + dz))
                             .is(Blocks.WATER)) {
@@ -8605,6 +9235,9 @@ public class Aincrad {
                                            BlockPos c, Random random) {
         int dx = player.getBlockX() - c.getX();
         int dz = player.getBlockZ() - c.getZ();
+        if (wideFieldFloor(floor)) {
+            return false; // fix434: no maze to haunt
+        }
         if (!wholeDungeonFloor(floor)
                 && quadrantOf(dx, dz) != dungeonQuadrant(floor)) {
             return false;
