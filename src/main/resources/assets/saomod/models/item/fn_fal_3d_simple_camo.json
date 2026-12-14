@@ -1,0 +1,7 @@
+{
+  "parent": "saomod:item/fn_fal_3d_simple",
+  "textures": {
+    "all": "saomod:item/skin/camo",
+    "particle": "saomod:item/skin/camo"
+  }
+}

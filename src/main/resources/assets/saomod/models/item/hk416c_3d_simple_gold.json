@@ -1,0 +1,7 @@
+{
+  "parent": "saomod:item/hk416c_3d_simple",
+  "textures": {
+    "all": "saomod:item/skin/gold",
+    "particle": "saomod:item/skin/gold"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "parent": "saomod:item/m16a2_3d_simple",
+  "textures": {
+    "all": "saomod:item/skin/pink",
+    "particle": "saomod:item/skin/pink"
+  }
+}

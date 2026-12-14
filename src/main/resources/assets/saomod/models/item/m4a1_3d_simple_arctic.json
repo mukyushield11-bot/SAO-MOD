@@ -1,0 +1,7 @@
+{
+  "parent": "saomod:item/m4a1_3d_simple",
+  "textures": {
+    "all": "saomod:item/skin/arctic",
+    "particle": "saomod:item/skin/arctic"
+  }
+}

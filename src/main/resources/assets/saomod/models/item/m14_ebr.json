@@ -86,6 +86,101 @@
         "saomod:skin": 11
       },
       "model": "saomod:item/m14_ebr_3d_rogue"
+    },
+    {
+      "predicate": {
+        "saomod:held": 1,
+        "saomod:sprint_simple": 1
+      },
+      "model": "saomod:item/m14_ebr_3d_simple"
+    },
+    {
+      "predicate": {
+        "saomod:held": 1,
+        "saomod:skin": 1,
+        "saomod:sprint_simple": 1
+      },
+      "model": "saomod:item/m14_ebr_3d_simple_camo"
+    },
+    {
+      "predicate": {
+        "saomod:held": 1,
+        "saomod:skin": 2,
+        "saomod:sprint_simple": 1
+      },
+      "model": "saomod:item/m14_ebr_3d_simple_desert"
+    },
+    {
+      "predicate": {
+        "saomod:held": 1,
+        "saomod:skin": 3,
+        "saomod:sprint_simple": 1
+      },
+      "model": "saomod:item/m14_ebr_3d_simple_arctic"
+    },
+    {
+      "predicate": {
+        "saomod:held": 1,
+        "saomod:skin": 4,
+        "saomod:sprint_simple": 1
+      },
+      "model": "saomod:item/m14_ebr_3d_simple_pink"
+    },
+    {
+      "predicate": {
+        "saomod:held": 1,
+        "saomod:skin": 5,
+        "saomod:sprint_simple": 1
+      },
+      "model": "saomod:item/m14_ebr_3d_simple_gold"
+    },
+    {
+      "predicate": {
+        "saomod:held": 1,
+        "saomod:skin": 6,
+        "saomod:sprint_simple": 1
+      },
+      "model": "saomod:item/m14_ebr_3d_simple_cyber"
+    },
+    {
+      "predicate": {
+        "saomod:held": 1,
+        "saomod:skin": 7,
+        "saomod:sprint_simple": 1
+      },
+      "model": "saomod:item/m14_ebr_3d_simple_abyss"
+    },
+    {
+      "predicate": {
+        "saomod:held": 1,
+        "saomod:skin": 8,
+        "saomod:sprint_simple": 1
+      },
+      "model": "saomod:item/m14_ebr_3d_simple_crystal"
+    },
+    {
+      "predicate": {
+        "saomod:held": 1,
+        "saomod:skin": 9,
+        "saomod:sprint_simple": 1
+      },
+      "model": "saomod:item/m14_ebr_3d_simple_argent"
+    },
+    {
+      "predicate": {
+        "saomod:held": 1,
+        "saomod:skin": 10,
+        "saomod:sprint_simple": 1
+      },
+      "model": "saomod:item/m14_ebr_3d_simple_champion"
+    },
+    {
+      "predicate": {
+        "saomod:held": 1,
+        "saomod:skin": 11,
+        "saomod:sprint_simple": 1
+      },
+      "model": "saomod:item/m14_ebr_3d_simple_rogue"
     }
   ]
 }

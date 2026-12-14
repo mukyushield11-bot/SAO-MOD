@@ -1,0 +1,7 @@
+{
+  "parent": "saomod:item/m14_ebr_3d_simple",
+  "textures": {
+    "all": "saomod:item/skin/abyss",
+    "particle": "saomod:item/skin/abyss"
+  }
+}

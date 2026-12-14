@@ -1,0 +1,7 @@
+{
+  "parent": "saomod:item/strizh_3d_simple",
+  "textures": {
+    "all": "saomod:item/skin/abyss",
+    "particle": "saomod:item/skin/abyss"
+  }
+}

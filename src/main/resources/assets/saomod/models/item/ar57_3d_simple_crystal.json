@@ -1,0 +1,7 @@
+{
+  "parent": "saomod:item/ar57_3d_simple",
+  "textures": {
+    "all": "saomod:item/skin/crystal",
+    "particle": "saomod:item/skin/crystal"
+  }
+}

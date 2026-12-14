@@ -1,0 +1,7 @@
+{
+  "parent": "saomod:item/lee_enfield_no4_mk1t_3d_simple",
+  "textures": {
+    "all": "saomod:item/skin/gold",
+    "particle": "saomod:item/skin/gold"
+  }
+}

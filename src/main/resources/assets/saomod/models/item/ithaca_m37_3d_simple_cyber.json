@@ -1,0 +1,7 @@
+{
+  "parent": "saomod:item/ithaca_m37_3d_simple",
+  "textures": {
+    "all": "saomod:item/skin/cyber",
+    "particle": "saomod:item/skin/cyber"
+  }
+}

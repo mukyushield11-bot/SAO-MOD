@@ -1,0 +1,7 @@
+{
+  "parent": "saomod:item/scar_h_3d_simple",
+  "textures": {
+    "all": "saomod:item/skin/desert",
+    "particle": "saomod:item/skin/desert"
+  }
+}

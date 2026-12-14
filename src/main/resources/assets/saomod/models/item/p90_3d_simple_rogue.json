@@ -1,0 +1,7 @@
+{
+  "parent": "saomod:item/p90_3d_simple",
+  "textures": {
+    "all": "saomod:item/skin/rogue",
+    "particle": "saomod:item/skin/rogue"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "parent": "saomod:item/fn_mag_3d_simple",
+  "textures": {
+    "all": "saomod:item/skin/champion",
+    "particle": "saomod:item/skin/champion"
+  }
+}
