@@ -13,6 +13,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
@@ -242,6 +243,96 @@ public class GunItem extends Item implements ChargeAbilityItem {
 
     private static final Map<UUID, Long> LAST_SHOT = new ConcurrentHashMap<>();
 
+    // ---- fix329: 二丁拳銃 (dual pistols) ----
+    /** Alternating-shot interval of the dual-pistol special motion. */
+    public static final int DUAL_PISTOL_INTERVAL_TICKS = 3;
+    /** Damage bonus per dual-pistol special shot (user spec: +1). */
+    public static final float DUAL_PISTOL_DAMAGE_BONUS = 1.0F;
+    /** How long one left-click input (hold tick or one mash click)
+     *  keeps the special motion alive. Holding refreshes it every
+     *  tick; mashing clicks refreshes it per click, so either input
+     *  keeps the alternating fire going while the motion runs.
+     *  Letting go (no input for this long) ends the motion with
+     *  whatever rounds are left still loaded. */
+    private static final long DUAL_PISTOL_INPUT_LEASE_TICKS = 7L;
+
+    private static class DualPistolState {
+        final ItemStack mainStack;
+        final ItemStack offStack;
+        final ServerLevel level;
+        long lastInputTick;
+        long nextShotTick;
+        boolean nextMain = true;
+        boolean breathHeld;
+        int shotsLeft;
+
+        DualPistolState(ItemStack mainStack, ItemStack offStack,
+                        ServerLevel level, long now, int shotsLeft) {
+            this.mainStack = mainStack;
+            this.offStack = offStack;
+            this.level = level;
+            this.lastInputTick = now;
+            this.nextShotTick = now;
+            this.shotsLeft = shotsLeft;
+        }
+    }
+
+    private static final Map<UUID, DualPistolState> DUAL_PISTOLS =
+            new ConcurrentHashMap<>();
+
+    /** True for a handgun （ピストル) stack. */
+    public static boolean isHandgun(ItemStack stack) {
+        return stack.getItem() instanceof GunItem gun
+                && gun.gunClass == GunClass.HANDGUN;
+    }
+
+    /** True for a light-blade （光剣) stack. */
+    public static boolean isLightblade(ItemStack stack) {
+        return stack.getItem() instanceof GunItem gun
+                && gun.gunClass == GunClass.LIGHTBLADE;
+    }
+
+    /** fix329: 二丁拳銃 -- a handgun in each hand. */
+    public static boolean isDualPistols(Player player) {
+        return player != null && isHandgun(player.getMainHandItem())
+                && isHandgun(player.getOffhandItem());
+    }
+
+    /** fix329: 光剣 (main) + ピストル (offhand), the X special. */
+    public static boolean isLightbladePistol(Player player) {
+        return player != null && isLightblade(player.getMainHandItem())
+                && isHandgun(player.getOffhandItem());
+    }
+
+    /** fix329: may this offhand gun stay in the offhand? Only
+     *  pistols may be dual-wielded as guns: a sniper / assault
+     *  rifle (or any other non-pistol gun) in the offhand is not
+     *  allowed, and neither is a pistol paired with a non-pistol
+     *  gun in the main hand. Light blades count as swords, so
+     *  光剣 + ピストル (and a light blade in the offhand) is fine. */
+    public static boolean offhandGunAllowed(Player player) {
+        ItemStack off = player.getOffhandItem();
+        if (!(off.getItem() instanceof GunItem offGun)) {
+            return true; // not a gun at all
+        }
+        if (offGun.gunClass == GunClass.LIGHTBLADE) {
+            return true;
+        }
+        if (offGun.gunClass != GunClass.HANDGUN) {
+            return false;
+        }
+        ItemStack main = player.getMainHandItem();
+        return !(main.getItem() instanceof GunItem mainGun)
+                || mainGun.gunClass == GunClass.HANDGUN
+                || mainGun.gunClass == GunClass.LIGHTBLADE;
+    }
+
+    /** fix329: stop the dual-pistol special motion (reload / swap). */
+    public static void cancelDualPistols(UUID playerId) {
+        DUAL_PISTOLS.remove(playerId);
+    }
+
+
     /** fix21 server-side breath-hold cap: the client reports breathHeld,
      *  but the benefit window is enforced here -- at most ~100 ticks
      *  (5 s) of steadied shots, then an ~80 tick recovery before the
@@ -275,7 +366,10 @@ public class GunItem extends Item implements ChargeAbilityItem {
     /** fix12: a reload belongs to one specific stack in one slot.
      *  Switching/dropping that gun cancels it instead of completing the
      *  reload (with the wrong ammo) on whatever gun is held later. */
-    private record ReloadState(long doneTick, int slot, ItemStack stack) {}
+    /** fix329: secondStack is the queued other pistol of a
+     *  二丁拳銃 reload (reloads right after the first), or null. */
+    private record ReloadState(long doneTick, int slot, ItemStack stack,
+                               ItemStack secondStack) {}
 
     private static final Map<UUID, ReloadState> RELOADS = new ConcurrentHashMap<>();
 
@@ -285,6 +379,7 @@ public class GunItem extends Item implements ChargeAbilityItem {
         LAST_SHOT.remove(playerId);
         RELOADS.remove(playerId);
         BREATH.remove(playerId);
+        DUAL_PISTOLS.remove(playerId);
     }
 
     /** fix12: forget all gun state (server stop). */
@@ -292,6 +387,7 @@ public class GunItem extends Item implements ChargeAbilityItem {
         LAST_SHOT.clear();
         RELOADS.clear();
         BREATH.clear();
+        DUAL_PISTOLS.clear();
     }
 
     public GunItem(Properties properties, GunClass gunClass, float damage, int intervalTicks,
@@ -513,6 +609,13 @@ public class GunItem extends Item implements ChargeAbilityItem {
                                 + pellets + "ペレット同時射出"
                                 + "（各ペレット判定・距離で威力減衰）"));
             }
+            if (gunClass == GunClass.HANDGUN) {
+                tooltip.add(Component.literal(
+                        "ピストルのみオフハンド可：両手ピストルで二丁拳銃"
+                                + "（左長押し／連打で交互連射・威力+1）"
+                                + "／光剣+オフハンドでX特殊モーション")
+                        .withStyle(ChatFormatting.GOLD));
+            }
             int enhanceLevel = EquipmentData.enhanceLevel(stack);
             if (enhanceLevel > 0) {
                 tooltip.add(Component.literal("強化 +" + enhanceLevel
@@ -608,6 +711,13 @@ public class GunItem extends Item implements ChargeAbilityItem {
                 || player.getMainHandItem().getItem() != this) {
             return;
         }
+        // fix329: 二丁拳銃 -- left-click hold (or mashing clicks)
+        // runs the alternating special motion instead of plain
+        // main-hand fire.
+        if (isDualPistols(player)) {
+            tryDualPistolFire(player, breathHeld);
+            return;
+        }
         ItemStack stack = player.getMainHandItem();
         boolean solus = isSolus(stack);
         long now = player.serverLevel().getGameTime();
@@ -640,36 +750,68 @@ public class GunItem extends Item implements ChargeAbilityItem {
         }
         boolean ads = player.isUsingItem() && player.getUseItem() == stack;
         int aimTicks = ads ? player.getTicksUsingItem() : 0;
-        fire(player, aimTicks, ads, pelletsToFire, ads
-                && scopeType(stack) != ScopeType.IRON
-                && breathBenefit(player, breathHeld));
+        fire(player, stack, InteractionHand.MAIN_HAND, aimTicks, ads,
+                pelletsToFire, ads
+                        && scopeType(stack) != ScopeType.IRON
+                        && breathBenefit(player, breathHeld),
+                0.0F, null);
         if (!solus) {
             stack.hurtAndBreak(1, player, p -> p.broadcastBreakEvent(InteractionHand.MAIN_HAND));
         }
     }
 
-    /** R reload request (server): timed, then ammo items -> magazine. */
+    /** R reload request (server): timed, then ammo items -> magazine.
+     *  fix329: 二丁拳銃 reloads both pistols one after the other
+     *  (main first, then the offhand), and 光剣 + offhand pistol
+     *  reloads the offhand pistol. Each pistol keeps its own ammo
+     *  type, so a pistol with no matching ammo is skipped. */
     public void tryReload(ServerPlayer player) {
-        if (gunClass == GunClass.LIGHTBLADE
-                || player.getMainHandItem().getItem() != this
-                || isReloading(player)) {
+        if (isReloading(player)) {
             return;
         }
-        ItemStack stack = player.getMainHandItem();
-        if (magazineOf(stack) >= magazineSize(stack)) {
+        ItemStack main = player.getMainHandItem();
+        ItemStack off = player.getOffhandItem();
+        java.util.List<ItemStack> queue = new java.util.ArrayList<>();
+        if (isDualPistols(player)) {
+            queue.add(main);
+            queue.add(off);
+        } else if (main.getItem() instanceof GunItem mainGun
+                && mainGun.gunClass != GunClass.LIGHTBLADE) {
+            queue.add(main);
+        } else if (isLightbladePistol(player)) {
+            queue.add(off);
+        } else {
+            return;
+        }
+        queue.removeIf(stack -> {
+            GunItem gun = (GunItem) stack.getItem();
+            return magazineOf(stack) >= gun.magazineSize(stack);
+        });
+        if (queue.isEmpty()) {
             player.displayClientMessage(Component.literal("弾倉は満タン"), true);
             return;
         }
-        if (!player.isCreative() && countAmmo(player) <= 0) {
-            player.displayClientMessage(Component.literal("弾薬がない"), true);
-            return;
+        if (!player.isCreative()) {
+            queue.removeIf(stack ->
+                    ((GunItem) stack.getItem()).countAmmo(player) <= 0);
+            if (queue.isEmpty()) {
+                player.displayClientMessage(
+                        Component.literal("弾薬がない"), true);
+                return;
+            }
         }
+        cancelDualPistols(player.getUUID());
+        ItemStack first = queue.get(0);
+        GunItem firstGun = (GunItem) first.getItem();
         RELOADS.put(player.getUUID(), new ReloadState(
-                player.serverLevel().getGameTime() + reloadTicks(stack),
-                player.getInventory().selected, stack));
+                player.serverLevel().getGameTime()
+                        + firstGun.reloadTicks(first),
+                player.getInventory().selected, first,
+                queue.size() > 1 ? queue.get(1) : null));
         player.serverLevel().playSound(null, player.blockPosition(),
                 SoundEvents.CROSSBOW_LOADING_MIDDLE, SoundSource.PLAYERS, 0.7F, 1.1F);
-        player.displayClientMessage(Component.literal("リロード中…"), true);
+        player.displayClientMessage(Component.literal(
+                queue.size() > 1 ? "リロード中…（二丁拳銃）" : "リロード中…"), true);
     }
 
     private boolean isReloading(ServerPlayer player) {
@@ -677,13 +819,25 @@ public class GunItem extends Item implements ChargeAbilityItem {
         if (reload == null) {
             return false;
         }
-        if (player.getMainHandItem() != reload.stack()
-                || player.getInventory().selected != reload.slot()
-                || player.getInventory().getItem(reload.slot()) != reload.stack()) {
+        if (!reloadStackHeld(player, reload)) {
             RELOADS.remove(player.getUUID()); // switched/dropped: cancel
             return false;
         }
         return player.serverLevel().getGameTime() < reload.doneTick();
+    }
+
+    /** fix329: the reloading stack must still be in a hand (main
+     *  phase also keeps its hotbar slot; offhand phase is the
+     *  offhand pistol of 二丁拳銃 / 光剣+ピストル). */
+    private static boolean reloadStackHeld(ServerPlayer player,
+                                           ReloadState reload) {
+        if (player.getOffhandItem() == reload.stack()) {
+            return true;
+        }
+        return player.getMainHandItem() == reload.stack()
+                && player.getInventory().selected == reload.slot()
+                && player.getInventory().getItem(reload.slot())
+                        == reload.stack();
     }
 
     @Override
@@ -696,22 +850,198 @@ public class GunItem extends Item implements ChargeAbilityItem {
         if (reload == null || reload.stack() != stack) {
             return;
         }
-        if (player.getMainHandItem() != stack
-                || player.getInventory().selected != reload.slot()
-                || slotId != reload.slot()) {
+        if (!reloadStackHeld(player, reload)) {
             RELOADS.remove(player.getUUID()); // switched away: cancel
             return;
         }
         if (level.getGameTime() >= reload.doneTick()) {
-            RELOADS.remove(player.getUUID());
-            int need = magazineSize(stack) - magazineOf(stack);
-            int loaded = player.isCreative() ? need : consumeAmmo(player, need);
+            GunItem gun = (GunItem) stack.getItem();
+            int need = gun.magazineSize(stack) - magazineOf(stack);
+            int loaded = player.isCreative()
+                    ? need : gun.consumeAmmo(player, need);
             setMagazine(stack, magazineOf(stack) + loaded);
             level.playSound(null, player.blockPosition(),
                     SoundEvents.CROSSBOW_LOADING_END, SoundSource.PLAYERS, 0.8F, 1.2F);
-            player.displayClientMessage(Component.literal(
-                    "装填完了: " + magazineOf(stack) + " / " + magazineSize(stack)), true);
+            ItemStack second = reload.secondStack();
+            if (second != null
+                    && (player.getOffhandItem() == second
+                            || player.getMainHandItem() == second)
+                    && second.getItem() instanceof GunItem secondGun
+                    && magazineOf(second) < secondGun.magazineSize(second)
+                    && (player.isCreative()
+                            || secondGun.countAmmo(player) > 0)) {
+                // fix329: 二丁拳銃 -- the other pistol reloads next.
+                RELOADS.put(player.getUUID(), new ReloadState(
+                        level.getGameTime() + secondGun.reloadTicks(second),
+                        player.getInventory().selected, second, null));
+                player.displayClientMessage(Component.literal(
+                        "装填完了: " + magazineOf(stack) + " / "
+                                + gun.magazineSize(stack)
+                                + "（もう片方リロード中…）"), true);
+            } else {
+                RELOADS.remove(player.getUUID());
+                player.displayClientMessage(Component.literal(
+                        "装填完了: " + magazineOf(stack) + " / "
+                                + gun.magazineSize(stack)), true);
+            }
         }
+    }
+
+    // ---- fix329: 二丁拳銃 special motion ----
+
+    /** Left-click input while dual-wielding pistols: starts the
+     *  alternating special motion, or (already running) refreshes
+     *  its input lease. Mashing clicks therefore keeps it going
+     *  exactly like holding, and extra clicks never reset the
+     *  alternation or the timing. The motion fires one round at a
+     *  time, alternating hands, for as many rounds as were loaded
+     *  in both pistols when it started (damage +1 per shot). */
+    private void tryDualPistolFire(ServerPlayer player,
+                                   boolean breathHeld) {
+        long now = player.serverLevel().getGameTime();
+        if (isReloading(player)) {
+            return;
+        }
+        ItemStack main = player.getMainHandItem();
+        ItemStack off = player.getOffhandItem();
+        DualPistolState state = DUAL_PISTOLS.get(player.getUUID());
+        if (state != null && state.mainStack == main
+                && state.offStack == off
+                && state.level == player.serverLevel()) {
+            state.lastInputTick = now;
+            state.breathHeld = breathHeld;
+            return;
+        }
+        int loaded = magazineOf(main) + magazineOf(off);
+        if (loaded <= 0 && !player.isCreative()) {
+            if (now - LAST_SHOT.getOrDefault(player.getUUID(), -1000L)
+                    >= DUAL_PISTOL_INTERVAL_TICKS) {
+                LAST_SHOT.put(player.getUUID(), now);
+                player.serverLevel().playSound(null, player.blockPosition(),
+                        SoundEvents.DISPENSER_FAIL, SoundSource.PLAYERS,
+                        0.5F, 1.6F);
+                player.displayClientMessage(
+                        Component.literal("弾倉が空（Rでリロード）"), true);
+            }
+            return;
+        }
+        int shots = loaded > 0 ? loaded
+                : ((GunItem) main.getItem()).magazineSize(main)
+                        + ((GunItem) off.getItem()).magazineSize(off);
+        state = new DualPistolState(main, off, player.serverLevel(),
+                now, shots);
+        state.breathHeld = breathHeld;
+        DUAL_PISTOLS.put(player.getUUID(), state);
+        player.displayClientMessage(Component.literal(
+                "二丁拳銃！（左長押し／連打で交互連射・威力+1）"), true);
+        tickDualPistolState(player, state, now);
+    }
+
+    /** Server tick for the dual-pistol motion (called from
+     *  GunHands' player tick). Ends when the loaded rounds are
+     *  spent, the input lease lapses (released and not mashing),
+     *  either pistol is swapped away, or a reload starts. */
+    public static void tickDualPistols(ServerPlayer player) {
+        DualPistolState state = DUAL_PISTOLS.get(player.getUUID());
+        if (state == null) {
+            return;
+        }
+        long now = player.serverLevel().getGameTime();
+        if (!player.isAlive() || player.isSpectator()
+                || player.serverLevel() != state.level
+                || player.getMainHandItem() != state.mainStack
+                || player.getOffhandItem() != state.offStack
+                || !isDualPistols(player)
+                || now - state.lastInputTick
+                        > DUAL_PISTOL_INPUT_LEASE_TICKS) {
+            DUAL_PISTOLS.remove(player.getUUID());
+            return;
+        }
+        tickDualPistolState(player, state, now);
+    }
+
+    private static void tickDualPistolState(ServerPlayer player,
+                                            DualPistolState state,
+                                            long now) {
+        if (now < state.nextShotTick || state.shotsLeft <= 0) {
+            if (state.shotsLeft <= 0) {
+                DUAL_PISTOLS.remove(player.getUUID());
+            }
+            return;
+        }
+        // Alternate hands, skipping a pistol that has run dry.
+        InteractionHand hand = state.nextMain
+                ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
+        ItemStack stack = player.getItemInHand(hand);
+        if (!player.isCreative() && magazineOf(stack) <= 0) {
+            hand = hand == InteractionHand.MAIN_HAND
+                    ? InteractionHand.OFF_HAND
+                    : InteractionHand.MAIN_HAND;
+            stack = player.getItemInHand(hand);
+            if (magazineOf(stack) <= 0) {
+                DUAL_PISTOLS.remove(player.getUUID());
+                return;
+            }
+        }
+        GunItem gun = (GunItem) stack.getItem();
+        boolean ads = player.isUsingItem()
+                && player.getUseItem() == player.getMainHandItem();
+        int aimTicks = ads ? player.getTicksUsingItem() : 0;
+        if (!gun.firePistolShot(player, hand,
+                DUAL_PISTOL_DAMAGE_BONUS, null, aimTicks, ads,
+                state.breathHeld)) {
+            DUAL_PISTOLS.remove(player.getUUID());
+            return;
+        }
+        state.shotsLeft--;
+        state.nextMain = hand != InteractionHand.MAIN_HAND;
+        state.nextShotTick = now + DUAL_PISTOL_INTERVAL_TICKS;
+        if (state.shotsLeft <= 0) {
+            DUAL_PISTOLS.remove(player.getUUID());
+        }
+    }
+
+    /** fix329: one handgun shot from the given hand (dual-pistol
+     *  alternation and the 光剣+ピストル X combo's 3 shots).
+     *  Consumes one loaded round outside creative; damage is the
+     *  pistol's damage plus {@code damageBonus}. With a target the
+     *  shot is aimed at it (tight spread, the combo rushes the
+     *  opponent); without one it follows the bullet circle like a
+     *  normal shot. Returns false when the pistol is empty. */
+    public boolean firePistolShot(ServerPlayer player,
+                                  InteractionHand hand,
+                                  float damageBonus,
+                                  LivingEntity target) {
+        return firePistolShot(player, hand, damageBonus, target,
+                0, false, false);
+    }
+
+    private boolean firePistolShot(ServerPlayer player,
+                                   InteractionHand hand,
+                                   float damageBonus,
+                                   LivingEntity target,
+                                   int aimTicks, boolean ads,
+                                   boolean breathHeld) {
+        ItemStack stack = player.getItemInHand(hand);
+        if (stack.getItem() != this || gunClass != GunClass.HANDGUN) {
+            return false;
+        }
+        int mag = magazineOf(stack);
+        if (mag <= 0 && !player.isCreative()) {
+            return false;
+        }
+        if (!player.isCreative()) {
+            setMagazine(stack, mag - 1);
+        }
+        LAST_SHOT.put(player.getUUID(),
+                player.serverLevel().getGameTime());
+        fire(player, stack, hand, aimTicks, ads, 1,
+                ads && scopeType(stack) != ScopeType.IRON
+                        && breathBenefit(player, breathHeld),
+                damageBonus, target);
+        stack.hurtAndBreak(1, player,
+                p -> p.broadcastBreakEvent(hand));
+        return true;
     }
 
     /** Bullet-circle spread: shrinks while aiming still, expands while moving. */
@@ -1078,18 +1408,29 @@ public class GunItem extends Item implements ChargeAbilityItem {
                 .normalize();
     }
 
-    private void fire(ServerPlayer player, int usedTicks, boolean ads,
-                      int pelletsToFire, boolean breathHeld) {
+    private void fire(ServerPlayer player, ItemStack stack,
+                      InteractionHand hand, int usedTicks, boolean ads,
+                      int pelletsToFire, boolean breathHeld,
+                      float damageBonus, LivingEntity target) {
         ServerLevel level = player.serverLevel();
-        ItemStack stack = player.getMainHandItem();
         float spread = currentSpreadDeg(player, stack, usedTicks, ads,
                 breathHeld);
         // fix12: aggregate pellets per target into one hurt() per shot;
         // same-tick repeat hurts were eaten by invulnerableTime, so a
         // shotgun blast only ever dealt one pellet of damage.
         Map<LivingEntity, Float> pelletDamage = new HashMap<>();
-        Vec3 baseDir = applyCircleOffset(player, stack,
-                player.getLookAngle(), ads, breathHeld);
+        Vec3 baseDir;
+        if (target != null && target.isAlive()) {
+            // fix329: combo shots are aimed at the opponent the
+            // player is rushing, with only a tight spread.
+            Vec3 aim = target.position()
+                    .add(0, target.getBbHeight() * 0.65, 0);
+            baseDir = aim.subtract(player.getEyePosition()).normalize();
+            spread = Math.min(spread, 2.0F);
+        } else {
+            baseDir = applyCircleOffset(player, stack,
+                    player.getLookAngle(), ads, breathHeld);
+        }
         // fix255: every pellet is its own hitscan (own spread roll,
         // own target, own distance). Damage is still applied as one
         // aggregated hurt() per target (fix12: same-tick repeat
@@ -1100,7 +1441,8 @@ public class GunItem extends Item implements ChargeAbilityItem {
             Vec3 dir = spreadDirection(baseDir, spread, level);
             PelletHit hit = hitscan(player, stack, dir);
             if (hit != null) {
-                float dmg = isSolus(stack) ? 50.0F : gunDamage(stack);
+                float dmg = isSolus(stack) ? 50.0F
+                        : gunDamage(stack) + damageBonus;
                 if (gunClass == GunClass.SHOTGUN) {
                     dmg *= shotgunFalloff(hit.distance(),
                             range(stack));
@@ -1119,6 +1461,16 @@ public class GunItem extends Item implements ChargeAbilityItem {
         level.playSound(null, player.blockPosition(), SoundEvents.GENERIC_EXPLODE,
                 SoundSource.PLAYERS, suppressed ? 0.12F : 0.35F,
                 suppressed ? 2.2F : 1.8F);
+        // fix329: the firing hand swings (alternating hands read
+        // as the dual-pistol motion; offhand shots in the
+        // 光剣+ピストル combo swing the pistol hand).
+        if (gunClass == GunClass.HANDGUN) {
+            player.swing(hand, true);
+        }
+        Vec3 muzzle = player.getEyePosition()
+                .add(baseDir.scale(0.9));
+        level.sendParticles(ParticleTypes.CRIT, muzzle.x, muzzle.y,
+                muzzle.z, 2, 0.05, 0.05, 0.05, 0.02);
         // fix142/fix231: no red tracer / laser-sight beam and no
         // smoke-like / bubble-like puffs when firing.
     }

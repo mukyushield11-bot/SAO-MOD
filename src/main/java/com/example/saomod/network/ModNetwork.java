@@ -311,9 +311,18 @@ public class ModNetwork {
             NetworkEvent.Context ctx = ctxSupplier.get();
             ctx.enqueueWork(() -> {
                 ServerPlayer player = ctx.getSender();
-                if (player != null
-                        && player.getMainHandItem().getItem() instanceof GunItem gun) {
+                if (player == null) {
+                    return;
+                }
+                // fix329: 光剣 + offhand pistol reloads the pistol;
+                // 二丁拳銃 reloads both (GunItem.tryReload).
+                if (player.getMainHandItem().getItem() instanceof GunItem gun
+                        && gun.gunClass() != GunItem.GunClass.LIGHTBLADE) {
                     gun.tryReload(player);
+                } else if (GunItem.isLightbladePistol(player)
+                        && player.getOffhandItem().getItem()
+                                instanceof GunItem pistol) {
+                    pistol.tryReload(player);
                 }
             });
             ctx.setPacketHandled(true);

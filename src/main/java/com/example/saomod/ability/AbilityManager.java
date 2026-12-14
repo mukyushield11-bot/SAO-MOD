@@ -317,6 +317,36 @@ public class AbilityManager {
     }
     private static final Map<UUID, Combo> COMBOS = new HashMap<>();
 
+    /** fix329: 光剣 (main) + ピストル (offhand) X special motion:
+     *  run at the opponent with ソニックリープ, fire the offhand
+     *  pistol 3 times, somersault head-first into them, then
+     *  ヴォーパル・ストライク with the light blade. Stage ticks
+     *  are relative to startTick (see tickLightbladePistolCombos). */
+    private static class LightbladePistolCombo {
+        final ServerLevel level;
+        final ItemStack mainStack;
+        final ItemStack offStack;
+        final UUID targetId; // may be null (whiff: dash forward)
+        final int startTick;
+        int stage;
+
+        LightbladePistolCombo(ServerLevel level, ItemStack mainStack,
+                              ItemStack offStack, UUID targetId,
+                              int startTick) {
+            this.level = level;
+            this.mainStack = mainStack;
+            this.offStack = offStack;
+            this.targetId = targetId;
+            this.startTick = startTick;
+        }
+    }
+
+    private static final Map<UUID, LightbladePistolCombo>
+            LIGHTBLADE_PISTOL_COMBOS = new HashMap<>();
+    /** fix329: X combo cooldown (placeholder, creative = none). */
+    private static final int LIGHTBLADE_PISTOL_COOLDOWN_TICKS = 12 * 20;
+
+
     /** fix235: 心意フィニッシャー -- while 心意 (Incarnation) is
      *  active, every sword skill ends with one extra hit: after the
      *  skill's last strike the player winds up big overhead
@@ -390,6 +420,13 @@ public class AbilityManager {
      */
     public static void handleAbilityKey(ServerPlayer player) {
         int now = player.server.getTickCount();
+        // fix329: 光剣 + オフハンドピストルのときだけ X で特殊
+        // モーション (ソニックリープ -> ピストル3発 -> 頭から
+        // 回転して突っ込む -> ヴォーパル・ストライク)。
+        if (GunItem.isLightbladePistol(player)) {
+            startLightbladePistolCombo(player, now);
+            return;
+        }
         State state = STATES.get(player.getUUID());
         Weapon weapon = Weapon.fromHeld(player);
         if (weapon == null && state != null && state.weapon == Weapon.TWIN_WING
@@ -1655,6 +1692,7 @@ public class AbilityManager {
         Incarnation.tick(event.getServer(), now);
         Cast.tick(now);
         tickCombos(event.getServer(), now);
+        tickLightbladePistolCombos(event.getServer(), now);
         tickIncarnationFinishers(event.getServer(), now);
         tickHomingArrows(event.getServer(), now);
         tickSolus(event.getServer(), now);
@@ -3468,6 +3506,183 @@ public class AbilityManager {
         State state = STATES.get(player.getUUID());
         if (state == null || state.weapon != Weapon.FRAGRANT_OLIVE) {
             setPetalsOut(player, false);
+        }
+    }
+
+    // ---- fix329: 光剣 + ピストル X特殊モーション ----
+
+    /** X while holding a light blade with a pistol in the offhand:
+     *  ソニックリープ toward the opponent, 3 offhand pistol shots
+     *  on the way in, a head-first somersault rush, then
+     *  ヴォーパル・ストライク with the light blade. Needs 3 loaded
+     *  rounds in the pistol (survival); creative always works.
+     *  Shares the sword-skill cooldown. */
+    private static void startLightbladePistolCombo(ServerPlayer player,
+                                                   int now) {
+        if (LIGHTBLADE_PISTOL_COMBOS.containsKey(player.getUUID())) {
+            return; // already running
+        }
+        if (player.isUsingItem()) {
+            message(player, "構えを解いてからXで特殊モーション");
+            return;
+        }
+        int cooldownEnd = SWORD_SKILL_COOLDOWN_END
+                .getOrDefault(player.getUUID(), 0);
+        if (!player.isCreative() && now < cooldownEnd) {
+            message(player, "ソードスキル クールダウン中（あと"
+                    + remainSec(cooldownEnd, now) + "秒）");
+            return;
+        }
+        ItemStack off = player.getOffhandItem();
+        if (!player.isCreative() && GunItem.magazineOf(off) < 3) {
+            message(player, "オフハンドのピストルに3発必要（Rでリロード）");
+            return;
+        }
+        LivingEntity target = lungeTarget(player);
+        if (target != null) {
+            faceTarget(player, target);
+        }
+        message(player, "特殊モーション「ソニックリープ → ピストル3連射"
+                + " → 回転突入 → ヴォーパル・ストライク」");
+        SkillTree.noteSkillUsedByName(player, "ソニックリープ");
+        SkillTree.noteSkillUsedByName(player, "ヴォーパル・ストライク");
+        if (!player.isCreative()) {
+            SWORD_SKILL_COOLDOWN_END.put(player.getUUID(),
+                    now + LIGHTBLADE_PISTOL_COOLDOWN_TICKS);
+        }
+        skillGlow(player, 40, 1);
+        player.swing(InteractionHand.MAIN_HAND, true);
+        // 相手に走ってソニックリープ: leap toward the opponent
+        // (or straight ahead on a whiff).
+        Vec3 dir = comboDirection(player, target);
+        double dist = target != null
+                ? player.distanceTo(target) : 8.0;
+        double power = Math.max(0.9, Math.min(1.6, dist * 0.22));
+        player.setDeltaMovement(dir.x * power, 0.36, dir.z * power);
+        player.hurtMarked = true;
+        player.fallDistance = 0.0F;
+        sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 1.7F);
+        LIGHTBLADE_PISTOL_COMBOS.put(player.getUUID(),
+                new LightbladePistolCombo(player.serverLevel(),
+                        player.getMainHandItem(), off,
+                        target != null ? target.getUUID() : null, now));
+    }
+
+    /** Horizontal direction toward the combo target (look direction
+     *  when there is none / it is gone). */
+    private static Vec3 comboDirection(ServerPlayer player,
+                                       LivingEntity target) {
+        if (target != null && target.isAlive()) {
+            Vec3 to = target.position().subtract(player.position());
+            Vec3 flat = new Vec3(to.x, 0, to.z);
+            if (flat.lengthSqr() > 0.01) {
+                return flat.normalize();
+            }
+        }
+        Vec3 look = player.getLookAngle();
+        Vec3 flat = new Vec3(look.x, 0, look.z);
+        return flat.lengthSqr() > 0.001
+                ? flat.normalize() : new Vec3(0, 0, 1);
+    }
+
+    private static void tickLightbladePistolCombos(
+            net.minecraft.server.MinecraftServer server, int now) {
+        if (LIGHTBLADE_PISTOL_COMBOS.isEmpty()) {
+            return;
+        }
+        for (UUID playerId
+                : new ArrayList<>(LIGHTBLADE_PISTOL_COMBOS.keySet())) {
+            LightbladePistolCombo combo =
+                    LIGHTBLADE_PISTOL_COMBOS.get(playerId);
+            ServerPlayer player =
+                    server.getPlayerList().getPlayer(playerId);
+            if (player == null || !player.isAlive()
+                    || player.level() != combo.level
+                    || player.getMainHandItem() != combo.mainStack
+                    || player.getOffhandItem() != combo.offStack
+                    || !GunItem.isLightbladePistol(player)) {
+                LIGHTBLADE_PISTOL_COMBOS.remove(playerId);
+                continue; // logout / death / swap cancels
+            }
+            player.fallDistance = 0.0F;
+            LivingEntity target = null;
+            if (combo.targetId != null) {
+                Entity e = combo.level.getEntity(combo.targetId);
+                if (e instanceof LivingEntity living
+                        && living.isAlive()) {
+                    target = living;
+                }
+            }
+            int elapsed = now - combo.startTick;
+            // Stage timeline: 3 = ソニックリープ slash,
+            // 6/10/14 = offhand pistol shots, 18 = head-first
+            // somersault rush, 28 = ヴォーパル・ストライク.
+            if (combo.stage == 0 && elapsed >= 3) {
+                combo.stage = 1;
+                if (target != null) {
+                    faceTarget(player, target);
+                }
+                player.swing(InteractionHand.MAIN_HAND, true);
+                skillConeDamage(player, 7.0, 0.75, 12.0F,
+                        ParticleTypes.CRIT);
+                sound(player, SoundEvents.PLAYER_ATTACK_SWEEP,
+                        1.0F, 1.7F);
+            }
+            if (combo.stage >= 1 && combo.stage <= 3
+                    && elapsed >= 6 + (combo.stage - 1) * 4) {
+                combo.stage++;
+                if (target != null) {
+                    faceTarget(player, target);
+                }
+                if (player.getOffhandItem().getItem()
+                        instanceof GunItem pistol) {
+                    pistol.firePistolShot(player,
+                            InteractionHand.OFF_HAND, 0.0F, target);
+                }
+            }
+            if (combo.stage == 4 && elapsed >= 18) {
+                combo.stage = 5;
+                if (target != null) {
+                    faceTarget(player, target);
+                }
+                // 頭から回転しながら突っ込む: vertical somersault
+                // (same client body-turn as スターバースト's flip)
+                // while rushing the opponent.
+                ModNetwork.CHANNEL.send(
+                        PacketDistributor.TRACKING_ENTITY_AND_SELF
+                                .with(() -> player),
+                        new ModNetwork.StarburstSpinPacket(
+                                player.getId(), 10, true));
+                Vec3 dir = comboDirection(player, target);
+                player.setDeltaMovement(dir.x * 1.35, 0.45,
+                        dir.z * 1.35);
+                player.hurtMarked = true;
+                skillGlow(player, 16, 1);
+                sound(player, SoundEvents.PLAYER_ATTACK_SWEEP,
+                        0.9F, 1.2F);
+            }
+            if (combo.stage == 5 && elapsed >= 28) {
+                LIGHTBLADE_PISTOL_COMBOS.remove(playerId);
+                if (target != null) {
+                    faceTarget(player, target);
+                }
+                // 突っ込んだら光剣でヴォーパル・ストライク.
+                player.swing(InteractionHand.MAIN_HAND, true);
+                dash(player, 0.6, 0.1);
+                Vec3 look = player.getLookAngle();
+                Vec3 start = player.getEyePosition();
+                for (double d = 1.0; d <= 9.0; d += 0.5) {
+                    Vec3 pos = start.add(look.scale(d));
+                    player.serverLevel().sendParticles(
+                            ParticleTypes.END_ROD, pos.x, pos.y, pos.z,
+                            2, 0.05, 0.05, 0.05, 0.0);
+                }
+                skillConeDamage(player, 9.0, 0.97, 22.0F,
+                        ParticleTypes.CRIT);
+                sound(player, SoundEvents.PLAYER_ATTACK_CRIT,
+                        1.0F, 0.8F);
+                afterSwordSkillStrike(player, combo.targetId);
+            }
         }
     }
 

@@ -1800,6 +1800,13 @@ public class ClientSetup {
         if (holdingGunItem(mc)) {
             event.setSwingHand(false);
             event.setCanceled(true);
+            // fix329: 二丁拳銃 -- every mash click is input for
+            // the special motion, not just the held ticks, so
+            // 連打 keeps the alternating fire going like holding.
+            if (GunItem.isDualPistols(mc.player)) {
+                ModNetwork.CHANNEL.sendToServer(
+                        new ModNetwork.FirePacket(false));
+            }
             return;
         }
         // fix41: アニヒレート・レイ cannot normal-attack; 天穿剣 while its
@@ -2033,7 +2040,9 @@ public class ClientSetup {
         }
         // fix165: wing flight is creative-style (mayfly); no packet.
         while (RELOAD_KEY.consumeClick()) {
-            if (holdingGunItem(mc)) {
+            // fix329: 光剣 + offhand pistol also reloads with R.
+            if (holdingGunItem(mc)
+                    || GunItem.isLightbladePistol(mc.player)) {
                 ModNetwork.CHANNEL.sendToServer(new ModNetwork.ReloadPacket());
                 // fix306: action-matched reload motion, same
                 // duration as the server reload.
@@ -2098,11 +2107,21 @@ public class ClientSetup {
     private static void applyRecoil(Minecraft mc) {
         GunItem gun = (GunItem) mc.player.getMainHandItem().getItem();
         long now = mc.level != null ? mc.level.getGameTime() : 0;
-        if (now - lastRecoilTick < gun.intervalTicks()) {
+        // fix329: 二丁拳銃 shots alternate every 3 ticks, so the
+        // recoil / cocking cadence follows that, not the single
+        // pistol interval.
+        boolean dualPistols = GunItem.isDualPistols(mc.player);
+        int interval = dualPistols
+                ? GunItem.DUAL_PISTOL_INTERVAL_TICKS
+                : gun.intervalTicks();
+        if (now - lastRecoilTick < interval) {
             return; // one kick per actual shot interval
         }
-        if (GunItem.magazineOf(mc.player.getMainHandItem()) <= 0
-                && !mc.player.isCreative()) {
+        int loaded = GunItem.magazineOf(mc.player.getMainHandItem())
+                + (dualPistols
+                        ? GunItem.magazineOf(mc.player.getOffhandItem())
+                        : 0);
+        if (loaded <= 0 && !mc.player.isCreative()) {
             return; // dry fire: no kick
         }
         lastRecoilTick = now;
