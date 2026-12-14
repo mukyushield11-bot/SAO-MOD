@@ -71,7 +71,8 @@ public class SaopSkills {
             // ヴォーパル・ストライク: エリュシデータ/ダークリパルサー
             // (二刀流の組み合わせはスターバーストが優先, handled first)
             // + リベレイター単体 (fix152; 盾と両方装備では神聖剣).
-            case "elucidator", "dark_repulser", "liberator_sword" ->
+            case "elucidator", "dark_repulser", "liberator_sword",
+                    "excalibur" ->
                     "VORPAL_STRIKE";
             default -> null;
         };

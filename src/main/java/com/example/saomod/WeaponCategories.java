@@ -31,7 +31,9 @@ public final class WeaponCategories {
             "sweep_saber",
             "liberator_sword",
             "macuahuitl",
-            "variable_sickle");
+            "variable_sickle",
+            // fix400: エクスキャリバー (オベイロンのユニーク剣)
+            "excalibur");
 
     /** 神器シリーズ 14 (fix140): blade glow is for sword skills
      *  only, and of the 神器 only ラディアント・ライト has one

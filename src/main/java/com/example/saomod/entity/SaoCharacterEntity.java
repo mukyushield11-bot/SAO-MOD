@@ -188,9 +188,10 @@ public class SaoCharacterEntity extends PathfinderMob implements NeutralMob {
                     new ItemStack(ModSaopItems.MACUAHUITL.get()));
             setItemSlot(EquipmentSlot.OFFHAND, ItemStack.EMPTY);
         } else {
-            // fix396: オベイロンは大剣を構える (ドロップしない)。
+            // fix400: オベイロンはユニーク剣エクスキャリバーを構える
+            // (倒すとドロップする)。
             setItemSlot(EquipmentSlot.MAINHAND,
-                    new ItemStack(ModSaopItems.GREATSWORD.get()));
+                    new ItemStack(ModSaopItems.EXCALIBUR.get()));
             setItemSlot(EquipmentSlot.OFFHAND, ItemStack.EMPTY);
         }
     }
@@ -313,11 +314,11 @@ public class SaoCharacterEntity extends PathfinderMob implements NeutralMob {
         }
         double distSq = distanceToSqr(target);
         if (kind == Kind.OBERON) {
-            // 《重力魔法》と大剣の斬撃を交互に使う。
+            // 《重力魔法》とエクスキャリバーの斬撃を交互に使う。
             if (distSq < 256.0) {
                 startSkill(target, gravityNext
                         ? "オベイロン 《重力魔法》"
-                        : "オベイロン 《妖精王の大剣》");
+                        : "オベイロン 《エクスキャリバー》");
             }
         } else if (kind == Kind.YUUKI) {
             // マザーズ・ロザリオ: 14m以内で発動、突きごとに踏み込む。
@@ -590,7 +591,8 @@ public class SaoCharacterEntity extends PathfinderMob implements NeutralMob {
         } else if (kind == Kind.YUUKI) {
             spawnAtLocation(new ItemStack(ModSaopItems.MACUAHUITL.get()));
         } else {
-            // fix396: オベイロンはSAコアを落とす (大剣は落とさない)。
+            // fix400: オベイロンはエクスキャリバーとSAコアを落とす。
+            spawnAtLocation(new ItemStack(ModSaopItems.EXCALIBUR.get()));
             spawnAtLocation(new ItemStack(ModItems.SA_CORE.get()));
         }
     }

@@ -714,6 +714,8 @@ public final class SwordGlowRenderer {
             Map.entry("lambent_light", 0x7DFFB0),
             Map.entry("sweep_saber", 0x66FF99),
             Map.entry("mate_chopper", 0xFF2244),
+            // fix400: エクスキャリバーは金の聖剣色で光る.
+            Map.entry("excalibur", 0xFFC93E),
             Map.entry("muramasa_f9_pink", 0xFF4DD8),
             Map.entry("nosada_n2", 0x4DD8FF));
 

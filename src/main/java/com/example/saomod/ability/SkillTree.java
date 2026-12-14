@@ -1965,7 +1965,7 @@ public final class SkillTree {
             // ユニークアイテムの割り振り直し。
             ProficiencyCategory unique = switch (path) {
                 case "elucidator", "dark_repulser", "macuahuitl",
-                        "liberator_sword" ->
+                        "liberator_sword", "excalibur" ->
                         ProficiencyCategory.ONE_HAND_SWORD;
                 case "lambent_light" -> ProficiencyCategory.RAPIER;
                 case "sweep_saber" -> ProficiencyCategory.CURVED;

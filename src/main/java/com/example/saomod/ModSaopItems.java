@@ -149,6 +149,10 @@ public class ModSaopItems {
     // 製作者：グリセルダ (AbilitySwordItem / StaciaScreen)。
     // 専用ソードスキル「リヴォーブ・アーツ」は維持 (SaopSkills)。
     public static final RegistryObject<Item> GUILTY_THORN = weapon("guilty_thorn", "SWORD", 8.0F, -2.4F);
+    // fix400: エクスキャリバー (ユニークアイテム)。妖精王オベイロンが
+    // 世界樹最上階で構え、倒すとドロップする (SaoCharacterEntity)。
+    // レシピなし。ソードスキルはヴォーパル・ストライク (SaopSkills)。
+    public static final RegistryObject<Item> EXCALIBUR = weapon("excalibur", "SWORD", 10.0F, -2.4F);
     public static final RegistryObject<Item> IRON_SCYTHE = weapon("iron_scythe", "SCYTHE", 10.0F, -2.6F);
     // fix134: ヴァリアブル・シックル (unique item). No sword skill.
     // fix299: right-click hold charges; on release only the blade
