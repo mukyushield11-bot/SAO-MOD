@@ -899,13 +899,16 @@ public class ClientSetup {
     }
 
     /** fix158: coloured fairy wings on every player model.
-     *  fix333: coat skirt (layer_2 legs) for the long coats. */
+     *  fix333: coat skirt (layer_2 legs) for the long coats.
+     *  fix341: per-weapon sheath textures worn while sprinting
+     *  (swords on the back, katana saya at the waist). */
     @SubscribeEvent
     public static void onAddLayers(EntityRenderersEvent.AddLayers event) {
         for (String skin : event.getSkins()) {
             var renderer = event.getSkin(skin);
             if (renderer instanceof PlayerRenderer playerRenderer) {
                 playerRenderer.addLayer(new FairyWingLayer(playerRenderer));
+                playerRenderer.addLayer(new SheathLayer(playerRenderer));
                 playerRenderer.addLayer(new CoatSkirtLayer(playerRenderer,
                         event.getEntityModels().bakeLayer(
                                 net.minecraft.client.model.geom.ModelLayers
