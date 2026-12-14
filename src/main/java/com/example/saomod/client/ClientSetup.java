@@ -517,6 +517,20 @@ public class ClientSetup {
             // fix102: minecraft:blocking predicate like the vanilla
             // shield (vanilla registers it only for minecraft:shield),
             // so holding right-click swaps to the raised blocking model.
+            // fix300: while only the 霜鱗鞭 lash is extended toward the
+            // enemy (whip_out NBT flag, set server-side), the held
+            // model swaps to the handle only.
+            ItemProperties.register(ModItems.FROST_SCALE_WHIP.get(),
+                    new ResourceLocation(SaoMod.MOD_ID, "whip_out"),
+                    (stack, level, entity, seed) -> stack.hasTag()
+                            && stack.getTag().getBoolean(
+                                    com.example.saomod.ability.AbilityManager.WHIP_OUT_TAG)
+                            && (level == null || !stack.getTag().contains(
+                                    com.example.saomod.ability.AbilityManager.WHIP_OUT_EXPIRY_TAG)
+                                    || stack.getTag().getLong(
+                                            com.example.saomod.ability.AbilityManager.WHIP_OUT_EXPIRY_TAG)
+                                            > level.getGameTime())
+                            ? 1.0F : 0.0F);
             ItemProperties.register(ModSaopItems.LIBERATOR_SHIELD.get(), held,
                     ClientSetup::heldPredicate);
             // fix134: variable sickle held = 1024 full-view art
