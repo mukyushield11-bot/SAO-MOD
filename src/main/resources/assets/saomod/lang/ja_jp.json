@@ -2600,5 +2600,20 @@
   "item.saomod.pale_riders_jacket": "ペイルライダーズジャケット",
   "item.saomod.silver_chestguard": "シルバーチェストガード",
   "item.saomod.silverthread_armor": "シルバースレッドアーマー",
-  "item.saomod.snow_wolf_fur_coat": "スノーウルフファーコート"
+  "item.saomod.snow_wolf_fur_coat": "スノーウルフファーコート",
+  "item.saomod.academy_chestplate": "アカデミーチェストプレート",
+  "item.saomod.academy_leggings": "アカデミーレギンス",
+  "item.saomod.academy_boots": "アカデミーブーツ",
+  "item.saomod.black_knight_chestplate": "黒騎士チェストプレート",
+  "item.saomod.black_knight_leggings": "黒騎士レギンス",
+  "item.saomod.black_knight_boots": "黒騎士ブーツ",
+  "item.saomod.blood_oath_female_chestplate": "血盟騎士団（女）チェストプレート",
+  "item.saomod.blood_oath_female_leggings": "血盟騎士団（女）レギンス",
+  "item.saomod.blood_oath_female_boots": "血盟騎士団（女）ブーツ",
+  "item.saomod.blood_oath_male_chestplate": "血盟騎士団（男）チェストプレート",
+  "item.saomod.blood_oath_male_leggings": "血盟騎士団（男）レギンス",
+  "item.saomod.blood_oath_male_boots": "血盟騎士団（男）ブーツ",
+  "item.saomod.blue_knight_chestplate": "青騎士チェストプレート",
+  "item.saomod.blue_knight_leggings": "青騎士レギンス",
+  "item.saomod.blue_knight_boots": "青騎士ブーツ"
 }

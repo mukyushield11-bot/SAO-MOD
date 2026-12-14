@@ -29,14 +29,31 @@ import net.minecraftforge.registries.RegistryObject;
  * leggings slot (layer_2 only), and the fairy boots plus Huginn's
  * Claw / Muninn's Talon (feet region only in layer_1) are boots.
  * Defense / durability numbers are placeholders.
+ *
+ * <p>fix357 adds five 3-piece sets from SAO-Armor-15.zip (academy,
+ * black knight, blood oath female / male, blue knight; chestplate /
+ * leggings / boots, no helmet), textures byte-identical. Each set
+ * shares one layer_1 / layer_2 pair named after the set, so the
+ * material name is the set id rather than the piece id. Item icons
+ * are 64x64, worn layers 128x64.
  */
 public class ModArmorItems {
     public static final DeferredRegister<Item> ITEMS =
             DeferredRegister.create(ForgeRegistries.ITEMS, SaoMod.MOD_ID);
 
-    /** One supplied armor piece: id, slot, defense, durability. */
-    private record Piece(String id, ArmorItem.Type type, int defense,
-                         int durability, float toughness) {
+    /**
+     * One supplied armor piece: id, slot, defense, durability.
+     * {@code material} names the worn-texture set
+     * ({@code <material>_layer_1/2.png}); it defaults to the piece id
+     * for single pieces, while the fix357 sets share one layer pair
+     * per set across chestplate / leggings / boots.
+     */
+    private record Piece(String id, String material, ArmorItem.Type type,
+                         int defense, int durability, float toughness) {
+        Piece(String id, ArmorItem.Type type, int defense,
+              int durability, float toughness) {
+            this(id, id, type, defense, durability, toughness);
+        }
     }
 
     private static final class Material implements ArmorMaterial {
@@ -73,7 +90,7 @@ public class ModArmorItems {
 
         @Override
         public String getName() {
-            return SaoMod.MOD_ID + ":" + piece.id();
+            return SaoMod.MOD_ID + ":" + piece.material();
         }
 
         @Override
@@ -121,12 +138,54 @@ public class ModArmorItems {
     public static final RegistryObject<Item> MUNINNS_TALON = armor(
             new Piece("muninns_talon", ArmorItem.Type.BOOTS, 3, 420, 0.0F));
 
-    /** All 11 pieces, for the creative tab. */
+
+    // ---- Academy set (fix357) ----
+    public static final RegistryObject<Item> ACADEMY_CHESTPLATE = armor(
+            new Piece("academy_chestplate", "academy", ArmorItem.Type.CHESTPLATE, 7, 520, 0.0F));
+    public static final RegistryObject<Item> ACADEMY_LEGGINGS = armor(
+            new Piece("academy_leggings", "academy", ArmorItem.Type.LEGGINGS, 5, 460, 0.0F));
+    public static final RegistryObject<Item> ACADEMY_BOOTS = armor(
+            new Piece("academy_boots", "academy", ArmorItem.Type.BOOTS, 3, 400, 0.0F));
+
+    // ---- Black Knight set (fix357) ----
+    public static final RegistryObject<Item> BLACK_KNIGHT_CHESTPLATE = armor(
+            new Piece("black_knight_chestplate", "black_knight", ArmorItem.Type.CHESTPLATE, 9, 720, 2.0F));
+    public static final RegistryObject<Item> BLACK_KNIGHT_LEGGINGS = armor(
+            new Piece("black_knight_leggings", "black_knight", ArmorItem.Type.LEGGINGS, 6, 640, 1.0F));
+    public static final RegistryObject<Item> BLACK_KNIGHT_BOOTS = armor(
+            new Piece("black_knight_boots", "black_knight", ArmorItem.Type.BOOTS, 4, 560, 1.0F));
+
+    // ---- Blood Oath (Female) set (fix357) ----
+    public static final RegistryObject<Item> BLOOD_OATH_FEMALE_CHESTPLATE = armor(
+            new Piece("blood_oath_female_chestplate", "blood_oath_female", ArmorItem.Type.CHESTPLATE, 8, 640, 1.0F));
+    public static final RegistryObject<Item> BLOOD_OATH_FEMALE_LEGGINGS = armor(
+            new Piece("blood_oath_female_leggings", "blood_oath_female", ArmorItem.Type.LEGGINGS, 6, 560, 0.0F));
+    public static final RegistryObject<Item> BLOOD_OATH_FEMALE_BOOTS = armor(
+            new Piece("blood_oath_female_boots", "blood_oath_female", ArmorItem.Type.BOOTS, 3, 480, 0.0F));
+
+    // ---- Blood Oath (Male) set (fix357) ----
+    public static final RegistryObject<Item> BLOOD_OATH_MALE_CHESTPLATE = armor(
+            new Piece("blood_oath_male_chestplate", "blood_oath_male", ArmorItem.Type.CHESTPLATE, 8, 640, 1.0F));
+    public static final RegistryObject<Item> BLOOD_OATH_MALE_LEGGINGS = armor(
+            new Piece("blood_oath_male_leggings", "blood_oath_male", ArmorItem.Type.LEGGINGS, 6, 560, 0.0F));
+    public static final RegistryObject<Item> BLOOD_OATH_MALE_BOOTS = armor(
+            new Piece("blood_oath_male_boots", "blood_oath_male", ArmorItem.Type.BOOTS, 3, 480, 0.0F));
+
+    // ---- Blue Knight set (fix357) ----
+    public static final RegistryObject<Item> BLUE_KNIGHT_CHESTPLATE = armor(
+            new Piece("blue_knight_chestplate", "blue_knight", ArmorItem.Type.CHESTPLATE, 8, 640, 1.0F));
+    public static final RegistryObject<Item> BLUE_KNIGHT_LEGGINGS = armor(
+            new Piece("blue_knight_leggings", "blue_knight", ArmorItem.Type.LEGGINGS, 6, 560, 0.0F));
+    public static final RegistryObject<Item> BLUE_KNIGHT_BOOTS = armor(
+            new Piece("blue_knight_boots", "blue_knight", ArmorItem.Type.BOOTS, 4, 480, 0.0F));
+
+    /** All 26 pieces, for the creative tab. */
     public static final List<Supplier<Item>> ALL = List.of(
             BLACKWYRM_COAT, COAT_OF_MIDNIGHT, NOCTURNAL_COAT,
             PALE_RIDERS_JACKET, SILVER_CHESTGUARD, SILVERTHREAD_ARMOR,
             SNOW_WOLF_FUR_COAT, FLORITE_BELT, FAIRY_BOOTS,
-            HUGINNS_CLAW, MUNINNS_TALON);
+            HUGINNS_CLAW, MUNINNS_TALON,
+            ACADEMY_CHESTPLATE, ACADEMY_LEGGINGS, ACADEMY_BOOTS, BLACK_KNIGHT_CHESTPLATE, BLACK_KNIGHT_LEGGINGS, BLACK_KNIGHT_BOOTS, BLOOD_OATH_FEMALE_CHESTPLATE, BLOOD_OATH_FEMALE_LEGGINGS, BLOOD_OATH_FEMALE_BOOTS, BLOOD_OATH_MALE_CHESTPLATE, BLOOD_OATH_MALE_LEGGINGS, BLOOD_OATH_MALE_BOOTS, BLUE_KNIGHT_CHESTPLATE, BLUE_KNIGHT_LEGGINGS, BLUE_KNIGHT_BOOTS);
 
     /**
      * Chest coats that ship a layer_2 (skirt over the legs) texture.
