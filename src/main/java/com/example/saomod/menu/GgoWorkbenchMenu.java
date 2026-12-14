@@ -26,9 +26,13 @@ public class GgoWorkbenchMenu extends AbstractContainerMenu {
      *  attachment slots around that window (optic above it,
      *  stock upper-left, magazine lower-left, muzzle right,
      *  underbarrel below it) and the inventory as one wide
-     *  strip along the bottom. */
-    public static final int EQUIP_X = 182;
-    public static final int EQUIP_Y = 88;
+     *  strip along the bottom. fix314: the equipment slot
+     *  itself sits in its own panel to the LEFT of the
+     *  inventory strip (user: 装備はインベントリの左に置く);
+     *  the centre window is display-only (3D gun preview,
+     *  drag to rotate it a full 360 degrees). */
+    public static final int EQUIP_X = 42;
+    public static final int EQUIP_Y = 206;
     /** Per GunAttachmentItem.Slot ordinal: optic, muzzle,
      *  underbarrel, magazine, stock. */
     public static final int[][] ATTACH_POS = {

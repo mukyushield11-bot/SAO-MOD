@@ -62,7 +62,12 @@ import net.minecraftforge.registries.ForgeRegistries;
  * models are now registered as additional models (ClientSetup)
  * so this really renders 3D instead of the flat-icon fallback,
  * and the enhance / repair buttons are removed (user: 強化/修理
- * いらない) -- attachment swapping only.
+ * いらない) -- attachment swapping only. fix314: the
+ * equipment slot moved out of the gun window into a panel
+ * to the left of the inventory strip (装備はインベントリの
+ * 左に置く); the centre window is now display-only and the
+ * 3D gun there can be dragged with the cursor to rotate it
+ * a full 360 degrees (yaw wraps freely, pitch is clamped).
  */
 public class GgoWorkbenchScreen
         extends AbstractContainerScreen<GgoWorkbenchMenu> {
@@ -100,6 +105,20 @@ public class GgoWorkbenchScreen
      *  past the butt, scope above, long magazine below) stay
      *  inside the gun window. */
     private static final float GUN_3D_SCALE = 104.0F;
+    /** fix314: equipment panel left of the inventory strip,
+     *  same height as it; the slot chip is centred in it. */
+    private static final int EQUIP_PANEL_X = 14;
+    private static final int EQUIP_PANEL_Y = 174;
+    private static final int EQUIP_PANEL_W = 72;
+    private static final int EQUIP_PANEL_H = 90;
+    /** fix314: user-dragged 3D gun rotation (degrees). Yaw is
+     *  unbounded so the model turns a full 360 and beyond;
+     *  pitch is clamped in mouseDragged. The idle sway stops
+     *  once the user has grabbed the model. */
+    private float gunYaw;
+    private float gunPitch;
+    private boolean gunRotated;
+    private boolean gunDragging;
     /** fix272: inventory strip frame along the bottom. */
     private static final int INV_FRAME_X = 100;
     private static final int INV_FRAME_Y = 174;
@@ -168,11 +187,22 @@ public class GgoWorkbenchScreen
                     gun && filled ? LEADER : 0xFF35505E);
         }
 
-        // Empty gun window: X at its centre.
+        // fix314: equipment panel left of the inventory strip,
+        // with the enlarged slot chip centred in it (blue frame
+        // when filled, slate frame + X while empty). The centre
+        // gun window no longer holds the slot.
+        g.fill(x + EQUIP_PANEL_X, y + EQUIP_PANEL_Y,
+                x + EQUIP_PANEL_X + EQUIP_PANEL_W,
+                y + EQUIP_PANEL_Y + EQUIP_PANEL_H, PANEL);
+        frame(g, x + EQUIP_PANEL_X, y + EQUIP_PANEL_Y,
+                EQUIP_PANEL_W, EQUIP_PANEL_H, FRAME_DIM, 1);
+        int sx = x + GgoWorkbenchMenu.EQUIP_X;
+        int sy = y + GgoWorkbenchMenu.EQUIP_Y;
+        g.fill(sx - 5, sy - 5, sx + 21, sy + 21, SLOT_FILL);
+        frame(g, sx - 5, sy - 5, 26, 26,
+                stack.isEmpty() ? SLOT_EDGE : FRAME, 1);
+        frame(g, sx - 6, sy - 6, 28, 28, FRAME_DIM, 1);
         if (stack.isEmpty()) {
-            int sx = x + GgoWorkbenchMenu.EQUIP_X;
-            int sy = y + GgoWorkbenchMenu.EQUIP_Y;
-            g.fill(sx - 5, sy - 5, sx + 21, sy + 21, SLOT_FILL);
             emptyX(g, sx - 5, sy - 5, 26);
         }
 
@@ -259,6 +289,12 @@ public class GgoWorkbenchScreen
         // Inventory strip label above its frame.
         g.drawString(font, "インベントリ", INV_FRAME_X + 2,
                 INV_FRAME_Y - 10, INK_DIM, false);
+        // fix314: equipment panel label + guidance under the chip.
+        drawCentered(g, "装備", EQUIP_PANEL_X + EQUIP_PANEL_W / 2,
+                EQUIP_PANEL_Y + 6, INK);
+        drawCentered(g, stack.isEmpty() ? "ここに置く" : "付け替え中",
+                EQUIP_PANEL_X + EQUIP_PANEL_W / 2,
+                GgoWorkbenchMenu.EQUIP_Y + 26, INK_DIM);
 
         // The gun in the centre (over its 16px slot icon):
         // fix267 renders the real 3D held model for guns;
@@ -273,7 +309,7 @@ public class GgoWorkbenchScreen
                 g.pose().popPose();
             }
         } else {
-            drawCentered(g, "装備を置く", GUN_CX, GUN_CY + 24, INK_DIM);
+            drawCentered(g, "左の装備枠に置く", GUN_CX, GUN_CY + 24, INK_DIM);
         }
 
         // Equipment info on the line under the header, left;
@@ -335,6 +371,13 @@ public class GgoWorkbenchScreen
             }
             drawCentered(g, effect, GUN_CX, WIN_Y + WIN_H - 12, INK);
         }
+        // fix314: the 3D gun can be dragged around a full turn.
+        if (!stack.isEmpty()
+                && EquipmentData.isAttachableGun(stack)) {
+            g.drawString(font, "ドラッグで回転",
+                    WIN_X + WIN_W - 4 - font.width("ドラッグで回転"),
+                    WIN_Y + 4, INK_DIM, false);
+        }
     }
 
     /**
@@ -359,15 +402,19 @@ public class GgoWorkbenchScreen
         if (model == mc.getModelManager().getMissingModel()) {
             return false;
         }
-        double sway = Math.sin(System.currentTimeMillis() / 900.0);
+        double sway = gunRotated ? 0.0
+                : Math.sin(System.currentTimeMillis() / 900.0);
         g.pose().pushPose();
         g.pose().translate(GUN_CX, GUN_CY - 2, 150);
         // GUI item convention: model units to pixels, Y flipped
         // so model up is screen up.
         g.pose().scale(GUN_3D_SCALE, -GUN_3D_SCALE, GUN_3D_SCALE);
+        // fix314: cursor drag rotates the model a full 360
+        // degrees (yaw unbounded, pitch clamped); attachment
+        // parts are drawn in the same pose and follow along.
         g.pose().mulPose(Axis.YP.rotationDegrees(
-                (float) (-14.0 + sway * 10.0)));
-        g.pose().mulPose(Axis.XP.rotationDegrees(12.0F));
+                (float) (-14.0 + sway * 10.0) + gunYaw));
+        g.pose().mulPose(Axis.XP.rotationDegrees(12.0F + gunPitch));
         Lighting.setupFor3DItems();
         RenderSystem.enableDepthTest();
         MultiBufferSource.BufferSource buffers =
@@ -571,8 +618,10 @@ public class GgoWorkbenchScreen
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         double rx = mouseX - leftPos;
         double ry = mouseY - topPos;
-        // Enlarged click areas: the whole gun window acts as the
-        // equipment slot, each 26px slot frame as its attachment slot.
+        // Enlarged click areas: each 26px slot frame acts as its
+        // slot (equipment chip left of the inventory, fix314).
+        // The centre gun window is display-only: dragging there
+        // rotates the 3D model (mouseDragged).
         if (button == 0 || button == 1) {
             for (int i = 0; i < GunAttachmentItem.Slot.values().length; i++) {
                 int[] pos = GgoWorkbenchMenu.ATTACH_POS[i];
@@ -585,8 +634,10 @@ public class GgoWorkbenchScreen
                     return true;
                 }
             }
-            if (rx >= WIN_X && rx < WIN_X + WIN_W
-                    && ry >= WIN_Y && ry < WIN_Y + WIN_H
+            if (rx >= GgoWorkbenchMenu.EQUIP_X - 6
+                    && rx < GgoWorkbenchMenu.EQUIP_X + 22
+                    && ry >= GgoWorkbenchMenu.EQUIP_Y - 6
+                    && ry < GgoWorkbenchMenu.EQUIP_Y + 22
                     && !(rx >= GgoWorkbenchMenu.EQUIP_X
                             && rx < GgoWorkbenchMenu.EQUIP_X + 16
                             && ry >= GgoWorkbenchMenu.EQUIP_Y
@@ -595,8 +646,50 @@ public class GgoWorkbenchScreen
                         ClickType.PICKUP);
                 return true;
             }
+            if (button == 0 && rx >= WIN_X && rx < WIN_X + WIN_W
+                    && ry >= WIN_Y && ry < WIN_Y + WIN_H
+                    && EquipmentData.isAttachableGun(
+                            menu.equipmentStack())) {
+                // Start of a model-rotation drag; swallow the
+                // click so no slot action fires.
+                gunDragging = true;
+                return true;
+            }
         }
         return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    /**
+     * fix314: dragging inside the gun window rotates the 3D
+     * model with the cursor -- horizontal drag turns it a
+     * full 360 degrees (yaw wraps freely, no stop), vertical
+     * drag tilts it (clamped so it cannot flip over).
+     */
+    @Override
+    public boolean mouseDragged(double mouseX, double mouseY,
+                                int button, double dragX,
+                                double dragY) {
+        if (button == 0 && gunDragging
+                && EquipmentData.isAttachableGun(
+                        menu.equipmentStack())) {
+            gunYaw += (float) (dragX * 0.9);
+            gunPitch = Math.max(-55.0F, Math.min(55.0F,
+                    gunPitch + (float) (dragY * 0.6)));
+            gunRotated = true;
+            return true;
+        }
+        return super.mouseDragged(mouseX, mouseY, button,
+                dragX, dragY);
+    }
+
+    @Override
+    public boolean mouseReleased(double mouseX, double mouseY,
+                                 int button) {
+        if (button == 0 && gunDragging) {
+            gunDragging = false;
+            return true;
+        }
+        return super.mouseReleased(mouseX, mouseY, button);
     }
 
     @Override
