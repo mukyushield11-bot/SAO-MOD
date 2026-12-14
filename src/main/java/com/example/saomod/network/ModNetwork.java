@@ -392,7 +392,11 @@ public class ModNetwork {
     }
 
     /** fix22: open ステイシアの窓 (server creates the menu, loading the
-     *  stored item from the player's persistent data). No payload. */
+     *  stored item from the player's persistent data). No payload.
+     *  fix445: the window no longer opens instantly -- the player
+     *  first traces a glowing blue S in the air in front of them
+     *  (fx.StaciaGesture, 0.8 s, visible to other players) and the
+     *  menu opens when the stroke finishes. No protocol change. */
     public static class OpenStaciaPacket {
         public OpenStaciaPacket() {}
 
@@ -410,21 +414,35 @@ public class ModNetwork {
                 if (player != null && player.isAlive()
                         && !(player.containerMenu
                                 instanceof com.example.saomod.menu.StaciaMenu)) {
-                    // fix182: fresh skill-tree state for the SKILL page.
-                    com.example.saomod.ability.SkillTree.sync(player);
-                    // Close any other menu first so its removed() runs
-                    // before the stacia menu loads stored state.
-                    player.closeContainer();
-                    net.minecraftforge.network.NetworkHooks.openScreen(player,
-                            new net.minecraft.world.SimpleMenuProvider(
-                                    (windowId, inventory, p) ->
-                                            new com.example.saomod.menu.StaciaMenu(
-                                                    windowId, inventory, player),
-                                    net.minecraft.network.chat.Component
-                                            .translatable("screen.saomod.stacia")));
+                    // fix445: write the S in the air first; the
+                    // menu opens when the stroke completes.
+                    com.example.saomod.fx.StaciaGesture.begin(player,
+                            () -> openStacia(player));
                 }
             });
             ctx.setPacketHandled(true);
+        }
+
+        /** fix445: actually open the window (called by
+         *  fx.StaciaGesture once the S stroke is finished). */
+        private static void openStacia(ServerPlayer player) {
+            if (!player.isAlive()
+                    || player.containerMenu
+                            instanceof com.example.saomod.menu.StaciaMenu) {
+                return;
+            }
+            // fix182: fresh skill-tree state for the SKILL page.
+            com.example.saomod.ability.SkillTree.sync(player);
+            // Close any other menu first so its removed() runs
+            // before the stacia menu loads stored state.
+            player.closeContainer();
+            net.minecraftforge.network.NetworkHooks.openScreen(player,
+                    new net.minecraft.world.SimpleMenuProvider(
+                            (windowId, inventory, p) ->
+                                    new com.example.saomod.menu.StaciaMenu(
+                                            windowId, inventory, player),
+                            net.minecraft.network.chat.Component
+                                    .translatable("screen.saomod.stacia")));
         }
     }
 

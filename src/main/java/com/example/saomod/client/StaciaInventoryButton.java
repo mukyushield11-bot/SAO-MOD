@@ -45,6 +45,10 @@ public final class StaciaInventoryButton extends AbstractButton {
 
     @Override
     public void onPress() {
+        // fix445: close the inventory first so the S traced in the
+        // air (server-side, 0.8 s) is visible before the window
+        // opens.
+        net.minecraft.client.Minecraft.getInstance().setScreen(null);
         ModNetwork.CHANNEL.sendToServer(new ModNetwork.OpenStaciaPacket());
     }
 

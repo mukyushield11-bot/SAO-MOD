@@ -1469,10 +1469,18 @@ public class SaoMenuScreen extends Screen {
                                                 new ModNetwork
                                                         .OpenGgoPacket(true))),
                         new Row("ステイシアの窓", 5,
-                                () -> ModNetwork.CHANNEL
-                                        .sendToServer(
-                                                new ModNetwork
-                                                        .OpenStaciaPacket())),
+                                () -> {
+                                    // fix445: close the menu so
+                                    // the S traced in the air is
+                                    // visible before the window
+                                    // opens.
+                                    if (minecraft != null) {
+                                        minecraft.setScreen(null);
+                                    }
+                                    ModNetwork.CHANNEL.sendToServer(
+                                            new ModNetwork
+                                                    .OpenStaciaPacket());
+                                }),
                         ggoUnlocked
                                 ? new Row("GGOカスタマイズ", 7,
                                         () -> ModNetwork.CHANNEL
