@@ -38,12 +38,14 @@ import net.minecraft.world.level.block.LayeredCauldronBlock;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.StandingSignBlock;
 import net.minecraft.world.level.block.SweetBerryBushBlock;
 import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.minecraft.world.level.block.entity.SpawnerBlockEntity;
 import net.minecraft.world.phys.AABB;
 import net.minecraftforge.event.TickEvent;
@@ -344,6 +346,19 @@ import net.minecraftforge.registries.RegistryObject;
  * floor 35 regenerates once on next visit (layout440 bit,
  * progression kept, player builds overwritten).
  *
+ * fix438: floor 50 アルゲード is a main town again (it was
+ * a whole-dungeon floor in fix432): the transfer gate is
+ * fixed at the south of the island and a dense, cluttered
+ * Chinese-downtown maze of narrow alleys spreads around it
+ * (whitewashed houses/shops with red pillars and grey tiled
+ * roofs, market stalls, lanterns, shop banners, town wall
+ * with paifang gates), with エギルの店 by the gate plaza
+ * (エギル fixed behind its counter) and キリトの家. The
+ * town is 圏内; field / labyrinth / boss stay outside it.
+ * Already-generated floor 50 regenerates once on next visit
+ * (layout438 bit, progression kept, player builds on floor
+ * 50 overwritten).
+ *
  * fix332: floor 55's field has the ice dragon's nest
  * (氷のドラゴンの巣) on the west side: a snow / packed-ice bowl
  * with an ice-spike rim, 白竜の排泄物ブロック inside (breaking
@@ -449,13 +464,14 @@ public class Aincrad {
      * fix432: floors with no labyrinth district -- the whole
      * floor is one dungeon (maze from rim to rim, entry at the
      * transfer gate). A few floors only, spread over the bands
-     * from 21 up (27 迷宮区ロンバール / 50 迷路のような下町 /
-     * 65 古城迷宮 fit canonically); canonical boss floors, the
+     * from 21 up (27 迷宮区ロンバール / 65 古城迷宮 fit
+     * canonically; 50 アルゲード left this list in fix438 --
+     * it is a main town); canonical boss floors, the
      * main town, floor 22 (no monsters) and floor 100 are out.
      */
     static boolean wholeDungeonFloor(int floor) {
         return switch (floor) {
-            case 27, 37, 50, 53, 58, 65, 73, 84, 93 -> true;
+            case 27, 37, 53, 58, 65, 73, 84, 93 -> true;
             default -> false;
         };
     }
@@ -661,7 +677,11 @@ public class Aincrad {
 
     /** fix307: centre of the one peripheral gate (floors 2+). */
     private static int[] peripheralGateCenter(int floor, int cx, int cz) {
-        if (floor == 35) {
+        if (floor == 50) {
+            // fix438: アルゲード's gate is the town centre.
+            return algadeCenter(cx, cz);
+        }
+        if (floor == 22) {
             // fix440: ミーシェ's gate at the south end of the
             // main street, town to its north.
             return new int[]{cx, cz + 124};
@@ -776,6 +796,14 @@ public class Aincrad {
         if (floor == 35 && Math.abs(x - cx) <= 88
                 && z - cz >= 40 && z - cz <= 136) {
             return true;
+        }
+        // fix438: アルゲード main town is 圏内.
+        if (floor == 50) {
+            int[] town = algadeCenter(cx, cz);
+            if (Math.hypot(x - town[0], z - town[1])
+                    <= ALGADE_R) {
+                return true;
+            }
         }
         // fix435: 思い出の丘 garden is 圏内.
         if (floor == 47) {
@@ -1709,7 +1737,10 @@ public class Aincrad {
                                 && !data.hasLayout434(floor))
                         // fix439: floor 28 wolf plain.
                         || (floor == 28
-                                && !data.hasLayout439(floor)));
+                                && !data.hasLayout439(floor))
+                        // fix438: 50 アルゲード main town.
+                        || (floor == 50
+                                && !data.hasLayout438(floor)));
         if (regenerate427) {
             data.clearRetrofitsForLayout427(floor);
             SaoMod.LOGGER.info(
@@ -1736,7 +1767,8 @@ public class Aincrad {
         // any of them as "already generated" instead of the old
         // behaviour of rebuilding the whole floor once whenever
         // the marker version changed.
-        if (!regenerate427 && floor != 22 && floor != 35 && !wideFieldFloor(floor)
+        if (!regenerate427 && floor != 22 && floor != 35
+                && floor != 50 && !wideFieldFloor(floor)
                 && !namedLayout436Floor(floor)
                 && hasGenerationMarker(level, cx, cz)) {
             data.markGenerated(floor);
@@ -1745,6 +1777,7 @@ public class Aincrad {
             data.markLayout434(floor);
             data.markLayout436(floor);
             data.markLayout441(floor);
+            data.markLayout438(floor);
             retrofitPeripheralLayout(level, floor, data);
             ensureWhiteWyrmNest(level, floor, data);
             ensureMemoryHill(level, floor, data);
@@ -1877,6 +1910,12 @@ public class Aincrad {
             // Gate plaza again on top of the town paving.
             buildQuadrantGates(level, floor, cx, cz, s);
         }
+        // fix438: アルゲード town last, so generic dressing
+        // never overwrites it; gate plaza again on top.
+        if (floor == 50) {
+            buildAlgade(level, cx, cz);
+            buildQuadrantGates(level, floor, cx, cz, s);
+        }
         // fix435: 思い出の丘 last, so nothing overwrites it.
         ensureMemoryHill(level, floor, data);
 
@@ -1912,6 +1951,7 @@ public class Aincrad {
         data.markLayout436(floor);
         data.markLayout439(floor);
         data.markLayout440(floor);
+        data.markLayout438(floor);
         data.markPeripheralLayout(floor);
         data.markDecor334(floor);
         data.markDecor335(floor);
@@ -4453,6 +4493,583 @@ public class Aincrad {
                 lampPost(level, px + 2, pz);
             }
         }
+    }
+
+    // ---- fix438: 50層 アルゲード主街区 ------------------------
+
+    /** fix438: Algade town centre = the fixed south gate. */
+    static final int ALGADE_R = 48;
+
+    private static int[] algadeCenter(int cx, int cz) {
+        return new int[]{cx, cz + 92};
+    }
+
+    /** fix437 restore: リンダース town centre (30 blocks
+     *  from the gate toward the island centre). The fix437
+     *  town builder itself is missing from remote HEAD
+     *  (only its NPC placement / floor data landed), which
+     *  broke compilation; this restores the position
+     *  helpers so リズベット keeps her shop spot. */
+    private static int[] lindarthCenter(int cx, int cz) {
+        int[] gate = peripheralGateCenter(48, cx, cz);
+        double dx = cx - gate[0];
+        double dz = cz - gate[1];
+        double len = Math.max(1.0, Math.hypot(dx, dz));
+        return new int[]{gate[0] + (int) Math.round(dx / len * 30),
+                gate[1] + (int) Math.round(dz / len * 30)};
+    }
+
+    /** Inside リズベット武具店, behind the counter (fix437):
+     *  NPC リズベット's fixed home. */
+    public static BlockPos lisbethShopPos() {
+        BlockPos c = center(48);
+        int[] town = lindarthCenter(c.getX(), c.getZ());
+        return new BlockPos(town[0], SURFACE_Y + 1, town[1] - 13);
+    }
+
+    /** fix438: エギル's fixed spot behind his shop counter. */
+    public static BlockPos egilShopPos() {
+        BlockPos c = center(50);
+        int[] town = algadeCenter(c.getX(), c.getZ());
+        return new BlockPos(town[0] - 6, SURFACE_Y + 1,
+                town[1] + 15);
+    }
+
+    /** Standing sign with up to four lines (fix438). */
+    private static void algadeSign(ServerLevel level, int x, int y,
+                                   int z, int rotation,
+                                   String... lines) {
+        BlockPos pos = new BlockPos(x, y, z);
+        level.setBlock(pos, Blocks.SPRUCE_SIGN.defaultBlockState()
+                .setValue(StandingSignBlock.ROTATION, rotation), 3);
+        if (level.getBlockEntity(pos)
+                instanceof SignBlockEntity sign) {
+            var text = sign.getFrontText();
+            for (int i = 0; i < Math.min(4, lines.length); i++) {
+                text = text.setMessage(i,
+                        Component.literal(lines[i]));
+            }
+            sign.setText(text, true);
+            sign.setChanged();
+        }
+    }
+
+    /** Hanging lantern under a roof/eave block (fix438). */
+    private static void algadeLantern(ServerLevel level, int x,
+                                      int y, int z) {
+        level.setBlock(new BlockPos(x, y, z),
+                Blocks.LANTERN.defaultBlockState()
+                        .setValue(LanternBlock.HANGING, true), 2);
+    }
+
+    /**
+     * fix438: floor 50 アルゲード, the main town -- a dense,
+     * cluttered Chinese-downtown maze of narrow alleys around
+     * the fixed south transfer gate: whitewashed houses and
+     * shops with red pillars and grey tiled roofs (upturned
+     * eaves), market stalls, hanging lanterns and shop banners,
+     * a town wall with paifang gates, エギルの店 south-west of
+     * the gate plaza (エギル stands behind its counter) and
+     * キリトの家. The whole town is 圏内. Built last on a
+     * fresh/regenerated floor 50, then the gate plaza is
+     * rebuilt on top of the town paving.
+     */
+    private static void buildAlgade(ServerLevel level, int cx,
+                                    int cz) {
+        int[] town = algadeCenter(cx, cz);
+        int gx = town[0];
+        int gz = town[1];
+        Random random = new Random(0xA16ADE50L);
+        // Clear + pave the town plot. Main avenue runs north
+        // from the gate plaza; alleys are the gaps between the
+        // building plots below.
+        for (int dx = -ALGADE_R; dx <= ALGADE_R; dx++) {
+            for (int dz = -ALGADE_R; dz <= ALGADE_R; dz++) {
+                double r = Math.hypot(dx, dz);
+                if (r > ALGADE_R) {
+                    continue;
+                }
+                int x = gx + dx;
+                int z = gz + dz;
+                for (int y = 1; y <= 18; y++) {
+                    set(level, x, SURFACE_Y + y, z, Blocks.AIR);
+                }
+                Block ground;
+                if (Math.abs(dx) <= 2) {
+                    ground = Math.abs(dx) == 2
+                            ? Blocks.RED_TERRACOTTA
+                            : Blocks.POLISHED_ANDESITE;
+                } else if (r > ALGADE_R - 2.5) {
+                    ground = Blocks.STONE_BRICKS;
+                } else {
+                    int hash = Math.floorMod(dx * 31 + dz * 17, 5);
+                    ground = hash == 0 ? Blocks.COBBLESTONE
+                            : hash == 1 ? Blocks.STONE_BRICKS
+                            : Blocks.POLISHED_ANDESITE;
+                }
+                set(level, x, SURFACE_Y, z, ground);
+            }
+        }
+        // Town wall ring with paifang gates at the cardinals.
+        for (int dx = -ALGADE_R; dx <= ALGADE_R; dx++) {
+            for (int dz = -ALGADE_R; dz <= ALGADE_R; dz++) {
+                double r = Math.hypot(dx, dz);
+                if (r < ALGADE_R - 1.5 || r > ALGADE_R) {
+                    continue;
+                }
+                boolean gateGap = (Math.abs(dx) <= 3
+                        && Math.abs(dz) > ALGADE_R - 4)
+                        || (Math.abs(dz) <= 3
+                        && Math.abs(dx) > ALGADE_R - 4);
+                if (gateGap) {
+                    continue;
+                }
+                for (int y = 1; y <= 5; y++) {
+                    set(level, gx + dx, SURFACE_Y + y, gz + dz,
+                            y == 5 ? Blocks.DEEPSLATE_TILES
+                                    : Blocks.STONE_BRICKS);
+                }
+            }
+        }
+        for (int[] dir : new int[][]{{0, -1}, {0, 1}, {1, 0},
+                {-1, 0}}) {
+            int px = gx + dir[0] * (ALGADE_R - 1);
+            int pz = gz + dir[1] * (ALGADE_R - 1);
+            for (int side = -5; side <= 5; side += 10) {
+                int x = px + dir[1] * side;
+                int z = pz + dir[0] * side;
+                for (int y = 1; y <= 9; y++) {
+                    set(level, x, SURFACE_Y + y, z,
+                            Blocks.RED_CONCRETE);
+                }
+                set(level, x, SURFACE_Y + 10, z,
+                        Blocks.DEEPSLATE_TILES);
+            }
+            for (int side = -6; side <= 6; side++) {
+                int x = px + dir[1] * side;
+                int z = pz + dir[0] * side;
+                set(level, x, SURFACE_Y + 8, z,
+                        Blocks.SPRUCE_PLANKS);
+                set(level, x, SURFACE_Y + 9, z,
+                        Blocks.DEEPSLATE_TILES);
+                if (side == -3 || side == 3) {
+                    algadeLantern(level, x, SURFACE_Y + 7, z);
+                }
+            }
+            for (int side = -3; side <= 3; side++) {
+                int x = px + dir[1] * side;
+                int z = pz + dir[0] * side;
+                set(level, x, SURFACE_Y + 11, z,
+                        Blocks.DEEPSLATE_TILES);
+            }
+        }
+        algadeSign(level, gx + 4, SURFACE_Y + 1,
+                gz - ALGADE_R + 3, 0,
+                "第50層", "アルゲード", "主街区", "迷ったら声をかけな");
+        // Building plots on a 12-block grid; jitter and varied
+        // heights/roofs make the streets feel maze-like.
+        String[] shopNames = {"武器屋", "防具屋", "道具屋", "宿屋",
+                "食堂", "酒場", "情報屋", "雑貨屋", "薬屋",
+                "両替商", "怪しい店", "鍛冶屋"};
+        int shopIndex = 0;
+        for (int cellX = -42; cellX <= 42; cellX += 12) {
+            for (int cellZ = -42; cellZ <= 42; cellZ += 12) {
+                double r = Math.hypot(cellX, cellZ);
+                if (r > 42 || r < 17) {
+                    continue; // wall ring / gate plaza + エギル
+                }
+                if (cellX == 18 && cellZ == 18) {
+                    continue; // キリトの家, built below
+                }
+                int hx = gx + cellX + random.nextInt(3) - 1;
+                int hz = gz + cellZ + random.nextInt(3) - 1;
+                int kind = random.nextInt(8);
+                if (kind == 6) {
+                    buildAlgadeStalls(level, hx, hz, random);
+                } else if (kind == 7) {
+                    buildAlgadeYard(level, hx, hz, random);
+                } else {
+                    String name = kind <= 2
+                            ? shopNames[shopIndex++
+                                    % shopNames.length]
+                            : null;
+                    buildAlgadeHouse(level, hx, hz, random, name,
+                            cellZ > 0);
+                }
+            }
+        }
+        // Lantern arches over the main avenue.
+        for (int dz : new int[]{-36, -24, 24, 36}) {
+            for (int side = -4; side <= 4; side += 8) {
+                for (int y = 1; y <= 7; y++) {
+                    set(level, gx + side, SURFACE_Y + y, gz + dz,
+                            Blocks.RED_CONCRETE);
+                }
+            }
+            for (int dx = -5; dx <= 5; dx++) {
+                set(level, gx + dx, SURFACE_Y + 8, gz + dz,
+                        Blocks.SPRUCE_PLANKS);
+                set(level, gx + dx, SURFACE_Y + 9, gz + dz,
+                        Blocks.DEEPSLATE_TILES);
+                if (dx == -3 || dx == 0 || dx == 3) {
+                    algadeLantern(level, gx + dx, SURFACE_Y + 7,
+                            gz + dz);
+                }
+                if (dx == -5 || dx == 5) {
+                    set(level, gx + dx, SURFACE_Y + 10, gz + dz,
+                            Blocks.DEEPSLATE_TILES);
+                }
+            }
+        }
+        // Street clutter: crates, barrels, lantern poles in
+        // the alleys (deterministic, off the main avenue).
+        for (int i = 0; i < 90; i++) {
+            int dx = random.nextInt(89) - 44;
+            int dz = random.nextInt(89) - 44;
+            double r = Math.hypot(dx, dz);
+            if (r < 10 || r > 45 || Math.abs(dx) <= 4) {
+                continue;
+            }
+            int x = gx + dx;
+            int z = gz + dz;
+            if (!level.getBlockState(new BlockPos(x,
+                    SURFACE_Y + 1, z)).isAir()) {
+                continue;
+            }
+            switch (random.nextInt(4)) {
+                case 0 -> set(level, x, SURFACE_Y + 1, z,
+                        Blocks.BARREL);
+                case 1 -> {
+                    set(level, x, SURFACE_Y + 1, z,
+                            Blocks.SPRUCE_PLANKS);
+                    set(level, x, SURFACE_Y + 2, z,
+                            Blocks.BARREL);
+                }
+                case 2 -> {
+                    for (int y = 1; y <= 3; y++) {
+                        set(level, x, SURFACE_Y + y, z,
+                                Blocks.SPRUCE_FENCE);
+                    }
+                    set(level, x, SURFACE_Y + 4, z,
+                            Blocks.LANTERN);
+                }
+                default -> set(level, x, SURFACE_Y + 1, z,
+                        Blocks.CHEST);
+            }
+        }
+        buildEgilShop(level, gx, gz);
+        buildKiritoHome(level, gx + 18, gz + 18);
+        SaoMod.LOGGER.info(
+                "Aincrad floor 50 アルゲード built at {},{}",
+                gx, gz);
+    }
+
+    /** One whitewashed downtown house/shop (fix438). */
+    private static void buildAlgadeHouse(ServerLevel level,
+                                         int hx, int hz,
+                                         Random random,
+                                         String shopName,
+                                         boolean doorNorth) {
+        int halfW = 3 + random.nextInt(2);
+        int halfD = 3 + random.nextInt(2);
+        int height = 4 + random.nextInt(3);
+        Block[] walls = {Blocks.WHITE_TERRACOTTA,
+                Blocks.ORANGE_TERRACOTTA,
+                Blocks.LIGHT_GRAY_TERRACOTTA,
+                Blocks.WHITE_CONCRETE};
+        Block wall = walls[random.nextInt(walls.length)];
+        Block[] roofs = {Blocks.DEEPSLATE_TILES,
+                Blocks.DARK_PRISMARINE, Blocks.BROWN_TERRACOTTA,
+                Blocks.GRAY_TERRACOTTA};
+        Block roof = roofs[random.nextInt(roofs.length)];
+        for (int dx = -halfW; dx <= halfW; dx++) {
+            for (int dz = -halfD; dz <= halfD; dz++) {
+                set(level, hx + dx, SURFACE_Y, hz + dz,
+                        Blocks.SPRUCE_PLANKS);
+                boolean edge = Math.abs(dx) == halfW
+                        || Math.abs(dz) == halfD;
+                if (!edge) {
+                    continue;
+                }
+                boolean corner = Math.abs(dx) == halfW
+                        && Math.abs(dz) == halfD;
+                for (int y = 1; y <= height; y++) {
+                    Block block = corner ? Blocks.RED_CONCRETE
+                            : wall;
+                    if (y == 2 && !corner
+                            && (Math.abs(dx) == halfW
+                                    ? dz == 0 : dx == 0)) {
+                        block = Blocks.GLASS_PANE;
+                    }
+                    if (y == height) {
+                        block = Blocks.SPRUCE_PLANKS;
+                    }
+                    set(level, hx + dx, SURFACE_Y + y, hz + dz,
+                            block);
+                }
+            }
+        }
+        // Door toward the gate side + shop sign / banner.
+        int doorZ = doorNorth ? hz - halfD : hz + halfD;
+        set(level, hx, SURFACE_Y + 1, doorZ, Blocks.AIR);
+        set(level, hx, SURFACE_Y + 2, doorZ, Blocks.AIR);
+        algadeLantern(level, hx - halfW, SURFACE_Y + height,
+                doorZ + (doorNorth ? -1 : 1));
+        if (shopName != null) {
+            algadeSign(level, hx + 2, SURFACE_Y + 1,
+                    doorZ + (doorNorth ? -2 : 2),
+                    doorNorth ? 8 : 0, shopName, "アルゲード");
+            for (int y = 0; y < 3; y++) {
+                set(level, hx + halfW + 1,
+                        SURFACE_Y + height - y, doorZ,
+                        y % 2 == 0 ? Blocks.RED_WOOL
+                                : Blocks.YELLOW_WOOL);
+            }
+        }
+        // Interior bits + ceiling lamp.
+        set(level, hx - halfW + 1, SURFACE_Y + 1, hz - halfD + 1,
+                random.nextBoolean() ? Blocks.RED_BED
+                        : Blocks.BARREL);
+        set(level, hx + halfW - 1, SURFACE_Y + 1, hz + halfD - 1,
+                Blocks.CRAFTING_TABLE);
+        set(level, hx, SURFACE_Y + height, hz, Blocks.LANTERN);
+        // Grey tiled roof: overhang, gable layers, ridge,
+        // upturned eave corners.
+        for (int layer = 0; layer <= halfD; layer++) {
+            int d = halfD + 1 - layer;
+            box(level, hx - halfW - 1,
+                    SURFACE_Y + height + 1 + layer, hz - d,
+                    hx + halfW + 1,
+                    SURFACE_Y + height + 1 + layer, hz + d, roof);
+            if (layer == 0) {
+                for (int sx = -1; sx <= 1; sx += 2) {
+                    for (int sz = -1; sz <= 1; sz += 2) {
+                        set(level, hx + sx * (halfW + 1),
+                                SURFACE_Y + height + 2,
+                                hz + sz * (halfD + 1), roof);
+                    }
+                }
+            }
+        }
+        box(level, hx - halfW - 1, SURFACE_Y + height + halfD + 2,
+                hz, hx + halfW + 1,
+                SURFACE_Y + height + halfD + 2, hz,
+                Blocks.DEEPSLATE_TILES);
+    }
+
+    /** Market-stall plot (fix438). */
+    private static void buildAlgadeStalls(ServerLevel level,
+                                          int hx, int hz,
+                                          Random random) {
+        Block[] canopies = {Blocks.RED_WOOL, Blocks.YELLOW_WOOL,
+                Blocks.CYAN_WOOL, Blocks.PURPLE_WOOL,
+                Blocks.ORANGE_WOOL};
+        for (int sx = -1; sx <= 1; sx += 2) {
+            int px = hx + sx * 3;
+            Block canopy = canopies[random.nextInt(
+                    canopies.length)];
+            for (int dx = -2; dx <= 2; dx += 4) {
+                for (int dz = -3; dz <= 3; dz += 6) {
+                    for (int y = 1; y <= 3; y++) {
+                        set(level, px + dx, SURFACE_Y + y,
+                                hz + dz, Blocks.SPRUCE_FENCE);
+                    }
+                }
+            }
+            for (int dx = -3; dx <= 3; dx++) {
+                for (int dz = -4; dz <= 4; dz++) {
+                    set(level, px + dx, SURFACE_Y + 4, hz + dz,
+                            (dx + dz) % 2 == 0 ? canopy
+                                    : Blocks.WHITE_WOOL);
+                }
+            }
+            box(level, px - 2, SURFACE_Y + 1, hz - 1,
+                    px + 2, SURFACE_Y + 1, hz + 1,
+                    Blocks.SPRUCE_PLANKS);
+            set(level, px - 2, SURFACE_Y + 2, hz, Blocks.BARREL);
+            set(level, px + 2, SURFACE_Y + 2, hz, Blocks.CHEST);
+            algadeLantern(level, px, SURFACE_Y + 3, hz - 4);
+            algadeLantern(level, px, SURFACE_Y + 3, hz + 4);
+        }
+    }
+
+    /** Cluttered vacant yard plot (fix438). */
+    private static void buildAlgadeYard(ServerLevel level,
+                                        int hx, int hz,
+                                        Random random) {
+        for (int i = 0; i < 14; i++) {
+            int x = hx + random.nextInt(9) - 4;
+            int z = hz + random.nextInt(9) - 4;
+            switch (random.nextInt(5)) {
+                case 0 -> set(level, x, SURFACE_Y + 1, z,
+                        Blocks.BARREL);
+                case 1 -> {
+                    set(level, x, SURFACE_Y + 1, z,
+                            Blocks.SPRUCE_PLANKS);
+                    set(level, x, SURFACE_Y + 2, z,
+                            Blocks.SPRUCE_PLANKS);
+                }
+                case 2 -> set(level, x, SURFACE_Y + 1, z,
+                        Blocks.HAY_BLOCK);
+                case 3 -> set(level, x, SURFACE_Y + 1, z,
+                        Blocks.CHEST);
+                default -> set(level, x, SURFACE_Y + 1, z,
+                        Blocks.FLOWERING_AZALEA);
+            }
+        }
+        for (int y = 1; y <= 3; y++) {
+            set(level, hx, SURFACE_Y + y, hz,
+                    Blocks.SPRUCE_FENCE);
+        }
+        set(level, hx, SURFACE_Y + 4, hz, Blocks.LANTERN);
+    }
+
+    /**
+     * fix438: エギルの店, south-west of the gate plaza. Open
+     * front facing the plaza, counter inside; エギル's fixed
+     * home (SaoNpcPlacement) is behind the counter.
+     */
+    private static void buildEgilShop(ServerLevel level, int gx,
+                                      int gz) {
+        int x0 = gx - 13;
+        int x1 = gx - 1;
+        int z0 = gz + 8;
+        int z1 = gz + 22;
+        int height = 6;
+        for (int x = x0; x <= x1; x++) {
+            for (int z = z0; z <= z1; z++) {
+                set(level, x, SURFACE_Y, z, Blocks.SPRUCE_PLANKS);
+                boolean edge = x == x0 || x == x1
+                        || z == z0 || z == z1;
+                if (!edge) {
+                    continue;
+                }
+                boolean corner = (x == x0 || x == x1)
+                        && (z == z0 || z == z1);
+                for (int y = 1; y <= height; y++) {
+                    Block block = corner ? Blocks.RED_CONCRETE
+                            : Blocks.WHITE_TERRACOTTA;
+                    if (z == z0 && x > x0 + 1 && x < x1 - 1
+                            && y <= 3) {
+                        block = Blocks.AIR; // open shop front
+                    }
+                    if (y == 4 && !corner) {
+                        block = Blocks.GLASS_PANE;
+                    }
+                    if (y == height) {
+                        block = Blocks.SPRUCE_PLANKS;
+                    }
+                    set(level, x, SURFACE_Y + y, z, block);
+                }
+            }
+        }
+        // Counter across the shop, shelves and stock behind it.
+        box(level, x0 + 1, SURFACE_Y + 1, gz + 12,
+                x1 - 1, SURFACE_Y + 1, gz + 12,
+                Blocks.SPRUCE_PLANKS);
+        for (int x = x0 + 1; x <= x1 - 1; x += 2) {
+            set(level, x, SURFACE_Y + 2, gz + 12, Blocks.BARREL);
+        }
+        for (int x = x0 + 1; x <= x1 - 1; x++) {
+            set(level, x, SURFACE_Y + 1, z1 - 1,
+                    x % 3 == 0 ? Blocks.CHEST : Blocks.BARREL);
+            set(level, x, SURFACE_Y + 2, z1 - 1,
+                    x % 3 == 1 ? Blocks.BOOKSHELF
+                            : Blocks.SPRUCE_PLANKS);
+        }
+        set(level, x0 + 1, SURFACE_Y + 1, gz + 15, Blocks.ANVIL);
+        set(level, x0 + 1, SURFACE_Y + 1, gz + 17,
+                Blocks.GRINDSTONE);
+        set(level, x1 - 1, SURFACE_Y + 1, gz + 15,
+                Blocks.SMITHING_TABLE);
+        set(level, x1 - 1, SURFACE_Y + 1, gz + 17,
+                Blocks.CRAFTING_TABLE);
+        for (int x = x0 + 2; x <= x1 - 2; x += 4) {
+            algadeLantern(level, x, SURFACE_Y + height - 1,
+                    gz + 10);
+            algadeLantern(level, x, SURFACE_Y + height - 1,
+                    gz + 18);
+        }
+        // Big tiled roof with upturned corners.
+        int halfD = (z1 - z0) / 2;
+        int midZ = (z0 + z1) / 2;
+        for (int layer = 0; layer <= halfD; layer++) {
+            int d = halfD + 1 - layer;
+            box(level, x0 - 1, SURFACE_Y + height + 1 + layer,
+                    midZ - d, x1 + 1,
+                    SURFACE_Y + height + 1 + layer, midZ + d,
+                    Blocks.DEEPSLATE_TILES);
+        }
+        for (int sx : new int[]{x0 - 1, x1 + 1}) {
+            for (int sz : new int[]{z0 - 1, z1 + 1}) {
+                set(level, sx, SURFACE_Y + height + 2, sz,
+                        Blocks.DEEPSLATE_TILES);
+            }
+        }
+        algadeSign(level, gx - 2, SURFACE_Y + 1, gz + 6, 8,
+                "エギルの店", "武器・防具", "買取・販売");
+        for (int y = 0; y < 4; y++) {
+            set(level, x0 - 1, SURFACE_Y + height - y, z0,
+                    y % 2 == 0 ? Blocks.RED_WOOL
+                            : Blocks.YELLOW_WOOL);
+        }
+    }
+
+    /** fix438: キリトの家 in the south-east streets. */
+    private static void buildKiritoHome(ServerLevel level,
+                                        int hx, int hz) {
+        int halfW = 4;
+        int halfD = 4;
+        int height = 5;
+        for (int dx = -halfW; dx <= halfW; dx++) {
+            for (int dz = -halfD; dz <= halfD; dz++) {
+                set(level, hx + dx, SURFACE_Y, hz + dz,
+                        Blocks.DARK_OAK_PLANKS);
+                boolean edge = Math.abs(dx) == halfW
+                        || Math.abs(dz) == halfD;
+                if (!edge) {
+                    continue;
+                }
+                boolean corner = Math.abs(dx) == halfW
+                        && Math.abs(dz) == halfD;
+                for (int y = 1; y <= height; y++) {
+                    Block block = corner
+                            ? Blocks.BLACK_CONCRETE
+                            : Blocks.WHITE_TERRACOTTA;
+                    if (y == 2 && !corner
+                            && (Math.abs(dx) == halfW
+                                    ? dz == 0 : dx == 0)) {
+                        block = Blocks.GLASS_PANE;
+                    }
+                    if (y == height) {
+                        block = Blocks.DARK_OAK_PLANKS;
+                    }
+                    set(level, hx + dx, SURFACE_Y + y, hz + dz,
+                            block);
+                }
+            }
+        }
+        set(level, hx - halfW, SURFACE_Y + 1, hz, Blocks.AIR);
+        set(level, hx - halfW, SURFACE_Y + 2, hz, Blocks.AIR);
+        set(level, hx + halfW - 1, SURFACE_Y + 1, hz - halfD + 1,
+                Blocks.BLACK_BED);
+        set(level, hx + halfW - 1, SURFACE_Y + 1, hz + halfD - 1,
+                Blocks.CHEST);
+        set(level, hx, SURFACE_Y + 1, hz,
+                Blocks.CRAFTING_TABLE);
+        set(level, hx, SURFACE_Y + height, hz, Blocks.LANTERN);
+        for (int layer = 0; layer <= halfD; layer++) {
+            int d = halfD + 1 - layer;
+            box(level, hx - halfW - 1,
+                    SURFACE_Y + height + 1 + layer, hz - d,
+                    hx + halfW + 1,
+                    SURFACE_Y + height + 1 + layer, hz + d,
+                    Blocks.DEEPSLATE_TILES);
+        }
+        algadeSign(level, hx - halfW - 2, SURFACE_Y + 1, hz + 2,
+                12, "キリトの家");
+        algadeLantern(level, hx - halfW - 1, SURFACE_Y + height,
+                hz);
     }
 
     // ---- fix435: 47層 思い出の丘 -----------------------------------
@@ -10663,16 +11280,23 @@ public class Aincrad {
                                      int cx, int cz, Style s) {
         // fix307: centre-town villagers are floor 1 only;
         // fix436: 75 コリニア is a main town too.
-        int villagers = floor == 1 ? 6 : floor == 75 ? 8
+        int villagers = floor == 1 ? 6
+                : floor == 75 || floor == 50 ? 8
                 : floor == 35 ? 6 : 0; // fix440 ミーシェの住民
+        // fix438: アルゲード's residents gather round its gate.
+        int[] townCentre = floor == 50
+                ? algadeCenter(cx, cz) : new int[]{cx, cz};
         for (int i = 0; i < villagers; i++) {
             double angle = i * Math.PI * 2 / Math.max(1, villagers) + floor;
-            int x = cx + (int) Math.round(Math.cos(angle) * (s.plazaR + 3));
-            int z = cz + (int) Math.round(Math.sin(angle) * (s.plazaR + 3));
+            int x = townCentre[0] + (int) Math.round(
+                    Math.cos(angle) * (s.plazaR + 3));
+            int z = townCentre[1] + (int) Math.round(
+                    Math.sin(angle) * (s.plazaR + 3));
             spawnAmbientMob(level, floor, EntityType.VILLAGER, x, z,
                     floor == 1 ? "はじまりの街の住民"
                             : floor == 35 ? "ミーシェの住民"
                             : floor == 75 ? "コリニアの住民"
+                            : floor == 50 ? "アルゲードの住民"
                             : "第" + floor + "層の住民");
         }
         if (floor == 2) {

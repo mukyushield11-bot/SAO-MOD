@@ -64,6 +64,10 @@ public class AincradFloorData extends SavedData {
      *  A generated floor 28 without this bit regenerates
      *  once on visit. */
     private final BitSet layout439 = new BitSet(100);
+    /** fix438: floor 50 generated as アルゲード main town.
+     *  A generated floor 50 without this bit (whole-dungeon
+     *  layout) regenerates once on visit. */
+    private final BitSet layout438 = new BitSet(100);
     /** fix440: floor 35 generated as ミーシェ + 迷いの森.
      *  A generated floor 35 without this bit regenerates
      *  once on visit. */
@@ -119,6 +123,18 @@ public class AincradFloorData extends SavedData {
     public void markLayout436(int floor) {
         if (floor >= 1 && floor <= 100 && !layout436.get(floor - 1)) {
             layout436.set(floor - 1);
+            setDirty();
+        }
+    }
+
+    /** fix438: has floor 50 been generated as アルゲード? */
+    public boolean hasLayout438(int floor) {
+        return floor >= 1 && floor <= 100 && layout438.get(floor - 1);
+    }
+
+    public void markLayout438(int floor) {
+        if (floor >= 1 && floor <= 100 && !layout438.get(floor - 1)) {
+            layout438.set(floor - 1);
             setDirty();
         }
     }
@@ -363,6 +379,7 @@ public class AincradFloorData extends SavedData {
         data.layout434.or(BitSet.valueOf(tag.getLongArray("layout434")));
         data.layout436.or(BitSet.valueOf(tag.getLongArray("layout436")));
         data.layout439.or(BitSet.valueOf(tag.getLongArray("layout439")));
+        data.layout438.or(BitSet.valueOf(tag.getLongArray("layout438")));
         data.layout440.or(BitSet.valueOf(tag.getLongArray("layout440")));
         data.whiteWyrmNestBuilt = tag.getBoolean("white_wyrm_nest");
         data.memoryHillBuilt = tag.getBoolean("memory_hill");
@@ -393,6 +410,7 @@ public class AincradFloorData extends SavedData {
         tag.putLongArray("layout434", layout434.toLongArray());
         tag.putLongArray("layout436", layout436.toLongArray());
         tag.putLongArray("layout439", layout439.toLongArray());
+        tag.putLongArray("layout438", layout438.toLongArray());
         tag.putLongArray("layout440", layout440.toLongArray());
         tag.putBoolean("white_wyrm_nest", whiteWyrmNestBuilt);
         tag.putBoolean("memory_hill", memoryHillBuilt);
