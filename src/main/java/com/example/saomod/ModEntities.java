@@ -423,9 +423,9 @@ public class ModEntities {
                 SaoCharacterEntity.attributes(600.0, 22.0, 0.32, 16.0, 8.0, 0.8).build());
         event.put(YUUKI.get(),
                 SaoCharacterEntity.attributes(400.0, 18.0, 0.46, 6.0, 2.0, 0.4).build());
-        // fix396: オベイロン HP1200・攻撃20・防御10 (仮)。
+        // fix402: オベイロン HP1600・攻撃28・防御18・速度0.24 (仮)。
         event.put(OBERON.get(),
-                SaoCharacterEntity.attributes(1200.0, 20.0, 0.38, 10.0, 4.0, 1.0).build());
+                SaoCharacterEntity.attributes(1600.0, 28.0, 0.24, 18.0, 8.0, 1.0).build());
         // fix228: floor-1 stats (placeholders); Aincrad scaling adds
         // +6% HP / +3% attack per floor on top when spawned there.
         event.put(KOBOLD_WARRIOR.get(),

@@ -130,11 +130,11 @@ public class SaoCharacterEntity extends PathfinderMob implements NeutralMob {
     /** fix381: 既存ワールドに居る個体にも新ステータスを反映する
      *  (属性の基礎値はセーブに残るため)。HPは割合を保つ。 */
     private void applyStats() {
-        // fix396: オベイロン = 世界樹最上階ボス (HP1200・攻撃20は仮)。
+        // fix402: オベイロン = 攻撃・HP・防御が強く、素早さは遅い。
         double health = switch (kind) {
             case HEATHCLIFF -> 600.0;
             case YUUKI -> 400.0;
-            case OBERON -> 1200.0;
+            case OBERON -> 1600.0;
         };
         double ratio = getMaxHealth() > 0
                 ? getHealth() / getMaxHealth() : 1.0;
@@ -142,22 +142,22 @@ public class SaoCharacterEntity extends PathfinderMob implements NeutralMob {
         setBase(Attributes.ATTACK_DAMAGE, switch (kind) {
             case HEATHCLIFF -> 22.0;
             case YUUKI -> 18.0;
-            case OBERON -> 20.0;
+            case OBERON -> 28.0;
         });
         setBase(Attributes.MOVEMENT_SPEED, switch (kind) {
             case HEATHCLIFF -> 0.32;
             case YUUKI -> 0.46;
-            case OBERON -> 0.38;
+            case OBERON -> 0.24;
         });
         setBase(Attributes.ARMOR, switch (kind) {
             case HEATHCLIFF -> 16.0;
             case YUUKI -> 6.0;
-            case OBERON -> 10.0;
+            case OBERON -> 18.0;
         });
         setBase(Attributes.ARMOR_TOUGHNESS, switch (kind) {
             case HEATHCLIFF -> 8.0;
             case YUUKI -> 2.0;
-            case OBERON -> 4.0;
+            case OBERON -> 8.0;
         });
         setBase(Attributes.KNOCKBACK_RESISTANCE, switch (kind) {
             case HEATHCLIFF -> 0.8;
@@ -453,7 +453,7 @@ public class SaoCharacterEntity extends PathfinderMob implements NeutralMob {
                                         .MobEffects.MOVEMENT_SLOWDOWN,
                                         70, 2));
                         player.invulnerableTime = 0;
-                        player.hurt(damageSources().mobAttack(this), 6.0F);
+                        player.hurt(damageSources().mobAttack(this), 10.0F);
                     }
                 }
             }
@@ -470,7 +470,7 @@ public class SaoCharacterEntity extends PathfinderMob implements NeutralMob {
                 particles(ParticleTypes.END_ROD, 20, 0.9);
                 if (distanceToSqr(target) < 25.0) {
                     target.invulnerableTime = 0;
-                    target.hurt(damageSources().mobAttack(this), 24.0F);
+                    target.hurt(damageSources().mobAttack(this), 32.0F);
                     Vec3 dir = target.position().subtract(position())
                             .multiply(1.0, 0.0, 1.0).normalize();
                     target.push(dir.x * 1.1, 0.4, dir.z * 1.1);
@@ -494,10 +494,11 @@ public class SaoCharacterEntity extends PathfinderMob implements NeutralMob {
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        // fix381: ヒースクリフは心意状態のプレイヤーにしか殺せない。
-        // 致命傷になる分はHP1で止まる (/kill・奈落とクリエイティブは
-        // テスト用に例外)。
-        if (kind == Kind.HEATHCLIFF && !level().isClientSide
+        // fix381/fix402: ヒースクリフとオベイロンは心意状態の
+        // プレイヤーにしか殺せない。致命傷になる分はHP1で止まる
+        // (/kill・奈落とクリエイティブはテスト用に例外)。
+        if ((kind == Kind.HEATHCLIFF || kind == Kind.OBERON)
+                && !level().isClientSide
                 && !source.is(net.minecraft.tags.DamageTypeTags
                         .BYPASSES_INVULNERABILITY)) {
             boolean canKill = source.getEntity() instanceof ServerPlayer player
@@ -574,7 +575,8 @@ public class SaoCharacterEntity extends PathfinderMob implements NeutralMob {
                 && source.getEntity() instanceof ServerPlayer player) {
             incarnationMsgCooldown = 40;
             player.displayClientMessage(Component.literal(
-                    "ヒースクリフは心意状態でなければ倒せない"), true);
+                    (kind == Kind.OBERON ? "オベイロン" : "ヒースクリフ")
+                            + "は心意状態でなければ倒せない"), true);
         }
     }
 
