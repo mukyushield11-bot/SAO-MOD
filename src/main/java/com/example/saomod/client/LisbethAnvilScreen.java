@@ -10,9 +10,14 @@ import net.minecraft.world.entity.player.Inventory;
  * fix131 リズベットの金床専用UI screen; fix135 puts it on the
  * リズベットの鍛冶屋 background image (LisbethUi, layout after
  * the user's reference mock): banner on top, craft panel lower
- * left (left material + right material = result, hammer slot
- * below), player inventory lower right. All slots/labels are
- * real UI over the image.
+ * left (left item + right material = result preview), player
+ * inventory lower right. All slots/labels are real UI over the
+ * image.
+ *
+ * <p>fix342: the hammer slot is gone. What is put in the two
+ * slots stays on the anvil and is drawn on top of it; the craft
+ * is the hammer right-click forging motion in the world (3
+ * strikes), so the result slot is a preview only.
  */
 public class LisbethAnvilScreen extends AbstractContainerScreen<LisbethAnvilMenu> {
 
@@ -43,8 +48,6 @@ public class LisbethAnvilScreen extends AbstractContainerScreen<LisbethAnvilMenu
         }
         LisbethUi.slotFrame(g, x + LisbethAnvilMenu.RESULT_X,
                 y + LisbethAnvilMenu.TOP_Y, ACCENT);
-        LisbethUi.slotFrame(g, x + LisbethAnvilMenu.HAMMER_X,
-                y + LisbethAnvilMenu.HAMMER_Y, WARN);
         LisbethUi.drawBanner(g, font, x, y, title, ACCENT);
     }
 
@@ -55,19 +58,26 @@ public class LisbethAnvilScreen extends AbstractContainerScreen<LisbethAnvilMenu
                 LisbethAnvilMenu.TOP_Y + 4, TEXT, true);
         g.drawString(font, "=", LisbethAnvilMenu.RIGHT_X + 22,
                 LisbethAnvilMenu.TOP_Y + 4, TEXT, true);
-        g.drawString(font, Component.literal("ハンマー"),
-                LisbethAnvilMenu.HAMMER_X + 24,
-                LisbethAnvilMenu.HAMMER_Y + 4, WARN, true);
+        // fix342: no hammer slot -- guidance for the in-world
+        // forging motion instead.
+        g.drawString(font, Component.literal("置いた物は金床の上に表示"),
+                20, 122, DIM, true);
+        g.drawString(font, Component.literal("スニーク+右クリックで回収"),
+                20, 134, DIM, true);
         Component status;
-        if (menu.needsHammer()) {
-            status = Component.literal("ハンマーを入れて加工");
+        if (menu.isForging()) {
+            status = Component.literal("作成中…");
         } else if (menu.hasRecipe()) {
-            status = Component.literal("加工でハンマー耐久-1");
+            status = Component.literal("閉じてハンマーで右クリック");
         } else {
-            status = Component.literal("素材を2つ入れる");
+            status = Component.literal("アイテムと素材を置く");
         }
         g.drawString(font, status, 20, 154,
-                menu.needsHammer() ? WARN : DIM, true);
+                menu.hasRecipe() && !menu.isForging() ? WARN : DIM, true);
+        if (menu.hasRecipe() && !menu.isForging()) {
+            g.drawString(font, Component.literal("3回叩くと作成成功"),
+                    20, 166, DIM, true);
+        }
         g.drawString(font, playerInventoryTitle,
                 inventoryLabelX, inventoryLabelY, DIM, true);
     }
