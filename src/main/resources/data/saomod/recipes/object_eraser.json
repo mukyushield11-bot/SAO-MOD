@@ -1,4 +1,9 @@
 {
+  "conditions": [
+    {
+      "type": "forge:false"
+    }
+  ],
   "type": "minecraft:crafting_shaped",
   "pattern": [
     "  M",

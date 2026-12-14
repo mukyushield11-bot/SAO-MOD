@@ -64,8 +64,8 @@ public final class WeaponCategories {
             "silvary_eternity");
 
     /** 大剣枠 (fix273): two-handed greatswords. スタウトブランド /
-     *  斬馬刀 / グレートソード / オブジェクト・イレイサー are
-     *  category GREATSWORD;
+     *  斬馬刀 / グレートソード (+ creative
+     *  オブジェクト・イレイザー・ツール) are category GREATSWORD;
      *  ノダチ is category KATANA but fights in the 大剣枠
      *  (バックラッシュ, fix123), so it counts here too. These cannot
      *  be held in the offhand, and while one is in the main hand the
@@ -75,7 +75,7 @@ public final class WeaponCategories {
             "zanbatou",
             "nodachi",
             "greatsword",
-            "object_eraser");
+            "object_eraser_tool");
 
     private WeaponCategories() {
     }

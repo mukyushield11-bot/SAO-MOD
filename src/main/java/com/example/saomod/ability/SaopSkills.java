@@ -611,7 +611,8 @@ public class SaopSkills {
      *  (spinning horizontal; ノダチ is KATANA category but 大剣枠
      *  here, so this routing beats the 居合斬り fallback),
      *  グレートソード = カタラクト (2 overhead), オブジェクト・
-     *  イレイサー = アバランシュ (dash overhead, strongest).
+     *  イレイザー・ツール = アバランシュ (dash overhead, strongest;
+     *  fix352: moved from the deleted greatsword object_eraser).
      *  サイクロン goes to 夜空の剣 (canon: Kirito uses it with the
      *  one-hand 夜空の剣) on sneak + right-charge, so it never
      *  conflicts with 武装完全支配術 on plain right-charge. */
@@ -625,7 +626,7 @@ public class SaopSkills {
             case "zanbatou" -> "TORRENT";
             case "nodachi" -> "BACKLASH";
             case "greatsword" -> "CATARACT";
-            case "object_eraser" -> "AVALANCHE";
+            case "object_eraser_tool" -> "AVALANCHE";
             default -> null;
         };
     }

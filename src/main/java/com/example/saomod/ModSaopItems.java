@@ -6,6 +6,7 @@ import com.example.saomod.item.HammerItem;
 import com.example.saomod.item.ConsumableThrowingWeaponItem;
 import com.example.saomod.item.LiberatorShieldItem;
 import com.example.saomod.item.MateChopperItem;
+import com.example.saomod.item.ObjectEraserToolItem;
 import com.example.saomod.item.ReturningThrowingWeaponItem;
 import com.example.saomod.item.ThrowingWeaponItem;
 import java.util.ArrayList;
@@ -135,7 +136,6 @@ public class ModSaopItems {
     public static final RegistryObject<Item> KITCHEN_KNIFE = weapon("kitchen_knife", "KNIFE", 6.0F, -1.4F);
     public static final RegistryObject<Item> INCISIVE_KITCHEN_KNIFE = weapon("incisive_kitchen_knife", "KNIFE", 6.0F, -1.4F);
     public static final RegistryObject<Item> GREATSWORD = weapon("greatsword", "GREATSWORD", 10.0F, -2.8F);
-    public static final RegistryObject<Item> OBJECT_ERASER = weapon("object_eraser", "GREATSWORD", 10.0F, -2.8F);
     // fix132: フラグ・オブ・バラーは武器ではなく設置型オブジェクト。
     // ソードスキルなし。設置で300mバフ、ギルド設定でメンバー専用。
     public static final RegistryObject<Item> FLAG_OF_VALOR = flagOfValor();
@@ -150,6 +150,24 @@ public class ModSaopItems {
     // (ThrowingWeaponItem blade-only mode). Category SCYTHE keeps
     // the scythe combo and excludes dual wield / X single-shoot.
     public static final RegistryObject<Item> VARIABLE_SICKLE = variableSickle();
+    // fix185: オブジェクト・イレイザー・ツール. Creative-only admin
+    // sword: no recipe/loot/trade, creative tab only. Blade always
+    // wreathed in flame; a creative player's hit erases the target
+    // (ObjectEraserToolItem). Category GREATSWORD for the held model
+    // and アバランシュ charge skill. (fix352: restored after fix345
+    // removed it by mistake; the greatsword object_eraser is gone.)
+    public static final RegistryObject<Item> OBJECT_ERASER_TOOL =
+            objectEraserTool();
+
+    private static RegistryObject<Item> objectEraserTool() {
+        CATEGORY.put("object_eraser_tool", "GREATSWORD");
+        RegistryObject<Item> obj = ITEMS.register("object_eraser_tool",
+                () -> new ObjectEraserToolItem(tier(),
+                        new Item.Properties()));
+        ALL.add(obj);
+        return obj;
+    }
+
     private static RegistryObject<Item> variableSickle() {
         CATEGORY.put("variable_sickle", "SCYTHE");
         RegistryObject<Item> obj = ITEMS.register("variable_sickle",

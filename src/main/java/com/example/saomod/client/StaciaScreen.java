@@ -1048,7 +1048,7 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
                         "大剣枠。右長押し=ソードスキル「トーレント」（柄打撃で弾き飛ばす）";
                 case "greatsword" ->
                         "大剣枠。右長押し=ソードスキル「カタラクト」上段斬り2連撃";
-                case "object_eraser" ->
+                case "object_eraser_tool" ->
                         "大剣枠。右長押し=ソードスキル「アバランシュ」（上段ダッシュ斬り下ろし）";
                 case "plain_rapier", "iron_rapier",
                         "wooden_rapier", "stone_rapier" ->
