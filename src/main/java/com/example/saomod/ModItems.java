@@ -114,6 +114,10 @@ public class ModItems {
     public static final RegistryObject<Item> CRYSTALLITE_INGOT = simple("crystallite_ingot");
     // fix166: GGO currency spent at the 総督府 shops (GgoMerchantEntity).
     public static final RegistryObject<Item> CREDIT = simple("credit");
+    // fix332: 白竜のうんこ -- dropped by breaking the 白竜の排泄物
+    // ブロック inside the floor-55 ice dragon's nest.
+    public static final RegistryObject<Item> WHITE_WYRM_DUNG =
+            simple("white_wyrm_dung");
 
     // ---- Block items ----
     public static final RegistryObject<Item> LISBETH_ANVIL = ITEMS.register("lisbeth_anvil",
@@ -151,6 +155,13 @@ public class ModItems {
             () -> new BlockItem(ModBlocks.DUNGEON_WALL_QUARTZ_BRICKS.get(), new Item.Properties()));
     public static final RegistryObject<Item> DUNGEON_WALL_DEEPSLATE_TILES = ITEMS.register("dungeon_wall_deepslate_tiles",
             () -> new BlockItem(ModBlocks.DUNGEON_WALL_DEEPSLATE_TILES.get(), new Item.Properties()));
+    // fix332: 白竜の排泄物ブロック (creative / pick-block; in the
+    // nest it drops 白竜のうんこ when broken).
+    public static final RegistryObject<Item> WHITE_WYRM_DUNG_BLOCK =
+            ITEMS.register("white_wyrm_dung_block",
+                    () -> new BlockItem(
+                            ModBlocks.WHITE_WYRM_DUNG_BLOCK.get(),
+                            new Item.Properties()));
     // fix177: ナーヴギア (right-click to dive into Aincrad).
     public static final RegistryObject<Item> NERVE_GEAR = ITEMS.register("nerve_gear",
             () -> new NerveGearItem(new Item.Properties().stacksTo(1).fireResistant()));

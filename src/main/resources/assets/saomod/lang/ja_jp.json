@@ -333,6 +333,9 @@
   "item.saomod.aincrad_gate": "アインクラッド転移門",
   "block.saomod.boss_gate": "迷宮区の門",
   "item.saomod.boss_gate": "迷宮区の門",
+  "block.saomod.white_wyrm_dung_block": "白竜の排泄物ブロック",
+  "item.saomod.white_wyrm_dung_block": "白竜の排泄物ブロック",
+  "item.saomod.white_wyrm_dung": "白竜のうんこ",
   "block.saomod.dungeon_wall": "ダンジョンの壁",
   "item.saomod.dungeon_wall": "ダンジョンの壁",
   "block.saomod.dungeon_wall_mossy": "ダンジョンの壁（苔むした石レンガ）",
@@ -2584,5 +2587,16 @@
   "entity.saomod.mk_divine_ffe5747ab6": "紅玉の紅玉獅子",
   "entity.saomod.mk_divine_6a2707585e": "聖印・紅玉獅子",
   "entity.saomod.mk_divine_cefc78e18c": "《紅玉宮の主》紅玉獅子",
-  "entity.saomod.mk_wolf_db5360c531": "アン・インカーネーション・オブ・ザ・ラディウス"
+  "entity.saomod.mk_wolf_db5360c531": "アン・インカーネーション・オブ・ザ・ラディウス",
+  "item.saomod.blackwyrm_coat": "ブラックワームコート",
+  "item.saomod.coat_of_midnight": "コート・オブ・ミッドナイト",
+  "item.saomod.fairy_boots": "フェアリーブーツ",
+  "item.saomod.florite_belt": "フローライトベルト",
+  "item.saomod.huginns_claw": "フギンの爪",
+  "item.saomod.muninns_talon": "ムニンの鉤爪",
+  "item.saomod.nocturnal_coat": "ノクターナルコート",
+  "item.saomod.pale_riders_jacket": "ペイルライダーズジャケット",
+  "item.saomod.silver_chestguard": "シルバーチェストガード",
+  "item.saomod.silverthread_armor": "シルバースレッドアーマー",
+  "item.saomod.snow_wolf_fur_coat": "スノーウルフファーコート"
 }

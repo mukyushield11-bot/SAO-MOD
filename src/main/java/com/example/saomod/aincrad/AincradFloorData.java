@@ -38,6 +38,15 @@ public class AincradFloorData extends SavedData {
     private final BitSet peripheralLayout = new BitSet(100);
     /** Recently visited floors, oldest first (gate chunks forced). */
     private final List<Integer> recent = new ArrayList<>();
+    /** fix332: floor 55's ice dragon nest has been built (once,
+     *  including the retrofit onto an already-generated floor). */
+    private boolean whiteWyrmNestBuilt;
+    /** fix332: game time the nest's ゼーファン may respawn at
+     *  (0 = no respawn pending). */
+    private long whiteWyrmRespawnAt;
+    /** fix332: game time the nest's dung blocks refill at
+     *  (0 = no refill pending). */
+    private long whiteWyrmDungRefillAt;
 
     public static AincradFloorData get(ServerLevel level) {
         return level.getDataStorage().computeIfAbsent(
@@ -69,6 +78,40 @@ public class AincradFloorData extends SavedData {
         }
     }
 
+    /** fix332: has floor 55's ice dragon nest been built? */
+    public boolean hasWhiteWyrmNest() {
+        return whiteWyrmNestBuilt;
+    }
+
+    public void markWhiteWyrmNest() {
+        if (!whiteWyrmNestBuilt) {
+            whiteWyrmNestBuilt = true;
+            setDirty();
+        }
+    }
+
+    public long whiteWyrmRespawnAt() {
+        return whiteWyrmRespawnAt;
+    }
+
+    public void setWhiteWyrmRespawnAt(long gameTime) {
+        if (whiteWyrmRespawnAt != gameTime) {
+            whiteWyrmRespawnAt = gameTime;
+            setDirty();
+        }
+    }
+
+    public long whiteWyrmDungRefillAt() {
+        return whiteWyrmDungRefillAt;
+    }
+
+    public void setWhiteWyrmDungRefillAt(long gameTime) {
+        if (whiteWyrmDungRefillAt != gameTime) {
+            whiteWyrmDungRefillAt = gameTime;
+            setDirty();
+        }
+    }
+
     /**
      * Note a visit to {@code floor}: it becomes the most recent
      * kept-loaded floor. Returns the floors that fell out of the
@@ -92,6 +135,10 @@ public class AincradFloorData extends SavedData {
         data.generated.or(BitSet.valueOf(tag.getLongArray("generated")));
         data.peripheralLayout.or(
                 BitSet.valueOf(tag.getLongArray("peripheral_layout")));
+        data.whiteWyrmNestBuilt = tag.getBoolean("white_wyrm_nest");
+        data.whiteWyrmRespawnAt = tag.getLong("white_wyrm_respawn_at");
+        data.whiteWyrmDungRefillAt =
+                tag.getLong("white_wyrm_dung_refill_at");
         for (int floor : tag.getIntArray("recent")) {
             if (floor >= 1 && floor <= 100
                     && !data.recent.contains(floor)) {
@@ -106,6 +153,9 @@ public class AincradFloorData extends SavedData {
         tag.putLongArray("generated", generated.toLongArray());
         tag.putLongArray("peripheral_layout",
                 peripheralLayout.toLongArray());
+        tag.putBoolean("white_wyrm_nest", whiteWyrmNestBuilt);
+        tag.putLong("white_wyrm_respawn_at", whiteWyrmRespawnAt);
+        tag.putLong("white_wyrm_dung_refill_at", whiteWyrmDungRefillAt);
         tag.putIntArray("recent",
                 recent.stream().mapToInt(Integer::intValue).toArray());
         return tag;

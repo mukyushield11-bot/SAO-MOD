@@ -222,6 +222,17 @@ import net.minecraftforge.registries.RegistryObject;
  * (centre plaza cleared, extra quadrant gates removed, the one
  * peripheral gate built) and recorded in AincradFloorData so
  * the retrofit never repeats.
+ *
+ * fix332: floor 55's field has the ice dragon's nest
+ * (氷のドラゴンの巣) on the west side: a snow / packed-ice bowl
+ * with an ice-spike rim, 白竜の排泄物ブロック inside (breaking
+ * one drops 白竜のうんこ), and ゼーファン・ザ・ホワイトウィルム
+ * guaranteed to be there (respawns 5 minutes after being
+ * killed; dung blocks refill on the same timer). The nest wyrm
+ * is a field guardian only -- it carries no floor tag, so
+ * killing it does not open the ascension path and does not
+ * block the boss-room ゼーファン summon. Already-generated
+ * floor 55 is retrofitted once (recorded in AincradFloorData).
  */
 @Mod.EventBusSubscriber(modid = SaoMod.MOD_ID)
 public class Aincrad {
@@ -240,6 +251,9 @@ public class Aincrad {
     static final String TAG_VISITED_LO = "saomod_aincrad_visited_lo";
     static final String TAG_VISITED_HI = "saomod_aincrad_visited_hi";
     static final String TAG_AMBIENT = "saomod_aincrad_ambient";
+    /** fix332: marks the floor-55 nest ゼーファン (field guardian,
+     *  deliberately no TAG_FLOOR -- see ensureWhiteWyrmNest). */
+    static final String TAG_WHITE_WYRM_NEST = "saomod_white_wyrm_nest";
 
     static final int SPACING = 512;
     static final int RADIUS = 80;
@@ -878,7 +892,7 @@ public class Aincrad {
             case 48 -> "水車の街リンダース";
             case 49 -> "石造りのにぎやかなミュージェン";
             case 50 -> "迷路のような下町アルゲード";
-            case 55 -> "鉄の都グランザムと西の雪山";
+            case 55 -> "鉄の都グランザムと西の雪山・氷のドラゴンの巣";
             case 56 -> "丘の要塞とパニの村";
             case 57 -> "観光客で賑わうマーテン";
             case 59 -> "高地の田舎町ダナク";
@@ -1304,6 +1318,8 @@ public class Aincrad {
         if (data.isGenerated(floor)) {
             // fix307: one-time peripheral-gate retrofit.
             retrofitPeripheralLayout(level, floor, data);
+            // fix332: floor-55 ice dragon nest (one-time build).
+            ensureWhiteWyrmNest(level, floor, data);
             keepGateChunksLoaded(level, data, floor);
             return;
         }
@@ -1317,6 +1333,7 @@ public class Aincrad {
         if (hasGenerationMarker(level, cx, cz)) {
             data.markGenerated(floor);
             retrofitPeripheralLayout(level, floor, data);
+            ensureWhiteWyrmNest(level, floor, data);
             keepGateChunksLoaded(level, data, floor);
             SaoMod.LOGGER.info(
                     "Aincrad floor {} already generated; not reloading it",
@@ -1363,6 +1380,10 @@ public class Aincrad {
         // quadrant structures so its plaza clears scatter /
         // ruins inside the safe circle.
         buildQuadrantGates(level, floor, cx, cz, s);
+        // fix332: floor 55's ice dragon nest in the west field
+        // (built last so field terrain / ruins never overwrite
+        // it; the wyrm itself spawns once a player is near).
+        ensureWhiteWyrmNest(level, floor, data);
 
         if (mainTownFloor(floor)) {
             // Transfer gate last so landmarks never overwrite it.
@@ -5894,6 +5915,230 @@ public class Aincrad {
         return true;
     }
 
+    // ---- fix332: floor 55 ice dragon nest -------------------------
+
+    /** Floor with the ice dragon's nest (氷のドラゴンの巣). */
+    private static final int WHITE_WYRM_NEST_FLOOR = 55;
+    /** Respawn / dung-refill delay after the nest is disturbed. */
+    private static final long WHITE_WYRM_TIMER_TICKS = 6000L;
+    /** 白竜の排泄物ブロック spots inside the nest (dx, dz, dy). */
+    private static final int[][] WHITE_WYRM_DUNG_SPOTS = {
+        {-4, -3, 1}, {-4, -3, 2}, {-2, 4, 1}, {3, -4, 1},
+        {5, 2, 1}, {0, -6, 1}, {-6, 1, 1}, {2, 6, 1}};
+
+    /**
+     * Nest centre offset from the island centre: the west field,
+     * by the 西の雪山 hill (cx-30, cz+18). Chosen clear of the
+     * peripheral gate (cx-50, cz-31, 20-block 圏内), the outer
+     * settlements (cx-38/cz+20 and cx-20/cz+38, 18-block 圏内),
+     * the landmark feature (cx-46, cz+46) and the labyrinth
+     * (south-east quadrant), so the nest is hostile field ground
+     * and its rim (radius 13) stays on the island.
+     */
+    private static int[] whiteWyrmNestCenter(int cx, int cz) {
+        return new int[]{cx - 58, cz + 8};
+    }
+
+    /**
+     * fix332: build the ice dragon's nest -- a snow / packed-ice
+     * bowl (radius 13) with a jagged ice rim, a low entrance gap
+     * on the east (island-centre) side, ice spikes outside, and
+     * 白竜の排泄物ブロック inside. Runs once: on first generation
+     * of floor 55, or as a one-time retrofit on an
+     * already-generated floor (recorded in AincradFloorData, so
+     * it never overwrites later player builds; the retrofit does
+     * clear whatever field terrain / ruins stood in the bowl).
+     */
+    private static void buildWhiteWyrmNest(ServerLevel level,
+                                           int cx, int cz) {
+        int[] nest = whiteWyrmNestCenter(cx, cz);
+        int nx = nest[0];
+        int nz = nest[1];
+        for (int dx = -13; dx <= 13; dx++) {
+            for (int dz = -13; dz <= 13; dz++) {
+                double r = Math.hypot(dx, dz);
+                if (r > 13.5) {
+                    continue;
+                }
+                for (int y = 1; y <= 18; y++) {
+                    set(level, nx + dx, SURFACE_Y + y, nz + dz,
+                            Blocks.AIR);
+                }
+                // Bowl floor: snow with packed-ice patches.
+                Block ground = (dx + dz * 2) % 7 == 0
+                        ? Blocks.PACKED_ICE : Blocks.SNOW_BLOCK;
+                set(level, nx + dx, SURFACE_Y, nz + dz, ground);
+                set(level, nx + dx, SURFACE_Y - 1, nz + dz,
+                        Blocks.PACKED_ICE);
+                // Jagged rim ring, low at the east entrance gap.
+                if (r > 9.5 && r <= 12.5) {
+                    int sector = (int) Math.floor(
+                            (Math.atan2(dz, dx) + Math.PI)
+                                    / (Math.PI / 8.0));
+                    int h = 3 + (sector * 7) % 3;
+                    if (dx >= 8 && Math.abs(dz) <= 2) {
+                        h = 1; // entrance step
+                    }
+                    for (int y = 1; y <= h; y++) {
+                        Block rim = y == 1 ? Blocks.PACKED_ICE
+                                : y == h && h >= 4 ? Blocks.BLUE_ICE
+                                : Blocks.SNOW_BLOCK;
+                        set(level, nx + dx, SURFACE_Y + y, nz + dz, rim);
+                    }
+                }
+            }
+        }
+        // Ice spikes outside the rim.
+        int[][] spikes = {{-15, -6, 7}, {-14, 7, 6}, {-6, -15, 5},
+                {4, -15, 6}, {13, -10, 5}, {-16, 1, 5}, {10, 13, 4}};
+        for (int[] spike : spikes) {
+            for (int y = 1; y <= spike[2]; y++) {
+                set(level, nx + spike[0], SURFACE_Y + y,
+                        nz + spike[1],
+                        y >= spike[2] - 1 ? Blocks.BLUE_ICE
+                                : Blocks.PACKED_ICE);
+            }
+            set(level, nx + spike[0] + 1, SURFACE_Y + 1,
+                    nz + spike[1], Blocks.PACKED_ICE);
+            set(level, nx + spike[0], SURFACE_Y + 1,
+                    nz + spike[1] + 1, Blocks.SNOW_BLOCK);
+        }
+        // Old bones and ice crystals dressing the bowl.
+        set(level, nx - 7, SURFACE_Y + 1, nz - 5, Blocks.BONE_BLOCK);
+        set(level, nx + 6, SURFACE_Y + 1, nz + 6, Blocks.BONE_BLOCK);
+        set(level, nx - 8, SURFACE_Y + 1, nz + 4, Blocks.BLUE_ICE);
+        set(level, nx - 8, SURFACE_Y + 2, nz + 4, Blocks.END_ROD);
+        set(level, nx + 7, SURFACE_Y + 1, nz - 6, Blocks.BLUE_ICE);
+        set(level, nx + 7, SURFACE_Y + 2, nz - 6, Blocks.END_ROD);
+        // 白竜の排泄物ブロック inside the nest.
+        for (int[] spot : WHITE_WYRM_DUNG_SPOTS) {
+            set(level, nx + spot[0], SURFACE_Y + spot[2],
+                    nz + spot[1],
+                    ModBlocks.WHITE_WYRM_DUNG_BLOCK.get());
+        }
+    }
+
+    /**
+     * fix332: keep floor 55's nest stocked and guarded.
+     * ゼーファン・ザ・ホワイトウィルム is guaranteed to be at the
+     * nest: it spawns there the first time a player comes near,
+     * and respawns 5 minutes after being killed. Broken
+     * 白竜の排泄物ブロック refill on the same 5-minute timer
+     * (only into air, so player-placed blocks are kept). The
+     * nest wyrm carries no TAG_FLOOR: it is a field guardian,
+     * so killing it neither opens the ascension path nor blocks
+     * the boss-room ゼーファン summon (that stays the floor
+     * boss). Spawn / refill checks only run with a player within
+     * 80 blocks, so an unloaded nest chunk can never look
+     * "empty" and duplicate the wyrm.
+     */
+    private static void ensureWhiteWyrmNest(ServerLevel level,
+                                            int floor,
+                                            AincradFloorData data) {
+        if (floor != WHITE_WYRM_NEST_FLOOR) {
+            return;
+        }
+        BlockPos c = center(floor);
+        int[] nest = whiteWyrmNestCenter(c.getX(), c.getZ());
+        if (!data.hasWhiteWyrmNest()) {
+            buildWhiteWyrmNest(level, c.getX(), c.getZ());
+            data.markWhiteWyrmNest();
+            // -1 = never spawned yet: spawn on the first near check.
+            data.setWhiteWyrmRespawnAt(-1L);
+            SaoMod.LOGGER.info(
+                    "Aincrad floor 55 ice dragon nest built at {},{}"
+                            + " (fix332)", nest[0], nest[1]);
+        }
+        boolean playerNear = false;
+        for (ServerPlayer player : level.players()) {
+            if (Math.hypot(player.getX() - nest[0],
+                    player.getZ() - nest[1]) <= 80.0) {
+                playerNear = true;
+                break;
+            }
+        }
+        if (!playerNear) {
+            return;
+        }
+        long now = level.getGameTime();
+        // Dung refill (5 minutes after any spot is broken).
+        boolean dungMissing = false;
+        for (int[] spot : WHITE_WYRM_DUNG_SPOTS) {
+            if (level.getBlockState(new BlockPos(nest[0] + spot[0],
+                    SURFACE_Y + spot[2], nest[1] + spot[1])).isAir()) {
+                dungMissing = true;
+                break;
+            }
+        }
+        if (dungMissing) {
+            long refill = data.whiteWyrmDungRefillAt();
+            if (refill == 0L) {
+                data.setWhiteWyrmDungRefillAt(
+                        now + WHITE_WYRM_TIMER_TICKS);
+            } else if (now >= refill) {
+                for (int[] spot : WHITE_WYRM_DUNG_SPOTS) {
+                    BlockPos pos = new BlockPos(nest[0] + spot[0],
+                            SURFACE_Y + spot[2], nest[1] + spot[1]);
+                    if (level.getBlockState(pos).isAir()) {
+                        set(level, pos.getX(), pos.getY(), pos.getZ(),
+                                ModBlocks.WHITE_WYRM_DUNG_BLOCK.get());
+                    }
+                }
+                data.setWhiteWyrmDungRefillAt(0L);
+            }
+        } else if (data.whiteWyrmDungRefillAt() != 0L) {
+            data.setWhiteWyrmDungRefillAt(0L);
+        }
+        // Guaranteed ゼーファン at the nest.
+        boolean alive = !level.getEntitiesOfClass(BossEntity.class,
+                new AABB(nest[0] - 96, SURFACE_Y - 32, nest[1] - 96,
+                        nest[0] + 96, SURFACE_Y + 64, nest[1] + 96),
+                e -> e.isAlive() && e.getPersistentData()
+                        .getBoolean(TAG_WHITE_WYRM_NEST)).isEmpty();
+        if (alive) {
+            if (data.whiteWyrmRespawnAt() != 0L) {
+                data.setWhiteWyrmRespawnAt(0L);
+            }
+            return;
+        }
+        long respawn = data.whiteWyrmRespawnAt();
+        if (respawn == 0L) {
+            // Was alive before, now gone: killed. Respawn in 5 min.
+            data.setWhiteWyrmRespawnAt(now + WHITE_WYRM_TIMER_TICKS);
+            return;
+        }
+        if (respawn > 0L && now < respawn) {
+            return;
+        }
+        BossEntity wyrm = ModEntities.XRPHAN_WHITE_WYRM.get()
+                .create(level);
+        if (wyrm == null) {
+            return;
+        }
+        // Hover over the bowl, facing the east entrance.
+        wyrm.moveTo(nest[0] + 0.5, SURFACE_Y + 3.0, nest[1] + 0.5,
+                -90.0F, 0.0F);
+        // Same scaling as the boss-room floor boss.
+        var health = wyrm.getAttribute(Attributes.MAX_HEALTH);
+        if (health != null) {
+            health.setBaseValue(Math.max(health.getBaseValue(),
+                    180.0 + floor * 14.0));
+        }
+        var attack = wyrm.getAttribute(Attributes.ATTACK_DAMAGE);
+        if (attack != null) {
+            attack.setBaseValue(Math.max(attack.getBaseValue(),
+                    8.0 + floor * 0.28));
+        }
+        wyrm.setHealth(wyrm.getMaxHealth());
+        wyrm.getPersistentData().putBoolean(TAG_WHITE_WYRM_NEST, true);
+        wyrm.setPersistenceRequired();
+        level.addFreshEntity(wyrm);
+        data.setWhiteWyrmRespawnAt(0L);
+        SaoMod.LOGGER.info(
+                "Aincrad floor 55 nest zerphan spawned at {},{}"
+                        + " (fix332)", nest[0], nest[1]);
+    }
+
     @SubscribeEvent
     public static void onBossDeath(LivingDeathEvent event) {
         // fix330: kit floor bosses drive the same progression
@@ -6283,6 +6528,11 @@ public class Aincrad {
             // SavedData record makes it one-time).
             ServerLevel tickLevel = (ServerLevel) player.level();
             retrofitPeripheralLayout(tickLevel, tickFloor,
+                    AincradFloorData.get(tickLevel));
+            // fix332: floor-55 nest build / ゼーファン guaranteed
+            // spawn / dung refill, checked once a second while a
+            // player is on the floor (proximity-guarded inside).
+            ensureWhiteWyrmNest(tickLevel, tickFloor,
                     AincradFloorData.get(tickLevel));
             // fix220: the transfer-gate safe zone is guarded every
             // second; dungeon-field spawning stays every 3 seconds.

@@ -333,6 +333,9 @@
   "item.saomod.aincrad_gate": "Aincrad Transfer Gate",
   "block.saomod.boss_gate": "Labyrinth Boss Gate",
   "item.saomod.boss_gate": "Labyrinth Boss Gate",
+  "block.saomod.white_wyrm_dung_block": "White Wyrm Dung Block",
+  "item.saomod.white_wyrm_dung_block": "White Wyrm Dung Block",
+  "item.saomod.white_wyrm_dung": "White Wyrm Dung",
   "block.saomod.dungeon_wall": "Dungeon Wall",
   "item.saomod.dungeon_wall": "Dungeon Wall",
   "block.saomod.dungeon_wall_mossy": "Dungeon Wall (Mossy Stone Bricks)",
@@ -2584,5 +2587,16 @@
   "entity.saomod.mk_divine_ffe5747ab6": "紅玉の紅玉獅子",
   "entity.saomod.mk_divine_6a2707585e": "聖印・紅玉獅子",
   "entity.saomod.mk_divine_cefc78e18c": "《紅玉宮の主》紅玉獅子",
-  "entity.saomod.mk_wolf_db5360c531": "アン・インカーネーション・オブ・ザ・ラディウス"
+  "entity.saomod.mk_wolf_db5360c531": "アン・インカーネーション・オブ・ザ・ラディウス",
+  "item.saomod.blackwyrm_coat": "Blackwyrm Coat",
+  "item.saomod.coat_of_midnight": "Coat of Midnight",
+  "item.saomod.fairy_boots": "Fairy Boots",
+  "item.saomod.florite_belt": "Florite Belt",
+  "item.saomod.huginns_claw": "Huginn's Claw",
+  "item.saomod.muninns_talon": "Muninn's Talon",
+  "item.saomod.nocturnal_coat": "Nocturnal Coat",
+  "item.saomod.pale_riders_jacket": "Pale Rider's Jacket",
+  "item.saomod.silver_chestguard": "Silver Chestguard",
+  "item.saomod.silverthread_armor": "Silverthread Armor",
+  "item.saomod.snow_wolf_fur_coat": "Snow Wolf Fur Coat"
 }

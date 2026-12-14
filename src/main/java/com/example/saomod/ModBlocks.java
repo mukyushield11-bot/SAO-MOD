@@ -122,6 +122,18 @@ public class ModBlocks {
         return DUNGEON_WALL.get();
     }
 
+    // fix332: 白竜の排泄物ブロック -- found inside the ice
+    // dragon's nest on floor 55 (Aincrad.buildWhiteWyrmNest).
+    // Breaking it drops 白竜のうんこ (loot table), not itself;
+    // the block item exists for creative / pick-block. Vanilla
+    // calcite texture, so no PNG upload is needed.
+    public static final RegistryObject<Block> WHITE_WYRM_DUNG_BLOCK =
+            BLOCKS.register("white_wyrm_dung_block",
+                    () -> new Block(BlockBehaviour.Properties
+                            .copy(Blocks.SNOW_BLOCK)
+                            .strength(0.6F, 0.6F)
+                            .sound(SoundType.SNOW)));
+
     // fix132: フラグ・オブ・バラー -- placeable guild banner.
     public static final RegistryObject<Block> FLAG_OF_VALOR = BLOCKS.register("flag_of_valor",
             () -> new FlagOfValorBlock(BlockBehaviour.Properties.copy(Blocks.OAK_PLANKS)

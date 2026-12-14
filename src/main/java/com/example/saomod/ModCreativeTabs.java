@@ -115,6 +115,9 @@ public class ModCreativeTabs {
                         output.accept(ModItems.SA_CORE.get());
                         output.accept(ModItems.CRYSTALLITE_INGOT.get());
                         output.accept(ModItems.CREDIT.get());
+                        // fix332: 白竜のうんこ + 排泄物ブロック (55層の巣).
+                        output.accept(ModItems.WHITE_WYRM_DUNG.get());
+                        output.accept(ModItems.WHITE_WYRM_DUNG_BLOCK.get());
                         output.accept(ModItems.GGO_WORKBENCH.get());
                         output.accept(ModItems.AINCRAD_GATE.get());
                         output.accept(ModItems.BOSS_GATE.get());
