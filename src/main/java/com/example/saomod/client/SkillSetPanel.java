@@ -490,18 +490,24 @@ public class SkillSetPanel {
                     skill == selectedSkill);
         }
         // fix321: while dragging, the bottom strip spells
-        // out what releasing here does (移動 / リセット /
-        // 取消 / セット), coloured by outcome.
+        // out what releasing here does (移動 / 取消 / セット),
+        // coloured by outcome. fix323: the reset wording is
+        // gone -- dropping outside a slot still resets, it
+        // just shows no strip.
         SkillTree.MotionSlot dragTarget = dragSkill == null ? null
                 : chipAt(mouseX - leftPos, mouseY - topPos);
         if (dragSkill != null && dragMoved) {
             String status = dragStatus(dragTarget);
-            int color = dragStatusColor(dragTarget);
-            int bw = Math.max(200, font.width(status) + 20);
-            int bx2 = x + (W - bw) / 2;
-            g.fill(bx2, y + H - 15, bx2 + bw, y + H - 2, 0xE8141D24);
-            frame(g, bx2, y + H - 15, bw, 13, color, 1);
-            drawCentered(g, status, x + W / 2, y + H - 12, color);
+            if (!status.isEmpty()) {
+                int color = dragStatusColor(dragTarget);
+                int bw = Math.max(200, font.width(status) + 20);
+                int bx2 = x + (W - bw) / 2;
+                g.fill(bx2, y + H - 15, bx2 + bw, y + H - 2,
+                        0xE8141D24);
+                frame(g, bx2, y + H - 15, bw, 13, color, 1);
+                drawCentered(g, status, x + W / 2, y + H - 12,
+                        color);
+            }
         } else {
             drawCentered(g,
                     "アイコンをドラッグ: 他の枠へ＝移動　"
@@ -567,7 +573,8 @@ public class SkillSetPanel {
             if (target != null) {
                 return "⇄ 離すと「" + target.label + "」へ移動";
             }
-            return "✕ 離すとリセット（空きに戻る）";
+            // fix323: no reset wording; empty = show nothing.
+            return "";
         }
         return target != null
                 ? "離すと「" + target.label + "」にセット"
@@ -595,11 +602,16 @@ public class SkillSetPanel {
         int color = dragStatusColor(target);
         int tw = Math.max(font.width(name), font.width(status));
         int px = ix + ICON / 2 - tw / 2 - 3;
-        g.fill(px, iy + ICON + 1, px + tw + 6, iy + ICON + 24,
+        // fix323: empty status (reset) shows the name only.
+        int boxH = status.isEmpty() ? 12 : 23;
+        g.fill(px, iy + ICON + 1, px + tw + 6, iy + ICON + 1 + boxH,
                 0xD8141D24);
-        frame(g, px, iy + ICON + 1, tw + 6, 23, color, 1);
+        frame(g, px, iy + ICON + 1, tw + 6, boxH, color, 1);
         drawCentered(g, name, ix + ICON / 2, iy + ICON + 3, GOLD);
-        drawCentered(g, status, ix + ICON / 2, iy + ICON + 14, color);
+        if (!status.isEmpty()) {
+            drawCentered(g, status, ix + ICON / 2, iy + ICON + 14,
+                    color);
+        }
     }
 
     private static int categoryColor(SwordSkill.Category category) {
