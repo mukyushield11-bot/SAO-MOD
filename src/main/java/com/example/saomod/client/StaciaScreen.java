@@ -999,7 +999,7 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
                 case "guilty_thorn" ->
                         "剣。製作者：グリセルダ。右長押し=ソードスキル「リヴォーブ・アーツ」（回転前進3連撃→叩き付け）";
                 case "an_incarnate_of_the_radius" ->
-                        "大剣「An Incarnate of the Radius」。両手剣枠（オフハンド不可）。右長押し=ソードスキル「アバランシュ」（上段ダッシュ斬り下ろし）。アインクラッドのボスモンスターを殴ると消し去る（サバイバルでも有効、ヒースクリフ・ユウキ・オベイロン・デスガン等は除外）";
+                        "片手剣「An Incarnate of the Radius」（ユニークアイテム、二刀流可）。右長押し=ソードスキル「アバランシュ」（上段ダッシュ斬り下ろし）。アインクラッドのボスモンスターを殴ると消し去る（サバイバルでも有効、ヒースクリフ・ユウキ・オベイロン・デスガン等は除外）";
                 case "variable_sickle" -> "ソードスキルなし。右長押しで溜めて離すと、柄は手元に残ったまま刀身だけが敵に向かって伸び、貫通して柄に戻る（鎌）";
                 default -> "右長押し=ソードスキル";
             };

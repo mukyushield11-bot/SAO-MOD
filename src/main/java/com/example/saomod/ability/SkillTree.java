@@ -1974,14 +1974,13 @@ public final class SkillTree {
             ProficiencyCategory unique = switch (path) {
                 case "elucidator", "dark_repulser", "macuahuitl",
                         "liberator_sword", "excalibur",
-                        "guilty_thorn" ->
+                        "guilty_thorn",
+                        // fix426: Radius は片手剣熟練度.
+                        "an_incarnate_of_the_radius" ->
                         ProficiencyCategory.ONE_HAND_SWORD;
                 case "lambent_light" -> ProficiencyCategory.RAPIER;
                 case "sweep_saber" -> ProficiencyCategory.CURVED;
                 case "variable_sickle" -> ProficiencyCategory.THROWING;
-                // fix414: An Incarnate of the Radius は両手剣熟練度.
-                case "an_incarnate_of_the_radius" ->
-                        ProficiencyCategory.GREATSWORD;
                 case "liberator_shield" -> ProficiencyCategory.SHIELD;
                 default -> null;
             };

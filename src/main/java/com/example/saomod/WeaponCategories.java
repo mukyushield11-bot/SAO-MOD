@@ -39,7 +39,8 @@ public final class WeaponCategories {
             // fix407: ギルティソーンもユニークアイテム
             // (エリュシデータは従来通りユニーク).
             "guilty_thorn",
-            // fix414: 大剣「An Incarnate of the Radius」もユニーク.
+            // fix414: 「An Incarnate of the Radius」もユニーク
+            // (fix426: 大剣ではなく片手剣扱い).
             "an_incarnate_of_the_radius");
 
     /** 神器シリーズ 14 (fix140): blade glow is for sword skills
@@ -100,8 +101,8 @@ public final class WeaponCategories {
             "wooden_greatsword", "stone_greatsword", "iron_greatsword",
             "golden_greatsword", "diamond_greatsword",
             "netherite_greatsword",
-            // fix414: An Incarnate of the Radius も両手剣枠.
-            "an_incarnate_of_the_radius",
+            // fix426: An Incarnate of the Radius は片手剣扱いに
+            // 変更し、両手剣枠から外した (オフハンド可・二刀流可).
             "object_eraser_tool");
 
     private WeaponCategories() {

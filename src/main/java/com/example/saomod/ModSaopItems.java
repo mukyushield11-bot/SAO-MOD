@@ -181,8 +181,10 @@ public class ModSaopItems {
     // 世界樹最上階で構え、倒すとドロップする (SaoCharacterEntity)。
     // レシピなし。ソードスキルはヴォーパル・ストライク (SaopSkills)。
     public static final RegistryObject<Item> EXCALIBUR = weapon("excalibur", "SWORD", 10.0F, -2.4F);
-    // fix414: 大剣「An Incarnate of the Radius」(ユニークアイテム)。
-    // 両手剣枠、攻撃力12 (仮)、入手経路未定・レシピなし。
+    // fix414: 「An Incarnate of the Radius」(ユニークアイテム)。
+    // fix426: 大剣ではなく片手剣扱い (カテゴリSWORD・片手剣
+    // 熟練度・二刀流可・オフハンド可)。攻撃力12 (仮)、
+    // 入手経路未定・レシピなし。
     // ソードスキルはアバランシュ (SaopSkills)。
     // fix416: 効果はオブジェクト・イレイサー・ツールと同じ消去だが
     // サバイバルでも使え、アインクラッドのボスモンスターにのみ有効
@@ -255,7 +257,7 @@ public class ModSaopItems {
             objectEraserTool();
 
     private static RegistryObject<Item> radiusIncarnate() {
-        CATEGORY.put("an_incarnate_of_the_radius", "GREATSWORD");
+        CATEGORY.put("an_incarnate_of_the_radius", "SWORD");
         RegistryObject<Item> obj = ITEMS.register(
                 "an_incarnate_of_the_radius",
                 () -> new RadiusIncarnateItem(tier(),

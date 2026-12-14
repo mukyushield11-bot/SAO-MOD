@@ -19,14 +19,15 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * fix416: 大剣「An Incarnate of the Radius」(ユニークアイテム).
+ * fix416: 「An Incarnate of the Radius」(ユニークアイテム).
+ * fix426: 大剣ではなく片手剣扱い (カテゴリSWORD、両手制限なし).
  * Same erase effect as the Object Eraser Tool, but usable in
  * survival -- and only against Aincrad boss monsters: the canonical
  * BossEntity roster (allied Sword Golem summons excluded) and the
  * catalog kit floor bosses, while inside Aincrad. Character/NPC
  * entities (Heathcliff, Yuuki, Oberon, Death Gun, ...) are never
  * valid targets, and neither are players, normal mobs or vanilla
- * bosses. Against anything else it is just the fix414 greatsword
+ * bosses. Against anything else it is just a one-handed sword
  * (attack 12 placeholder, アバランシュ charge skill).
  */
 @Mod.EventBusSubscriber(modid = SaoMod.MOD_ID)
@@ -72,7 +73,7 @@ public class RadiusIncarnateItem extends AbilitySwordItem {
                 "アインクラッドのボスモンスターを殴ると消し去る")
                 .withStyle(ChatFormatting.AQUA));
         tooltip.add(Component.literal(
-                "サバイバルでも有効。それ以外には通常の大剣")
+                "サバイバルでも有効。それ以外には通常の片手剣")
                 .withStyle(ChatFormatting.DARK_GRAY));
     }
 }
