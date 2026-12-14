@@ -83,7 +83,7 @@ d.line([480, 60, 480, 500], fill=(70, 75, 90), width=2)
 # new behaviour: alternating flips over time
 d.text((504, 60), "NEW: muzzle flips UP on its own shot",
        fill=(140, 255, 190), font=small)
-d.text((504, 84), "alternating L/R every 3 ticks, fast settle",
+d.text((504, 84), "alternating L/R every 3 ticks (tan=main, blue=off)",
        fill=(200, 200, 200), font=small)
 frames = [(22, 0, "main shot"), (8, 22, "off shot"),
           (22, 8, "main shot"), (8, 22, "off shot")]
