@@ -1979,6 +1979,9 @@ public final class SkillTree {
                 case "lambent_light" -> ProficiencyCategory.RAPIER;
                 case "sweep_saber" -> ProficiencyCategory.CURVED;
                 case "variable_sickle" -> ProficiencyCategory.THROWING;
+                // fix414: An Incarnate of the Radius は両手剣熟練度.
+                case "an_incarnate_of_the_radius" ->
+                        ProficiencyCategory.GREATSWORD;
                 case "liberator_shield" -> ProficiencyCategory.SHIELD;
                 default -> null;
             };

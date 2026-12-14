@@ -744,6 +744,8 @@ public final class SwordGlowRenderer {
             Map.entry("excalibur", 0xFFC93E),
             // fix407: ギルティソーンは暗赤の棘色で光る.
             Map.entry("guilty_thorn", 0xC72C4A),
+            // fix414: An Incarnate of the Radius は淡い水色で光る.
+            Map.entry("an_incarnate_of_the_radius", 0xBFEFFF),
             Map.entry("muramasa_f9_pink", 0xFF4DD8),
             Map.entry("nosada_n2", 0x4DD8FF));
 

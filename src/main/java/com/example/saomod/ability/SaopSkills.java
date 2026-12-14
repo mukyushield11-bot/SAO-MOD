@@ -627,6 +627,8 @@ public class SaopSkills {
             case "zanbatou" -> "TORRENT";
             case "nodachi" -> "BACKLASH";
             case "greatsword" -> "CATARACT";
+            // fix414: An Incarnate of the Radius = アバランシュ.
+            case "an_incarnate_of_the_radius" -> "AVALANCHE";
             case "object_eraser_tool" -> "AVALANCHE";
             default -> null;
         };

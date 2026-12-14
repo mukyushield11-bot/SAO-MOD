@@ -57,6 +57,8 @@ public class ModCreativeTabs {
                         // ユニークが除外されるため、ここに無いと消える).
                         output.accept(ModSaopItems.EXCALIBUR.get());
                         output.accept(ModSaopItems.GUILTY_THORN.get());
+                        // fix414: An Incarnate of the Radius もユニーク枠.
+                        output.accept(ModSaopItems.AN_INCARNATE_OF_THE_RADIUS.get());
                         // fix327: ヘカートⅡ and every other GGO gun
                         // moved to the GGO tab below.
                         // Remaining SAO-series weapons (ユニークアイテム

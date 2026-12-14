@@ -159,6 +159,11 @@ public class ModSaopItems {
     // 世界樹最上階で構え、倒すとドロップする (SaoCharacterEntity)。
     // レシピなし。ソードスキルはヴォーパル・ストライク (SaopSkills)。
     public static final RegistryObject<Item> EXCALIBUR = weapon("excalibur", "SWORD", 10.0F, -2.4F);
+    // fix414: 大剣「An Incarnate of the Radius」(ユニークアイテム)。
+    // 両手剣枠、攻撃力12 (仮)、入手経路未定・レシピなし。
+    // ソードスキルはアバランシュ (SaopSkills)。
+    public static final RegistryObject<Item> AN_INCARNATE_OF_THE_RADIUS =
+            weapon("an_incarnate_of_the_radius", "GREATSWORD", 12.0F, -2.8F);
     public static final RegistryObject<Item> IRON_SCYTHE = weapon("iron_scythe", "SCYTHE", 10.0F, -2.6F);
     // fix410: 素材武器41種。槍/大鎌/丸盾/ダガー/大剣/刀は
     // 木・石・鉄・金・ダイヤ・ネザライトの6段、ブーメランは

@@ -38,7 +38,9 @@ public final class WeaponCategories {
             "excalibur",
             // fix407: ギルティソーンもユニークアイテム
             // (エリュシデータは従来通りユニーク).
-            "guilty_thorn");
+            "guilty_thorn",
+            // fix414: 大剣「An Incarnate of the Radius」もユニーク.
+            "an_incarnate_of_the_radius");
 
     /** 神器シリーズ 14 (fix140): blade glow is for sword skills
      *  only, and of the 神器 only ラディアント・ライト has one
@@ -98,6 +100,8 @@ public final class WeaponCategories {
             "wooden_greatsword", "stone_greatsword", "iron_greatsword",
             "golden_greatsword", "diamond_greatsword",
             "netherite_greatsword",
+            // fix414: An Incarnate of the Radius も両手剣枠.
+            "an_incarnate_of_the_radius",
             "object_eraser_tool");
 
     private WeaponCategories() {
