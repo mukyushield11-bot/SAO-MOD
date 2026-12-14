@@ -872,6 +872,7 @@ public class ClientSetup {
                                     && entity.getUseItem() == stack
                                     ? 1.0F : 0.0F);
                 }
+            }
             ItemProperties.register(ModSaopItems.LIBERATOR_SHIELD.get(),
                     new ResourceLocation("blocking"),
                     (stack, level, entity, seed) -> entity != null
