@@ -887,9 +887,9 @@ public class AbilityManager {
                 dash(player, 1.0, 0.2); // no enemy: dash forward, skill in place
             }
             action.run(player);
-            // fix389: single-hit melee skills flip through the
-            // strike, Starburst-style (combo starters excluded --
-            // their own choreography handles the rotation).
+            // fix389/fix392: single-hit melee skills get the big
+            // slash arc only -- no body rotation (rotation is
+            // reserved for upper-tier skills, see skillFlourish).
             skillFlourish(player, lunge, requireDualWield);
             // fix235: skill struck -- 心意 finisher follows (unless the
             // action started a combo, whose end schedules it instead).
@@ -909,7 +909,8 @@ public class AbilityManager {
         PENDING_SKILLS.put(player.getUUID(), new PendingSkill(targetId,
                 player.getMainHandItem().getItem(), p -> {
                     action.run(p);
-                    // fix389: flip through the arrival strike.
+                    // fix389/fix392: slash arc on the arrival strike
+                    // (no rotation for single-hit skills).
                     skillFlourish(p, true, requireDualWield);
                     // fix235: finisher after the arrival strike (combo /
                     // starburst actions defer to their own end hooks).
@@ -919,16 +920,25 @@ public class AbilityManager {
         return true;
     }
 
-    /** fix389: Starburst-grade motion for the other sword skills.
-     *  A single-hit melee skill now leaps into a forward somersault
-     *  as the strike lands (same client body-turn packet as
-     *  スターバースト hit 4 / the dodge roll, so every client sees
-     *  the full turn; Arc Strike's extra arm演出 layers on top).
-     *  Skipped for ranged/defense skills (lunge=false), for
-     *  スターバースト itself (requireDualWield, it has its own
-     *  rotations), and when the action just started a combo or a
-     *  lightblade dive (those choreograph themselves). Damage and
-     *  timing are unchanged -- the flip is concurrent with the hit. */
+    /** fix392: body rotation is reserved for upper-tier sword
+     *  skills only (user correction to fix389): スターバースト
+     *  ストリーム (16 hits, dedicated), マザーズ・ロザリオ
+     *  (11 hits, dedicated), and generic combos of
+     *  UPPER_SKILL_MIN_HITS+ hits (スター・スプラッシュ 8,
+     *  ハウリング・オクターブ 8, ノヴァ・アセンション 10,
+     *  ジ・イクリプス 27, ...). Everything below that keeps the
+     *  fix389 footwork / slash arcs but never turns the body.
+     *  Dedicated identity motions the user asked for by name
+     *  (光剣回転突入 / 光剣+ピストル, dodge roll) are unchanged. */
+    private static final int UPPER_SKILL_MIN_HITS = 8;
+
+    /** fix389/fix392: single-hit melee skills get the big crossed
+     *  slash arc as the strike lands, but NO somersault -- a
+     *  single hit is never an upper-tier skill. Skipped for
+     *  ranged/defense skills (lunge=false), for スターバースト
+     *  itself (requireDualWield), and when the action just
+     *  started a combo or a lightblade dive (those choreograph
+     *  themselves). Damage and timing are unchanged. */
     private static void skillFlourish(ServerPlayer player, boolean lunge,
                                       boolean requireDualWield) {
         if (!lunge || requireDualWield || !player.isAlive()
@@ -938,15 +948,10 @@ public class AbilityManager {
                 || LIGHTBLADE_PISTOL_COMBOS.containsKey(player.getUUID())) {
             return;
         }
-        Vec3 v = player.getDeltaMovement();
-        player.setDeltaMovement(v.x, Math.max(v.y, 0.42), v.z);
-        player.hurtMarked = true;
-        player.fallDistance = 0.0F;
         skillGlow(player, 18, 1);
-        ModNetwork.CHANNEL.send(
-                PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> player),
-                new ModNetwork.StarburstSpinPacket(player.getId(), 10, true));
-        // Slash arc sweeping overhead as the flip starts.
+        // Crossed slash arc sweeping through the strike (fix392:
+        // no leap, no StarburstSpinPacket -- rotation is upper
+        // tier only).
         comboSlashArc(player, null, 0, true);
     }
 
@@ -3983,9 +3988,11 @@ public class AbilityManager {
         // fix137: blade glow for the whole combo sequence.
         // fix325: マザーズロザリオ runs ~74 ticks with its charge /
         // sidestep / leap beats, longer than hits*interval suggests.
-        // fix389: +24 for the mid-combo rotation / final flip beats.
+        // fix389/fix392: +24 for the rotation beats, which only
+        // upper-tier combos (UPPER_SKILL_MIN_HITS+) get.
         skillGlow(player, style == ComboStyle.MOTHERS_ROSARIO ? 90
-                : 6 + hits * interval + 8 + (hits >= 3 ? 24 : 0), 1);
+                : 6 + hits * interval + 8
+                        + (hits >= UPPER_SKILL_MIN_HITS ? 24 : 0), 1);
         if (target == null) {
             // fix150: no-target whiff also plays hit-by-hit (was: all
             // FX at once), so the motion reads at the slower tempo.
@@ -4196,30 +4203,27 @@ public class AbilityManager {
         }
     }
 
-    /** fix389: which rotation beat follows this hit, mirroring
-     *  スターバースト (vertical somersault early, horizontal turn
-     *  mid-combo): 6+ hits flip into hit 3 and turn at the
-     *  halfway hit; 3-5 hits flip into the final hit; 2 hits
-     *  stay grounded (footwork + arcs only). マザーズロザリオ
-     *  keeps its own dedicated sequence. */
+    /** fix389/fix392: which rotation beat follows this hit.
+     *  Rotation is upper-tier only: combos under
+     *  UPPER_SKILL_MIN_HITS hits (バーチカル・アーク 2,
+     *  シャープネイル 3, バーチカル・スクエア 4, ニュートロン
+     *  5, ラピッドバイト 5, ...) stay grounded with footwork +
+     *  slash arcs. Upper-tier combos mirror スターバースト:
+     *  flip into hit 3 and horizontal-turn at the halfway hit.
+     *  マザーズロザリオ keeps its own dedicated sequence. */
     private static void maybeComboSpin(ServerPlayer player,
                                        LivingEntity target, Combo combo,
                                        int hitIndex, int now) {
         if (combo.style == ComboStyle.MOTHERS_ROSARIO
-                || combo.hitsLeft <= 0 || combo.totalHits < 3) {
+                || combo.hitsLeft <= 0
+                || combo.totalHits < UPPER_SKILL_MIN_HITS) {
             return;
         }
         boolean vertical;
-        if (combo.totalHits >= 6) {
-            if (hitIndex == 1) {
-                vertical = true;            // flip into hit 3
-            } else if (hitIndex == combo.totalHits / 2 - 1) {
-                vertical = false;           // turn at halfway
-            } else {
-                return;
-            }
-        } else if (combo.hitsLeft == 1) {
-            vertical = true;                // flip into the final hit
+        if (hitIndex == 1) {
+            vertical = true;                // flip into hit 3
+        } else if (hitIndex == combo.totalHits / 2 - 1) {
+            vertical = false;               // turn at halfway
         } else {
             return;
         }

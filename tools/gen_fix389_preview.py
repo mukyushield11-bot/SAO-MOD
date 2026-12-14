@@ -10,14 +10,14 @@ ROOT = Path(__file__).resolve().parent.parent
 AM = (ROOT / "src/main/java/com/example/saomod/ability/AbilityManager.java").read_text()
 
 # 配線assert
-assert "fix389: Starburst-grade motion" in AM
+assert "fix389/fix392: single-hit melee skills" in AM  # fix392で回転は上位のみに
 assert "skillFlourish(player, lunge, requireDualWield)" in AM
 assert "skillFlourish(p, true, requireDualWield)" in AM
 # 単発: 遠距離/防御・スターバースト・コンボ開始・光剣ダイブは除外
 assert "if (!lunge || requireDualWield" in AM
 assert "LIGHTBLADE_SPIN_DIVES.containsKey" in AM
-# コンボ回転: 6連以上=宙返り→中盤ターン、3-5連=最終打へ宙返り、ロザリオ除外
-assert "combo.totalHits >= 6" in AM
+# コンボ回転: fix392で上位(8連以上)のみ=宙返り→中盤ターン、ロザリオ除外
+assert "combo.totalHits < UPPER_SKILL_MIN_HITS" in AM
 assert "hitIndex == combo.totalHits / 2 - 1" in AM
 assert "combo.style == ComboStyle.MOTHERS_ROSARIO" in AM
 assert "tickComboSpin(player, target, combo, now)" in AM
