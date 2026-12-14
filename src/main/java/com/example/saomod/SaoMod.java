@@ -1,6 +1,7 @@
 package com.example.saomod;
 
 import com.example.saomod.loot.NoEnchantedBooksModifier;
+import com.example.saomod.mobkit.KitMobs;
 import com.example.saomod.network.ModNetwork;
 import com.mojang.serialization.Codec;
 import net.minecraftforge.common.loot.IGlobalLootModifier;
@@ -33,6 +34,9 @@ public class SaoMod {
         ModAttachmentItems.ITEMS.register(modEventBus);
         ModSaopItems.ITEMS.register(modEventBus);
         ModEntities.ENTITIES.register(modEventBus);
+        // fix303: MobKit (GeckoLib) plant mobs; bind was never called,
+        // so their entity types were unregistered.
+        KitMobs.bind(modEventBus);
         ModBossItems.ITEMS.register(modEventBus);
         ModFoodItems.ITEMS.register(modEventBus);
         ModCreativeTabs.TABS.register(modEventBus);

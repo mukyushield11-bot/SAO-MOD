@@ -72,3 +72,11 @@ description='''${mod_description}'''
 #[features.${mod_id}]
 #openGLVersion="[3.2,)"
 
+
+# fix303: MobKit mobs are GeckoLib entities, so GeckoLib is required.
+[[dependencies.${mod_id}]]
+    modId="geckolib"
+    mandatory=true
+    versionRange="[4.8.6,)"
+    ordering="AFTER"
+    side="BOTH"
