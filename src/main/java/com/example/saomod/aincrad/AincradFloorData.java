@@ -64,6 +64,10 @@ public class AincradFloorData extends SavedData {
      *  A generated floor 28 without this bit regenerates
      *  once on visit. */
     private final BitSet layout439 = new BitSet(100);
+    /** fix440: floor 35 generated as ミーシェ + 迷いの森.
+     *  A generated floor 35 without this bit regenerates
+     *  once on visit. */
+    private final BitSet layout440 = new BitSet(100);
     /** fix441: floor 22 generated as コラルの村 + the SW log
      *  house by the lake (forest / water, no field monsters).
      *  A generated floor 22 without this bit regenerates once
@@ -131,6 +135,18 @@ public class AincradFloorData extends SavedData {
         }
     }
 
+    /** fix440: has floor 35 been generated as ミーシェ? */
+    public boolean hasLayout440(int floor) {
+        return floor >= 1 && floor <= 100 && layout440.get(floor - 1);
+    }
+
+    public void markLayout440(int floor) {
+        if (floor >= 1 && floor <= 100 && !layout440.get(floor - 1)) {
+            layout440.set(floor - 1);
+            setDirty();
+        }
+    }
+
     /** fix441: has floor 22 been generated as Coral village? */
     public boolean hasLayout441(int floor) {
         return floor >= 1 && floor <= 100 && layout441.get(floor - 1);
@@ -162,6 +178,9 @@ public class AincradFloorData extends SavedData {
         if (floor == 48) {
             lindarthBuilt = false;
         }
+        if (floor == 35) {
+            nicholasFirRespawnAt = 0;
+        }
         if (floor == 55) {
             whiteWyrmNestBuilt = false;
             whiteWyrmRespawnAt = 0;
@@ -182,6 +201,9 @@ public class AincradFloorData extends SavedData {
     /** fix435: floor 47 思い出の丘 has been built (once,
      *  including the retrofit onto an already-generated floor). */
     private boolean memoryHillBuilt;
+    /** fix440: giant-fir ニコラス respawn state (0 = never
+     *  spawned, -2 = was alive, >0 = respawn game time). */
+    private long nicholasFirRespawnAt;
     /** fix437: floor 48 リンダース main town has been built
      *  (once, including the retrofit onto an already-generated
      *  floor). */
@@ -288,6 +310,17 @@ public class AincradFloorData extends SavedData {
         }
     }
 
+    public long nicholasFirRespawnAt() {
+        return nicholasFirRespawnAt;
+    }
+
+    public void setNicholasFirRespawnAt(long gameTime) {
+        if (nicholasFirRespawnAt != gameTime) {
+            nicholasFirRespawnAt = gameTime;
+            setDirty();
+        }
+    }
+
     public long whiteWyrmDungRefillAt() {
         return whiteWyrmDungRefillAt;
     }
@@ -330,8 +363,10 @@ public class AincradFloorData extends SavedData {
         data.layout434.or(BitSet.valueOf(tag.getLongArray("layout434")));
         data.layout436.or(BitSet.valueOf(tag.getLongArray("layout436")));
         data.layout439.or(BitSet.valueOf(tag.getLongArray("layout439")));
+        data.layout440.or(BitSet.valueOf(tag.getLongArray("layout440")));
         data.whiteWyrmNestBuilt = tag.getBoolean("white_wyrm_nest");
         data.memoryHillBuilt = tag.getBoolean("memory_hill");
+        data.nicholasFirRespawnAt = tag.getLong("nicholas_fir_respawn_at");
         data.lindarthBuilt = tag.getBoolean("lindarth");
         data.whiteWyrmRespawnAt = tag.getLong("white_wyrm_respawn_at");
         data.whiteWyrmDungRefillAt =
@@ -358,8 +393,10 @@ public class AincradFloorData extends SavedData {
         tag.putLongArray("layout434", layout434.toLongArray());
         tag.putLongArray("layout436", layout436.toLongArray());
         tag.putLongArray("layout439", layout439.toLongArray());
+        tag.putLongArray("layout440", layout440.toLongArray());
         tag.putBoolean("white_wyrm_nest", whiteWyrmNestBuilt);
         tag.putBoolean("memory_hill", memoryHillBuilt);
+        tag.putLong("nicholas_fir_respawn_at", nicholasFirRespawnAt);
         tag.putBoolean("lindarth", lindarthBuilt);
         tag.putLong("white_wyrm_respawn_at", whiteWyrmRespawnAt);
         tag.putLong("white_wyrm_dung_refill_at", whiteWyrmDungRefillAt);

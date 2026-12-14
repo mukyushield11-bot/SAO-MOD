@@ -325,6 +325,25 @@ import net.minecraftforge.registries.RegistryObject;
  * 22 regenerates once on next visit (layout441 bit,
  * progression kept, player builds on 22 overwritten).
  *
+ * fix440: floor 35 is a named fixed floor -- ミーシェ, the
+ * white-wall / red-roof pastoral main town in the south
+ * (fixed south transfer gate, farm plots, pastures, a well
+ * and market stalls; the town rectangle is 圏内), and the
+ * 迷いの森 (Forest of Wandering) across the north-east: a
+ * 4x3 grid of 36-block forest areas walled by dense spruce
+ * hedges with arch openings. Staying in one area for a
+ * minute shuffles that area's connections (openings close /
+ * open at random, at least two stay open, never onto a
+ * player standing in the opening), with a message / sound /
+ * leaf particles. The giant twisted dead fir stands in the
+ * east-centre area and 背教者ニコラス is fixed-spawned under
+ * it as a field guardian (no floor tag, so it neither opens
+ * the ascension path nor blocks the boss-room ニコラス;
+ * respawns 20 minutes after being killed). The labyrinth /
+ * boss room stay in the north-west. An already-generated
+ * floor 35 regenerates once on next visit (layout440 bit,
+ * progression kept, player builds overwritten).
+ *
  * fix332: floor 55's field has the ice dragon's nest
  * (氷のドラゴンの巣) on the west side: a snow / packed-ice bowl
  * with an ice-spike rim, 白竜の排泄物ブロック inside (breaking
@@ -356,6 +375,10 @@ public class Aincrad {
     /** fix332: marks the floor-55 nest ゼーファン (field guardian,
      *  deliberately no TAG_FLOOR -- see ensureWhiteWyrmNest). */
     static final String TAG_WHITE_WYRM_NEST = "saomod_white_wyrm_nest";
+    /** fix440: marks the giant-fir 背教者ニコラス (field
+     *  guardian, deliberately no TAG_FLOOR -- see
+     *  ensureNicholasFir). */
+    static final String TAG_NICHOLAS_FIR = "saomod_nicholas_fir";
 
     /** fix427: centres 1024 apart, radius doubled (see header). */
     static final int SPACING = 1024;
@@ -407,7 +430,7 @@ public class Aincrad {
     /** fix436: named floors with a fixed field (see header). */
     static boolean namedFloor(int floor) {
         return switch (floor) {
-            case 1, 47, 55, 74, 75, 100 -> true;
+            case 1, 35, 47, 55, 74, 75, 100 -> true; // fix440: 35 ミーシェ
             default -> false;
         };
     }
@@ -521,7 +544,7 @@ public class Aincrad {
         // fix436: named floors wear their fixed world, not
         // the band theme (74 is rocky, not the 71-80 swamp).
         int theme = switch (floor) {
-            case 1, 47, 75 -> 0; // grass / flower / Roman
+            case 1, 35, 47, 75 -> 0; // grass / ミーシェ / flower / Roman
             case 55 -> 5;          // iron capital stone
             case 74 -> 1;          // rocky mountains
             case 100 -> 9;         // Ruby Palace black/red
@@ -638,6 +661,11 @@ public class Aincrad {
 
     /** fix307: centre of the one peripheral gate (floors 2+). */
     private static int[] peripheralGateCenter(int floor, int cx, int cz) {
+        if (floor == 35) {
+            // fix440: ミーシェ's gate at the south end of the
+            // main street, town to its north.
+            return new int[]{cx, cz + 124};
+        }
         if (floor == 22) {
             // fix441: the gate stands in コラルの村 (main town).
             return new int[]{cx, cz + 76};
@@ -712,7 +740,7 @@ public class Aincrad {
         List<int[]> out = new ArrayList<>();
         // fix432: whole-dungeon floors have no settlements --
         // the gate safe pocket is the only town ground.
-        if (floor >= 2 && !wholeDungeonFloor(floor)) {
+        if (floor >= 2 && floor != 35 && !wholeDungeonFloor(floor)) {
             int[] sign = QUADRANT_SIGNS[landmarkQuadrant(floor)];
             int f = scaleFor(floor) / 2;
             int[][] spots = {{70 * f, 34 * f}, {34 * f, 70 * f}};
@@ -742,6 +770,12 @@ public class Aincrad {
                     < SETTLEMENT_SAFE_RADIUS) {
                 return true;
             }
+        }
+        // fix440: 35 ミーシェ main town (south rectangle) is
+        // 圏内; the 迷いの森 north of it is not.
+        if (floor == 35 && Math.abs(x - cx) <= 88
+                && z - cz >= 40 && z - cz <= 136) {
+            return true;
         }
         // fix435: 思い出の丘 garden is 圏内.
         if (floor == 47) {
@@ -1240,6 +1274,7 @@ public class Aincrad {
             case 9 -> new FloorConfig(L_GENERIC, 19, 5, true);
             case 10 -> new FloorConfig(L_GENERIC, 23, 1, true);
             case 22 -> new FloorConfig(L_GENERIC, 24, 0, false); // no field mobs
+            case 35 -> new FloorConfig(L_GENERIC, 40, 3, true); // fix440 ミーシェ
             // fix436: named floors.
             case 55 -> new FloorConfig(L_GENERIC, 22, 1, true);
             case 74 -> new FloorConfig(L_GENERIC, 20, 1, true);
@@ -1459,10 +1494,14 @@ public class Aincrad {
                 s.leaves = Blocks.DEAD_BUSH; s.feature = F_HILL;
                 s.trees = 8; s.houses = 2;
             }
-            case 35 -> { // white walls, red roofs, pastoral
-                s.surface = Blocks.GRASS_BLOCK; s.wall = Blocks.WHITE_TERRACOTTA;
-                s.roof = Blocks.RED_TERRACOTTA; s.feature = F_PASTURE;
-                s.houses = 6; s.trees = 16;
+            case 35 -> { // fix440 ミーシェ white walls, red roofs, pastoral
+                s.surface = Blocks.GRASS_BLOCK; s.sub = Blocks.DIRT;
+                s.accent = Blocks.COBBLESTONE;
+                s.wall = Blocks.WHITE_CONCRETE;
+                s.roof = Blocks.RED_TERRACOTTA;
+                s.log = Blocks.SPRUCE_LOG; s.leaves = Blocks.SPRUCE_LEAVES;
+                s.road = Blocks.DIRT_PATH; s.plaza = Blocks.COBBLESTONE;
+                s.feature = F_PASTURE; s.houses = 0; s.trees = 0;
             }
             case 39 -> {
                 s.surface = Blocks.GRASS_BLOCK; s.wall = Blocks.OAK_PLANKS;
@@ -1662,6 +1701,7 @@ public class Aincrad {
         // here, so it is kept.
         boolean regenerate427 = data.isGenerated(floor)
                 && ((floor == 22 && !data.hasLayout441(floor))
+                        || (floor == 35 && !data.hasLayout440(floor))
                         || (namedLayout436Floor(floor)
                                 && !data.hasLayout436(floor))
                         || !data.hasLayout432(floor)
@@ -1696,7 +1736,7 @@ public class Aincrad {
         // any of them as "already generated" instead of the old
         // behaviour of rebuilding the whole floor once whenever
         // the marker version changed.
-        if (!regenerate427 && floor != 22 && !wideFieldFloor(floor)
+        if (!regenerate427 && floor != 22 && floor != 35 && !wideFieldFloor(floor)
                 && !namedLayout436Floor(floor)
                 && hasGenerationMarker(level, cx, cz)) {
             data.markGenerated(floor);
@@ -1737,8 +1777,11 @@ public class Aincrad {
         // lays its own streets. Neither gets generic dressing.
         boolean ruby = floor == 100;
         boolean roman = floor == 75;
+        // fix440: 35 ミーシェ + 迷いの森 are dedicated builders
+        // (buildMisheFloor35 last); no generic dressing.
+        boolean mishe = floor == 35;
         buildIsland(level, floor, cx, cz, s, random);
-        if (!whole && !wide && !ruby && !roman) {
+        if (!whole && !wide && !ruby && !roman && !mishe) {
             buildRoadsAndPlaza(level, floor, cx, cz, s);
             buildQuadrantRoads(level, floor, cx, cz, s);
         }
@@ -1753,7 +1796,7 @@ public class Aincrad {
             buildTransferGatePlaza(level, cx, cz, s);
         }
         int outer = 0;
-        if (!whole && !wide && !ruby) {
+        if (!whole && !wide && !ruby && !mishe) {
             if (!roman) {
                 scatter(level, floor, cx, cz, s, random);
                 // fix436: 55's landmark is the west mountain
@@ -1764,12 +1807,12 @@ public class Aincrad {
             }
             buildLandmark(level, floor, cx, cz, s, random);
         }
-        if (floor != 22 && !whole && floor >= 2 && !ruby && !roman) {
+        if (floor != 22 && !whole && floor >= 2 && !ruby && !roman && !mishe) {
             // fix434: settlements sit in the flat clearings the
             // wide-field builder left for them.
             buildFloorSettlements(level, floor, cx, cz, s);
         }
-        if (floor != 22 && !whole && !wide && !ruby && !roman) {
+        if (floor != 22 && !whole && !wide && !ruby && !roman && !mishe) {
             // fix195: fill the widened island with outer
             // districts, then field terrain (which only touches
             // open ground) and the boss arena / dungeon last.
@@ -1782,7 +1825,7 @@ public class Aincrad {
         // before the dungeon-field ruins, whose plotClear check
         // then keeps ruins off these structures, and before the
         // quadrant walls / boss arena, which stay untouched.
-        if (floor != 22 && !whole && !wide && !ruby && !roman) {
+        if (floor != 22 && !whole && !wide && !ruby && !roman && !mishe) {
             buildBandThemeLandmarks(level, floor, cx, cz, s);
             // fix220: dungeon ruins outside towns/villages.
             buildDungeonFieldRuins(level, floor, cx, cz, s);
@@ -1801,7 +1844,7 @@ public class Aincrad {
         // fix334: small field buildings + labyrinth dressing.
         // Last, so plotClear sees every earlier structure and
         // only open ground is used.
-        if (floor != 22 && !wide && !ruby && !roman) {
+        if (floor != 22 && !wide && !ruby && !roman && !mishe) {
             buildFloorDecor(level, floor, cx, cz, s);
             // fix335: small item props (planters / lanterns /
             // hanging decor), after the small buildings.
@@ -1810,7 +1853,7 @@ public class Aincrad {
         // fix427: grand quadrant architecture (arches /
         // pavilions / fountains / lamp avenues), last so its
         // plot checks see every earlier structure.
-        int grand = (ruby || roman || floor == 22) ? 0
+        int grand = (ruby || roman || floor == 22 || mishe) ? 0
                 : buildGrandQuadrants(level, floor, cx, cz, s);
         // fix436: named fixed fields last, so generic dressing
         // never overwrites them (55 mountain keeps the nest
@@ -1827,6 +1870,11 @@ public class Aincrad {
         // dressing never overwrites them; gate again on top.
         if (floor == 22) {
             buildCoralVillage(level, cx, cz, s);
+            buildQuadrantGates(level, floor, cx, cz, s);
+        }
+        if (mishe) {
+            buildMisheFloor35(level, cx, cz, s);
+            // Gate plaza again on top of the town paving.
             buildQuadrantGates(level, floor, cx, cz, s);
         }
         // fix435: 思い出の丘 last, so nothing overwrites it.
@@ -1863,6 +1911,7 @@ public class Aincrad {
         data.markLayout434(floor);
         data.markLayout436(floor);
         data.markLayout439(floor);
+        data.markLayout440(floor);
         data.markPeripheralLayout(floor);
         data.markDecor334(floor);
         data.markDecor335(floor);
@@ -2354,6 +2403,10 @@ public class Aincrad {
             int dist = 24 + ((floor + i * 3) % 9);
             int x = cx + (int) Math.round(Math.cos(angle) * dist);
             int z = cz + (int) Math.round(Math.sin(angle) * dist);
+            if (floor == 35) { // fix440: along ミーシェ main street
+                x = cx - 10 + i * 4;
+                z = cz + 88 + (i % 2) * 16;
+            }
             // Keep the boss arena (dungeon quadrant) clear.
             int[] arena = arenaCenter(floor, cx, cz);
             if (Math.hypot(x - arena[0], z - arena[1]) < 19) {
@@ -5020,6 +5073,639 @@ public class Aincrad {
         }
     }
 
+    // ---- fix440: 35F ミーシェ + 迷いの森 --------------------------
+
+    /** 迷いの森 grid: 4x3 areas of 36 blocks across the
+     *  north-east (the labyrinth / boss room keep the
+     *  north-west). Offsets from the island centre. */
+    private static final int FOREST_X0 = -6;
+    private static final int FOREST_Z0 = -138;
+    private static final int FOREST_CELL = 36;
+    private static final int FOREST_COLS = 4;
+    private static final int FOREST_ROWS = 3;
+    /** Giant twisted fir centre offset (east-centre area). */
+    private static final int FIR_DX = 84;
+    private static final int FIR_DZ = -84;
+    /** fix440: ニコラス respawn after a kill (20 minutes). */
+    private static final long NICHOLAS_FIR_TIMER_TICKS = 24000L;
+
+    /** Forest area {col, row} containing an offset, or null. */
+    private static int[] wanderingForestCell(int dx, int dz) {
+        if (dx < FOREST_X0 || dz < FOREST_Z0
+                || dx >= FOREST_X0 + FOREST_COLS * FOREST_CELL
+                || dz >= FOREST_Z0 + FOREST_ROWS * FOREST_CELL) {
+            return null;
+        }
+        return new int[]{(dx - FOREST_X0) / FOREST_CELL,
+                (dz - FOREST_Z0) / FOREST_CELL};
+    }
+
+    /**
+     * fix440: floor 35 fixed field. South: ミーシェ, the
+     * white-wall / red-roof pastoral main town (main street
+     * from the fixed south gate, cross street, houses, town
+     * hall, windmill, market stalls, well, crop plots and
+     * pastures). North-east: 迷いの森, a 4x3 grid of forest
+     * areas walled by dense spruce hedges with arch openings
+     * (see checkWanderingForest for the connection shuffle),
+     * with the giant twisted dead fir in the east-centre area
+     * and a clearing under it for 背教者ニコラス. Dirt paths
+     * link the town to the forest entrances and to the
+     * labyrinth entrance in the north-west.
+     */
+    private static void buildMisheFloor35(ServerLevel level,
+                                          int cx, int cz, Style s) {
+        // Clear + re-ground the town and forest rectangles
+        // (generic dressing was skipped for this floor, but
+        // the island scatter / edge wall may stand here).
+        for (int dx = -92; dx <= 142; dx++) {
+            for (int dz = -142; dz <= 140; dz++) {
+                boolean town = Math.abs(dx) <= 88
+                        && dz >= 40 && dz <= 136;
+                boolean forest = wanderingForestCell(dx, dz) != null;
+                if (!town && !forest) {
+                    continue;
+                }
+                if (Math.hypot(dx, dz) > radiusFor(35) - 2) {
+                    continue;
+                }
+                for (int y = 1; y <= 18; y++) {
+                    set(level, cx + dx, SURFACE_Y + y, cz + dz,
+                            Blocks.AIR);
+                }
+                int hash = Math.floorMod(dx * 31 + dz * 17, 11);
+                Block ground = forest
+                        ? (hash == 0 ? Blocks.MOSS_BLOCK
+                                : hash == 1 ? Blocks.COARSE_DIRT
+                                : Blocks.PODZOL)
+                        : Blocks.GRASS_BLOCK;
+                set(level, cx + dx, SURFACE_Y, cz + dz, ground);
+            }
+        }
+        // ---- ミーシェ town ----
+        // Main street (gate -> north) + cross street + plaza.
+        for (int dz = 36; dz <= 136; dz++) {
+            for (int dx = -3; dx <= 3; dx++) {
+                set(level, cx + dx, SURFACE_Y, cz + dz,
+                        Math.abs(dx) == 3 ? Blocks.COBBLESTONE
+                                : Blocks.DIRT_PATH);
+            }
+        }
+        for (int dx = -84; dx <= 84; dx++) {
+            for (int dz = 80; dz <= 84; dz++) {
+                set(level, cx + dx, SURFACE_Y, cz + dz,
+                        dz == 80 || dz == 84 ? Blocks.COBBLESTONE
+                                : Blocks.DIRT_PATH);
+            }
+        }
+        for (int dx = -16; dx <= 16; dx++) {
+            for (int dz = 110; dz <= 136; dz++) {
+                if (Math.abs(dx) <= 3) {
+                    continue; // main street stays dirt
+                }
+                set(level, cx + dx, SURFACE_Y, cz + dz,
+                        (dx + dz) % 6 == 0 ? Blocks.STONE_BRICKS
+                                : Blocks.COBBLESTONE);
+            }
+        }
+        // White-wall / red-roof houses along the streets.
+        int[][] houses = {
+                {-14, 54}, {14, 54}, {-28, 66}, {28, 66},
+                {-14, 72}, {14, 72}, {-48, 88}, {48, 88},
+                {-14, 94}, {14, 94}, {-28, 104}, {28, 104},
+                {-64, 66}, {64, 66}, {-64, 116}, {64, 116},
+                {-36, 122}, {36, 122}};
+        for (int i = 0; i < houses.length; i++) {
+            buildHouse(level, cx + houses[i][0], cz + houses[i][1],
+                    s, i % 3 == 2 ? 2 : 0, 3 + i % 2, 3, 3 + i % 2);
+        }
+        // Town hall north of the cross street, red banner.
+        buildHouse(level, cx + 22, cz + 50, s, 0, 5, 4, 5);
+        set(level, cx + 22, SURFACE_Y + 11, cz + 50,
+                Blocks.RED_BANNER);
+        set(level, cx + 22, SURFACE_Y + 12, cz + 50,
+                Blocks.END_ROD);
+        // Windmill west of town.
+        buildHouse(level, cx - 70, cz + 90, s, 3, 3, 3, 7);
+        for (int d = -6; d <= 6; d++) {
+            if (d != 0) {
+                set(level, cx - 70 + d, SURFACE_Y + 11, cz + 94,
+                        Blocks.WHITE_WOOL);
+                set(level, cx - 70, SURFACE_Y + 11 + d, cz + 94,
+                        Blocks.WHITE_WOOL);
+            }
+        }
+        // Market stalls + well by the plaza.
+        buildStall(level, cx - 12, cz + 116, 1);
+        buildStall(level, cx + 12, cz + 116, 4);
+        buildStall(level, cx - 12, cz + 128, 6);
+        buildStall(level, cx + 12, cz + 128, 2);
+        for (int dx = -2; dx <= 2; dx++) {
+            for (int dz = -2; dz <= 2; dz++) {
+                if (Math.abs(dx) == 2 || Math.abs(dz) == 2) {
+                    set(level, cx + 10 + dx, SURFACE_Y + 1,
+                            cz + 98 + dz, Blocks.COBBLESTONE);
+                } else {
+                    set(level, cx + 10 + dx, SURFACE_Y,
+                            cz + 98 + dz, Blocks.WATER);
+                }
+            }
+        }
+        box(level, cx + 8, SURFACE_Y + 4, cz + 96,
+                cx + 12, SURFACE_Y + 4, cz + 100, s.roof);
+        // Crop plots + pastures (pastoral 農村).
+        buildCrops(level, cx - 52, cz + 58, s);
+        buildCrops(level, cx + 52, cz + 58, s);
+        buildPasture(level, cx - 52, cz + 108, s);
+        buildPasture(level, cx + 52, cz + 108, s);
+        // Street lamps + a few oaks.
+        for (int dz = 48; dz <= 132; dz += 14) {
+            lampPost(level, cx - 5, cz + dz);
+            lampPost(level, cx + 5, cz + dz);
+        }
+        for (int[] tree : new int[][]{{-40, 76}, {40, 76},
+                {-76, 100}, {76, 100}, {-20, 132}, {20, 132}}) {
+            int x = cx + tree[0];
+            int z = cz + tree[1];
+            for (int y = 1; y <= 4; y++) {
+                set(level, x, SURFACE_Y + y, z, Blocks.OAK_LOG);
+            }
+            for (int layer = 0; layer < 3; layer++) {
+                int r = 2 - layer / 2;
+                for (int dx = -r; dx <= r; dx++) {
+                    for (int dz = -r; dz <= r; dz++) {
+                        if (Math.abs(dx) == r && Math.abs(dz) == r) {
+                            continue;
+                        }
+                        set(level, x + dx,
+                                SURFACE_Y + 4 + layer, z + dz,
+                                Blocks.OAK_LEAVES);
+                    }
+                }
+            }
+        }
+        // Paths: town -> forest south entrances (x=48 / 84)
+        // and town -> labyrinth entrance (north-west corner).
+        for (int dz = -30; dz <= 44; dz++) {
+            for (int dx = 46; dx <= 50; dx++) {
+                set(level, cx + dx, SURFACE_Y, cz + dz,
+                        dx == 48 ? Blocks.DIRT_PATH
+                                : Blocks.GRASS_BLOCK);
+            }
+        }
+        for (int dx = 0; dx <= 50; dx++) {
+            set(level, cx + dx, SURFACE_Y, cz + 44,
+                    Blocks.DIRT_PATH);
+        }
+        for (int dz = -6; dz <= 44; dz++) {
+            set(level, cx - 12, SURFACE_Y, cz + dz,
+                    Blocks.DIRT_PATH);
+            set(level, cx - 11, SURFACE_Y, cz + dz,
+                    Blocks.DIRT_PATH);
+        }
+        // ---- 迷いの森 ----
+        // Dense spruce trees inside each area (deterministic
+        // jittered grid), keeping the fir clearing open.
+        for (int col = 0; col < FOREST_COLS; col++) {
+            for (int row = 0; row < FOREST_ROWS; row++) {
+                int x0 = FOREST_X0 + col * FOREST_CELL;
+                int z0 = FOREST_Z0 + row * FOREST_CELL;
+                for (int gx = 6; gx < FOREST_CELL - 3; gx += 9) {
+                    for (int gz = 6; gz < FOREST_CELL - 3;
+                            gz += 9) {
+                        int hash = Math.floorMod(
+                                (col * 7 + row * 13 + gx * 3 + gz)
+                                        * 2654435761L, 5);
+                        int tx = x0 + gx + hash - 2;
+                        int tz = z0 + gz + (hash * 2) % 5 - 2;
+                        if (Math.hypot(tx - FIR_DX, tz - FIR_DZ)
+                                <= 13) {
+                            continue; // fir clearing
+                        }
+                        if (Math.hypot(cx + tx, cz + tz)
+                                > radiusFor(35) - 6) {
+                            continue;
+                        }
+                        int h = 6 + hash;
+                        for (int y = 1; y <= h; y++) {
+                            set(level, cx + tx, SURFACE_Y + y,
+                                    cz + tz, Blocks.SPRUCE_LOG);
+                        }
+                        for (int layer = 0; layer < 4; layer++) {
+                            int r = 3 - layer / 2;
+                            for (int dx = -r; dx <= r; dx++) {
+                                for (int dz = -r; dz <= r; dz++) {
+                                    if (Math.abs(dx) == r
+                                            && Math.abs(dz) == r) {
+                                        continue;
+                                    }
+                                    set(level, cx + tx + dx,
+                                            SURFACE_Y + h - 2 + layer,
+                                            cz + tz + dz,
+                                            Blocks.SPRUCE_LEAVES);
+                                }
+                            }
+                        }
+                        set(level, cx + tx, SURFACE_Y + h + 2,
+                                cz + tz, Blocks.SPRUCE_LEAVES);
+                    }
+                }
+                // Area signpost at each area centre (unless the
+                // fir clearing): fence + lantern, so players can
+                // tell areas apart while lost.
+                int ccx = x0 + FOREST_CELL / 2;
+                int ccz = z0 + FOREST_CELL / 2;
+                if (Math.hypot(ccx - FIR_DX, ccz - FIR_DZ) > 13) {
+                    set(level, cx + ccx, SURFACE_Y + 1, cz + ccz,
+                            Blocks.SPRUCE_FENCE);
+                    set(level, cx + ccx, SURFACE_Y + 2, cz + ccz,
+                            Blocks.LANTERN);
+                }
+            }
+        }
+        // Hedge walls on every grid line (7 high, log posts).
+        for (int col = 0; col <= FOREST_COLS; col++) {
+            int x = FOREST_X0 + col * FOREST_CELL;
+            for (int dz = FOREST_Z0;
+                    dz <= FOREST_Z0 + FOREST_ROWS * FOREST_CELL;
+                    dz++) {
+                if (Math.hypot(x, dz) > radiusFor(35) - 2) {
+                    continue;
+                }
+                for (int y = 1; y <= 7; y++) {
+                    set(level, cx + x, SURFACE_Y + y, cz + dz,
+                            Math.floorMod(dz, 6) == 0 && y <= 5
+                                    ? Blocks.SPRUCE_LOG
+                                    : Blocks.SPRUCE_LEAVES);
+                }
+            }
+        }
+        for (int row = 0; row <= FOREST_ROWS; row++) {
+            int z = FOREST_Z0 + row * FOREST_CELL;
+            for (int dx = FOREST_X0;
+                    dx <= FOREST_X0 + FOREST_COLS * FOREST_CELL;
+                    dx++) {
+                if (Math.hypot(dx, z) > radiusFor(35) - 2) {
+                    continue;
+                }
+                for (int y = 1; y <= 7; y++) {
+                    set(level, cx + dx, SURFACE_Y + y, cz + z,
+                            Math.floorMod(dx, 6) == 0 && y <= 5
+                                    ? Blocks.SPRUCE_LOG
+                                    : Blocks.SPRUCE_LEAVES);
+                }
+            }
+        }
+        // Initial connections: every internal edge open, the
+        // south entrances (cols 1-2) and west entrance (row 1)
+        // open; north / east rim stays closed. After a minute
+        // in an area they shuffle (checkWanderingForest).
+        for (int col = 0; col < FOREST_COLS; col++) {
+            for (int row = 0; row < FOREST_ROWS; row++) {
+                if (col + 1 < FOREST_COLS) {
+                    setForestOpening(level, cx, cz, col, row, 3,
+                            true);
+                }
+                if (row + 1 < FOREST_ROWS) {
+                    setForestOpening(level, cx, cz, col, row, 1,
+                            true);
+                }
+            }
+        }
+        setForestOpening(level, cx, cz, 1, FOREST_ROWS - 1, 1,
+                true);
+        setForestOpening(level, cx, cz, 2, FOREST_ROWS - 1, 1,
+                true);
+        setForestOpening(level, cx, cz, 0, 1, 2, true);
+        // Entrance signposts (south).
+        for (int col : new int[]{1, 2}) {
+            int x = FOREST_X0 + col * FOREST_CELL + FOREST_CELL / 2;
+            int z = FOREST_Z0 + FOREST_ROWS * FOREST_CELL;
+            set(level, cx + x - 4, SURFACE_Y + 1, cz + z + 2,
+                    Blocks.SPRUCE_FENCE);
+            set(level, cx + x - 4, SURFACE_Y + 2, cz + z + 2,
+                    Blocks.LANTERN);
+            set(level, cx + x + 4, SURFACE_Y + 1, cz + z + 2,
+                    Blocks.SPRUCE_FENCE);
+            set(level, cx + x + 4, SURFACE_Y + 2, cz + z + 2,
+                    Blocks.LANTERN);
+        }
+        // ---- Giant twisted dead fir + clearing ----
+        int fx = cx + FIR_DX;
+        int fz = cz + FIR_DZ;
+        for (int dx = -12; dx <= 12; dx++) {
+            for (int dz = -12; dz <= 12; dz++) {
+                double r = Math.hypot(dx, dz);
+                if (r > 12) {
+                    continue;
+                }
+                for (int y = 1; y <= 30; y++) {
+                    set(level, fx + dx, SURFACE_Y + y, fz + dz,
+                            Blocks.AIR);
+                }
+                set(level, fx + dx, SURFACE_Y, fz + dz,
+                        r > 10.5 ? Blocks.MOSS_BLOCK
+                                : (dx + dz) % 7 == 0
+                                        ? Blocks.COARSE_DIRT
+                                        : Blocks.PODZOL);
+                if (r >= 10.5 && r <= 11.5
+                        && Math.floorMod(dx * 3 + dz, 4) == 0) {
+                    set(level, fx + dx, SURFACE_Y + 1, fz + dz,
+                            Blocks.COBBLESTONE);
+                }
+            }
+        }
+        // Twisted trunk: the centre spirals as it rises, thick
+        // at the base, bare dead branches, sparse withered
+        // leaves, hanging lights (the Christmas-event tree).
+        for (int y = 1; y <= 26; y++) {
+            int ox = (int) Math.round(Math.sin(y * 0.35) * 2);
+            int oz = (int) Math.round(Math.cos(y * 0.30) * 1.5);
+            int thick = y <= 6 ? 1 : 0;
+            for (int dx = -thick; dx <= thick; dx++) {
+                for (int dz = -thick; dz <= thick; dz++) {
+                    if (Math.abs(dx) == 1 && Math.abs(dz) == 1
+                            && y > 3) {
+                        continue;
+                    }
+                    set(level, fx + ox + dx, SURFACE_Y + y,
+                            fz + oz + dz, Blocks.SPRUCE_LOG);
+                }
+            }
+            if (y == 12 || y == 17 || y == 21) {
+                int dir = y == 12 ? 1 : -1;
+                for (int d = 1; d <= 6; d++) {
+                    set(level, fx + ox + dir * d,
+                            SURFACE_Y + y + d / 3, fz + oz,
+                            Blocks.SPRUCE_LOG);
+                    set(level, fx + ox,
+                            SURFACE_Y + y + d / 3,
+                            fz + oz - dir * d, Blocks.SPRUCE_LOG);
+                }
+                set(level, fx + ox + dir * 6, SURFACE_Y + y + 1,
+                        fz + oz, Blocks.SEA_LANTERN);
+                set(level, fx + ox, SURFACE_Y + y + 1,
+                        fz + oz - dir * 6, Blocks.REDSTONE_TORCH);
+            }
+            if (y >= 16 && y % 2 == 0) {
+                int r = y < 20 ? 4 : 3;
+                for (int dx = -r; dx <= r; dx++) {
+                    for (int dz = -r; dz <= r; dz++) {
+                        if (Math.hypot(dx, dz) <= r
+                                && Math.floorMod(dx * 7 + dz * 11 + y,
+                                        3) != 0) {
+                            set(level, fx + ox + dx,
+                                    SURFACE_Y + y, fz + oz + dz,
+                                    Blocks.SPRUCE_LEAVES);
+                        }
+                    }
+                }
+            }
+        }
+        set(level, fx, SURFACE_Y + 27, fz, Blocks.END_ROD);
+        // Roots + old camp dressing in the clearing.
+        for (int[] root : new int[][]{{3, 1}, {-3, 2}, {1, -3},
+                {-2, -3}, {4, -1}}) {
+            set(level, fx + root[0], SURFACE_Y + 1, fz + root[1],
+                    Blocks.SPRUCE_LOG);
+        }
+        set(level, fx - 7, SURFACE_Y + 1, fz + 8,
+                Blocks.CAMPFIRE);
+        set(level, fx + 7, SURFACE_Y + 1, fz + 7,
+                Blocks.BARREL);
+        set(level, fx + 8, SURFACE_Y + 1, fz + 6,
+                Blocks.CHEST);
+    }
+
+    /**
+     * fix440: open / close one 迷いの森 area connection.
+     * dir: 0=north, 1=south, 2=west, 3=east edge of the area.
+     * An opening is a 5-wide, 5-high arch in the hedge; closing
+     * fills it back with spruce leaves.
+     */
+    private static void setForestOpening(ServerLevel level,
+                                         int cx, int cz,
+                                         int col, int row,
+                                         int dir, boolean open) {
+        int cellCx = FOREST_X0 + col * FOREST_CELL + FOREST_CELL / 2;
+        int cellCz = FOREST_Z0 + row * FOREST_CELL + FOREST_CELL / 2;
+        int edgeX = dir == 2 ? FOREST_X0 + col * FOREST_CELL
+                : dir == 3 ? FOREST_X0 + (col + 1) * FOREST_CELL
+                : cellCx;
+        int edgeZ = dir == 0 ? FOREST_Z0 + row * FOREST_CELL
+                : dir == 1 ? FOREST_Z0 + (row + 1) * FOREST_CELL
+                : cellCz;
+        for (int w = -2; w <= 2; w++) {
+            int x = cx + edgeX + (dir <= 1 ? w : 0);
+            int z = cz + edgeZ + (dir <= 1 ? 0 : w);
+            for (int y = 1; y <= 5; y++) {
+                set(level, x, SURFACE_Y + y, z,
+                        open ? Blocks.AIR : Blocks.SPRUCE_LEAVES);
+            }
+            // Arch lintel stays either way.
+            set(level, x, SURFACE_Y + 6, z, Blocks.SPRUCE_LEAVES);
+            set(level, x, SURFACE_Y + 7, z, Blocks.SPRUCE_LEAVES);
+        }
+        if (open) {
+            set(level, cx + edgeX, SURFACE_Y, cz + edgeZ,
+                    Blocks.DIRT_PATH);
+        }
+    }
+
+    /** fix440: per-player 迷いの森 stay timer {col,row,since}. */
+    private static final java.util.Map<java.util.UUID, long[]>
+            FOREST_STAY = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * fix440: 迷いの森 connection shuffle. Staying in one
+     * forest area for a minute randomises that area's
+     * connections (東西南北の連結がランダムにされる): each
+     * eligible edge opens / closes at random, at least two
+     * stay open so the area never seals shut, the north / east
+     * rim never opens, and an opening with a player standing
+     * in it is never closed onto them. Runs once a second
+     * from onServerTick; the timer resets after each shuffle,
+     * so staying put keeps shuffling every minute.
+     */
+    private static void checkWanderingForest(ServerPlayer player) {
+        if (floorAt(player.blockPosition()) != 35
+                || player.getY() < SURFACE_Y - 4
+                || player.getY() > SURFACE_Y + 20) {
+            FOREST_STAY.remove(player.getUUID());
+            return;
+        }
+        BlockPos c = center(35);
+        int[] cell = wanderingForestCell(
+                player.getBlockX() - c.getX(),
+                player.getBlockZ() - c.getZ());
+        if (cell == null) {
+            FOREST_STAY.remove(player.getUUID());
+            return;
+        }
+        ServerLevel level = (ServerLevel) player.level();
+        long now = level.getGameTime();
+        long[] stay = FOREST_STAY.get(player.getUUID());
+        if (stay == null || stay[0] != cell[0]
+                || stay[1] != cell[1]) {
+            FOREST_STAY.put(player.getUUID(),
+                    new long[]{cell[0], cell[1], now});
+            return;
+        }
+        if (now - stay[2] < 1200L) { // one minute in this area
+            return;
+        }
+        stay[2] = now;
+        int col = cell[0];
+        int row = cell[1];
+        java.util.List<Integer> dirs = new ArrayList<>();
+        if (row > 0) {
+            dirs.add(0);
+        }
+        dirs.add(1); // south (internal or town-side entrance)
+        dirs.add(2); // west (internal or field entrance)
+        if (col + 1 < FOREST_COLS) {
+            dirs.add(3);
+        }
+        Random random = new Random(now * 31L
+                + player.getUUID().hashCode());
+        java.util.Collections.shuffle(dirs, random);
+        int openCount = 2 + (dirs.size() > 2
+                ? random.nextInt(dirs.size() - 1) : 0);
+        for (int i = 0; i < dirs.size(); i++) {
+            int dir = dirs.get(i);
+            boolean open = i < openCount;
+            if (!open) {
+                // Never close an opening onto a player in it.
+                int cellCx = FOREST_X0 + col * FOREST_CELL
+                        + FOREST_CELL / 2;
+                int cellCz = FOREST_Z0 + row * FOREST_CELL
+                        + FOREST_CELL / 2;
+                int edgeX = dir == 2
+                        ? FOREST_X0 + col * FOREST_CELL
+                        : dir == 3
+                                ? FOREST_X0 + (col + 1) * FOREST_CELL
+                                : cellCx;
+                int edgeZ = dir == 0
+                        ? FOREST_Z0 + row * FOREST_CELL
+                        : dir == 1
+                                ? FOREST_Z0 + (row + 1) * FOREST_CELL
+                                : cellCz;
+                boolean occupied = false;
+                for (ServerPlayer other : level.players()) {
+                    if (Math.hypot(other.getX() - (c.getX() + edgeX),
+                            other.getZ() - (c.getZ() + edgeZ))
+                            <= 3.5) {
+                        occupied = true;
+                        break;
+                    }
+                }
+                if (occupied) {
+                    continue;
+                }
+            }
+            setForestOpening(level, c.getX(), c.getZ(),
+                    col, row, dir, open);
+        }
+        player.sendSystemMessage(Component.literal(
+                "§a迷いの森の連結が変わった…"));
+        level.playSound(null, player.getX(), player.getY(),
+                player.getZ(),
+                net.minecraft.sounds.SoundEvents.CHERRY_LEAVES_PLACE,
+                net.minecraft.sounds.SoundSource.BLOCKS, 1.0F, 0.7F);
+        level.sendParticles(
+                net.minecraft.core.particles.ParticleTypes
+                        .FALLING_SPORE_BLOSSOM,
+                player.getX(), player.getY() + 2.0, player.getZ(),
+                60, 6.0, 2.0, 6.0, 0.02);
+    }
+
+    /**
+     * fix440: 背教者ニコラス fixed-spawned under the giant fir
+     * in 迷いの森. Like the floor-55 nest ゼーファン it is a
+     * field guardian: no TAG_FLOOR, so killing it neither
+     * opens the ascension path nor blocks the boss-room
+     * ニコラス (that stays the floor-35 boss). It spawns the
+     * first time a player comes near and respawns 20 minutes
+     * after being killed; checks only run with a player
+     * within 80 blocks, so an unloaded fir chunk can never
+     * look "empty" and duplicate it.
+     */
+    private static void ensureNicholasFir(ServerLevel level,
+                                          int floor,
+                                          AincradFloorData data) {
+        if (floor != 35) {
+            return;
+        }
+        BlockPos c = center(35);
+        int fx = c.getX() + FIR_DX;
+        int fz = c.getZ() + FIR_DZ;
+        boolean playerNear = false;
+        for (ServerPlayer player : level.players()) {
+            if (Math.hypot(player.getX() - fx,
+                    player.getZ() - fz) <= 80.0) {
+                playerNear = true;
+                break;
+            }
+        }
+        if (!playerNear) {
+            return;
+        }
+        long now = level.getGameTime();
+        boolean alive = !level.getEntitiesOfClass(BossEntity.class,
+                new AABB(c.getX() - 180, SURFACE_Y - 32,
+                        c.getZ() - 180, c.getX() + 180,
+                        SURFACE_Y + 64, c.getZ() + 180),
+                e -> e.isAlive() && e.getPersistentData()
+                        .getBoolean(TAG_NICHOLAS_FIR)).isEmpty();
+        if (alive) {
+            return;
+        }
+        // Respawn state: 0 = never spawned (spawn at once),
+        // -2 = was alive (just died: start the timer),
+        // >0 = respawn game time.
+        long respawn = data.nicholasFirRespawnAt();
+        if (respawn == -2L) {
+            data.setNicholasFirRespawnAt(
+                    now + NICHOLAS_FIR_TIMER_TICKS);
+            return;
+        }
+        if (respawn > 0L && now < respawn) {
+            return;
+        }
+        BossEntity nicholas = ModEntities.NICHOLAS_RENEGADE.get()
+                .create(level);
+        if (nicholas == null) {
+            return;
+        }
+        // South of the trunk, facing the clearing entrance.
+        nicholas.moveTo(fx + 0.5, SURFACE_Y + 1.0, fz + 9.5,
+                180.0F, 0.0F);
+        // Same scaling as the boss-room floor boss.
+        var health = nicholas.getAttribute(Attributes.MAX_HEALTH);
+        if (health != null) {
+            health.setBaseValue(Math.max(health.getBaseValue(),
+                    180.0 + floor * 14.0));
+        }
+        var attack = nicholas.getAttribute(
+                Attributes.ATTACK_DAMAGE);
+        if (attack != null) {
+            attack.setBaseValue(Math.max(attack.getBaseValue(),
+                    8.0 + floor * 0.28));
+        }
+        nicholas.setHealth(nicholas.getMaxHealth());
+        nicholas.getPersistentData().putBoolean(
+                TAG_NICHOLAS_FIR, true);
+        nicholas.setPersistenceRequired();
+        if (!mobFits(level, nicholas)) {
+            return;
+        }
+        level.addFreshEntity(nicholas);
+        data.setNicholasFirRespawnAt(-2L); // was-alive sentinel
+        SaoMod.LOGGER.info(
+                "Aincrad floor 35 giant-fir nicholas spawned at {},{}"
+                        + " (fix440)", fx, fz);
+    }
+
     // ---- canonical landmarks ----------------------------------------
 
     private static void buildLandmark(ServerLevel level, int floor,
@@ -5140,27 +5826,7 @@ public class Aincrad {
                             Blocks.REDSTONE_TORCH);
                 }
             }
-            case 35 -> {
-                buildMaze(level, cx - 28, cz - 20, s, floor); // 迷いの森
-                // Giant fir of the Christmas event.
-                int x = cx + 30;
-                int z = cz - 18;
-                for (int y = 1; y <= 16; y++) {
-                    set(level, x, SURFACE_Y + y, z, Blocks.SPRUCE_LOG);
-                }
-                for (int layer = 0; layer < 6; layer++) {
-                    int r = 5 - layer / 2;
-                    for (int dx = -r; dx <= r; dx++) {
-                        for (int dz = -r; dz <= r; dz++) {
-                            if (Math.hypot(dx, dz) <= r) {
-                                set(level, x + dx, SURFACE_Y + 8 + layer * 2, z + dz,
-                                        Blocks.SPRUCE_LEAVES);
-                            }
-                        }
-                    }
-                }
-                set(level, x, SURFACE_Y + 21, z, Blocks.END_ROD);
-            }
+            case 35 -> { } // fix440: ミーシェ + 迷いの森: buildMisheFloor35
             case 47 -> { } // 思い出の丘: ensureMemoryHill (fix435)
             case 55 -> { } // 西の山: buildWestSnowMountain last (fix436)
             case 57 -> { // fountain
@@ -9997,13 +10663,15 @@ public class Aincrad {
                                      int cx, int cz, Style s) {
         // fix307: centre-town villagers are floor 1 only;
         // fix436: 75 コリニア is a main town too.
-        int villagers = floor == 1 ? 6 : floor == 75 ? 8 : 0;
+        int villagers = floor == 1 ? 6 : floor == 75 ? 8
+                : floor == 35 ? 6 : 0; // fix440 ミーシェの住民
         for (int i = 0; i < villagers; i++) {
             double angle = i * Math.PI * 2 / Math.max(1, villagers) + floor;
             int x = cx + (int) Math.round(Math.cos(angle) * (s.plazaR + 3));
             int z = cz + (int) Math.round(Math.sin(angle) * (s.plazaR + 3));
             spawnAmbientMob(level, floor, EntityType.VILLAGER, x, z,
                     floor == 1 ? "はじまりの街の住民"
+                            : floor == 35 ? "ミーシェの住民"
                             : floor == 75 ? "コリニアの住民"
                             : "第" + floor + "層の住民");
         }
@@ -10059,6 +10727,9 @@ public class Aincrad {
                 int[] sign = QUADRANT_SIGNS[quadrantRoles(1)[2]];
                 ax = cx + sign[0] * 34 * scaleFor(1);
                 az = cz + sign[1] * 34 * scaleFor(1); // field quadrant
+            } else if (floor == 35) {
+                ax = cx - 54; // fix440: ミーシェ west pasture
+                az = cz + 106;
             } else if (floor == 7 || floor == 9 || floor == 10
                     || floor == 22 || floor > 10) {
                 az += 13; // south shore, not in the lake / feature
@@ -10419,6 +11090,11 @@ public class Aincrad {
             ensureMemoryHill(tickLevel, tickFloor,
                     AincradFloorData.get(tickLevel));
             checkMemoryHillTouch(player);
+            // fix440: giant-fir ニコラス fixed spawn +
+            // 迷いの森 connection shuffle (1 minute in an area).
+            ensureNicholasFir(tickLevel, tickFloor,
+                    AincradFloorData.get(tickLevel));
+            checkWanderingForest(player);
             // fix220: the transfer-gate safe zone is guarded every
             // second; dungeon-field spawning stays every 3 seconds.
             guardGateSafeZone(player);
