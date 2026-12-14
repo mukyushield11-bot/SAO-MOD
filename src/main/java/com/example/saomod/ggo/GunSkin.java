@@ -31,7 +31,20 @@ public enum GunSkin {
     GOLD("gold", "ゴールド", 0xFFD970,
             new int[]{0xD9A62E, 0x9C7214, 0xFFE89A}),
     CYBER("cyber", "サイバー", 0x8FE8FF,
-            new int[]{0x14181F, 0x35B6F2, 0x0A0D12});
+            new int[]{0x14181F, 0x35B6F2, 0x0A0D12}),
+    // fix360: rare skins (fantasy / intimidating, reference
+    // images only -- original patterns). Appended so existing
+    // NBT ordinals keep their meaning.
+    ABYSS("abyss", "深淵紫", 0xB78CFF,
+            new int[]{0x4A1C7A, 0xC4C8D6, 0x40E0FF}, true),
+    CRYSTAL("crystal", "蒼晶", 0x9FD8FF,
+            new int[]{0x1C54BE, 0xEBF8FF, 0x5CAAFF}, true),
+    ARGENT("argent", "白銀金", 0xFFE8AA,
+            new int[]{0x808A9A, 0xD4A434, 0xCED6E2}, true),
+    CHAMPION("champion", "覇王", 0xFFD66E,
+            new int[]{0xE8E4DC, 0xD4A434, 0xC8281C}, true),
+    ROGUE("rogue", "黒紅", 0xFF6A5E,
+            new int[]{0x101014, 0xFF2424, 0x30323C}, true);
 
     public static final String TAG = "gun_skin";
 
@@ -41,12 +54,26 @@ public enum GunSkin {
     public final int iconTint;
     /** Swatch colours for the customize screen / preview. */
     public final int[] swatch;
+    /** fix360: rare skin (gold frame in customize, gold
+     *  tooltip). Cosmetic tier only for now. */
+    public final boolean rare;
 
     GunSkin(String id, String label, int iconTint, int[] swatch) {
+        this(id, label, iconTint, swatch, false);
+    }
+
+    GunSkin(String id, String label, int iconTint, int[] swatch,
+            boolean rare) {
         this.id = id;
         this.label = label;
         this.iconTint = iconTint;
         this.swatch = swatch;
+        this.rare = rare;
+    }
+
+    /** Display name with the rare mark. */
+    public String displayLabel() {
+        return rare ? "★" + label + "（レア）" : label;
     }
 
     public static GunSkin of(ItemStack stack) {

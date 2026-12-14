@@ -149,11 +149,11 @@ public class GgoWorkbenchScreen
     private static final int SKIN_PANEL_X = 294;
     private static final int SKIN_PANEL_Y = 106;
     private static final int SKIN_PANEL_W = 80;
-    private static final int SKIN_PANEL_H = 64;
+    private static final int SKIN_PANEL_H = 66;
     private static final int SKIN_GRID_X = 300;
     private static final int SKIN_GRID_Y = 124;
-    private static final int SKIN_CELL = 20;
-    private static final int SKIN_SWATCH = 16;
+    private static final int SKIN_CELL = 16;
+    private static final int SKIN_SWATCH = 13;
 
     /** Leader-line target points on the gun, per slot ordinal. */
     private static final int[][] LEADER_TO = {
@@ -296,12 +296,15 @@ public class GgoWorkbenchScreen
                             cy + SKIN_SWATCH, c);
                 }
                 boolean selected = hasGun && skin == current;
+                // fix360: rare skins get a gold frame.
                 frame(g, cx - 1, cy - 1, SKIN_SWATCH + 2,
                         SKIN_SWATCH + 2,
-                        selected ? FRAME : SLOT_EDGE,
-                        selected ? 2 : 1);
+                        selected ? FRAME
+                                : skin.rare ? 0xFFE3B341 : SLOT_EDGE,
+                        selected || skin.rare ? 2 : 1);
             }
-            String name = hasGun ? current.label : "銃を置くと選択可";
+            String name = hasGun ? (current.rare ? "★" : "") + current.label
+                    : "銃を置くと選択可";
             g.drawString(font, name,
                     x + SKIN_PANEL_X + SKIN_PANEL_W - 6
                             - font.width(name),
@@ -902,7 +905,7 @@ public class GgoWorkbenchScreen
                         && mouseY >= cy
                         && mouseY < cy + SKIN_SWATCH) {
                     g.renderTooltip(font,
-                            Component.literal("スキン: " + skin.label),
+                            Component.literal("スキン: " + skin.displayLabel()),
                             mouseX, mouseY);
                     return;
                 }

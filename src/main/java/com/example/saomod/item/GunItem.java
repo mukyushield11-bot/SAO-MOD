@@ -592,8 +592,10 @@ public class GunItem extends Item implements ChargeAbilityItem {
         // fix355: chosen skin (cosmetic, set in Customize).
         GunSkin skin = GunSkin.of(stack);
         if (skin != GunSkin.DEFAULT) {
-            tooltip.add(Component.literal("スキン: " + skin.label)
-                    .withStyle(ChatFormatting.LIGHT_PURPLE));
+            tooltip.add(Component.literal(
+                    "スキン: " + skin.displayLabel())
+                    .withStyle(skin.rare ? ChatFormatting.GOLD
+                            : ChatFormatting.LIGHT_PURPLE));
         }
         if (gunClass != GunClass.LIGHTBLADE) {
             // fix306: action type + reload time (rifle 2 s /

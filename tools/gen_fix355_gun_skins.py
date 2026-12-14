@@ -34,6 +34,18 @@ SKINS = {
               (255, 224, 130), (255, 246, 200)], "sparkle"),
     "cyber": ([(18, 24, 32), (32, 42, 54), (46, 60, 76),
                (64, 82, 100), (53, 182, 242)], "circuit"),
+    # fix360 rare skins: fantasy / intimidating originals
+    # (reference images for mood only, patterns drawn here).
+    "abyss": ([(26, 10, 48), (74, 28, 122), (122, 58, 180),
+               (196, 200, 214), (64, 224, 255)], "ornate"),
+    "crystal": ([(10, 32, 96), (28, 84, 190), (92, 170, 255),
+                 (235, 248, 255), (160, 230, 255)], "crystal"),
+    "argent": ([(52, 58, 70), (128, 138, 154), (206, 214, 226),
+                (255, 232, 170), (212, 164, 52)], "filigree"),
+    "champion": ([(30, 26, 24), (150, 32, 28), (232, 228, 220),
+                  (255, 214, 110), (255, 72, 40)], "flame"),
+    "rogue": ([(8, 8, 12), (24, 24, 32), (48, 50, 60),
+               (120, 128, 140), (255, 36, 36)], "rogue"),
 }
 # Quadrant shade factors (TL, TR, BL, BR) keep parts distinct.
 QUAD_SHADE = [1.0, 0.82, 0.68, 1.12]
@@ -100,6 +112,71 @@ def atlas(skin_id, palette, kind):
                     d.line([x, y, x, ny], fill=glow, width=1)
                     y = ny
                 d.ellipse([x - 1, y - 1, x + 1, y + 1], fill=glow)
+        elif kind in ("ornate", "crystal", "filigree",
+                      "flame", "rogue"):
+            accent = shade(palette[4], f)
+            light = shade(palette[3], f)
+            # Diagonal sheen band across the quadrant.
+            for i in range(32):
+                for j in range(32):
+                    if 10 <= i + j <= 15 or 40 <= i + j <= 43:
+                        px[ox + i, oy + j] = shade(
+                            px[ox + i, oy + j], 1.35)
+            if kind == "ornate":
+                # Silver filigree arcs + cyan gem dots.
+                for _ in range(7):
+                    cx, cy = ox + rng.randrange(32), oy + rng.randrange(32)
+                    r = rng.randrange(4, 10)
+                    d.arc([cx - r, cy - r, cx + r, cy + r],
+                          rng.randrange(360), rng.randrange(360),
+                          fill=light, width=1)
+                for _ in range(6):
+                    cx, cy = ox + rng.randrange(32), oy + rng.randrange(32)
+                    d.ellipse([cx - 1, cy - 1, cx + 1, cy + 1],
+                              fill=accent)
+                    d.point((cx, cy), fill=(255, 255, 255))
+            elif kind == "crystal":
+                # Facet triangles + white sparkles.
+                for _ in range(12):
+                    cx, cy = ox + rng.randrange(32), oy + rng.randrange(32)
+                    r = rng.randrange(3, 8)
+                    pts = [(cx + r * math.cos(a), cy + r * math.sin(a))
+                           for a in (rng.uniform(0, 6.28),
+                                     rng.uniform(0, 6.28),
+                                     rng.uniform(0, 6.28))]
+                    d.polygon(pts, fill=shade(rng.choice(palette[1:4]), f))
+                    d.line(pts + [pts[0]], fill=light)
+                for _ in range(16):
+                    cx, cy = ox + rng.randrange(32), oy + rng.randrange(32)
+                    d.point((cx, cy), fill=(255, 255, 255))
+            elif kind == "filigree":
+                # Gold scroll curves on silver.
+                for _ in range(8):
+                    x0, y0 = ox + rng.randrange(24), oy + rng.randrange(32)
+                    pts = [(x0 + t, y0 + int(4 * math.sin(t / 3.0)))
+                           for t in range(12)]
+                    d.line(pts, fill=accent, width=1)
+                    d.ellipse([pts[-1][0] - 1, pts[-1][1] - 1,
+                               pts[-1][0] + 1, pts[-1][1] + 1],
+                              fill=light)
+            elif kind == "flame":
+                # Red flame streaks + gold trim lines.
+                for _ in range(9):
+                    x0, y0 = ox + rng.randrange(20), oy + rng.randrange(32)
+                    pts = [(x0 + t, y0 + int(3 * math.sin(t / 2.5)))
+                           for t in range(rng.randrange(8, 14))]
+                    d.line(pts, fill=accent, width=2)
+                    d.line([(x, y - 2) for x, y in pts],
+                           fill=light, width=1)
+            else:  # rogue: black body, glowing red lines
+                for _ in range(6):
+                    y0 = oy + rng.randrange(32)
+                    d.line([ox, y0, ox + 31, y0], fill=accent, width=1)
+                    d.line([ox, y0 + 1, ox + 31, y0 + 1],
+                           fill=shade(accent, 0.45), width=1)
+                for _ in range(8):
+                    cx, cy = ox + rng.randrange(32), oy + rng.randrange(32)
+                    d.rectangle([cx, cy, cx + 3, cy + 1], fill=light)
     return img
 
 
