@@ -99,7 +99,11 @@ public final class GgoCustomize {
         }
         AABB near = player.getBoundingBox().inflate(32.0);
         var merchants = level.getEntitiesOfClass(
-                GgoMerchantEntity.class, near, e -> e.isAlive());
+                GgoMerchantEntity.class, near,
+                // fix347: anchor on a counter merchant, not a
+                // wandering helper robot.
+                e -> e.isAlive()
+                        && e.kind() != GgoMerchantEntity.Kind.ROBOT);
         if (merchants.isEmpty()) {
             return;
         }

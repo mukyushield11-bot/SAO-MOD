@@ -38,6 +38,8 @@ import net.minecraftforge.fml.common.Mod;
  *   <li>シノン(ALO) / リーファ(ALO): inside the fairy village
  *       structure.</li>
  *   <li>デスガン (neutral): beside the 総督府 merchants.</li>
+ *   <li>fix347: お手伝いロボット x3 wandering around each 総督府
+ *       merchant cluster; talking to one sells weapons.</li>
  * </ul>
  * The hostile desert デスガン is a normal natural spawn instead
  * (biome modifier + SaoNpcEntity.checkDeathGunSpawn).
@@ -60,6 +62,7 @@ public final class SaoNpcPlacement {
         } else {
             placeFairyVillageNpcs(level, player);
             placeGlockenDeathGun(level, player);
+            placeGlockenHelperRobots(level, player);
         }
     }
 
@@ -107,13 +110,85 @@ public final class SaoNpcPlacement {
                                              ServerPlayer player) {
         AABB near = player.getBoundingBox().inflate(32.0);
         var merchants = level.getEntitiesOfClass(
-                GgoMerchantEntity.class, near, e -> e.isAlive());
+                GgoMerchantEntity.class, near,
+                // fix347: anchor on a counter merchant, not a
+                // wandering helper robot.
+                e -> e.isAlive()
+                        && e.kind() != GgoMerchantEntity.Kind.ROBOT);
         if (merchants.isEmpty()) {
             return;
         }
         GgoMerchantEntity merchant = merchants.get(0);
         BlockPos home = merchant.blockPosition().offset(-2, 0, 1);
         ensureNpc(level, SaoNpcEntity.Kind.DEATH_GUN_GLOCKEN, home);
+    }
+
+    /** fix347: keep three helper robots wandering around each
+     *  総督府 merchant cluster. They are home-restricted to the
+     *  merchant they spawned by, so they patrol the shop area
+     *  instead of drifting off across the desert; a fresh one
+     *  appears on a later visit if the count ever drops. */
+    private static void placeGlockenHelperRobots(ServerLevel level,
+                                                 ServerPlayer player) {
+        AABB near = player.getBoundingBox().inflate(32.0);
+        var merchants = level.getEntitiesOfClass(
+                GgoMerchantEntity.class, near,
+                e -> e.isAlive()
+                        && e.kind() != GgoMerchantEntity.Kind.ROBOT);
+        if (merchants.isEmpty()) {
+            return;
+        }
+        GgoMerchantEntity merchant = merchants.get(0);
+        BlockPos center = merchant.blockPosition();
+        var robots = level.getEntitiesOfClass(
+                GgoMerchantEntity.class,
+                new AABB(center).inflate(48.0),
+                e -> e.isAlive()
+                        && e.kind() == GgoMerchantEntity.Kind.ROBOT);
+        // Re-anchor wanderers to this cluster (e.g. after reload).
+        for (GgoMerchantEntity robot : robots) {
+            robot.restrictTo(center, 28);
+        }
+        for (int i = robots.size(); i < 3; i++) {
+            BlockPos spot = openSpotNear(level, center, i);
+            if (spot == null) {
+                return;
+            }
+            GgoMerchantEntity robot =
+                    ModEntities.GGO_MERCHANT.get().create(level);
+            if (robot == null) {
+                return;
+            }
+            robot.setKind(GgoMerchantEntity.Kind.ROBOT);
+            robot.moveTo(spot.getX() + 0.5, spot.getY(),
+                    spot.getZ() + 0.5, level.random.nextFloat() * 360.0F,
+                    0.0F);
+            robot.restrictTo(center, 28);
+            robot.setCustomNameVisible(true);
+            robot.setPersistenceRequired();
+            level.addFreshEntity(robot);
+        }
+    }
+
+    /** A standable spot a few blocks from the merchant counter:
+     *  solid floor, two blocks of air, same floor level. */
+    private static BlockPos openSpotNear(ServerLevel level,
+                                         BlockPos center, int seed) {
+        int[][] offsets = {
+                {3, 2}, {-3, 2}, {2, -3}, {-2, -3},
+                {5, 0}, {-5, 0}, {0, 5}, {4, 4},
+                {-4, 4}, {4, -4}, {-4, -4}, {6, 3},
+        };
+        for (int i = 0; i < offsets.length; i++) {
+            int[] o = offsets[(seed * 3 + i) % offsets.length];
+            BlockPos pos = center.offset(o[0], 0, o[1]);
+            if (level.getBlockState(pos.below()).isSolidRender(level, pos.below())
+                    && level.getBlockState(pos).getCollisionShape(level, pos).isEmpty()
+                    && level.getBlockState(pos.above()).getCollisionShape(level, pos.above()).isEmpty()) {
+                return pos;
+            }
+        }
+        return null;
     }
 
     private static boolean insideStructure(ServerLevel level,
