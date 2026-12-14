@@ -1,0 +1,7 @@
+{
+  "parent": "saomod:item/fn_mag_3d",
+  "textures": {
+    "all": "saomod:item/skin/cyber",
+    "particle": "saomod:item/skin/cyber"
+  }
+}

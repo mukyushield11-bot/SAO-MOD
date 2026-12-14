@@ -1,0 +1,7 @@
+{
+  "parent": "saomod:item/ak47_3d",
+  "textures": {
+    "all": "saomod:item/skin/desert",
+    "particle": "saomod:item/skin/desert"
+  }
+}

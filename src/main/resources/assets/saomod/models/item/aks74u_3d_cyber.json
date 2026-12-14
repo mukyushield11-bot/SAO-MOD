@@ -1,0 +1,7 @@
+{
+  "parent": "saomod:item/aks74u_3d",
+  "textures": {
+    "all": "saomod:item/skin/cyber",
+    "particle": "saomod:item/skin/cyber"
+  }
+}
