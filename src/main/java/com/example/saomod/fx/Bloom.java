@@ -262,6 +262,76 @@ public final class Bloom {
    ribbon(l,ex,ey,ez,p[i][0],p[i][1],p[j][0],p[j][1],w,c,a);
   }
  }
+
+ // fix305: extra engraving for the big central system window --
+ // segmented gauge bands, dotted rings, radial tick bands, rotated
+ // data rows, framed data panels and right-angle circuit traces,
+ // like the dense UI etching in the reference image.
+ static void segmentedBand(Level l,double ex,double ey,double ez,double r,
+   double w,int c,int a,int count,double duty,double phase){
+  for(int i=0;i<count;i++){
+   if(i%7==3)continue; // occasional gap, like a data break
+   double a0=phase+i*2*PI/count;
+   ringAt(l,ex,ey,ez,0,0,r,w,c,a,a0,a0+2*PI/count*duty);
+  }
+ }
+ static void dotRing(Level l,double ex,double ey,double ez,double r,
+   int c,int a,int count,double phase){
+  for(int i=0;i<count;i++){
+   double t=phase+i*2*PI/count;
+   ribbon(l,ex,ey,ez,r*cos(t),r*sin(t),r*cos(t+.012),r*sin(t+.012),
+     .13,i%8==0?0xf4fbff:c,a);
+  }
+ }
+ static void tickBand(Level l,double ex,double ey,double ez,double r0,
+   double r1,int c,int a,int count,double phase,int longEvery){
+  for(int i=0;i<count;i++){
+   double t=phase+i*2*PI/count;
+   double inner=i%longEvery==0?r0-(r1-r0)*.55:r0;
+   ribbon(l,ex,ey,ez,inner*cos(t),inner*sin(t),r1*cos(t),r1*sin(t),
+     i%longEvery==0?.075:.05,c,a);
+  }
+ }
+ // Data dashes along an arbitrary direction (tangent rows etc.).
+ static void dataRowAt(Level l,double ex,double ey,double ez,double cx,
+   double cz,double len,int count,double ang,int c,int a){
+  double ux=cos(ang),uz=sin(ang),step=len/count;
+  for(int i=0;i<count;i++){
+   double dash=step*(.3+.6*abs(sin(i*2.399+cx*1.3+cz*2.1)));
+   double x=cx-ux*len/2+ux*i*step,z=cz-uz*len/2+uz*i*step;
+   ribbon(l,ex,ey,ez,x,z,x+ux*dash,z+uz*dash,.085,c,a);
+  }
+ }
+ // Framed rectangular data panel with rows and corner brackets.
+ static void panelAt(Level l,double ex,double ey,double ez,double cx,
+   double cz,double hw,double hh,double ang,int c,int bright,int a){
+  rectAt(l,ex,ey,ez,cx,cz,hw,hh,ang,.07,bright,a);
+  rectAt(l,ex,ey,ez,cx,cz,hw*.88,hh*.78,ang,.04,c,(int)(a*.65));
+  double ux=cos(ang),uz=sin(ang),vx=-sin(ang),vz=cos(ang);
+  for(int i=0;i<3;i++){
+   double off=-hh*.42+i*hh*.42;
+   dataRowAt(l,ex,ey,ez,cx+vx*off,cz+vz*off,hw*1.55,6,ang,
+     i==1?bright:c,(int)(a*.85));
+  }
+  for(int i=-1;i<=1;i+=2)for(int j=-1;j<=1;j+=2){
+   double x=cx+ux*hw*i+vx*hh*j,z=cz+uz*hw*i+vz*hh*j;
+   ribbon(l,ex,ey,ez,x,z,x-ux*hw*.28*i,z-uz*hw*.28*i,.09,0xf4fbff,a);
+   ribbon(l,ex,ey,ez,x,z,x-vx*hh*.4*j,z-vz*hh*.4*j,.09,0xf4fbff,a);
+  }
+ }
+ // Right-angle circuit trace through the given points, node
+ // squares at the joints and a bright pad at the end.
+ static void circuitTrace(Level l,double ex,double ey,double ez,
+   double[][] pts,int c,int bright,int a){
+  for(int i=0;i+1<pts.length;i++)
+   ribbon(l,ex,ey,ez,pts[i][0],pts[i][1],pts[i+1][0],pts[i+1][1],
+     .065,c,a);
+  for(int i=1;i+1<pts.length;i++)
+   rectAt(l,ex,ey,ez,pts[i][0],pts[i][1],.16,.16,PI/4,.06,bright,a);
+  double[] end=pts[pts.length-1];
+  rectAt(l,ex,ey,ez,end[0],end[1],.30,.30,0,.08,bright,a);
+  rectAt(l,ex,ey,ez,end[0],end[1],.13,.13,PI/4,.07,0xf4fbff,a);
+ }
  static void field(Entity e,Trace f,double age,double time,Vec3 pos,Vec3 camera){
   int radius=f.art.rgb()>>>24;if(radius<=0)return;
   int c=f.art.rgb()&0xffffff;
@@ -315,6 +385,78 @@ public final class Bloom {
       .12,c,(int)(detailA*.85));
    }
   }
+  // fix305: denser engraving inside the big window. Layered
+  // translucent glass bands, segmented gauge bands and dotted
+  // rings between the plain concentric rings.
+  ring(l,ex,ey,ez,R*.905,R*.045,c,(int)(34*fade));
+  ring(l,ex,ey,ez,R*.735,R*.055,c,(int)(26*fade));
+  ring(l,ex,ey,ez,R*.525,R*.05,c,(int)(20*fade));
+  segmentedBand(l,ex,ey,ez,R*.925,.11,bright,detailA,56,.68,time*.006);
+  segmentedBand(l,ex,ey,ez,R*.825,.09,c,(int)(detailA*.9),44,.55,-time*.009);
+  segmentedBand(l,ex,ey,ez,R*.635,.10,bright,(int)(detailA*.9),36,.62,time*.012);
+  segmentedBand(l,ex,ey,ez,R*.475,.08,c,(int)(detailA*.8),28,.5,-time*.016);
+  segmentedBand(l,ex,ey,ez,R*.355,.07,bright,(int)(detailA*.75),22,.58,time*.02);
+  dotRing(l,ex,ey,ez,R*.885,bright,(int)(detailA*.85),96,-time*.005);
+  dotRing(l,ex,ey,ez,R*.705,c,(int)(detailA*.8),72,time*.008);
+  dotRing(l,ex,ey,ez,R*.415,bright,(int)(detailA*.7),48,-time*.013);
+  tickBand(l,ex,ey,ez,R*.795,R*.845,bright,(int)(detailA*.8),72,time*.007,6);
+  tickBand(l,ex,ey,ez,R*.545,R*.585,c,(int)(detailA*.75),56,-time*.01,7);
+  tickBand(l,ex,ey,ez,R*.255,R*.29,bright,(int)(detailA*.7),40,time*.015,5);
+  // Broken radial spokes with node squares, rim toward centre.
+  for(int i=0;i<24;i++){
+   double a=i*PI/12+time*.004;
+   double[][] spans={{.86,.76},{.70,.615},{.555,.50}};
+   for(int j=0;j<spans.length;j++){
+    if((i+j)%4==2)continue;
+    ribbon(l,ex,ey,ez,R*spans[j][0]*cos(a),R*spans[j][0]*sin(a),
+      R*spans[j][1]*cos(a),R*spans[j][1]*sin(a),.055,
+      j==1?bright:c,(int)(detailA*.65));
+   }
+   if(i%3==0)rectAt(l,ex,ey,ez,R*.73*cos(a),R*.73*sin(a),.17,.17,
+     a+PI/4,.06,bright,(int)(detailA*.85));
+  }
+  // Framed data panels tangent to the circle, like the UI blocks
+  // scattered over the reference window.
+  panelAt(l,ex,ey,ez,R*.58,-R*.66,R*.115,R*.062,2.30,c,bright,detailA);
+  panelAt(l,ex,ey,ez,-R*.68,-R*.52,R*.10,R*.055,-2.48,c,bright,(int)(detailA*.9));
+  panelAt(l,ex,ey,ez,R*.80,R*.30,R*.105,R*.058,1.20,c,bright,(int)(detailA*.9));
+  panelAt(l,ex,ey,ez,-R*.24,R*.80,R*.12,R*.06,.29,c,bright,detailA);
+  panelAt(l,ex,ey,ez,R*.16,R*.60,R*.085,R*.048,-.26,c,bright,(int)(detailA*.8));
+  // Right-angle circuit traces running in from the rim.
+  circuitTrace(l,ex,ey,ez,new double[][]{
+    {R*.94*cos(-.5),R*.94*sin(-.5)},{R*.80*cos(-.5),R*.80*sin(-.5)},
+    {R*.80*cos(-.5),R*.80*sin(-.5)+R*.16},
+    {R*.62*cos(-.5),R*.80*sin(-.5)+R*.16}},c,bright,detailA);
+  circuitTrace(l,ex,ey,ez,new double[][]{
+    {R*.94*cos(2.75),R*.94*sin(2.75)},{R*.78*cos(2.75),R*.78*sin(2.75)},
+    {R*.78*cos(2.75)+R*.14,R*.78*sin(2.75)},
+    {R*.78*cos(2.75)+R*.14,R*.58*sin(2.75)}},c,bright,(int)(detailA*.9));
+  circuitTrace(l,ex,ey,ez,new double[][]{
+    {R*.94*cos(1.85),R*.94*sin(1.85)},{R*.82*cos(1.85),R*.82*sin(1.85)},
+    {R*.82*cos(1.85),R*.82*sin(1.85)-R*.15},
+    {R*.64*cos(1.85),R*.82*sin(1.85)-R*.15}},c,bright,(int)(detailA*.9));
+  // Equalizer bars and a second, smaller waveform (lower right).
+  for(int i=0;i<18;i++){
+   double x=R*.34+i*R*.022;
+   double h=R*(.025+.075*abs(sin(i*1.71+time*.3)));
+   ribbon(l,ex,ey,ez,x,R*.70,x,R*.70-h,.075,
+     i%4==0?white:bright,(int)(detailA*.85));
+  }
+  dataRowAt(l,ex,ey,ez,R*.52,R*.745,R*.40,11,0,bright,(int)(detailA*.7));
+  double qx=R*.30,qz=-R*.34;
+  double px=qx,pz=qz;
+  for(int i=1;i<=24;i++){
+   double t=i/24.,x=qx+R*.38*t;
+   double z=qz+sin(t*19-time*.3)*R*.028*(0.3+0.7*sin(t*PI));
+   ribbon(l,ex,ey,ez,px,pz,x,z,.055,white,(int)(detailA*.8));
+   px=x;pz=z;
+  }
+  // Tangent data rows following the rim at several angles.
+  for(int i=0;i<8;i++){
+   double a=i*PI/4+.39;
+   dataRowAt(l,ex,ey,ez,R*.66*cos(a),R*.66*sin(a),R*.30,9,a+PI/2,
+     i%2==0?bright:c,(int)(detailA*.65));
+  }
   // Small circles / windows overlapping the big one (reference:
   // top-right, bottom-right, left edge, lower-left).
   subWindow(l,ex,ey,ez,R*.34,-R*.52,R*.235,time,c,bright,frameA);
@@ -332,7 +474,7 @@ public final class Bloom {
   }
   // Waveform on the left, like the reference's audio-style trace.
   double wx=-R*.82,wz=-R*.10,wlen=R*.42;
-  double px=wx,pz=wz;
+  px=wx;pz=wz;
   for(int i=1;i<=28;i++){
    double t=i/28.,x=wx+wlen*t;
    double z=wz+sin(t*22+time*.25)*R*.035*(0.35+0.65*sin(t*PI))
@@ -355,8 +497,22 @@ public final class Bloom {
   dataRow(l,ex,ey,ez,R*.08,R*.84,R*.30,7,bright,(int)(detailA*.7));
   dataRow(l,ex,ey,ez,-R*.72,R*.78,R*.26,6,c,(int)(detailA*.75));
   dataRow(l,ex,ey,ez,R*.30,-R*.16,R*.22,5,c,(int)(detailA*.65));
-  // Small centre marker under the user.
+  // Small centre marker under the user: double ring, rotating
+  // arc brackets, cross ticks and a diamond core.
   ring(l,ex,ey,ez,max(.8,R*.045),.09,white,detailA);
+  ring(l,ex,ey,ez,max(1.25,R*.075),.05,bright,(int)(detailA*.8));
+  for(int i=0;i<4;i++){
+   double a0=time*.03+i*PI/2;
+   ringAt(l,ex,ey,ez,0,0,max(1.6,R*.105),.08,white,detailA,a0,a0+PI*.32);
+   double a=i*PI/2+PI/4;
+   ribbon(l,ex,ey,ez,R*.06*cos(a),R*.06*sin(a),
+     R*.13*cos(a),R*.13*sin(a),.06,bright,(int)(detailA*.8));
+  }
+  rectAt(l,ex,ey,ez,0,0,max(.42,R*.026),max(.42,R*.026),PI/4,.07,
+    white,(int)(detailA*.9));
+  // Two extra tiny sub-windows for density.
+  subWindow(l,ex,ey,ez,R*.05,-R*.86,R*.105,time*1.5,c,bright,(int)(frameA*.8));
+  subWindow(l,ex,ey,ez,-R*.86,R*.42,R*.09,-time*1.4,c,bright,(int)(frameA*.75));
  }
 
  public static void hud(net.minecraftforge.client.event.RenderGuiEvent.Post ev){

@@ -1518,7 +1518,7 @@ public class AbilityManager {
         sound(player, SoundEvents.BEACON_ACTIVATE, 1.0F, 1.2F);
         switch (weapon) {
             case BLUE_ROSE -> {
-                List<LivingEntity> targets = enemies(player, 30.0, false);
+                List<LivingEntity> targets = enemies(player, 24.0, false);
                 for (LivingEntity t : targets) {
                     freezeMob(t, true);
                     state.frozenMobs.add(t.getUUID());
@@ -1526,7 +1526,7 @@ public class AbilityManager {
                 message(player, targets.size() + "体を氷結");
             }
             case RED_ROSE -> {
-                for (LivingEntity t : enemies(player, 20.0, false)) {
+                for (LivingEntity t : enemies(player, 16.0, false)) {
                     freezeMob(t, true);
                     state.frozenMobs.add(t.getUUID());
                 }
@@ -1537,7 +1537,7 @@ public class AbilityManager {
                 applyTempEnchantments(player, state);
                 effect(player, MobEffects.DAMAGE_BOOST, FULL_CONTROL_TICKS, 1);
                 effect(player, MobEffects.DAMAGE_RESISTANCE, FULL_CONTROL_TICKS, 0);
-                bindWithBranches(player, state, 16.0);
+                bindWithBranches(player, state, 13.0);
             }
             case HEAVEN_PIERCING -> {
                 effect(player, MobEffects.DAMAGE_BOOST, FULL_CONTROL_TICKS, 1);
@@ -1579,7 +1579,7 @@ public class AbilityManager {
                 broadcastFrozenVisual(player, true); // self-freeze ice visual
             }
             case RED_ROSE -> {
-                for (LivingEntity t : enemies(player, 30.0, false)) {
+                for (LivingEntity t : enemies(player, 24.0, false)) {
                     if (state.frozenMobs.add(t.getUUID())) {
                         freezeMob(t, true);
                     }
@@ -1587,7 +1587,7 @@ public class AbilityManager {
             }
             case NIGHT_SKY -> {
                 // 拘束強化: wider branch binding + 夜空の領域.
-                bindWithBranches(player, state, 24.0);
+                bindWithBranches(player, state, 20.0);
                 dragonBurst(player);
                 ring(player, player.position(), 8.0, NIGHT_DEEP);
                 pillar(player, player.position(), NIGHT_DEEP);
@@ -1765,7 +1765,7 @@ public class AbilityManager {
             case NIGHT_SKY -> {
                 dragonAura(player, now, false);
                 if (now % 20 == 0) {
-                    bindWithBranches(player, state, 16.0);
+                    bindWithBranches(player, state, 13.0);
                     ring(player, player.position(), 6.0, NIGHT_DEEP);
                 }
             }
@@ -1789,7 +1789,7 @@ public class AbilityManager {
                 // 幾千の花びらがホーミングして広範囲を一斉攻撃。
                 if (!player.isUsingItem() && now % 10 == 0) {
                     int launched = 0;
-                    for (LivingEntity target : enemies(player, 24.0, true)) {
+                    for (LivingEntity target : enemies(player, 20.0, true)) {
                         if (launched++ >= 6) break;
                         HOMING_ARROWS.add(new HomingArrow(player.getUUID(),
                                 state.level, target.getUUID(),
@@ -1873,9 +1873,9 @@ public class AbilityManager {
             case NIGHT_SKY -> {
                 dragonAura(player, now, true);
                 if (now % 20 == 0) {
-                    bindWithBranches(player, state, 24.0);
+                    bindWithBranches(player, state, 20.0);
                     float absorbed = 0.0F;
-                    for (LivingEntity target : enemies(player, 24.0, true)) {
+                    for (LivingEntity target : enemies(player, 20.0, true)) {
                         effect(target, MobEffects.BLINDNESS, 40, 0);
                         effect(target, MobEffects.WEAKNESS, 40, 1);
                         damage(player, target, 3.0F);
@@ -1911,7 +1911,7 @@ public class AbilityManager {
             }
             case TWIN_WING -> {
                 // ファンネル: 浮遊する両刃が敵へ飛んで斬って戻る。
-                // 仕様は従来通り 16m・最大4体・4ダメージ/0.5秒、HP 3秒に1。
+                // fix305: 範囲を少し小さく 13m・最大4体・4ダメージ/0.5秒、HP 3秒に1。
                 tickFunnel(player, state, now);
                 if (now % 60 == 0 && player.getHealth() > 1.0F) {
                     player.setHealth(Math.max(1.0F, player.getHealth() - 1.0F));
@@ -3169,15 +3169,15 @@ public class AbilityManager {
         double pitch = (level.random.nextDouble() - 0.3) * 1.2;
         Vec3 dir = new Vec3(Math.cos(yaw) * Math.cos(pitch), Math.sin(pitch),
                 Math.sin(yaw) * Math.cos(pitch)).normalize();
-        for (double d = 1; d <= 24; d += 1.5) {
+        for (double d = 1; d <= 20; d += 1.5) {
             Vec3 p = start.add(dir.scale(d));
             level.sendParticles(ParticleTypes.END_ROD, p.x, p.y, p.z,
                     2, 0.05, 0.05, 0.05, 0.0);
         }
-        for (LivingEntity t : enemies(player, 24.0, true)) {
+        for (LivingEntity t : enemies(player, 20.0, true)) {
             Vec3 to = t.getEyePosition().subtract(start);
             double along = to.dot(dir);
-            if (along > 0 && along <= 24
+            if (along > 0 && along <= 20
                     && to.lengthSqr() - along * along <= 2.25) {
                 damage(player, t, 6.0F);
             }
@@ -3193,7 +3193,7 @@ public class AbilityManager {
     // 竜巻状の粒子ではなく、雙翼刃そのものが空中に浮かび、敵へ飛んで
     // 斬って戻ってくる。実体は ThrownWeaponEntity の funnel コピーで、
     // マルチでも他プレイヤーから見える。ダメージ仕様は fix41 と同じ:
-    // 16m 以内・最大4体・4ダメージ/0.5秒（HP 3秒に1は呼び出し側）。
+    // 13m 以内・最大4体・4ダメージ/0.5秒（HP 3秒に1は呼び出し側）。
 
     private static void spawnFunnelBlades(ServerPlayer player, State state) {
         discardFunnelBlades(state);
@@ -3254,7 +3254,7 @@ public class AbilityManager {
         }
         // 0.5秒ごとに最大4体を両刃へ振り分ける（単体相手では左右交互）。
         if (now % 10 == 0) {
-            List<LivingEntity> targets = enemies(player, 16.0, true);
+            List<LivingEntity> targets = enemies(player, 13.0, true);
             targets.sort(java.util.Comparator.comparingDouble(
                     t -> t.distanceToSqr(player)));
             int offset = (now / 10) % 2;
@@ -3464,7 +3464,7 @@ public class AbilityManager {
             return;
         }
         // 死詛蟲の自動追尾: 標的を引き寄せる。
-        for (LivingEntity t : enemies(player, 24.0, false)) {
+        for (LivingEntity t : enemies(player, 20.0, false)) {
             pullToward(t, player.position(), 0.55);
             effect(t, MobEffects.MOVEMENT_SLOWDOWN, 30, 2);
             if (t.distanceToSqr(player) < 16.0) {
@@ -3472,7 +3472,7 @@ public class AbilityManager {
             }
         }
         // 効果（ドロップ・経験値）も自身へ引き寄せる。
-        AABB box = player.getBoundingBox().inflate(16.0);
+        AABB box = player.getBoundingBox().inflate(13.0);
         for (ItemEntity item : level.getEntitiesOfClass(ItemEntity.class, box)) {
             Vec3 dir = player.position().add(0, 1, 0).subtract(item.position());
             if (dir.lengthSqr() > 1.0) {

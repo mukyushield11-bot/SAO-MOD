@@ -29,15 +29,16 @@ import net.minecraftforge.fml.common.Mod;
  * stays while the art lasts (including late trackers), and fades
  * out shortly after the art ends -- no explicit stop packet.
  *
- * Radii mirror AbilityManager exactly:
- *   青薔薇 記憶30のみ (fix301: Xを押して記憶解放術になってから表示。
+ * Radii mirror AbilityManager exactly (fix305: 範囲系を少し
+ * 小さく、従来の約8割に縮小):
+ *   青薔薇 記憶24のみ (fix301: Xを押して記憶解放術になってから表示。
  *     武装完全支配術の間は出さない。self-freeze, 天命吸収)
- *   赤薔薇 武装20 / 記憶30
- *   夜空   武装16 / 記憶24 (黒い枝の拘束)
- *   金木犀 武装24 (花弁ホーミング)
- *   天穿   記憶24 (無造作な光線の届く範囲)
- *   雙翼刃 記憶16 (ファンネル)
- *   霜鱗鞭 記憶24 (引き寄せ)
+ *   赤薔薇 武装16 / 記憶24
+ *   夜空   武装13 / 記憶20 (黒い枝の拘束)
+ *   金木犀 武装20 (花弁ホーミング)
+ *   天穿   記憶20 (無造作な光線の届く範囲)
+ *   雙翼刃 記憶13 (ファンネル)
+ *   霜鱗鞭 記憶20 (引き寄せ)
  * Self-buff-only / directional arts (黒百合・時穿・熾焔弓・
  * 天穿武装の光線・雙翼刃武装) get no field.
  *
@@ -81,13 +82,13 @@ public final class SystemField {
         return switch (weapon) {
             // fix301: 青薔薇のシステムウィンドウはXを押して
             // 記憶解放術になってから表示する (武装中は出さない)。
-            case "BLUE_ROSE" -> memory ? 30 : 0;
-            case "RED_ROSE" -> memory ? 30 : 20;
-            case "NIGHT_SKY" -> memory ? 24 : 16;
-            case "FRAGRANT_OLIVE" -> memory ? 0 : 24;
-            case "HEAVEN_PIERCING" -> memory ? 24 : 0;
-            case "TWIN_WING" -> memory ? 16 : 0;
-            case "FROST_WHIP" -> memory ? 24 : 0;
+            case "BLUE_ROSE" -> memory ? 24 : 0;
+            case "RED_ROSE" -> memory ? 24 : 16;
+            case "NIGHT_SKY" -> memory ? 20 : 13;
+            case "FRAGRANT_OLIVE" -> memory ? 0 : 20;
+            case "HEAVEN_PIERCING" -> memory ? 20 : 0;
+            case "TWIN_WING" -> memory ? 13 : 0;
+            case "FROST_WHIP" -> memory ? 20 : 0;
             default -> 0;
         };
     }
