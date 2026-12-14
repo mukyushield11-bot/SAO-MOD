@@ -1,5 +1,6 @@
 package com.example.saomod.client;
 
+import com.example.saomod.ModBlockEntities;
 import com.example.saomod.ModEntities;
 import com.example.saomod.ModGunItems;
 import com.example.saomod.ModItems;
@@ -990,6 +991,10 @@ public class ClientSetup {
 
     @SubscribeEvent
     public static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
+        // fix342: item + material placed on Lisbeth's anvil are
+        // drawn on top of it (hammer forging motion).
+        event.registerBlockEntityRenderer(ModBlockEntities.LISBETH_ANVIL.get(),
+                LisbethAnvilRenderer::new);
         // One renderer (and custom model) per boss kind.
         // fix85: ゼーファン back to the fix83 rig look (fix84 reverted).
         event.registerEntityRenderer(ModEntities.XRPHAN_WHITE_WYRM.get(),
