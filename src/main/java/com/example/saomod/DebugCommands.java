@@ -69,6 +69,11 @@ public class DebugCommands {
                                 .executes(ctx -> tpStructure(ctx, GLOCKEN, "総督府")))
                         .then(Commands.literal("soutokufu")
                                 .executes(ctx -> tpStructure(ctx, GLOCKEN, "総督府")))
+                        // fix380: 世界樹ダンジョン入口（設置済みの時）
+                        .then(Commands.literal("world_tree")
+                                .executes(ctx -> tpWorldTree(ctx)))
+                        .then(Commands.literal("sekaiki")
+                                .executes(ctx -> tpWorldTree(ctx)))
                         .then(Commands.literal("aincrad")
                                 .executes(ctx -> tpAincrad(ctx, 1))
                                 .then(Commands.argument("floor",
@@ -94,7 +99,7 @@ public class DebugCommands {
     private static int help(CommandContext<CommandSourceStack> ctx) {
         ctx.getSource().sendSuccess(() -> Component.literal(
                 "デバッグ: /saomod to aincrad [1-100]（アインクラッド全層） / tp fairy_forest（妖精の森） / glocken（総督府） / "
-                        + "/saomod tp fairy_village（妖精の村） / incarnation（心意100%）"), false);
+                        + "/saomod tp fairy_village（妖精の村） / tp world_tree（世界樹） / incarnation（心意100%）"), false);
         return 1;
     }
 
@@ -128,6 +133,25 @@ public class DebugCommands {
             return fail(ctx, "妖精の森が見つからない（半径6400以内にない）");
         }
         return teleport(ctx, player, overworld, found.getFirst(), "妖精の森");
+    }
+
+    private static int tpWorldTree(CommandContext<CommandSourceStack> ctx)
+            throws CommandSyntaxException {
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
+        ServerLevel overworld = player.server.overworld();
+        BlockPos entrance = com.example.saomod.worldtree.WorldTree
+                .entrancePos(overworld);
+        if (entrance == null) {
+            return fail(ctx, "世界樹はまだ設置されていない（妖精の森に入ると設置される）");
+        }
+        player.teleportTo(overworld, entrance.getX() + 0.5,
+                entrance.getY(), entrance.getZ() + 0.5,
+                180.0F, 0.0F);
+        ctx.getSource().sendSuccess(() -> Component.literal(
+                "世界樹へテレポート: " + entrance.getX() + ", "
+                        + entrance.getY() + ", " + entrance.getZ()),
+                false);
+        return 1;
     }
 
     private static int tpVillage(CommandContext<CommandSourceStack> ctx)
