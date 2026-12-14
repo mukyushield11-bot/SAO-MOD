@@ -1310,13 +1310,17 @@ public class SaoMenuScreen extends Screen {
     // （アイコン20->14、行116x18->84x13、プロフィール116x248->
     // 84x176、スキルパネル236x240->176x184）。文字・グリフも
     // 0.72倍／0.62倍に縮小描画して行内に収める。
-    private static final int ICON_D = 14;
+    // fix460: A案でさらに85%に（アイコン14->12、行84x13->71x11、
+    // プロフィール84x176->71x150、スキルパネル176x184->150x156、
+    // 文字0.72->0.61倍、グリフ0.62->0.53倍）。隙間・円・余白も
+    // 同率で詰める。
+    private static final int ICON_D = 12;
     private static final int ICON_GAP = 3;
-    private static final int ROW_W = 84;
-    private static final int ROW_H = 13;
+    private static final int ROW_W = 71;
+    private static final int ROW_H = 11;
     private static final int ROW_GAP = 1;
-    private static final int PROFILE_W = 84;
-    private static final float TEXT_SCALE = 0.72F;
+    private static final int PROFILE_W = 71;
+    private static final float TEXT_SCALE = 0.61F;
 
     // Jar theme / screenshots: white rows, #888 text, orange hover.
     private static final int ORANGE = 0xE8A33D;
@@ -1384,13 +1388,13 @@ public class SaoMenuScreen extends Screen {
 
     /** Left edge of the whole layout, profile panel included. */
     private int layoutX() {
-        int total = ICON_D + 6 + ROW_W + 5 + ROW_W
-                + Math.round(profileP * (PROFILE_W + 7));
+        int total = ICON_D + 5 + ROW_W + 4 + ROW_W
+                + Math.round(profileP * (PROFILE_W + 6));
         return Math.max(8, (width - total) / 2);
     }
 
     private int railX() {
-        return layoutX() + Math.round(profileP * (PROFILE_W + 7))
+        return layoutX() + Math.round(profileP * (PROFILE_W + 6))
                 + Math.round(driftX);
     }
 
@@ -1406,11 +1410,11 @@ public class SaoMenuScreen extends Screen {
     }
 
     private int rowX() {
-        return railX() + ICON_D + 6;
+        return railX() + ICON_D + 5;
     }
 
     private int childX() {
-        return rowX() + ROW_W + 5;
+        return rowX() + ROW_W + 4;
     }
 
     /** Cascade top: pointer row centred on the rail icon. */
@@ -1692,7 +1696,7 @@ public class SaoMenuScreen extends Screen {
         String[] lines = GLYPHS[glyph];
         g.pose().pushPose();
         g.pose().translate(cx, cy, 0);
-        g.pose().scale(0.62F, 0.62F, 1.0F);
+        g.pose().scale(0.53F, 0.53F, 1.0F);
         int gx = -7;
         int gy = -7;
         for (int r = 0; r < lines.length; r++) {
@@ -1706,7 +1710,7 @@ public class SaoMenuScreen extends Screen {
         g.pose().popPose();
     }
 
-    /** fix297: 縮小文字（行高13に収める）。 */
+    /** fix297: 縮小文字（fix460: 行高11に収める）。 */
     private void smallText(GuiGraphics g, String text, int x, int y,
                            int colour) {
         g.pose().pushPose();
@@ -1728,7 +1732,7 @@ public class SaoMenuScreen extends Screen {
     private void padlock(GuiGraphics g, int cx, int cy) {
         g.pose().pushPose();
         g.pose().translate(cx, cy, 0);
-        g.pose().scale(0.68F, 0.68F, 1.0F);
+        g.pose().scale(0.58F, 0.58F, 1.0F);
         g.pose().translate(-cx, -cy, 0);
         int shackle = argb(0x8A8A8A, 1.0F);
         // Shackle: arch over the body.
@@ -1799,11 +1803,11 @@ public class SaoMenuScreen extends Screen {
                     : row.action() == null
                             && row.children().isEmpty()
                             ? DISABLED : TEXT;
-            circle(g, x + 8, y + ROW_H / 2, 5,
+            circle(g, x + 7, y + ROW_H / 2, 4,
                     argb(active ? DISC : DISC, p * 0.90F));
-            glyph(g, row.glyph(), x + 8, y + ROW_H / 2,
+            glyph(g, row.glyph(), x + 7, y + ROW_H / 2,
                     0xFFFFFF, p);
-            smallText(g, row.label(), x + 16, y + 3,
+            smallText(g, row.label(), x + 14, y + 3,
                     argb(ink, p));
             if (row.right() != null) {
                 int tw = smallWidth(row.right());
@@ -1819,12 +1823,12 @@ public class SaoMenuScreen extends Screen {
     }
 
     private int profileH() {
-        return Math.min(176, height - 12);
+        return Math.min(150, height - 12);
     }
 
     private int profileX() {
         return layoutX() - Math.round((1.0F - profileP)
-                * (PROFILE_W + 7)) + Math.round(driftX);
+                * (PROFILE_W + 6)) + Math.round(driftX);
     }
 
     private int profileY() {
@@ -1857,11 +1861,11 @@ public class SaoMenuScreen extends Screen {
         }
         String name = player.getGameProfile().getName();
         smallText(g, name,
-                x + (PROFILE_W - smallWidth(name)) / 2, y + 4,
+                x + (PROFILE_W - smallWidth(name)) / 2, y + 3,
                 argb(TEXT, p));
         int cx = x + PROFILE_W / 2;
-        int cy = y + 13 + (whiteH - 17) / 2;
-        int ringR = Math.min(31, (whiteH - 20) / 2);
+        int cy = y + 11 + (whiteH - 14) / 2;
+        int ringR = Math.min(26, (whiteH - 17) / 2);
         // fix233: nine circles = the nine hotbar slots. Top is
         // slot 1 and they run clockwise to slot 9; empty slots
         // stay plain grey circles, the selected slot is ringed
@@ -1873,13 +1877,13 @@ public class SaoMenuScreen extends Screen {
             double ang = -Math.PI / 2 + Math.PI * 2 * i / 9;
             slotX[i] = cx + (int) Math.round(Math.cos(ang) * ringR);
             slotY[i] = cy + (int) Math.round(Math.sin(ang) * ringR);
-            circle(g, slotX[i], slotY[i], 6,
+            circle(g, slotX[i], slotY[i], 5,
                     argb(SLOT, p * 0.95F));
-            ring(g, slotX[i], slotY[i], 6,
+            ring(g, slotX[i], slotY[i], 5,
                     argb(0xFFFFFF, p * 0.8F));
         }
         InventoryScreen.renderEntityInInventoryFollowsMouse(g,
-                cx, cy + 28, 22, (float) cx - mouseX,
+                cx, cy + 24, 19, (float) cx - mouseX,
                 (float) (cy - 20) - mouseY, player);
         int selected = player.getInventory().selected;
         net.minecraft.world.item.ItemStack hoveredStack =
@@ -1889,29 +1893,29 @@ public class SaoMenuScreen extends Screen {
             if (!stack.isEmpty()) {
                 g.pose().pushPose();
                 g.pose().translate(slotX[i], slotY[i], 100);
-                float s = Math.max(0.01F, Math.min(1.0F, p)) * 0.55F;
+                float s = Math.max(0.01F, Math.min(1.0F, p)) * 0.47F;
                 g.pose().scale(s, s, 1.0F);
                 g.renderItem(stack, -8, -8);
                 g.renderItemDecorations(font, stack, -8, -8);
                 g.pose().popPose();
             }
             if (i == selected) {
-                ring(g, slotX[i], slotY[i], 7,
-                        argb(ORANGE, p * 0.95F));
                 ring(g, slotX[i], slotY[i], 6,
+                        argb(ORANGE, p * 0.95F));
+                ring(g, slotX[i], slotY[i], 5,
                         argb(ORANGE, p * 0.95F));
             }
             int dx = mouseX - slotX[i];
             int dy = mouseY - slotY[i];
-            if (p > 0.5F && dx * dx + dy * dy <= 7 * 7
+            if (p > 0.5F && dx * dx + dy * dy <= 6 * 6
                     && !stack.isEmpty()) {
                 hoveredStack = stack;
             }
         }
-        int ty = y + whiteH + 6;
-        smallText(g, "Profile", x + 7, ty,
+        int ty = y + whiteH + 5;
+        smallText(g, "Profile", x + 6, ty,
                 argb(0x555555, p));
-        ty += 11;
+        ty += 9;
         String[] lines = {
             "Level: " + player.experienceLevel,
             "Experience: "
@@ -1927,12 +1931,12 @@ public class SaoMenuScreen extends Screen {
                     Attributes.ARMOR)),
         };
         for (String line : lines) {
-            if (ty > y + h - 10) {
+            if (ty > y + h - 9) {
                 break;
             }
-            smallText(g, line, x + 7, ty,
+            smallText(g, line, x + 6, ty,
                     argb(0x555555, p));
-            ty += 8;
+            ty += 7;
         }
         if (!hoveredStack.isEmpty()) {
             g.renderTooltip(font, hoveredStack, mouseX, mouseY);
@@ -1949,11 +1953,11 @@ public class SaoMenuScreen extends Screen {
     // ---- fix208: Skills > category > individual cascade ----
 
     private int profW() {
-        return Math.min(176, Math.max(150, width - 12));
+        return Math.min(150, Math.max(128, width - 12));
     }
 
     private int profH() {
-        return Math.min(184, Math.max(150, height - 12));
+        return Math.min(156, Math.max(128, height - 12));
     }
 
     private int profX() {
@@ -1967,11 +1971,11 @@ public class SaoMenuScreen extends Screen {
     }
 
     private int profContentY() {
-        return profY() + 19;
+        return profY() + 16;
     }
 
     private int profContentH() {
-        return profH() - 19 - 16;
+        return profH() - 16 - 14;
     }
 
     private int visiblePanelRows() {
@@ -2301,16 +2305,16 @@ public class SaoMenuScreen extends Screen {
                     "未使用SP: " + SkillClientState.skillPoints();
             case NONE -> "";
         };
-        g.fill(x + 2, y + 2, x + w + 2, y + 17,
+        g.fill(x + 2, y + 2, x + w + 2, y + 15,
                 argb(0x000000, 0.30F));
-        g.fill(x, y, x + w, y + 15, argb(ORANGE, 0.97F));
-        circle(g, x + 8, y + 7, 5, argb(DISC, 0.90F));
-        glyph(g, skillHeaderGlyph(), x + 8, y + 7,
+        g.fill(x, y, x + w, y + 13, argb(ORANGE, 0.97F));
+        circle(g, x + 7, y + 6, 4, argb(DISC, 0.90F));
+        glyph(g, skillHeaderGlyph(), x + 7, y + 6,
                 0xFFFFFF, 1.0F);
-        smallText(g, title, x + 16, y + 4,
+        smallText(g, title, x + 14, y + 3,
                 argb(0xFFFFFF, 1.0F));
         smallText(g, headerRight,
-                x + w - 5 - smallWidth(headerRight), y + 4,
+                x + w - 4 - smallWidth(headerRight), y + 3,
                 argb(0xFFFFFF, 1.0F));
 
         int count = panelRowCount();
@@ -2407,44 +2411,44 @@ public class SaoMenuScreen extends Screen {
                     ? (hover ? 0xCFCFCF : 0xD9D9D9)
                     : (hover ? ORANGE : PAPER);
             g.fill(x, ry, x + w, ry + ROW_H, argb(fill, 0.97F));
-            circle(g, x + 8, ry + ROW_H / 2, 5,
+            circle(g, x + 7, ry + ROW_H / 2, 4,
                     argb(locked ? 0x9A9A9A : DISC, 0.90F));
             // fix212: locked rows keep their meaning icon in
             // the grey disc; the padlock is at the right end.
-            glyph(g, rowGlyph, x + 8, ry + ROW_H / 2,
+            glyph(g, rowGlyph, x + 7, ry + ROW_H / 2,
                     0xFFFFFF, 0.95F);
             int ink = locked ? 0x777777
                     : hover ? 0xFFFFFF : TEXT;
-            int labelW = Math.round((w - 58) / TEXT_SCALE);
-            smallText(g, trunc(label, labelW), x + 16, ry + 3,
+            int labelW = Math.round((w - 49) / TEXT_SCALE);
+            smallText(g, trunc(label, labelW), x + 14, ry + 3,
                     argb(ink, 1.0F));
             smallText(g, right,
-                    x + w - 5 - smallWidth(right), ry + 3,
+                    x + w - 4 - smallWidth(right), ry + 3,
                     argb(ink, 1.0F));
             if (locked && skillPanel == SkillPanel.SWORD_SKILLS) {
-                padlock(g, x + w - 10, ry + ROW_H / 2);
+                padlock(g, x + w - 9, ry + ROW_H / 2);
             } else if (locked
                     && skillPanel == SkillPanel.NORMAL_SKILLS) {
-                padlock(g, x + w - 26, ry + ROW_H / 2);
+                padlock(g, x + w - 22, ry + ROW_H / 2);
             }
         }
 
         String footer = panelFooter();
-        int fy = y + h - 15;
-        g.fill(x + 2, fy + 2, x + w + 2, fy + 14,
+        int fy = y + h - 13;
+        g.fill(x + 2, fy + 2, x + w + 2, fy + 12,
                 argb(0x000000, 0.30F));
-        g.fill(x, fy, x + w, fy + 12, argb(PAPER, 0.97F));
+        g.fill(x, fy, x + w, fy + 10, argb(PAPER, 0.97F));
         String scroll = count > visible
                 ? "▼ " + (skillScroll + 1) + "/"
                         + (count - visible + 1)
                 : "";
         smallText(g,
                 trunc(footer, Math.round(
-                        (w - 12 - smallWidth(scroll)) / TEXT_SCALE)),
-                x + 6, fy + 3, argb(TEXT, 1.0F));
+                        (w - 10 - smallWidth(scroll)) / TEXT_SCALE)),
+                x + 5, fy + 2, argb(TEXT, 1.0F));
         if (!scroll.isEmpty()) {
             smallText(g, scroll,
-                    x + w - 5 - smallWidth(scroll), fy + 3,
+                    x + w - 4 - smallWidth(scroll), fy + 2,
                     argb(TEXT, 1.0F));
         }
     }
