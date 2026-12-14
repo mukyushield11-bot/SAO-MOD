@@ -36,6 +36,12 @@ import net.minecraftforge.registries.RegistryObject;
  * shares one layer_1 / layer_2 pair named after the set, so the
  * material name is the set id rather than the piece id. Item icons
  * are 64x64, worn layers 128x64.
+ *
+ * <p>fix409 adds eight full 4-piece sets (helmet / chestplate /
+ * leggings / boots = 32 pieces): Fuurinkazan, Holy Dragon Alliance,
+ * Laughing Coffin, Sylph, Salamander, Undine, Spriggan, Cait Sith.
+ * Original programmatic textures (tools/gen_fix409_armor32.py),
+ * icons 64x64, worn layers 128x64, one layer pair per set.
  */
 public class ModArmorItems {
     public static final DeferredRegister<Item> ITEMS =
@@ -179,13 +185,96 @@ public class ModArmorItems {
     public static final RegistryObject<Item> BLUE_KNIGHT_BOOTS = armor(
             new Piece("blue_knight_boots", "blue_knight", ArmorItem.Type.BOOTS, 4, 480, 0.0F));
 
-    /** All 26 pieces, for the creative tab. */
+    // ---- fix409: 8 sets x 4 parts (helmet/chestplate/leggings/boots) ----
+
+    // ---- Fuurinkazan set (fix409) ----
+    public static final RegistryObject<Item> FUURINKAZAN_HELMET = armor(
+            new Piece("fuurinkazan_helmet", "fuurinkazan", ArmorItem.Type.HELMET, 3, 440, 0.0F));
+    public static final RegistryObject<Item> FUURINKAZAN_CHESTPLATE = armor(
+            new Piece("fuurinkazan_chestplate", "fuurinkazan", ArmorItem.Type.CHESTPLATE, 7, 560, 1.0F));
+    public static final RegistryObject<Item> FUURINKAZAN_LEGGINGS = armor(
+            new Piece("fuurinkazan_leggings", "fuurinkazan", ArmorItem.Type.LEGGINGS, 5, 500, 0.0F));
+    public static final RegistryObject<Item> FUURINKAZAN_BOOTS = armor(
+            new Piece("fuurinkazan_boots", "fuurinkazan", ArmorItem.Type.BOOTS, 3, 420, 0.0F));
+
+    // ---- Holy Dragon Alliance set (fix409) ----
+    public static final RegistryObject<Item> HOLY_DRAGON_HELMET = armor(
+            new Piece("holy_dragon_helmet", "holy_dragon", ArmorItem.Type.HELMET, 3, 520, 1.0F));
+    public static final RegistryObject<Item> HOLY_DRAGON_CHESTPLATE = armor(
+            new Piece("holy_dragon_chestplate", "holy_dragon", ArmorItem.Type.CHESTPLATE, 8, 680, 1.0F));
+    public static final RegistryObject<Item> HOLY_DRAGON_LEGGINGS = armor(
+            new Piece("holy_dragon_leggings", "holy_dragon", ArmorItem.Type.LEGGINGS, 6, 600, 1.0F));
+    public static final RegistryObject<Item> HOLY_DRAGON_BOOTS = armor(
+            new Piece("holy_dragon_boots", "holy_dragon", ArmorItem.Type.BOOTS, 4, 500, 1.0F));
+
+    // ---- Laughing Coffin set (fix409) ----
+    public static final RegistryObject<Item> LAUGHING_COFFIN_HELMET = armor(
+            new Piece("laughing_coffin_helmet", "laughing_coffin", ArmorItem.Type.HELMET, 3, 460, 0.0F));
+    public static final RegistryObject<Item> LAUGHING_COFFIN_CHESTPLATE = armor(
+            new Piece("laughing_coffin_chestplate", "laughing_coffin", ArmorItem.Type.CHESTPLATE, 8, 600, 1.0F));
+    public static final RegistryObject<Item> LAUGHING_COFFIN_LEGGINGS = armor(
+            new Piece("laughing_coffin_leggings", "laughing_coffin", ArmorItem.Type.LEGGINGS, 5, 520, 0.0F));
+    public static final RegistryObject<Item> LAUGHING_COFFIN_BOOTS = armor(
+            new Piece("laughing_coffin_boots", "laughing_coffin", ArmorItem.Type.BOOTS, 4, 460, 0.0F));
+
+    // ---- Sylph set (fix409) ----
+    public static final RegistryObject<Item> SYLPH_HELMET = armor(
+            new Piece("sylph_helmet", "sylph", ArmorItem.Type.HELMET, 2, 400, 0.0F));
+    public static final RegistryObject<Item> SYLPH_CHESTPLATE = armor(
+            new Piece("sylph_chestplate", "sylph", ArmorItem.Type.CHESTPLATE, 7, 520, 0.0F));
+    public static final RegistryObject<Item> SYLPH_LEGGINGS = armor(
+            new Piece("sylph_leggings", "sylph", ArmorItem.Type.LEGGINGS, 5, 460, 0.0F));
+    public static final RegistryObject<Item> SYLPH_BOOTS = armor(
+            new Piece("sylph_boots", "sylph", ArmorItem.Type.BOOTS, 4, 440, 0.0F));
+
+    // ---- Salamander set (fix409) ----
+    public static final RegistryObject<Item> SALAMANDER_HELMET = armor(
+            new Piece("salamander_helmet", "salamander", ArmorItem.Type.HELMET, 3, 480, 0.0F));
+    public static final RegistryObject<Item> SALAMANDER_CHESTPLATE = armor(
+            new Piece("salamander_chestplate", "salamander", ArmorItem.Type.CHESTPLATE, 8, 620, 1.0F));
+    public static final RegistryObject<Item> SALAMANDER_LEGGINGS = armor(
+            new Piece("salamander_leggings", "salamander", ArmorItem.Type.LEGGINGS, 6, 540, 0.0F));
+    public static final RegistryObject<Item> SALAMANDER_BOOTS = armor(
+            new Piece("salamander_boots", "salamander", ArmorItem.Type.BOOTS, 3, 440, 0.0F));
+
+    // ---- Undine set (fix409) ----
+    public static final RegistryObject<Item> UNDINE_HELMET = armor(
+            new Piece("undine_helmet", "undine", ArmorItem.Type.HELMET, 3, 440, 0.0F));
+    public static final RegistryObject<Item> UNDINE_CHESTPLATE = armor(
+            new Piece("undine_chestplate", "undine", ArmorItem.Type.CHESTPLATE, 7, 560, 1.0F));
+    public static final RegistryObject<Item> UNDINE_LEGGINGS = armor(
+            new Piece("undine_leggings", "undine", ArmorItem.Type.LEGGINGS, 6, 520, 0.0F));
+    public static final RegistryObject<Item> UNDINE_BOOTS = armor(
+            new Piece("undine_boots", "undine", ArmorItem.Type.BOOTS, 3, 420, 0.0F));
+
+    // ---- Spriggan set (fix409) ----
+    public static final RegistryObject<Item> SPRIGGAN_HELMET = armor(
+            new Piece("spriggan_helmet", "spriggan", ArmorItem.Type.HELMET, 3, 440, 0.0F));
+    public static final RegistryObject<Item> SPRIGGAN_CHESTPLATE = armor(
+            new Piece("spriggan_chestplate", "spriggan", ArmorItem.Type.CHESTPLATE, 7, 560, 1.0F));
+    public static final RegistryObject<Item> SPRIGGAN_LEGGINGS = armor(
+            new Piece("spriggan_leggings", "spriggan", ArmorItem.Type.LEGGINGS, 5, 500, 0.0F));
+    public static final RegistryObject<Item> SPRIGGAN_BOOTS = armor(
+            new Piece("spriggan_boots", "spriggan", ArmorItem.Type.BOOTS, 4, 460, 0.0F));
+
+    // ---- Cait Sith set (fix409) ----
+    public static final RegistryObject<Item> CAIT_SITH_HELMET = armor(
+            new Piece("cait_sith_helmet", "cait_sith", ArmorItem.Type.HELMET, 2, 400, 0.0F));
+    public static final RegistryObject<Item> CAIT_SITH_CHESTPLATE = armor(
+            new Piece("cait_sith_chestplate", "cait_sith", ArmorItem.Type.CHESTPLATE, 7, 520, 0.0F));
+    public static final RegistryObject<Item> CAIT_SITH_LEGGINGS = armor(
+            new Piece("cait_sith_leggings", "cait_sith", ArmorItem.Type.LEGGINGS, 5, 460, 0.0F));
+    public static final RegistryObject<Item> CAIT_SITH_BOOTS = armor(
+            new Piece("cait_sith_boots", "cait_sith", ArmorItem.Type.BOOTS, 4, 440, 0.0F));
+
+    /** All 58 pieces, for the creative tab. */
     public static final List<Supplier<Item>> ALL = List.of(
             BLACKWYRM_COAT, COAT_OF_MIDNIGHT, NOCTURNAL_COAT,
             PALE_RIDERS_JACKET, SILVER_CHESTGUARD, SILVERTHREAD_ARMOR,
             SNOW_WOLF_FUR_COAT, FLORITE_BELT, FAIRY_BOOTS,
             HUGINNS_CLAW, MUNINNS_TALON,
-            ACADEMY_CHESTPLATE, ACADEMY_LEGGINGS, ACADEMY_BOOTS, BLACK_KNIGHT_CHESTPLATE, BLACK_KNIGHT_LEGGINGS, BLACK_KNIGHT_BOOTS, BLOOD_OATH_FEMALE_CHESTPLATE, BLOOD_OATH_FEMALE_LEGGINGS, BLOOD_OATH_FEMALE_BOOTS, BLOOD_OATH_MALE_CHESTPLATE, BLOOD_OATH_MALE_LEGGINGS, BLOOD_OATH_MALE_BOOTS, BLUE_KNIGHT_CHESTPLATE, BLUE_KNIGHT_LEGGINGS, BLUE_KNIGHT_BOOTS);
+            ACADEMY_CHESTPLATE, ACADEMY_LEGGINGS, ACADEMY_BOOTS, BLACK_KNIGHT_CHESTPLATE, BLACK_KNIGHT_LEGGINGS, BLACK_KNIGHT_BOOTS, BLOOD_OATH_FEMALE_CHESTPLATE, BLOOD_OATH_FEMALE_LEGGINGS, BLOOD_OATH_FEMALE_BOOTS, BLOOD_OATH_MALE_CHESTPLATE, BLOOD_OATH_MALE_LEGGINGS, BLOOD_OATH_MALE_BOOTS, BLUE_KNIGHT_CHESTPLATE, BLUE_KNIGHT_LEGGINGS, BLUE_KNIGHT_BOOTS,
+            FUURINKAZAN_HELMET, FUURINKAZAN_CHESTPLATE, FUURINKAZAN_LEGGINGS, FUURINKAZAN_BOOTS, HOLY_DRAGON_HELMET, HOLY_DRAGON_CHESTPLATE, HOLY_DRAGON_LEGGINGS, HOLY_DRAGON_BOOTS, LAUGHING_COFFIN_HELMET, LAUGHING_COFFIN_CHESTPLATE, LAUGHING_COFFIN_LEGGINGS, LAUGHING_COFFIN_BOOTS, SYLPH_HELMET, SYLPH_CHESTPLATE, SYLPH_LEGGINGS, SYLPH_BOOTS, SALAMANDER_HELMET, SALAMANDER_CHESTPLATE, SALAMANDER_LEGGINGS, SALAMANDER_BOOTS, UNDINE_HELMET, UNDINE_CHESTPLATE, UNDINE_LEGGINGS, UNDINE_BOOTS, SPRIGGAN_HELMET, SPRIGGAN_CHESTPLATE, SPRIGGAN_LEGGINGS, SPRIGGAN_BOOTS, CAIT_SITH_HELMET, CAIT_SITH_CHESTPLATE, CAIT_SITH_LEGGINGS, CAIT_SITH_BOOTS);
 
     /**
      * Chest coats that ship a layer_2 (skirt over the legs) texture.
