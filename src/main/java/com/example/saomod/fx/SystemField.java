@@ -30,7 +30,8 @@ import net.minecraftforge.fml.common.Mod;
  * out shortly after the art ends -- no explicit stop packet.
  *
  * Radii mirror AbilityManager exactly:
- *   青薔薇 武装30 / 記憶30 (self-freeze, 天命吸収)
+ *   青薔薇 記憶30のみ (fix301: Xを押して記憶解放術になってから表示。
+ *     武装完全支配術の間は出さない。self-freeze, 天命吸収)
  *   赤薔薇 武装20 / 記憶30
  *   夜空   武装16 / 記憶24 (黒い枝の拘束)
  *   金木犀 武装24 (花弁ホーミング)
@@ -78,7 +79,9 @@ public final class SystemField {
     /** Effect radius of a self-centred area art, or 0 for none. */
     private static int radius(String weapon, boolean memory) {
         return switch (weapon) {
-            case "BLUE_ROSE" -> 30;
+            // fix301: 青薔薇のシステムウィンドウはXを押して
+            // 記憶解放術になってから表示する (武装中は出さない)。
+            case "BLUE_ROSE" -> memory ? 30 : 0;
             case "RED_ROSE" -> memory ? 30 : 20;
             case "NIGHT_SKY" -> memory ? 24 : 16;
             case "FRAGRANT_OLIVE" -> memory ? 0 : 24;
