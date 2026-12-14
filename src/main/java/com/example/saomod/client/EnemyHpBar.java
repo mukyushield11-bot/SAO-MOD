@@ -83,6 +83,15 @@ import org.joml.Vector4f;
  * extend to the player's right of the boss in world space,
  * left tips staggered (lower bars start further left), the
  * cut-off right ends completed with the folded tab.
+ *
+ * fix312 (user: same as my own HP bar, the right half has its
+ * bottom cut away; reference image-704a86bc.png): the ribbon
+ * body now uses the own-HP stepped silhouette -- thick on the
+ * left, and at ~55% across the bottom edge steps up diagonally
+ * so the right half is thin (top 40% of the height only),
+ * matching HpHud's bar shape. Applies to the outline, track,
+ * ghost and fill of normal and boss bars alike. The little
+ * folded tab poking out at the right end (fix311) is removed.
  */
 @Mod.EventBusSubscriber(modid = SaoMod.MOD_ID, value = Dist.CLIENT)
 public final class EnemyHpBar {
@@ -302,11 +311,12 @@ public final class EnemyHpBar {
      * fix311 angular SAO ribbon (reference image-e194cc65.png):
      * white outline underlay, dark track, pale ghost, coloured
      * fill with a glossy highlight stripe, silver cap at the
-     * slanted left end and a folded tab at the right end. Fill
+     * slanted left end; no tab poking out at the right end. Fill
      * is anchored at the player's right and drains from the
      * left (fix310 direction). Local coords: x in half-widths,
-     * y in half-heights; the bar body is the trapezoid
-     * (-0.84,1)-(0.88,1)-(0.80,-1)-(-1.00,-1).
+     * y in half-heights. fix312: the body is the own-HP stepped
+     * silhouette -- thick left half, bottom stepping up at ~55%
+     * so the right half is thin (see ribbonShape).
      */
     private static void ribbonLayers(VertexConsumer consumer,
                                      Matrix4f matrix, Matrix3f normal,
@@ -315,10 +325,10 @@ public final class EnemyHpBar {
                                      float ghostFrac, float alpha) {
         double halfH = height / 2.0;
         double thick = 0.045;
-        // Outline: full silhouette (body + fold) expanded, behind.
+        // Outline: full stepped silhouette expanded, behind.
         ribbonShape(consumer, matrix, normal,
                 center.add(cameraForward.scale(0.014)), halfW, halfH,
-                1.0F, 0xFFFFFF, alpha * 0.95F, thick, 1.05, 1.45, true);
+                1.0F, 0xFFFFFF, alpha * 0.95F, thick, 1.05, 1.45, false);
         // Track.
         ribbonShape(consumer, matrix, normal, center, halfW, halfH,
                 1.0F, 0x20262B, alpha * 0.88F, thick, 1.0, 1.0, false);
@@ -342,8 +352,17 @@ public final class EnemyHpBar {
                 0xC9D4DC, alpha, thick, 1.0, 1.0);
     }
 
-    /** Body trapezoid clipped to frac (right-anchored), plus the
-     *  folded right tab and highlight when {@code decorated}. */
+    /**
+     * Stepped body clipped to frac (right-anchored), plus the
+     * glossy highlight when {@code decorated}.
+     * fix312: same silhouette as the player's own HP bar
+     * (HpHud) -- thick on the left, and at ~55% across the
+     * bottom edge steps up diagonally so the right half is
+     * thin, only the top 40% of the height (y 0.20..1). Drawn
+     * as two convex pieces (thin top band across the whole
+     * width + thick lower-left block) so the fill clip and the
+     * prism fan triangulation stay exact at any frac.
+     */
     private static void ribbonShape(VertexConsumer consumer,
                                     Matrix4f matrix, Matrix3f normal,
                                     Vec3 center, double halfW,
@@ -356,24 +375,26 @@ public final class EnemyHpBar {
         }
         double f = Math.min(1.0F, frac);
         double cutTop = 0.88 - f * (0.88 + 0.84);
-        double cutBot = 0.80 - f * (0.80 + 1.00);
-        polyPrism(consumer, matrix, normal, center, halfW, halfH,
-                new double[][] { { cutTop, 1 }, { 0.88, 1 },
-                        { 0.80, -1 }, { cutBot, -1 } },
-                rgb, alpha, thick, expandX, expandY);
+        // Thin top band: y 0.20..1 across the whole width.
+        double[][] band = clipRight(new double[][] {
+                { -0.84, 1 }, { 0.88, 1 }, { 0.85, 0.20 },
+                { -0.90, 0.20 } }, cutTop);
+        if (band.length >= 3) {
+            polyPrism(consumer, matrix, normal, center, halfW, halfH,
+                    band, rgb, alpha, thick, expandX, expandY);
+        }
+        // Thick lower-left block: y -1..0.20, diagonal step up
+        // from (-0.02,-1) to (0.16,0.20) at ~55% across.
+        double[][] block = clipRight(new double[][] {
+                { -0.90, 0.20 }, { 0.16, 0.20 }, { -0.02, -1 },
+                { -1.00, -1 } }, cutTop);
+        if (block.length >= 3) {
+            polyPrism(consumer, matrix, normal, center, halfW, halfH,
+                    block, rgb, alpha, thick, expandX, expandY);
+        }
         if (!decorated) {
             return;
         }
-        // Folded tab curling up at the right end + silver underside.
-        polyPrism(consumer, matrix, normal, center, halfW, halfH,
-                new double[][] { { 0.82, 0.90 }, { 0.94, 1.35 },
-                        { 1.04, 0.95 }, { 0.90, 0.45 } },
-                rgb, alpha, thick, expandX, expandY);
-        polyPrism(consumer, matrix, normal,
-                center.add(cameraForward.scale(-0.004)), halfW, halfH,
-                new double[][] { { 0.90, 0.45 }, { 1.04, 0.95 },
-                        { 0.98, 0.25 }, { 0.84, -0.05 } },
-                0xAEBCC6, alpha, thick, expandX, expandY);
         // Glossy highlight stripe along the top of the fill.
         if (f > 0.06F) {
             polyPrism(consumer, matrix, normal,
@@ -384,6 +405,26 @@ public final class EnemyHpBar {
                     0xFFFFFF, alpha * 0.45F, thick * 0.5,
                     expandX, expandY);
         }
+    }
+
+    /** Sutherland-Hodgman clip of a polygon to x >= cutX. */
+    private static double[][] clipRight(double[][] pts, double cutX) {
+        List<double[]> out = new ArrayList<>();
+        for (int i = 0; i < pts.length; i++) {
+            double[] cur = pts[i];
+            double[] prev = pts[(i + pts.length - 1) % pts.length];
+            boolean curIn = cur[0] >= cutX;
+            boolean prevIn = prev[0] >= cutX;
+            if (curIn != prevIn) {
+                double t = (cutX - prev[0]) / (cur[0] - prev[0]);
+                out.add(new double[] { cutX,
+                        prev[1] + t * (cur[1] - prev[1]) });
+            }
+            if (curIn) {
+                out.add(cur);
+            }
+        }
+        return out.toArray(new double[0][]);
     }
 
     /** Extruded polygon prism in the camera right/up plane. */
