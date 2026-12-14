@@ -812,6 +812,13 @@ public class Aincrad {
                 return true;
             }
         }
+        // fix437: リンダース main town is 圏内.
+        if (floor == 48) {
+            int[] town = lindarthCenter(cx, cz);
+            if (Math.hypot(x - town[0], z - town[1]) <= 28) {
+                return true;
+            }
+        }
         // fix441: コラルの村 (main town around the gate) and
         // the SW log house are 圏内.
         if (floor == 22
@@ -1753,6 +1760,10 @@ public class Aincrad {
             retrofitPeripheralLayout(level, floor, data);
             // fix332: floor-55 ice dragon nest (one-time build).
             ensureWhiteWyrmNest(level, floor, data);
+            // fix437: floor-48 リンダース town (one-time build).
+            ensureLindarth(level, floor, data);
+            // fix442: canonical theme/town overlay (once).
+            ensureCanonical442(level, floor, data);
             // fix334: small buildings + labyrinth dressing (once).
             ensureFloorDecor(level, floor, data);
             ensureValley444(level, floor, data);
@@ -1782,6 +1793,8 @@ public class Aincrad {
             retrofitPeripheralLayout(level, floor, data);
             ensureWhiteWyrmNest(level, floor, data);
             ensureMemoryHill(level, floor, data);
+            ensureLindarth(level, floor, data);
+            ensureCanonical442(level, floor, data);
             ensureFloorDecor(level, floor, data);
             ensureValley444(level, floor, data);
             // fix335: small item props (once).
@@ -1920,6 +1933,9 @@ public class Aincrad {
         }
         // fix435: 思い出の丘 last, so nothing overwrites it.
         ensureMemoryHill(level, floor, data);
+        // fix437/fix442: リンダース + canonical overlay last.
+        ensureLindarth(level, floor, data);
+        ensureCanonical442(level, floor, data);
 
         if (mainTownFloor(floor)) {
             // Transfer gate last so landmarks never overwrite it.
@@ -6326,6 +6342,620 @@ public class Aincrad {
                 "Aincrad floor 35 giant-fir nicholas spawned at {},{}"
                         + " (fix440)", fx, fz);
     }
+
+    // ---- fix442: canonical floor themes / towns (source list) --
+
+    static boolean canonical442Floor(int floor) {
+        return switch (floor) {
+            case 1, 2, 3, 4, 5, 6, 8, 11, 19, 20, 22, 27, 28,
+                    35, 39, 47, 48, 49, 50, 55, 56, 57, 59, 61,
+                    65, 74, 75, 100 -> true;
+            default -> false;
+        };
+    }
+
+    private static void ensureCanonical442(ServerLevel level,
+                                           int floor,
+                                           AincradFloorData data) {
+        if (!canonical442Floor(floor) || data.hasLayout442(floor)) {
+            return;
+        }
+        BlockPos c = center(floor);
+        buildCanonical442(level, floor, c.getX(), c.getZ(),
+                styleFor(floor));
+        data.markLayout442(floor);
+        SaoMod.LOGGER.info(
+                "Aincrad floor {} canonical theme/town overlay "
+                        + "(fix442) built", floor);
+    }
+
+    private static int[] canonSpot(int floor, int cx, int cz,
+                                   int kind) {
+        int scale = scaleFor(floor);
+        List<int[]> settlements = settlementCenters(floor, cx, cz);
+        return switch (kind) {
+            case 1 -> settlements.size() > 0 ? settlements.get(0)
+                    : new int[]{cx - 24 * scale, cz + 18 * scale};
+            case 2 -> settlements.size() > 1 ? settlements.get(1)
+                    : new int[]{cx + 24 * scale, cz + 18 * scale};
+            case 3 -> featureCenter(floor, cx, cz);
+            case 4 -> new int[]{cx - 30 * scale, cz - 24 * scale};
+            case 5 -> new int[]{cx + 30 * scale, cz - 24 * scale};
+            default -> {
+                BlockPos gate = arrivalGatePos(floor);
+                yield new int[]{gate.getX() + 12, gate.getZ() + 10};
+            }
+        };
+    }
+
+    private static void canonSign(ServerLevel level, int x, int z,
+                                  String line1, String line2) {
+        BlockPos pos = new BlockPos(x, SURFACE_Y + 1, z);
+        level.setBlock(pos, Blocks.OAK_SIGN.defaultBlockState()
+                .setValue(StandingSignBlock.ROTATION, 0), 2);
+        if (level.getBlockEntity(pos) instanceof SignBlockEntity sign) {
+            sign.setText(sign.getFrontText()
+                    .setMessage(0, Component.literal(line1))
+                    .setMessage(1, Component.literal(line2)), true);
+            sign.setChanged();
+        }
+    }
+
+    private static void canonPlot(ServerLevel level, int x, int z,
+                                  int r, Block ground) {
+        for (int dx = -r; dx <= r; dx++) {
+            for (int dz = -r; dz <= r; dz++) {
+                if (Math.hypot(dx, dz) > r) {
+                    continue;
+                }
+                for (int y = 1; y <= 14; y++) {
+                    set(level, x + dx, SURFACE_Y + y, z + dz,
+                            Blocks.AIR);
+                }
+                set(level, x + dx, SURFACE_Y, z + dz, ground);
+            }
+        }
+    }
+
+    private static void canonArch(ServerLevel level, int x, int z,
+                                  Block mat, Block accent,
+                                  String line1, String line2) {
+        canonPlot(level, x, z, 6, Blocks.STONE_BRICKS);
+        for (int side : new int[]{-3, 3}) {
+            box(level, x + side, SURFACE_Y + 1, z,
+                    x + side, SURFACE_Y + 5, z, mat);
+            set(level, x + side, SURFACE_Y + 6, z, Blocks.LANTERN);
+        }
+        box(level, x - 3, SURFACE_Y + 5, z, x + 3, SURFACE_Y + 5, z,
+                accent);
+        set(level, x, SURFACE_Y + 6, z, accent);
+        canonSign(level, x, z + 2, line1, line2);
+    }
+
+    private static void canonVillage(ServerLevel level, int x, int z,
+                                     Style s, String line1,
+                                     String line2) {
+        canonPlot(level, x, z, 12, s.surface);
+        for (int d = -12; d <= 12; d++) {
+            set(level, x + d, SURFACE_Y, z, s.road);
+            set(level, x, SURFACE_Y, z + d, s.road);
+        }
+        buildHouse(level, x - 6, z - 5, s, 0, 3, 2, 3);
+        buildHouse(level, x + 6, z - 5, s, 1, 3, 2, 3);
+        buildHouse(level, x + 6, z + 6, s, 2, 2, 2, 3);
+        buildStall(level, x - 5, z + 6, x + z);
+        canonSign(level, x, z + 2, line1, line2);
+    }
+
+    private static void canonProps(ServerLevel level, int x, int z,
+                                   Block prop, int count, int seed) {
+        Random random = new Random(0xCA442L + seed * 7919L);
+        for (int i = 0; i < count; i++) {
+            int dx = random.nextInt(25) - 12;
+            int dz = random.nextInt(25) - 12;
+            if (Math.hypot(dx, dz) < 3) {
+                continue;
+            }
+            set(level, x + dx, SURFACE_Y + 1, z + dz, prop);
+        }
+    }
+
+    private static void buildCanonical442(ServerLevel level, int floor,
+                                          int cx, int cz, Style s) {
+        int[] gate = canonSpot(floor, cx, cz, 0);
+        int[] a = canonSpot(floor, cx, cz, 1);
+        int[] b = canonSpot(floor, cx, cz, 2);
+        int[] f = canonSpot(floor, cx, cz, 3);
+        int[] d = canonSpot(floor, cx, cz, 4);
+        int[] e = canonSpot(floor, cx, cz, 5);
+        switch (floor) {
+            case 1 -> { // はじまりの街 + 黒鉄宮/西フィールド/ホルンカ/トールバーナ
+                canonArch(level, gate[0], gate[1], Blocks.SANDSTONE,
+                        Blocks.TERRACOTTA, "はじまりの街", "主街区");
+                canonVillage(level, a[0], a[1], s, "ホルンカ",
+                        "アニールブレードのクエスト");
+                canonVillage(level, b[0], b[1], s, "トールバーナ",
+                        "南ヨーロッパ風の街");
+                canonArch(level, f[0], f[1], Blocks.DEEPSLATE_BRICKS,
+                        Blocks.IRON_BLOCK, "黒鉄宮",
+                        "監獄・蘇生者の間・生命の碑");
+                canonProps(level, d[0], d[1], Blocks.OAK_SAPLING, 24, 1);
+                canonSign(level, d[0], d[1], "西フィールド",
+                        "フレンジーボアの草原");
+                canonSign(level, e[0], e[1], "森のフィールド",
+                        "迷宮区への道");
+            }
+            case 2 -> { // 牛 / ウルバス + マロメ + タラン + 体術の高台
+                canonArch(level, gate[0], gate[1], Blocks.TERRACOTTA,
+                        Blocks.HAY_BLOCK, "ウルバス", "第2層 主街区");
+                canonVillage(level, a[0], a[1], s, "マロメ", "南東の村");
+                canonVillage(level, b[0], b[1], s, "タラン",
+                        "タラン饅頭の村");
+                canonProps(level, f[0], f[1], Blocks.HAY_BLOCK, 18, 2);
+                canonSign(level, f[0], f[1], "牧草地",
+                        "トレンブリング・オックス");
+                canonArch(level, d[0], d[1], Blocks.COBBLESTONE,
+                        Blocks.OAK_LOG, "高台", "体術クエスト");
+            }
+            case 3 -> { // 森 / ズムフト + 迷い霧の森 + 黒エルフ野営地 + 女王蜘蛛の洞窟
+                canonArch(level, gate[0], gate[1], Blocks.DARK_OAK_LOG,
+                        Blocks.MOSS_BLOCK, "ズムフト", "第3層 主街区");
+                canonProps(level, a[0], a[1], Blocks.DARK_OAK_SAPLING,
+                        36, 3);
+                canonSign(level, a[0], a[1], "迷い霧の森",
+                        "エルフ戦争クエスト起点");
+                canonVillage(level, b[0], b[1], s, "黒エルフの野営地",
+                        "天幕・食事・入浴");
+                canonArch(level, f[0], f[1], Blocks.COBBLESTONE,
+                        Blocks.COBWEB, "女王蜘蛛の洞窟",
+                        "ネフィラ・レジーナ");
+                canonProps(level, f[0], f[1], Blocks.COBWEB, 20, 33);
+            }
+            case 4 -> { // 水路の都ロービア + ヨフェル城
+                canonArch(level, gate[0], gate[1], Blocks.WHITE_TERRACOTTA,
+                        Blocks.BLUE_TERRACOTTA, "ロービア",
+                        "第4層 主街区・水の都");
+                canonProps(level, a[0], a[1], Blocks.LIGHT_BLUE_STAINED_GLASS, 16, 4);
+                canonSign(level, a[0], a[1], "水路", "舟で移動");
+                canonArch(level, f[0], f[1], Blocks.DEEPSLATE_BRICKS,
+                        Blocks.PURPLE_TERRACOTTA, "ヨフェル城",
+                        "黒エルフの城塞");
+            }
+            case 5 -> { // 遺跡カルルイン + シヤーヤ + マナナレナ + 地下墓地
+                canonArch(level, gate[0], gate[1], Blocks.PRISMARINE_BRICKS,
+                        Blocks.DARK_PRISMARINE, "カルルイン",
+                        "第5層 主街区・遺跡の街");
+                canonVillage(level, a[0], a[1], s, "シヤーヤの村",
+                        "黒エルフの小村");
+                canonVillage(level, b[0], b[1], s, "マナナレナの村",
+                        "螺旋状の村");
+                canonArch(level, f[0], f[1], Blocks.MOSSY_STONE_BRICKS,
+                        Blocks.SOUL_LANTERN, "地下墓地",
+                        "アストラル・ゴーレム");
+            }
+            case 6 -> { // パズル スタキオン + スリバス + ガレ城 + タルファ湖 + ムルツキ
+                canonArch(level, gate[0], gate[1], Blocks.SMOOTH_QUARTZ,
+                        Blocks.WHITE_CONCRETE, "スタキオン",
+                        "第6層 主街区・パズルの街");
+                canonVillage(level, a[0], a[1], s, "スリバスの街",
+                        "橋の街");
+                canonVillage(level, b[0], b[1], s, "ムルツキの村",
+                        "ケバブ屋とカレー屋");
+                canonArch(level, d[0], d[1], Blocks.DEEPSLATE_BRICKS,
+                        Blocks.PURPLE_TERRACOTTA, "ガレ城",
+                        "黒エルフの城");
+                canonProps(level, f[0], f[1], Blocks.LIGHT_BLUE_STAINED_GLASS, 28, 6);
+                canonSign(level, f[0], f[1], "タルファ湖", "星形の湖");
+            }
+            case 8 -> {
+                canonArch(level, gate[0], gate[1], Blocks.OAK_PLANKS,
+                        Blocks.BIRCH_PLANKS, "フリーベン",
+                        "第8層 主街区");
+                canonProps(level, f[0], f[1], Blocks.POPPY, 30, 8);
+            }
+            case 11 -> {
+                canonArch(level, gate[0], gate[1], Blocks.BRICKS,
+                        Blocks.STONE_BRICKS, "タフト", "第11層 主街区");
+                canonSign(level, a[0], a[1], "月夜の黒猫団",
+                        "ホームの街");
+            }
+            case 19 -> { // ゴーストタウン + グリセルダの墓
+                canonArch(level, gate[0], gate[1], Blocks.COBBLESTONE,
+                        Blocks.DARK_OAK_PLANKS, "ラーベルグ",
+                        "第19層 主街区");
+                canonProps(level, f[0], f[1], Blocks.DEAD_BUSH, 24, 19);
+                canonPlot(level, d[0], d[1], 4, Blocks.GRASS_BLOCK);
+                box(level, d[0], SURFACE_Y + 1, d[1],
+                        d[0], SURFACE_Y + 2, d[1], Blocks.STONE_BRICKS);
+                canonSign(level, d[0], d[1] + 2, "グリセルダの墓",
+                        "黄金林檎");
+                canonProps(level, d[0], d[1], Blocks.WHITE_TULIP, 10, 191);
+            }
+            case 20 -> {
+                canonArch(level, gate[0], gate[1], Blocks.OAK_LOG,
+                        Blocks.OAK_LEAVES, "ひだまりの森", "第20層");
+                canonProps(level, f[0], f[1], Blocks.OAK_SAPLING, 36, 20);
+                canonSign(level, a[0], a[1], "昆虫の森",
+                        "レベル上げの森");
+            }
+            case 22 -> canonSign(level, gate[0], gate[1],
+                    "コラルの村", "第22層 主街区");
+            case 27 -> canonArch(level, gate[0], gate[1],
+                    Blocks.STONE_BRICKS, Blocks.DEEPSLATE_BRICKS,
+                    "ロンバール", "第27層 迷宮区");
+            case 28 -> canonSign(level, gate[0], gate[1],
+                    "狼ヶ原", "第28層");
+            case 35 -> canonSign(level, gate[0], gate[1],
+                    "ミーシェ", "第35層 主街区");
+            case 39 -> {
+                canonArch(level, gate[0], gate[1], Blocks.OAK_PLANKS,
+                        Blocks.HAY_BLOCK, "ノルフィレット",
+                        "第39層・田舎町");
+                canonProps(level, f[0], f[1], Blocks.WHEAT, 30, 39);
+                canonSign(level, a[0], a[1], "血盟騎士団",
+                        "旧本部の町");
+            }
+            case 47 -> {
+                canonArch(level, gate[0], gate[1],
+                        Blocks.WHITE_TERRACOTTA, Blocks.PINK_TERRACOTTA,
+                        "フローリア", "第47層 主街区");
+                canonProps(level, a[0], a[1], Blocks.PINK_TULIP, 36, 47);
+            }
+            case 48 -> canonSign(level, gate[0], gate[1],
+                    "リンダース", "第48層 主街区");
+            case 49 -> {
+                canonArch(level, gate[0], gate[1], Blocks.STONE_BRICKS,
+                        Blocks.DEEPSLATE_TILES, "ミュージェン",
+                        "第49層 主街区");
+                canonSign(level, a[0], a[1], "情報屋アルゴ",
+                        "フラグボス情報");
+            }
+            case 50 -> canonSign(level, gate[0], gate[1],
+                    "アルゲード", "第50層 主街区");
+            case 55 -> {
+                canonArch(level, gate[0], gate[1], Blocks.STONE_BRICKS,
+                        Blocks.IRON_BLOCK, "グランザム",
+                        "第55層 主街区・鉄の都");
+                canonSign(level, a[0], a[1], "迷宮区前",
+                        "赤茶の大地");
+                canonProps(level, a[0], a[1], Blocks.RED_SAND, 20, 55);
+            }
+            case 56 -> {
+                canonArch(level, gate[0], gate[1], Blocks.STONE_BRICKS,
+                        Blocks.COBBLESTONE, "パニの村", "第56層");
+                canonArch(level, f[0], f[1], Blocks.STONE_BRICKS,
+                        Blocks.IRON_BLOCK, "聖竜連合本部",
+                        "丘の上の要塞");
+            }
+            case 57 -> {
+                canonArch(level, gate[0], gate[1], Blocks.SANDSTONE,
+                        Blocks.ORANGE_TERRACOTTA, "マーテン",
+                        "第57層 主街区");
+                canonSign(level, a[0], a[1], "観光の街",
+                        "プレイヤーで賑わう");
+            }
+            case 59 -> {
+                canonArch(level, gate[0], gate[1], Blocks.OAK_PLANKS,
+                        Blocks.HAY_BLOCK, "ダナク", "第59層 主街区");
+                canonProps(level, f[0], f[1], Blocks.GRASS, 30, 59);
+            }
+            case 61 -> {
+                canonArch(level, gate[0], gate[1], Blocks.SMOOTH_QUARTZ,
+                        Blocks.POLISHED_DIORITE, "セルムブルグ",
+                        "第61層 主街区・城塞都市");
+                canonSign(level, a[0], a[1], "アスナの私邸",
+                        "白亜の花崗岩の家々");
+            }
+            case 65 -> {
+                canonArch(level, gate[0], gate[1],
+                        Blocks.DEEPSLATE_BRICKS, Blocks.BLACKSTONE,
+                        "古城迷宮", "第65層・ホラー");
+                canonProps(level, gate[0], gate[1], Blocks.COBWEB,
+                        16, 65);
+            }
+            case 74 -> canonSign(level, gate[0], gate[1],
+                    "カームデット", "第74層 主街区");
+            case 75 -> canonSign(level, gate[0], gate[1],
+                    "コリニア", "第75層 主街区");
+            case 100 -> canonSign(level, gate[0], gate[1],
+                    "紅玉宮", "第100層");
+            default -> { }
+        }
+    }
+
+
+    // ---- fix437: 48層 リンダース主街区 ---------------------------
+
+    private static void ensureLindarth(ServerLevel level, int floor,
+                                       AincradFloorData data) {
+        if (floor != 48 || data.hasLindarth()) {
+            return;
+        }
+        BlockPos c = center(48);
+        int[] town = lindarthCenter(c.getX(), c.getZ());
+        buildLindarth(level, town[0], town[1], styleFor(48));
+        data.markLindarth();
+        SaoMod.LOGGER.info(
+                "Aincrad floor 48 リンダース built at {},{}",
+                town[0], town[1]);
+    }
+
+    private static void townSign(ServerLevel level, int x, int z,
+                                 String line1, String line2) {
+        BlockPos pos = new BlockPos(x, SURFACE_Y + 1, z);
+        level.setBlock(pos, Blocks.OAK_SIGN.defaultBlockState()
+                .setValue(StandingSignBlock.ROTATION, 0), 2);
+        if (level.getBlockEntity(pos)
+                instanceof SignBlockEntity sign) {
+            sign.setText(sign.getFrontText()
+                    .setMessage(0, Component.literal(line1))
+                    .setMessage(1, Component.literal(line2)), true);
+            sign.setChanged();
+        }
+    }
+
+    private static void townTree(ServerLevel level, int x, int z) {
+        for (int y = 1; y <= 4; y++) {
+            set(level, x, SURFACE_Y + y, z, Blocks.OAK_LOG);
+        }
+        for (int dy = 3; dy <= 5; dy++) {
+            int r = dy == 5 ? 1 : 2;
+            for (int dx = -r; dx <= r; dx++) {
+                for (int dz = -r; dz <= r; dz++) {
+                    if (dx == 0 && dz == 0 && dy < 5) {
+                        continue;
+                    }
+                    if (Math.abs(dx) == r && Math.abs(dz) == r
+                            && (x + z + dy) % 2 == 0) {
+                        continue;
+                    }
+                    set(level, x + dx, SURFACE_Y + dy, z + dz,
+                            Blocks.OAK_LEAVES);
+                }
+            }
+        }
+    }
+
+    /**
+     * リンダース, the floor-48 main town: a peaceful waterwheel
+     * town -- plaza with a fountain, a channel with four
+     * waterwheels and bridges along the south side, houses and
+     * stalls around the plaza, and リズベット武具店 on the north
+     * side of the plaza (NPC リズベット inside, with her anvil
+     * and furnace). The whole town disc is 圏内 (isSafeZone).
+     */
+    private static void buildLindarth(ServerLevel level, int tx,
+                                      int tz, Style s) {
+        int radius = 27;
+        // Clear the town disc back to open grass first (one-time
+        // retrofit overwrites whatever stood here).
+        for (int dx = -radius; dx <= radius; dx++) {
+            for (int dz = -radius; dz <= radius; dz++) {
+                if (Math.hypot(dx, dz) > radius) {
+                    continue;
+                }
+                for (int y = 1; y <= 16; y++) {
+                    set(level, tx + dx, SURFACE_Y + y, tz + dz,
+                            Blocks.AIR);
+                }
+                set(level, tx + dx, SURFACE_Y, tz + dz,
+                        Blocks.GRASS_BLOCK);
+            }
+        }
+        // Plaza + main streets (east-west and north-south).
+        for (int dx = -radius; dx <= radius; dx++) {
+            for (int dz = -radius; dz <= radius; dz++) {
+                double r = Math.hypot(dx, dz);
+                if (r > radius) {
+                    continue;
+                }
+                boolean plaza = r <= 9;
+                boolean street = (Math.abs(dz) <= 2 && Math.abs(dx) <= 24)
+                        || (Math.abs(dx) <= 2 && dz >= -8 && dz <= 24);
+                if (plaza || street) {
+                    set(level, tx + dx, SURFACE_Y, tz + dz,
+                            (dx + dz) % 2 == 0 ? Blocks.COBBLESTONE
+                                    : Blocks.STONE_BRICKS);
+                }
+            }
+        }
+        // Fountain in the middle of the plaza.
+        for (int dx = -3; dx <= 3; dx++) {
+            for (int dz = -3; dz <= 3; dz++) {
+                double r = Math.hypot(dx, dz);
+                if (r <= 3.2) {
+                    set(level, tx + dx, SURFACE_Y + 1, tz + dz,
+                            r > 2.2 ? Blocks.STONE_BRICKS
+                                    : Blocks.WATER);
+                }
+            }
+        }
+        set(level, tx, SURFACE_Y + 1, tz, Blocks.QUARTZ_PILLAR);
+        set(level, tx, SURFACE_Y + 2, tz, Blocks.QUARTZ_PILLAR);
+        set(level, tx, SURFACE_Y + 3, tz, Blocks.WATER);
+        // Channel along the south side, bridges and fences.
+        for (int dx = -24; dx <= 24; dx++) {
+            for (int dz = 13; dz <= 16; dz++) {
+                set(level, tx + dx, SURFACE_Y, tz + dz, Blocks.WATER);
+                set(level, tx + dx, SURFACE_Y - 1, tz + dz,
+                        Blocks.SAND);
+            }
+            set(level, tx + dx, SURFACE_Y, tz + 12,
+                    Blocks.GRAVEL);
+            set(level, tx + dx, SURFACE_Y, tz + 17,
+                    Blocks.GRAVEL);
+            boolean bridge = Math.abs(dx) <= 2
+                    || Math.abs(Math.abs(dx) - 17) <= 1;
+            if (!bridge && dx % 2 == 0) {
+                set(level, tx + dx, SURFACE_Y + 1, tz + 12,
+                        Blocks.OAK_FENCE);
+                set(level, tx + dx, SURFACE_Y + 1, tz + 17,
+                        Blocks.OAK_FENCE);
+            }
+            if (bridge) {
+                for (int dz = 12; dz <= 17; dz++) {
+                    set(level, tx + dx, SURFACE_Y + 1, tz + dz,
+                            Blocks.OAK_PLANKS);
+                }
+            }
+        }
+        // 水車はそこらかしこに: four wheels along the channel
+        // (plus the older channel wheel elsewhere on the floor).
+        for (int wx : new int[]{-20, -7, 9, 21}) {
+            buildWaterwheel(level, tx + wx, tz + 14, s);
+        }
+        // リズベット武具店 on the north side of the plaza.
+        buildLisbethShop(level, tx, tz - 13);
+        townSign(level, tx + 4, tz - 6, "リズベット", "武具店");
+        townSign(level, tx + 4, tz + 9, "リンダース", "第48層 主街区");
+        // Houses around the plaza and across the channel.
+        buildHouse(level, tx - 17, tz - 11, s, 0, 4, 3, 4);
+        buildHouse(level, tx + 17, tz - 11, s, 2, 4, 3, 4);
+        buildHouse(level, tx - 19, tz + 3, s, 0, 3, 3, 3);
+        buildHouse(level, tx + 19, tz + 3, s, 1, 3, 3, 3);
+        buildHouse(level, tx - 12, tz + 22, s, 0, 3, 2, 3);
+        buildHouse(level, tx + 12, tz + 22, s, 2, 3, 2, 3);
+        buildStall(level, tx - 9, tz + 7, 48);
+        buildStall(level, tx + 9, tz + 7, 49);
+        // Lamps, trees, flowers: のどかな風景.
+        lampPost(level, tx - 8, tz - 8);
+        lampPost(level, tx + 8, tz - 8);
+        lampPost(level, tx - 8, tz + 8);
+        lampPost(level, tx + 8, tz + 8);
+        lampPost(level, tx - 14, tz + 11);
+        lampPost(level, tx + 14, tz + 11);
+        townTree(level, tx - 24, tz - 16);
+        townTree(level, tx + 24, tz - 16);
+        townTree(level, tx - 9, tz - 21);
+        townTree(level, tx + 9, tz - 21);
+        townTree(level, tx - 24, tz + 21);
+        townTree(level, tx + 24, tz + 21);
+        Block[] flowers = {Blocks.POPPY, Blocks.DANDELION,
+                Blocks.CORNFLOWER, Blocks.OXEYE_DAISY,
+                Blocks.ALLIUM, Blocks.AZURE_BLUET};
+        Random random = new Random(0x481DA27L);
+        for (int i = 0; i < 90; i++) {
+            int dx = random.nextInt(51) - 25;
+            int dz = random.nextInt(51) - 25;
+            if (Math.hypot(dx, dz) > 26 || Math.abs(dx) <= 3
+                    || Math.abs(dz) <= 3 || (dz >= 11 && dz <= 18)
+                    || Math.hypot(dx, dz) <= 10) {
+                continue;
+            }
+            BlockPos pos = new BlockPos(tx + dx, SURFACE_Y + 1,
+                    tz + dz);
+            if (level.getBlockState(pos).isAir()
+                    && level.getBlockState(pos.below())
+                            .is(Blocks.GRASS_BLOCK)) {
+                set(level, pos.getX(), pos.getY(), pos.getZ(),
+                        flowers[random.nextInt(flowers.length)]);
+            }
+        }
+    }
+
+    /**
+     * リズベット武具店: two-storey smithy facing the plaza
+     * (south), with リズベットの金床 and リズベットの炉 inside
+     * against the north wall, a counter, and NPC リズベット's
+     * fixed spot behind it (lisbethShopPos).
+     */
+    private static void buildLisbethShop(ServerLevel level, int sx,
+                                         int sz) {
+        int halfW = 7;
+        int halfD = 5;
+        int height = 5;
+        for (int dx = -halfW; dx <= halfW; dx++) {
+            for (int dz = -halfD; dz <= halfD; dz++) {
+                set(level, sx + dx, SURFACE_Y, sz + dz,
+                        Blocks.SPRUCE_PLANKS);
+                boolean wall = Math.abs(dx) == halfW
+                        || Math.abs(dz) == halfD;
+                if (!wall) {
+                    continue;
+                }
+                boolean corner = Math.abs(dx) == halfW
+                        && Math.abs(dz) == halfD;
+                for (int y = 1; y <= height; y++) {
+                    Block block = corner ? Blocks.SPRUCE_LOG
+                            : y <= 2 ? Blocks.STONE_BRICKS
+                                    : Blocks.OAK_PLANKS;
+                    // Windows: front and sides, upper floor.
+                    boolean window = y >= 3 && y <= 4
+                            && ((dz == halfD && Math.abs(dx) >= 3
+                                            && Math.abs(dx) <= 5)
+                                    || (Math.abs(dx) == halfW
+                                            && Math.abs(dz) <= 2));
+                    set(level, sx + dx, SURFACE_Y + y, sz + dz,
+                            window ? Blocks.GLASS_PANE : block);
+                }
+            }
+        }
+        // Gable roof (ridge along x) with overhang.
+        for (int layer = 0; layer <= halfD + 1; layer++) {
+            int d = halfD + 1 - layer;
+            if (d < 0) {
+                break;
+            }
+            box(level, sx - halfW - 1, SURFACE_Y + height + 1 + layer,
+                    sz - d, sx + halfW + 1,
+                    SURFACE_Y + height + 1 + layer, sz + d,
+                    Blocks.SPRUCE_PLANKS);
+        }
+        // Doorway (south, facing the plaza) + step + banners.
+        for (int y = 1; y <= 3; y++) {
+            set(level, sx, SURFACE_Y + y, sz + halfD, Blocks.AIR);
+            set(level, sx + 1, SURFACE_Y + y, sz + halfD,
+                    Blocks.AIR);
+        }
+        set(level, sx, SURFACE_Y, sz + halfD + 1,
+                Blocks.STONE_BRICKS);
+        set(level, sx + 1, SURFACE_Y, sz + halfD + 1,
+                Blocks.STONE_BRICKS);
+        set(level, sx - 2, SURFACE_Y + 4, sz + halfD + 1,
+                Blocks.RED_BANNER);
+        set(level, sx + 3, SURFACE_Y + 4, sz + halfD + 1,
+                Blocks.RED_BANNER);
+        // Interior: red carpet from the door to the counter.
+        for (int dz = 3; dz <= halfD - 1; dz++) {
+            set(level, sx, SURFACE_Y + 1, sz + dz,
+                    Blocks.RED_CARPET);
+            set(level, sx + 1, SURFACE_Y + 1, sz + dz,
+                    Blocks.RED_CARPET);
+        }
+        // Counter across the shop (NPC stands behind it).
+        for (int dx = -4; dx <= 4; dx++) {
+            set(level, sx + dx, SURFACE_Y + 1, sz + 2,
+                    Blocks.SPRUCE_PLANKS);
+            set(level, sx + dx, SURFACE_Y + 2, sz + 2,
+                    Blocks.OAK_SLAB);
+        }
+        // リズベットの金床 + リズベットの炉 against the north
+        // wall, furnace facing into the shop.
+        set(level, sx - 4, SURFACE_Y + 1, sz - halfD + 1,
+                ModBlocks.LISBETH_ANVIL.get());
+        level.setBlock(new BlockPos(sx + 4, SURFACE_Y + 1,
+                sz - halfD + 1),
+                ModBlocks.LISBETH_FURNACE.get().defaultBlockState()
+                        .setValue(
+                                net.minecraft.world.level.block
+                                        .HorizontalDirectionalBlock.FACING,
+                                Direction.SOUTH),
+                2);
+        // Smithy props: grindstone, smithing table, barrels,
+        // chest, crafting table, lanterns.
+        set(level, sx - 6, SURFACE_Y + 1, sz - 2,
+                Blocks.GRINDSTONE);
+        set(level, sx + 6, SURFACE_Y + 1, sz - 2,
+                Blocks.SMITHING_TABLE);
+        set(level, sx - 6, SURFACE_Y + 1, sz + 3, Blocks.BARREL);
+        set(level, sx - 6, SURFACE_Y + 2, sz + 3, Blocks.BARREL);
+        set(level, sx + 6, SURFACE_Y + 1, sz + 3, Blocks.CHEST);
+        set(level, sx + 6, SURFACE_Y + 1, sz, Blocks.CRAFTING_TABLE);
+        set(level, sx - 3, SURFACE_Y + height, sz, Blocks.LANTERN);
+        set(level, sx + 3, SURFACE_Y + height, sz, Blocks.LANTERN);
+        set(level, sx, SURFACE_Y + height, sz - 3, Blocks.LANTERN);
+    }
+
 
     // ---- canonical landmarks ----------------------------------------
 

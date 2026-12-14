@@ -81,6 +81,9 @@ public class AincradFloorData extends SavedData {
      *  A generated floor 22 without this bit regenerates once
      *  on visit. */
     private final BitSet layout441 = new BitSet(100);
+    /** fix442: canonical floors that received the source-list
+     *  theme/town overlay (named main towns + sub-locations). */
+    private final BitSet layout442 = new BitSet(100);
     /** Recently visited floors, oldest first (gate chunks forced). */
     private final List<Integer> recent = new ArrayList<>();
     /** fix427: has this floor been generated at doubled size? */
@@ -179,6 +182,18 @@ public class AincradFloorData extends SavedData {
         }
     }
 
+    /** fix442: has this canonical floor had the overlay? */
+    public boolean hasLayout442(int floor) {
+        return floor >= 1 && floor <= 100 && layout442.get(floor - 1);
+    }
+
+    public void markLayout442(int floor) {
+        if (floor >= 1 && floor <= 100 && !layout442.get(floor - 1)) {
+            layout442.set(floor - 1);
+            setDirty();
+        }
+    }
+
     /**
      * fix427: before regenerating a floor at the doubled size,
      * forget its one-time retrofit passes (they run again as
@@ -190,6 +205,7 @@ public class AincradFloorData extends SavedData {
             return;
         }
         peripheralLayout.clear(floor - 1);
+        layout442.clear(floor - 1);
         decor334.clear(floor - 1);
         decor335.clear(floor - 1);
         decor444.clear(floor - 1);
@@ -387,6 +403,7 @@ public class AincradFloorData extends SavedData {
         AincradFloorData data = new AincradFloorData();
         data.generated.or(BitSet.valueOf(tag.getLongArray("generated")));
         data.layout441.or(BitSet.valueOf(tag.getLongArray("layout441")));
+        data.layout442.or(BitSet.valueOf(tag.getLongArray("layout442")));
         data.peripheralLayout.or(
                 BitSet.valueOf(tag.getLongArray("peripheral_layout")));
         data.decor334.or(BitSet.valueOf(tag.getLongArray("decor334")));
@@ -419,6 +436,7 @@ public class AincradFloorData extends SavedData {
     public CompoundTag save(CompoundTag tag) {
         tag.putLongArray("generated", generated.toLongArray());
         tag.putLongArray("layout441", layout441.toLongArray());
+        tag.putLongArray("layout442", layout442.toLongArray());
         tag.putLongArray("peripheral_layout",
                 peripheralLayout.toLongArray());
         tag.putLongArray("decor334", decor334.toLongArray());
