@@ -1761,6 +1761,28 @@ public class ClientSetup {
         };
     }
 
+
+    /** fix470: FP hip pose per gun category {x, y, z} (hip only;
+     *  ADS blends back to the fix99 pose).  Long guns sit right /
+     *  down / closer so the rear clips off-screen and the length
+     *  reads (SR plan A, AR like the reference image); the pistol
+     *  stays whole-visible at the lower right (plan B, reference
+     *  image-4bf47fd4); SMG in between. */
+    private static double[] gunHipPose(GunItem gun) {
+        return switch (gun.gunClass()) {
+            case HANDGUN -> new double[]{0.16, -0.14, 0.06};
+            case SMG -> new double[]{0.22, -0.16, 0.04};
+            case ASSAULT_RIFLE -> new double[]{0.28, -0.18, 0.10};
+            case BATTLE_RIFLE -> new double[]{0.30, -0.19, 0.13};
+            case SHOTGUN -> new double[]{0.30, -0.19, 0.13};
+            case SNIPER -> new double[]{0.34, -0.20, 0.18};
+            case ANTIMATERIEL -> new double[]{0.38, -0.22, 0.22};
+            case LMG -> new double[]{0.32, -0.20, 0.15};
+            case GRENADE_LAUNCHER -> new double[]{0.24, -0.17, 0.06};
+            case LIGHTBLADE -> new double[]{0.14, -0.12, -0.08};
+        };
+    }
+
     private static void onRenderHand(RenderHandEvent event) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null
@@ -1782,10 +1804,11 @@ public class ClientSetup {
                 // shot -- jumps up/back and the muzzle flips up,
                 // instead of sitting dead still while the main
                 // gun did all the moving.
+                // fix470: pistol plan B, mirrored.
                 event.getPoseStack().translate(
-                        offSide * (0.10 + 0.02 * dualOffKick),
-                        -0.10 + 0.055 * dualOffKick,
-                        -0.08 + 0.05 * dualOffKick);
+                        offSide * (0.16 + 0.02 * dualOffKick),
+                        -0.14 + 0.055 * dualOffKick,
+                        0.06 + 0.05 * dualOffKick);
                 if (dualOffKick > 0.01F) {
                     event.getPoseStack().mulPose(Axis.XP
                             .rotationDegrees(16.0F * dualOffKick));
@@ -1840,8 +1863,11 @@ public class ClientSetup {
         double hip = 1.0 - adsBlend;
         boolean handgun =
                 gun.gunClass() == GunItem.GunClass.HANDGUN;
-        double hipX = handgun ? 0.09 : 0.14;
-        double hipY = handgun ? -0.09 : -0.12;
+        // fix470: per-category hip pose (see gunHipPose).
+        double[] hipPose = gunHipPose(gun);
+        double hipX = hipPose[0];
+        double hipY = hipPose[1];
+        double hipZ = hipPose[2];
         double inward = handgun ? 0.34 : 0.18;
         // fix384: dual pistols -- the main pistol jumps up on its
         // own shot (dualMainKick), on top of the shared recoil
@@ -1853,7 +1879,7 @@ public class ClientSetup {
                                 ? side * 0.02 * dualMainKick : 0.0),
                 hipY * hip + 0.08 * adsBlend
                         + (dualPistols ? 0.055 * dualMainKick : 0.0),
-                -0.08 * hip - 0.06 * adsBlend
+                hipZ * hip - 0.06 * adsBlend
                         + recoilKick * 0.06F);
         if (dualPistols && dualMainKick > 0.01F) {
             event.getPoseStack().mulPose(
@@ -1918,6 +1944,10 @@ public class ClientSetup {
         }
         float side = player.getMainArm() == HumanoidArm.RIGHT
                 ? 1.0F : -1.0F;
+        // fix470: arms follow the per-category hip pose.
+        double[] hipPose = gunHipPose(gun);
+        float armDX = (float) (hipPose[0] - 0.14) * 0.5F;
+        float armDY = (float) (hipPose[1] + 0.12) * 0.5F;
         float raise = adsBlend;
         // fix346: arms follow the gun into the low corner hip
         // pose and come back up with ADS (raise).
@@ -1937,8 +1967,9 @@ public class ClientSetup {
             // via the reload pose offsets.
             pose.translate(
                     side * (-0.34 + 0.30 * raise + 0.10 * hip
+                            + armDX * hip
                             + 0.09 * cock + reload.supX()),
-                    -0.98 + 0.30 * raise - 0.09 * hip
+                    -0.98 + 0.30 * raise - 0.09 * hip + armDY * hip
                             - 0.07 * cock + reload.supY(),
                     -0.72 - 0.22 * raise - 0.05 * hip
                             + 0.28 * cock + reload.supZ());
@@ -1964,8 +1995,9 @@ public class ClientSetup {
         // fix306: grip hand mostly holds on, except lever-action
         // where it swings the lever down in an arc.
         pose.translate(
-                side * (0.60 + 0.13 * hip + reload.gripX()),
-                -0.92 + 0.18 * raise - 0.11 * hip
+                side * (0.60 + 0.13 * hip + armDX * hip
+                        + reload.gripX()),
+                -0.92 + 0.18 * raise - 0.11 * hip + armDY * hip
                         - 0.02 * cock + reload.gripY()
                         // fix384: grip arm rides up with the dual
                         // pistol's recoil flip.
