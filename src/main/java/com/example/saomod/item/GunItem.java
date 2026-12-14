@@ -75,7 +75,7 @@ public class GunItem extends Item implements ChargeAbilityItem {
         BATTLE_RIFLE("バトルライフル", "BR", "威力重視の中〜遠距離用"),
         SHOTGUN("ショットガン", "SG", "近距離で複数ペレット同時射出"),
         SNIPER("スナイパーライフル", "SR", "遠距離狙撃用"),
-        ANTIMATERIEL("対物ライフル", "AMR", "超遠距離・最大威力（ヘカートⅡ含む）"),
+        ANTIMATERIEL("対物ライフル", "AMR", "超遠距離・最大威力（Ultima Ratio Hécate II含む）"),
         LMG("LMG（軽機関銃）", "LMG", "大容量弾倉で制圧射撃"),
         GRENADE_LAUNCHER("グレネードランチャー", "GL", "爆発する榴弾を発射"),
         LIGHTBLADE("光剣", "LB", "フォトンソード（近接）");

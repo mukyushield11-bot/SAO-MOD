@@ -1020,7 +1020,7 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
                 case "twin_wing_blade" -> "両手必須。X=武装完全支配術（攻撃↑）、発動中X=記憶解放術（ファンネル、HP3秒に1）";
                 case "frost_scale_whip" -> "右長押し=柄は手元に残り鞭の部分だけが敵に向かって伸びる長リーチ攻撃（12m）。X=記憶解放術「本来の蛇の呼び覚まし」（自動追尾で標的・ドロップを引き寄せる）";
                 case "radiant_light" -> "右長押し=マザーズロザリオ+バフ30秒。X=スーパーアカウント001:ステイシア（範囲選択してY上下）";
-                case "annihilate_ray" -> "通常攻撃不可。持つとチャージ、完了後右長押し=スーパーアカウント002:ソルス。心意中X=ヘカートⅡ化（無限・威力50）";
+                case "annihilate_ray" -> "通常攻撃不可。持つとチャージ、完了後右長押し=スーパーアカウント002:ソルス。心意中X=Ultima Ratio Hécate II化（無限・威力50）";
                 case "verduras_anima" -> "右長押し=スーパーアカウント003:テラリア（再生・攻撃↑・空きオフハンドにトーテム）";
                 case "silvary_eternity" -> "X=形状変化（剣/刀/レイピア/杖）。右長押し=形態別ソードスキル";
                 default -> "概念装備: 右長押し=武装完全支配術、発動中にX=記憶解放術";

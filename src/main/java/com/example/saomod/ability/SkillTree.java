@@ -184,7 +184,7 @@ public final class SkillTree {
                 "ユウキを倒す（ソードスキル《マザーズ・ロザリオ》開放）"),
         // fix337: 銃のとどめでエンダードラゴンを倒す。
         THE_END("the_end", "THE END",
-                "エンダードラゴンを銃で倒す（ヘカートⅡドロップ）"),
+                "エンダードラゴンを銃で倒す（Ultima Ratio Hécate IIドロップ）"),
         // fix337: 180度振り向いて後ろの敵を倒す。
         CHECK_SIX("check_six", "どんな時もチェックシックスよ",
                 "180度振り向いて後ろの敵を倒す"),
@@ -2362,7 +2362,7 @@ public final class SkillTree {
         // 損ねないよう倒したプレイヤーの足元に落とす。
         player.spawnAtLocation(new ItemStack(ModItems.HECATE_II.get()));
         player.displayClientMessage(Component.literal(
-                "ヘカートⅡをドロップした"), true);
+                "Ultima Ratio Hécate IIをドロップした"), true);
     }
 
     // fix337: 実績《どんな時もチェックシックスよ》。

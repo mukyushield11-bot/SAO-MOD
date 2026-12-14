@@ -5679,7 +5679,7 @@ public class AbilityManager {
 
     private static void handleSolusTransform(ServerPlayer player) {
         if (!Incarnation.isActive(player.getUUID())) {
-            message(player, "心意発動中のみヘカートⅡに変わる");
+            message(player, "心意発動中のみUltima Ratio Hécate IIに変わる");
             return;
         }
         ItemStack original = player.getMainHandItem().copy();
@@ -5688,7 +5688,7 @@ public class AbilityManager {
         hecate.getOrCreateTag().putBoolean(GunItem.SOLUS_TAG, true);
         hecate.getTag().putUUID("saomod_solus_owner", player.getUUID());
         player.setItemInHand(InteractionHand.MAIN_HAND, hecate);
-        message(player, "アニヒレート・レイがヘカートⅡに変わった（心意が切れるまで、無限・威力50）");
+        message(player, "アニヒレート・レイがUltima Ratio Hécate IIに変わった（心意が切れるまで、無限・威力50）");
         sound(player, SoundEvents.BEACON_POWER_SELECT, 0.9F, 1.3F);
     }
 
@@ -5739,7 +5739,7 @@ public class AbilityManager {
                     ? new ItemStack(ModItems.ANNIHILATE_RAY.get())
                     : placed ? ItemStack.EMPTY : original);
         }
-        message(player, "ヘカートⅡがアニヒレート・レイに戻った");
+        message(player, "Ultima Ratio Hécate IIがアニヒレート・レイに戻った");
     }
 
 
