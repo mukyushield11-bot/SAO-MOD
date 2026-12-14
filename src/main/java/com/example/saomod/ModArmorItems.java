@@ -47,6 +47,11 @@ import net.minecraftforge.registries.RegistryObject;
  * (tools/gen_fix411_armor_cool.py): layered pauldrons, ridged
  * breastplate with emblem medallion, faulds, poleyns, sabatons,
  * rivets and trim, in each set's colours. Ids / stats unchanged.
+ *
+ * <p>fix418 adds the Moon Scout set (helmet / chestplate /
+ * leggings / boots) from the supplied Moon-Scout.zip, textures
+ * byte-identical (icons 64x64, worn layers 128x64, one layer pair
+ * named {@code moon_scout}). Stats are placeholders.
  */
 public class ModArmorItems {
     public static final DeferredRegister<Item> ITEMS =
@@ -272,14 +277,25 @@ public class ModArmorItems {
     public static final RegistryObject<Item> CAIT_SITH_BOOTS = armor(
             new Piece("cait_sith_boots", "cait_sith", ArmorItem.Type.BOOTS, 4, 440, 0.0F));
 
-    /** All 58 pieces, for the creative tab. */
+    // ---- Moon Scout set (fix418, supplied Moon-Scout.zip) ----
+    public static final RegistryObject<Item> MOON_SCOUT_HELMET = armor(
+            new Piece("moon_scout_helmet", "moon_scout", ArmorItem.Type.HELMET, 2, 400, 0.0F));
+    public static final RegistryObject<Item> MOON_SCOUT_CHESTPLATE = armor(
+            new Piece("moon_scout_chestplate", "moon_scout", ArmorItem.Type.CHESTPLATE, 7, 520, 0.0F));
+    public static final RegistryObject<Item> MOON_SCOUT_LEGGINGS = armor(
+            new Piece("moon_scout_leggings", "moon_scout", ArmorItem.Type.LEGGINGS, 5, 460, 0.0F));
+    public static final RegistryObject<Item> MOON_SCOUT_BOOTS = armor(
+            new Piece("moon_scout_boots", "moon_scout", ArmorItem.Type.BOOTS, 4, 440, 0.0F));
+
+    /** All 62 pieces, for the creative tab. */
     public static final List<Supplier<Item>> ALL = List.of(
             BLACKWYRM_COAT, COAT_OF_MIDNIGHT, NOCTURNAL_COAT,
             PALE_RIDERS_JACKET, SILVER_CHESTGUARD, SILVERTHREAD_ARMOR,
             SNOW_WOLF_FUR_COAT, FLORITE_BELT, FAIRY_BOOTS,
             HUGINNS_CLAW, MUNINNS_TALON,
             ACADEMY_CHESTPLATE, ACADEMY_LEGGINGS, ACADEMY_BOOTS, BLACK_KNIGHT_CHESTPLATE, BLACK_KNIGHT_LEGGINGS, BLACK_KNIGHT_BOOTS, BLOOD_OATH_FEMALE_CHESTPLATE, BLOOD_OATH_FEMALE_LEGGINGS, BLOOD_OATH_FEMALE_BOOTS, BLOOD_OATH_MALE_CHESTPLATE, BLOOD_OATH_MALE_LEGGINGS, BLOOD_OATH_MALE_BOOTS, BLUE_KNIGHT_CHESTPLATE, BLUE_KNIGHT_LEGGINGS, BLUE_KNIGHT_BOOTS,
-            FUURINKAZAN_HELMET, FUURINKAZAN_CHESTPLATE, FUURINKAZAN_LEGGINGS, FUURINKAZAN_BOOTS, HOLY_DRAGON_HELMET, HOLY_DRAGON_CHESTPLATE, HOLY_DRAGON_LEGGINGS, HOLY_DRAGON_BOOTS, LAUGHING_COFFIN_HELMET, LAUGHING_COFFIN_CHESTPLATE, LAUGHING_COFFIN_LEGGINGS, LAUGHING_COFFIN_BOOTS, SYLPH_HELMET, SYLPH_CHESTPLATE, SYLPH_LEGGINGS, SYLPH_BOOTS, SALAMANDER_HELMET, SALAMANDER_CHESTPLATE, SALAMANDER_LEGGINGS, SALAMANDER_BOOTS, UNDINE_HELMET, UNDINE_CHESTPLATE, UNDINE_LEGGINGS, UNDINE_BOOTS, SPRIGGAN_HELMET, SPRIGGAN_CHESTPLATE, SPRIGGAN_LEGGINGS, SPRIGGAN_BOOTS, CAIT_SITH_HELMET, CAIT_SITH_CHESTPLATE, CAIT_SITH_LEGGINGS, CAIT_SITH_BOOTS);
+            FUURINKAZAN_HELMET, FUURINKAZAN_CHESTPLATE, FUURINKAZAN_LEGGINGS, FUURINKAZAN_BOOTS, HOLY_DRAGON_HELMET, HOLY_DRAGON_CHESTPLATE, HOLY_DRAGON_LEGGINGS, HOLY_DRAGON_BOOTS, LAUGHING_COFFIN_HELMET, LAUGHING_COFFIN_CHESTPLATE, LAUGHING_COFFIN_LEGGINGS, LAUGHING_COFFIN_BOOTS, SYLPH_HELMET, SYLPH_CHESTPLATE, SYLPH_LEGGINGS, SYLPH_BOOTS, SALAMANDER_HELMET, SALAMANDER_CHESTPLATE, SALAMANDER_LEGGINGS, SALAMANDER_BOOTS, UNDINE_HELMET, UNDINE_CHESTPLATE, UNDINE_LEGGINGS, UNDINE_BOOTS, SPRIGGAN_HELMET, SPRIGGAN_CHESTPLATE, SPRIGGAN_LEGGINGS, SPRIGGAN_BOOTS, CAIT_SITH_HELMET, CAIT_SITH_CHESTPLATE, CAIT_SITH_LEGGINGS, CAIT_SITH_BOOTS,
+            MOON_SCOUT_HELMET, MOON_SCOUT_CHESTPLATE, MOON_SCOUT_LEGGINGS, MOON_SCOUT_BOOTS);
 
     /**
      * Chest coats that ship a layer_2 (skirt over the legs) texture.
