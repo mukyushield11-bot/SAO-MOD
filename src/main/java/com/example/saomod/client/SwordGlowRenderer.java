@@ -2,9 +2,13 @@ package com.example.saomod.client;
 
 import com.example.saomod.ModSaopItems;
 import com.example.saomod.SaoMod;
+import com.example.saomod.ability.DualWield;
+import com.example.saomod.ability.SkillTree;
 import com.example.saomod.WeaponCategories;
 import com.example.saomod.item.AbilitySwordItem;
 import com.example.saomod.item.GunItem;
+import com.example.saomod.item.HammerItem;
+import com.example.saomod.item.ReturningThrowingWeaponItem;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -90,6 +94,22 @@ import org.joml.Vector3f;
  * faint motes of the blade's colour drift inward toward the weapon
  * so the charge reads clearly without being flashy. 神器 other than
  * ラディアント・ライト stay excluded (fix140).
+ *
+ * <p>fix394: ready glow. Non-NORMAL motions （走り / 空中・落下 /
+ * スニーク） fire their sword skill instantly on left-click
+ * (fix191), so there is no charge pose to light the blade -- the
+ * blade now pulses while the motion condition is met and a skill
+ * route exists, i.e. exactly when a left-click would fire it.
+ * The local player mirrors the left-click prediction
+ * (ClientSetup.motionSkillSlot: set skill learned + usable, weapon
+ * route, 神器 exclusions); other players are approximated from
+ * their synced motion + weapon, since their set skill / cooldown
+ * are not synced. フラッシング・ペネトレイター's run-up is
+ * mirrored client-side: while sprinting with a top-tier rapier
+ * the glow builds with the banked sprint distance and reaches
+ * full pulse at the required 8 m. Cooldown is not synced, so the
+ * ready pulse can show during cooldown; execution / charge glow
+ * (full strength) always win over the pulse.
  */
 @Mod.EventBusSubscriber(modid = SaoMod.MOD_ID, value = Dist.CLIENT)
 public final class SwordGlowRenderer {
@@ -111,6 +131,14 @@ public final class SwordGlowRenderer {
      *  hit 10; both 0.5 s). */
     private static final Map<Integer, long[]> SPINS = new HashMap<>();
     private static final Map<String, Integer> COLOR_CACHE = new HashMap<>();
+
+    /** fix394: client mirror of SaopSkills' フラッシング・
+     *  ペネトレイター run-up (sprint metres banked, cap 12,
+     *  required 8), entityId -> [banked, lastX, lastZ]. */
+    private static final Map<Integer, double[]> RUNUP = new HashMap<>();
+    private static final Set<String> RUNUP_RAPIERS = Set.of(
+            "chivalric_rapier", "wintry_stroke", "netherite_rapier");
+    private static final double RUNUP_REQUIRED = 8.0;
     private static Object lastLevel;
 
     /** ModNetwork.SkillGlowPacket: a skill just activated server-side. */
@@ -153,6 +181,7 @@ public final class SwordGlowRenderer {
     public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
         GLOWS.clear();
         SPINS.clear();
+        RUNUP.clear();
         lastLevel = null;
     }
 
@@ -256,6 +285,10 @@ public final class SwordGlowRenderer {
         if (mc.level == null || mc.isPaused()) {
             return;
         }
+        // fix394: bank / decay the run-up mirror for every player.
+        for (Player player : mc.level.players()) {
+            trackRunup(player);
+        }
         for (Player player : mc.level.players()) {
             if (!player.isAlive() || !player.isUsingItem()
                     || player.getUsedItemHand()
@@ -303,6 +336,7 @@ public final class SwordGlowRenderer {
             lastLevel = mc.level;
             GLOWS.clear();
             SPINS.clear();
+            RUNUP.clear();
             SPIN_POSE_PUSHED.clear();
         }
     }
@@ -387,7 +421,210 @@ public final class SwordGlowRenderer {
                     0.0F, 1.0F);
             best = Math.max(best, 0.35F + 0.65F * ramp);
         }
+        // fix394: ready glow -- the motion condition for a
+        // left-click sword skill is met right now.
+        best = Math.max(best, readyIntensity(mc, entity, hand));
         return best;
+    }
+
+    /** fix394: track the フラッシング・ペネトレイター run-up the
+     *  same way the server does (SaopSkills.onRapierRunupTick):
+     *  sprint distance banked while holding a top-tier rapier,
+     *  fast decay when neither sprinting nor charging. */
+    private static void trackRunup(Player player) {
+        double[] state = RUNUP.get(player.getId());
+        String path = itemId(player.getMainHandItem());
+        path = path.substring(path.indexOf(':') + 1);
+        if (!player.isAlive() || !RUNUP_RAPIERS.contains(path)) {
+            RUNUP.remove(player.getId());
+            return;
+        }
+        double banked = state == null ? 0.0 : state[0];
+        if (player.isSprinting() && state != null) {
+            double dx = player.getX() - state[1];
+            double dz = player.getZ() - state[2];
+            banked = Math.min(RUNUP_REQUIRED * 1.5,
+                    banked + Math.sqrt(dx * dx + dz * dz));
+        } else if (!player.isUsingItem()) {
+            banked = Math.max(0.0, banked - 0.4);
+        }
+        RUNUP.put(player.getId(),
+                new double[] {banked, player.getX(), player.getZ()});
+    }
+
+    /**
+     * fix394: pulsing ready glow while a non-NORMAL motion
+     * （走り / 空中・落下 / スニーク） makes a left-click fire a
+     * sword skill. Main hand always; the off hand too when dual
+     * wielding (both blades are the skill). -1 when not ready.
+     */
+    private static float readyIntensity(Minecraft mc,
+                                        LivingEntity entity,
+                                        InteractionHand hand) {
+        if (!(entity instanceof Player player) || !player.isAlive()
+                || player.isSpectator() || player.isUsingItem()
+                || mc.level == null) {
+            return -1.0F;
+        }
+        ItemStack stack = player.getItemInHand(hand);
+        if (!chargeGlows(stack)) {
+            return -1.0F;
+        }
+        SkillTree.MotionSlot slot = SkillTree.motionOf(player);
+        if (slot == SkillTree.MotionSlot.NORMAL) {
+            return -1.0F;
+        }
+        if (hand == InteractionHand.OFF_HAND
+                && !DualWield.isDualWielding(player)) {
+            return -1.0F;
+        }
+        if (player == mc.player) {
+            if (!localRouteExists(mc, slot)) {
+                return -1.0F;
+            }
+        } else if (!otherPlayerReady(player, slot)) {
+            return -1.0F;
+        }
+        double now = mc.level.getGameTime() + mc.getFrameTime();
+        float pulse = 0.68F + 0.17F * Mth.sin(
+                (float) (now * Math.PI * 2.0 / 16.0));
+        // フラッシング・ペネトレイター: while sprinting, the glow
+        // builds with the banked run-up and only reaches the full
+        // ready pulse once the 8 m condition is actually met
+        // (unless a set skill would fire instead, local player).
+        String path = itemId(player.getMainHandItem());
+        path = path.substring(path.indexOf(':') + 1);
+        if (slot == SkillTree.MotionSlot.SPRINT
+                && RUNUP_RAPIERS.contains(path)
+                && !setSkillWouldFire(mc, player, slot)) {
+            double[] state = RUNUP.get(player.getId());
+            double banked = state == null ? 0.0 : state[0];
+            float ratio = (float) Mth.clamp(
+                    banked / RUNUP_REQUIRED, 0.0, 1.0);
+            return pulse * (0.30F + 0.70F * ratio);
+        }
+        return pulse;
+    }
+
+    /**
+     * fix394: mirror of ClientSetup.motionSkillSlot (the left-click
+     * prediction) minus its screen / item-use checks, which the
+     * caller already handled: true when a left-click right now
+     * would fire a sword skill for this motion slot. Kept in this
+     * file so the ready glow does not need to touch ClientSetup.
+     */
+    private static boolean localRouteExists(
+            Minecraft mc, SkillTree.MotionSlot slot) {
+        Player player = mc.player;
+        ItemStack stack = player.getMainHandItem();
+        if (stack.getItem() instanceof HammerItem
+                || stack.getItem()
+                        instanceof ReturningThrowingWeaponItem) {
+            return false; // 鍛冶撃 charge / throwing keep their inputs
+        }
+        if (DualWield.isStarburstPair(player)) {
+            return true;
+        }
+        String id = itemId(stack);
+        String path = id.substring(id.indexOf(':') + 1);
+        boolean saomod = id.startsWith(SaoMod.MOD_ID + ":");
+        if (saomod && ("radiant_light".equals(path)
+                || "silvary_eternity".equals(path))) {
+            return true;
+        }
+        if (saomod && "night_sky_sword".equals(path)) {
+            return slot == SkillTree.MotionSlot.SNEAK;
+        }
+        if (WeaponCategories.isShinkiNoGlow(stack)) {
+            return false; // 神器 arts stay on right-hold / X
+        }
+        if (setSkillWouldFire(mc, player, slot)) {
+            return true;
+        }
+        if (com.example.saomod.ability.SwordSkill.assigned(stack)
+                != null) {
+            return true;
+        }
+        if (saomod && ("macuahuitl".equals(path)
+                || "lambent_light".equals(path)
+                || "sweep_saber".equals(path)
+                || ("liberator_sword".equals(path)
+                        && player.getOffhandItem().is(
+                                ModSaopItems.LIBERATOR_SHIELD.get())))) {
+            return true;
+        }
+        if (stack.getItem() instanceof GunItem gun
+                && gun.gunClass() == GunItem.GunClass.LIGHTBLADE) {
+            return true;
+        }
+        if (saomod) {
+            String category = ModSaopItems.CATEGORY.get(path);
+            if (category != null) {
+                return switch (category) {
+                    case "SWORD", "RAPIER", "DAGGER", "KNIFE",
+                            "CURVED", "KATANA", "GREATSWORD", "AXE",
+                            "LANCE", "SCYTHE" -> true;
+                    default -> false;
+                };
+            }
+            return false;
+        }
+        return Set.of("wooden_sword", "stone_sword", "iron_sword",
+                "diamond_sword", "netherite_sword").contains(path);
+    }
+
+    /** fix394: local player has a usable set skill for this slot,
+     *  so the left-click fires that, not the weapon's own skill. */
+    private static boolean setSkillWouldFire(
+            Minecraft mc, Player player, SkillTree.MotionSlot slot) {
+        if (player != mc.player) {
+            return false; // unknown for other players
+        }
+        com.example.saomod.ability.SwordSkill set =
+                SkillClientState.setSkill(slot);
+        if (set == null || !(player.isCreative()
+                || SkillClientState.isLearned(set))) {
+            return false;
+        }
+        if (set.category
+                == com.example.saomod.ability.SwordSkill.Category
+                        .DUAL_WIELD) {
+            return DualWield.isDualWielding(player)
+                    && (player.isCreative()
+                            || SkillClientState.hasUnique(
+                                    SkillTree.UniqueSkill.DUAL_WIELD));
+        }
+        return SkillTree.canUseWithHeld(player, set);
+    }
+
+    /** fix394: other players' set skill / cooldown are not synced,
+     *  so approximate from motion + weapon route (mirrors the
+     *  weapon-side half of ClientSetup.motionSkillSlot). */
+    private static boolean otherPlayerReady(
+            Player player, SkillTree.MotionSlot slot) {
+        ItemStack stack = player.getMainHandItem();
+        String id = itemId(stack);
+        String path = id.substring(id.indexOf(':') + 1);
+        if (path.equals("night_sky_sword")) {
+            return slot == SkillTree.MotionSlot.SNEAK;
+        }
+        if (WeaponCategories.isShinkiNoGlow(stack)
+                && !path.equals("radiant_light")
+                && !path.equals("silvary_eternity")) {
+            return false;
+        }
+        String category = ModSaopItems.CATEGORY.get(path);
+        if (category != null) {
+            return switch (category) {
+                case "SWORD", "RAPIER", "DAGGER", "KNIFE", "CURVED",
+                        "KATANA", "GREATSWORD", "AXE", "LANCE",
+                        "SCYTHE" -> true;
+                default -> false; // HAMMER keeps its charge input
+            };
+        }
+        // ラディアント・ライト / 光剣 / バニラ剣 / ユニーク剣 etc.:
+        // chargeGlows already encodes which of these have a skill.
+        return chargeGlows(stack);
     }
 
     // ------------------------------------------------------------ colour
