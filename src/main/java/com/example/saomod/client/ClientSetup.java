@@ -813,16 +813,6 @@ public class ClientSetup {
             ItemProperties.register(ModItems.HECATE_II.get(), skin,
                     (stack, level, entity, seed) ->
                             GunSkin.of(stack).ordinal());
-            // fix452: 走行中だけ銃を簡略表示(小部品を落とした
-            // *_3d_simple モデル)。テクスチャ/スキン/位置は通常と同一。
-            ResourceLocation sprintSimple =
-                    new ResourceLocation(SaoMod.MOD_ID, "sprint_simple");
-            for (RegistryObject<Item> gun : ModGunItems.ALL_GUNS) {
-                ItemProperties.register(gun.get(), sprintSimple,
-                        ClientSetup::sprintSimplePredicate);
-            }
-            ItemProperties.register(ModItems.HECATE_II.get(), sprintSimple,
-                    ClientSetup::sprintSimplePredicate);
             // fix18: concept/base swords held in ModItems.
             for (RegistryObject<Item> sword : java.util.List.of(
                     ModItems.NIGHT_SKY_SWORD, ModItems.BLUE_ROSE_SWORD,
@@ -1006,20 +996,6 @@ public class ClientSetup {
             return 0.0F;
         }
         return entity != null
-                && (entity.getMainHandItem() == stack
-                        || entity.getOffhandItem() == stack)
-                ? 1.0F : 0.0F;
-    }
-
-    /** fix452: 1 while the holder is sprinting with this stack in a
-     *  hand (guns swap to the simplified *_3d_simple model only then). */
-    private static float sprintSimplePredicate(ItemStack stack,
-                                       net.minecraft.client.multiplayer.ClientLevel level,
-                                       LivingEntity entity, int seed) {
-        if (renderingGui) {
-            return 0.0F;
-        }
-        return entity != null && entity.isSprinting()
                 && (entity.getMainHandItem() == stack
                         || entity.getOffhandItem() == stack)
                 ? 1.0F : 0.0F;
