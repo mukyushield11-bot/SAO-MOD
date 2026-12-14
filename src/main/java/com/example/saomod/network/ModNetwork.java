@@ -80,8 +80,10 @@ public class ModNetwork {
     // decode changed, so the protocol is bumped again.
     // fix317: OpenGgoPacket carries a skillOnly flag (sword-skill
     // set moved into the Customize frame); decode changed.
+    // fix348: OpenRobotShopPacket + RobotBuyPacket appended last
+    // (お手伝いロボット card-wall weapon shop); protocol bumped.
     private static final String PROTOCOL_VERSION =
-            "35-customize1";
+            "36-robotshop1";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(SaoMod.MOD_ID, "main"),
             () -> PROTOCOL_VERSION,
@@ -201,6 +203,17 @@ public class ModNetwork {
                 GgoUnlockSyncPacket::decode,
                 GgoUnlockSyncPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        // fix348: お手伝いロボット card-wall shop (open + buy).
+        CHANNEL.registerMessage(nextId++, OpenRobotShopPacket.class,
+                OpenRobotShopPacket::encode,
+                OpenRobotShopPacket::decode,
+                OpenRobotShopPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(nextId++, RobotBuyPacket.class,
+                RobotBuyPacket::encode,
+                RobotBuyPacket::decode,
+                RobotBuyPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
     }
 
     /** Sent when the player presses the ability key (default X = 記憶解放術
@@ -1288,6 +1301,75 @@ public class ModNetwork {
                 }
             }
             return false;
+        }
+    }
+
+    /** fix348: server -> client, open the お手伝いロボット
+     *  card-wall weapon shop for the robot with this entity id. */
+    public static class OpenRobotShopPacket {
+        private final int entityId;
+
+        public OpenRobotShopPacket(int entityId) {
+            this.entityId = entityId;
+        }
+
+        public static void encode(OpenRobotShopPacket packet,
+                                  FriendlyByteBuf buf) {
+            buf.writeVarInt(packet.entityId);
+        }
+
+        public static OpenRobotShopPacket decode(FriendlyByteBuf buf) {
+            return new OpenRobotShopPacket(buf.readVarInt());
+        }
+
+        public static void handle(OpenRobotShopPacket packet,
+                                  Supplier<NetworkEvent.Context> ctxSupplier) {
+            NetworkEvent.Context ctx = ctxSupplier.get();
+            ctx.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+                    () -> () -> com.example.saomod.client
+                            .ClientPacketHandlers
+                            .openRobotShop(packet.entityId)));
+            ctx.setPacketHandled(true);
+        }
+    }
+
+    /** fix348: client -> server, buy catalog index from the robot
+     *  (index -1 = shop screen closed, release the robot). The
+     *  server re-validates robot kind / trading player / distance /
+     *  credits in GgoMerchantEntity.buyWeapon. */
+    public static class RobotBuyPacket {
+        private final int entityId;
+        private final int index;
+
+        public RobotBuyPacket(int entityId, int index) {
+            this.entityId = entityId;
+            this.index = index;
+        }
+
+        public static void encode(RobotBuyPacket packet,
+                                  FriendlyByteBuf buf) {
+            buf.writeVarInt(packet.entityId);
+            buf.writeVarInt(packet.index);
+        }
+
+        public static RobotBuyPacket decode(FriendlyByteBuf buf) {
+            return new RobotBuyPacket(buf.readVarInt(),
+                    buf.readVarInt());
+        }
+
+        public static void handle(RobotBuyPacket packet,
+                                  Supplier<NetworkEvent.Context> ctxSupplier) {
+            NetworkEvent.Context ctx = ctxSupplier.get();
+            ctx.enqueueWork(() -> {
+                ServerPlayer player = ctx.getSender();
+                if (player != null
+                        && player.level().getEntity(packet.entityId)
+                                instanceof com.example.saomod.entity
+                                        .GgoMerchantEntity robot) {
+                    robot.buyWeapon(player, packet.index);
+                }
+            });
+            ctx.setPacketHandled(true);
         }
     }
 }

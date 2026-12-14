@@ -18,6 +18,11 @@ public final class ClientPacketHandlers {
         Minecraft.getInstance().setScreen(new RaceSelectScreen());
     }
 
+    /** fix348: お手伝いロボット card-wall weapon shop. */
+    public static void openRobotShop(int entityId) {
+        Minecraft.getInstance().setScreen(new RobotShopScreen(entityId));
+    }
+
     /** fix194: transfer-gate floor-select screen. */
     public static void openGateSelect(int unlocked, int current,
                                       String[] names, boolean creative) {

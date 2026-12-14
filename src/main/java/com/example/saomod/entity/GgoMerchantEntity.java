@@ -25,6 +25,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
+import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.item.trading.Merchant;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -45,11 +46,16 @@ import net.minecraftforge.registries.RegistryObject;
  *
  * <p>Peaceful, invulnerable, never despawns, and stays at its counter
  * (no stroll goal) so shops cannot empty out.
+ *
+ * <p>fix347: ROBOT （お手伝いロボット) is the wandering kind -- a few
+ * spawn around the 総督府 merchants (SaoNpcPlacement) and stroll
+ * around the shop area; talking to one opens the same weapon list
+ * as the WEAPON merchant.
  */
 public class GgoMerchantEntity extends PathfinderMob implements Merchant {
 
     public enum Kind {
-        WEAPON, AMMO, ITEM;
+        WEAPON, AMMO, ITEM, ROBOT;
 
         public String id() {
             return name().toLowerCase(Locale.ROOT);
@@ -111,18 +117,37 @@ public class GgoMerchantEntity extends PathfinderMob implements Merchant {
     }
 
     private void refreshHeldItem() {
-        Item held = switch (kind()) {
-            case WEAPON -> ModGunItems.AK47.get();
-            case AMMO -> ModGunItems.AMMO_556.get();
-            case ITEM -> ModItems.CREDIT.get();
+        // fix347: the helper robot keeps its hands free.
+        ItemStack held = switch (kind()) {
+            case WEAPON -> new ItemStack(ModGunItems.AK47.get());
+            case AMMO -> new ItemStack(ModGunItems.AMMO_556.get());
+            case ITEM -> new ItemStack(ModItems.CREDIT.get());
+            case ROBOT -> ItemStack.EMPTY;
         };
-        setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(held));
+        setItemSlot(EquipmentSlot.MAINHAND, held);
         setDropChance(EquipmentSlot.MAINHAND, 0.0F);
     }
 
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
+        // fix347: only the helper robot wanders (around its home
+        // restriction by the merchants); counter kinds never stroll.
+        // It also stops while a player is trading with it.
+        goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(
+                this, 0.85) {
+            @Override
+            public boolean canUse() {
+                return kind() == Kind.ROBOT && tradingPlayer == null
+                        && super.canUse();
+            }
+
+            @Override
+            public boolean canContinueToUse() {
+                return kind() == Kind.ROBOT && tradingPlayer == null
+                        && super.canContinueToUse();
+            }
+        });
         goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 10.0F));
         goalSelector.addGoal(7, new RandomLookAroundGoal(this));
     }
@@ -143,12 +168,114 @@ public class GgoMerchantEntity extends PathfinderMob implements Merchant {
         }
         if (isAlive() && tradingPlayer == null) {
             getLookControl().setLookAt(player, 30.0F, 30.0F);
+            getNavigation().stop();
             setTradingPlayer(player);
-            openTradingScreen(player, getName(), 1);
-            playSound(SoundEvents.VILLAGER_TRADE, 0.8F, 1.0F);
+            if (kind() == Kind.ROBOT
+                    && player instanceof net.minecraft.server.level
+                            .ServerPlayer serverPlayer) {
+                // fix348: the robot opens the card-wall shop screen
+                // (reference image) instead of the vanilla merchant
+                // screen; counter merchants keep vanilla trading.
+                com.example.saomod.network.ModNetwork.CHANNEL.send(
+                        net.minecraftforge.network.PacketDistributor
+                                .PLAYER.with(() -> serverPlayer),
+                        new com.example.saomod.network.ModNetwork
+                                .OpenRobotShopPacket(getId()));
+            } else {
+                openTradingScreen(player, getName(), 1);
+            }
+            playSound(kind() == Kind.ROBOT
+                    ? SoundEvents.NOTE_BLOCK_BELL.value()
+                    : SoundEvents.VILLAGER_TRADE, 0.8F, 1.4F);
             return InteractionResult.CONSUME;
         }
         return InteractionResult.PASS;
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        // fix348: release a stale trading player (disconnect / death /
+        // walked away from the card-wall shop) so the robot wanders
+        // and can serve the next player.
+        if (!level().isClientSide && tradingPlayer != null
+                && (!tradingPlayer.isAlive()
+                        || tradingPlayer.isRemoved()
+                        || distanceToSqr(tradingPlayer) > 16.0 * 16.0)) {
+            tradingPlayer = null;
+        }
+    }
+
+    /** fix348: one weapon on the robot's card wall. */
+    public record WeaponOffer(Item item, int price) {
+    }
+
+    /** fix348: the weapon list shared by the WEAPON merchant offers
+     *  and the robot card-wall screen, grouped by gun category. */
+    public static java.util.List<WeaponOffer> weaponCatalog() {
+        java.util.List<WeaponOffer> catalog = new java.util.ArrayList<>();
+        for (RegistryObject<Item> obj : ModGunItems.gunsByCategory()) {
+            Item item = obj.get();
+            int price = item instanceof GunItem gun
+                    ? gunPrice(gun) : 24;
+            catalog.add(new WeaponOffer(item, price));
+        }
+        // ヘカートⅡ: アニヒレート・レイ material; the 総督府 is
+        // its acquisition route.
+        catalog.add(new WeaponOffer(ModItems.HECATE_II.get(), 64));
+        return catalog;
+    }
+
+    /** fix348: server-side purchase from the robot card wall.
+     *  index -1 = screen closed (release the robot). */
+    public void buyWeapon(net.minecraft.server.level.ServerPlayer player,
+                          int index) {
+        if (kind() != Kind.ROBOT || tradingPlayer != player) {
+            return;
+        }
+        if (index < 0) {
+            tradingPlayer = null;
+            return;
+        }
+        java.util.List<WeaponOffer> catalog = weaponCatalog();
+        if (index >= catalog.size()
+                || distanceToSqr(player) > 12.0 * 12.0) {
+            return;
+        }
+        WeaponOffer offer = catalog.get(index);
+        if (!player.isCreative()) {
+            int credits = 0;
+            for (ItemStack stack : player.getInventory().items) {
+                if (stack.is(ModItems.CREDIT.get())) {
+                    credits += stack.getCount();
+                }
+            }
+            if (credits < offer.price()) {
+                player.displayClientMessage(Component.literal(
+                        "クレジットが足りない（必要 "
+                                + offer.price() + "）"), true);
+                playSound(SoundEvents.VILLAGER_NO, 0.8F, 1.4F);
+                return;
+            }
+            int left = offer.price();
+            for (ItemStack stack : player.getInventory().items) {
+                if (left <= 0) {
+                    break;
+                }
+                if (stack.is(ModItems.CREDIT.get())) {
+                    int take = Math.min(left, stack.getCount());
+                    stack.shrink(take);
+                    left -= take;
+                }
+            }
+        }
+        ItemStack bought = new ItemStack(offer.item());
+        if (!player.getInventory().add(bought)) {
+            player.drop(bought, false);
+        }
+        playSound(SoundEvents.IRON_GOLEM_REPAIR, 0.8F, 1.4F);
+        player.displayClientMessage(Component.literal(
+                bought.getHoverName().getString() + " を購入した"), true);
     }
 
     @Override
@@ -204,15 +331,18 @@ public class GgoMerchantEntity extends PathfinderMob implements Merchant {
 
     @Override
     public void notifyTrade(MerchantOffer offer) {
-        playSound(SoundEvents.VILLAGER_YES, 0.8F, 1.0F);
+        playSound(kind() == Kind.ROBOT
+                ? SoundEvents.IRON_GOLEM_REPAIR
+                : SoundEvents.VILLAGER_YES, 0.8F, 1.4F);
     }
 
     @Override
     public void notifyTradeUpdated(ItemStack stack) {
         if (!level().isClientSide
-                && getAmbientSound() != null
                 && random.nextInt(5) == 0) {
-            playSound(SoundEvents.VILLAGER_TRADE, 0.8F, 1.0F);
+            playSound(kind() == Kind.ROBOT
+                    ? SoundEvents.NOTE_BLOCK_BELL.value()
+                    : SoundEvents.VILLAGER_TRADE, 0.8F, 1.4F);
         }
     }
 
@@ -232,7 +362,9 @@ public class GgoMerchantEntity extends PathfinderMob implements Merchant {
 
     @Override
     public SoundEvent getNotifyTradeSound() {
-        return SoundEvents.VILLAGER_YES;
+        return kind() == Kind.ROBOT
+                ? SoundEvents.IRON_GOLEM_REPAIR
+                : SoundEvents.VILLAGER_YES;
     }
 
     @Override
@@ -240,20 +372,25 @@ public class GgoMerchantEntity extends PathfinderMob implements Merchant {
         return level().isClientSide;
     }
 
+    @Nullable
     @Override
     protected SoundEvent getAmbientSound() {
-        return SoundEvents.VILLAGER_AMBIENT;
+        // fix347: the robot is quiet apart from its trade chime.
+        return kind() == Kind.ROBOT ? null
+                : SoundEvents.VILLAGER_AMBIENT;
     }
 
     @Override
     protected SoundEvent getHurtSound(
             net.minecraft.world.damagesource.DamageSource source) {
-        return SoundEvents.VILLAGER_HURT;
+        return kind() == Kind.ROBOT ? SoundEvents.IRON_GOLEM_HURT
+                : SoundEvents.VILLAGER_HURT;
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        return SoundEvents.VILLAGER_DEATH;
+        return kind() == Kind.ROBOT ? SoundEvents.IRON_GOLEM_DEATH
+                : SoundEvents.VILLAGER_DEATH;
     }
 
     // ------------------------------------------------------------ offers
@@ -290,18 +427,12 @@ public class GgoMerchantEntity extends PathfinderMob implements Merchant {
     private static MerchantOffers buildOffers(Kind kind) {
         MerchantOffers offers = new MerchantOffers();
         switch (kind) {
-            case WEAPON -> {
+            case WEAPON, ROBOT -> {
                 // fix258: offers grouped by gun category.
-                for (RegistryObject<Item> obj
-                        : ModGunItems.gunsByCategory()) {
-                    Item item = obj.get();
-                    int price = item instanceof GunItem gun
-                            ? gunPrice(gun) : 24;
-                    offers.add(sell(item, 1, price));
+                // fix348: shared with the robot card-wall screen.
+                for (WeaponOffer offer : weaponCatalog()) {
+                    offers.add(sell(offer.item(), 1, offer.price()));
                 }
-                // ヘカートⅡ: アニヒレート・レイ material, previously
-                // creative-only; the 総督府 is its acquisition route.
-                offers.add(sell(ModItems.HECATE_II.get(), 1, 64));
             }
             case AMMO -> {
                 for (RegistryObject<Item> obj : ModGunItems.ALL_AMMO) {
