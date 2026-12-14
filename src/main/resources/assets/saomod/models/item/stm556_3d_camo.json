@@ -1,0 +1,7 @@
+{
+  "parent": "saomod:item/stm556_3d",
+  "textures": {
+    "all": "saomod:item/skin/camo",
+    "particle": "saomod:item/skin/camo"
+  }
+}

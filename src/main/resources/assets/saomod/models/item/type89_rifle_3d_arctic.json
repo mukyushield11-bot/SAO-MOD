@@ -1,0 +1,7 @@
+{
+  "parent": "saomod:item/type89_rifle_3d",
+  "textures": {
+    "all": "saomod:item/skin/arctic",
+    "particle": "saomod:item/skin/arctic"
+  }
+}

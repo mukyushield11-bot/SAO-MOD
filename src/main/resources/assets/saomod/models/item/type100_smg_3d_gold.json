@@ -1,0 +1,7 @@
+{
+  "parent": "saomod:item/type100_smg_3d",
+  "textures": {
+    "all": "saomod:item/skin/gold",
+    "particle": "saomod:item/skin/gold"
+  }
+}
