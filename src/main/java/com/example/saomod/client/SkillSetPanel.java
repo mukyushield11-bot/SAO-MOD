@@ -31,7 +31,14 @@ import net.minecraft.world.item.ItemStack;
  * bar under the centre box has ◀ ▶ arrows that choose among
  * the skills already set in the left motion slots, and the
  * centre shows that slot's skill image (sword + motion
- * lines) and name. Drawn in the
+ * lines) and name. fix321: the selector bar shows the
+ * slot and the name of the sword skill set in it
+ * (「通常 《ソニックリープ》」), not a position count
+ * (「通常 1/2」ではなく、通常に入れてるソードスキルの
+ * 名前表示). The left slots are icon boxes holding the
+ * set skill's icon, with the motion name under each box
+ * (左アイコンセット、下に操作名; sketch
+ * image-d2e648da.png). Drawn in the
  * Customize black/blue palette; server validation is the
  * existing SkillSetPacket path.
  */
@@ -51,17 +58,24 @@ public class SkillSetPanel {
     public static final int X = 14, Y = 28, W = 352, H = 136;
     // Sketch layout: 2x2 motion chips left, sword centre,
     // skill icons right.
-    private static final int CHIP_X = 20, CHIP_Y = 50;
-    private static final int CHIP_W = 54, CHIP_H = 32, CHIP_GAP = 4;
+    // fix321: left slots are icon boxes (set skill icon)
+    // with the motion name under each box.
+    private static final int CHIP_X = 20, CHIP_Y = 44;
+    private static final int CHIP_W = 54, CHIP_H = 40, CHIP_GAP = 4;
+    private static final int CHIP_ICON = 26;
     private static final int SWORD_X = 140, SWORD_Y = 44;
     private static final int SWORD_W = 68, SWORD_H = 88;
     private static final int ICON = 20, ICON_COLS = 7, ICON_ROWS = 3;
     private static final int ICON_X = 222, ICON_Y = 58;
     // fix319: selector bar under the centre box (sketch
-    // image-34500330.png): ◀ [slot 《skill》 n/m] ▶, choosing
+    // image-34500330.png): ◀ [slot 《skill》] ▶, choosing
     // among the skills set in the left motion slots only.
+    // fix321: wider than the centre box so the set skill's
+    // name fits (no n/m count).
     private static final int SEL_Y = SWORD_Y + SWORD_H + 2;
     private static final int SEL_H = 12, ARROW_W = 12;
+    private static final int SEL_X = SWORD_X - 32;
+    private static final int SEL_W = SWORD_W + 64;
 
     private final Font font;
     /** Skill being dragged (from the tray or a set chip). */
@@ -188,8 +202,8 @@ public class SkillSetPanel {
     }
 
     private boolean arrowAt(double rx, double ry, int dir) {
-        int ax = dir < 0 ? SWORD_X - ARROW_W - 2
-                : SWORD_X + SWORD_W + 2;
+        int ax = dir < 0 ? SEL_X - ARROW_W - 2
+                : SEL_X + SEL_W + 2;
         return rx >= ax && rx < ax + ARROW_W
                 && ry >= SEL_Y && ry < SEL_Y + SEL_H;
     }
@@ -313,7 +327,9 @@ public class SkillSetPanel {
         g.drawString(font, hint, x + W - 8 - font.width(hint),
                 y + 5, TEXT_DIM, false);
 
-        // Motion-slot chips, 2x2 on the left (sketch layout).
+        // Motion slots, 2x2 on the left: icon box holding
+        // the set skill's icon, motion name under the box
+        // (fix321, sketch image-d2e648da.png).
         SkillTree.MotionSlot shownSlot = previewSlot();
         for (SkillTree.MotionSlot slot : SkillTree.MotionSlot.values()) {
             int cx = leftPos + chipX(slot);
@@ -326,21 +342,45 @@ public class SkillSetPanel {
             if (slot == dragFromSlot && dragMoved) {
                 set = null; // preview as 空き while dragged out
             }
-            g.fill(cx, cy, cx + CHIP_W, cy + CHIP_H,
-                    dropTarget ? 0xD81E9BD8
-                            : hover ? 0xAA1E3A4A : 0x66141D24);
             boolean shown = slot == shownSlot;
-            frame(g, cx, cy, CHIP_W, CHIP_H,
-                    dropTarget || hover ? FRAME
-                            : shown ? GOLD : FRAME_DIM,
-                    dropTarget || shown ? 2 : 1);
-            if (shown) {
-                g.drawString(font, "▶", cx + 3, cy + 3, GOLD, false);
+            int ix = cx + (CHIP_W - CHIP_ICON) / 2;
+            if (set != null) {
+                drawSkillIcon(g, set, ix, cy, hover || dropTarget,
+                        shown, CHIP_ICON);
+                if (dropTarget || shown) {
+                    frame(g, ix, cy, CHIP_ICON, CHIP_ICON,
+                            dropTarget ? FRAME : GOLD, 2);
+                }
+            } else {
+                g.fill(ix, cy, ix + CHIP_ICON, cy + CHIP_ICON,
+                        dropTarget ? 0xD81E9BD8
+                                : hover ? 0xAA1E3A4A : 0x66141D24);
+                frame(g, ix, cy, CHIP_ICON, CHIP_ICON,
+                        dropTarget || hover ? FRAME : FRAME_DIM,
+                        dropTarget ? 2 : 1);
+                drawCentered(g, "○", ix + CHIP_ICON / 2,
+                        cy + CHIP_ICON / 2 - 4, TEXT_DIM);
             }
-            drawCentered(g, slot.label, cx + CHIP_W / 2, cy + 5, TEXT);
-            drawCentered(g, set == null ? "○ 空き" : "● セット中",
-                    cx + CHIP_W / 2, cy + 17,
-                    set == null ? TEXT_DIM : GOLD);
+            // While dragging a set icon, other boxes say 移動
+            // so reset vs move is obvious (fix321).
+            if (dragFromSlot != null && dragMoved
+                    && slot != dragFromSlot) {
+                frame(g, ix, cy, CHIP_ICON, CHIP_ICON, FRAME, 2);
+                g.fill(ix, cy + CHIP_ICON - 10, ix + CHIP_ICON,
+                        cy + CHIP_ICON, 0xD81E9BD8);
+                drawCentered(g, "⇄移動", ix + CHIP_ICON / 2,
+                        cy + CHIP_ICON - 9, TEXT);
+            }
+            if (slot == dragFromSlot && dragMoved && hover) {
+                g.fill(ix, cy + CHIP_ICON - 10, ix + CHIP_ICON,
+                        cy + CHIP_ICON, 0xD83A4A54);
+                drawCentered(g, "取消", ix + CHIP_ICON / 2,
+                        cy + CHIP_ICON - 9, TEXT);
+            }
+            // Motion name under the icon box.
+            drawCentered(g, (shown ? "▶ " : "") + slot.label,
+                    cx + CHIP_W / 2, cy + CHIP_ICON + 3,
+                    shown ? GOLD : set == null ? TEXT_DIM : TEXT);
         }
 
         // Centre box: the sword large with the skill image of
@@ -392,13 +432,15 @@ public class SkillSetPanel {
         }
 
         // fix319 selector bar under the centre box:
-        // ◀ [slot 《skill》 n/m] ▶ (sketch image-34500330.png).
-        List<SkillTree.MotionSlot> setList = setSlots();
+        // ◀ [slot 《skill》] ▶ (sketch image-34500330.png).
+        // fix321: the bar names the sword skill set in the
+        // shown slot (e.g. 通常 《ソニックリープ》), not
+        // a position count like 通常 1/2.
         int selY = topPos + SEL_Y;
-        boolean anySet = !setList.isEmpty();
+        boolean anySet = shownSlot != null && preview != null;
         for (int dir = -1; dir <= 1; dir += 2) {
-            int ax = leftPos + (dir < 0 ? SWORD_X - ARROW_W - 2
-                    : SWORD_X + SWORD_W + 2);
+            int ax = leftPos + (dir < 0 ? SEL_X - ARROW_W - 2
+                    : SEL_X + SEL_W + 2);
             boolean hover = mouseX >= ax && mouseX < ax + ARROW_W
                     && mouseY >= selY && mouseY < selY + SEL_H;
             g.fill(ax, selY, ax + ARROW_W, selY + SEL_H,
@@ -408,13 +450,15 @@ public class SkillSetPanel {
             drawCentered(g, dir < 0 ? "◀" : "▶", ax + ARROW_W / 2,
                     selY + 2, anySet ? TEXT : TEXT_DIM);
         }
-        g.fill(bx, selY, bx + SWORD_W, selY + SEL_H, 0xC8141D24);
-        frame(g, bx, selY, SWORD_W, SEL_H, FRAME_DIM, 1);
+        int selX = leftPos + SEL_X;
+        g.fill(selX, selY, selX + SEL_W, selY + SEL_H, 0xC8141D24);
+        frame(g, selX, selY, SEL_W, SEL_H, FRAME_DIM, 1);
         String selText = !anySet ? "未セット"
-                : shownSlot.label + " "
-                        + (setList.indexOf(shownSlot) + 1)
-                        + "/" + setList.size();
-        drawCentered(g, selText, bx + SWORD_W / 2, selY + 2,
+                : shownSlot.label + " 《" + preview.displayName + "》";
+        if (font.width(selText) > SEL_W - 6) {
+            selText = font.plainSubstrByWidth(selText, SEL_W - 12) + "…";
+        }
+        drawCentered(g, selText, selX + SEL_W / 2, selY + 2,
                 anySet ? GOLD : TEXT_DIM);
 
         // Learned-skill icon tray on the right.
@@ -445,13 +489,28 @@ public class SkillSetPanel {
             drawSkillIcon(g, skill, ix, iy, hover,
                     skill == selectedSkill);
         }
-        drawCentered(g,
-                "セット中クリック／外へドラッグ: リセット　"
-                        + "他の枠へドラッグ: 移動",
-                x + W / 2, y + H - 11, TEXT_DIM);
+        // fix321: while dragging, the bottom strip spells
+        // out what releasing here does (移動 / リセット /
+        // 取消 / セット), coloured by outcome.
+        SkillTree.MotionSlot dragTarget = dragSkill == null ? null
+                : chipAt(mouseX - leftPos, mouseY - topPos);
+        if (dragSkill != null && dragMoved) {
+            String status = dragStatus(dragTarget);
+            int color = dragStatusColor(dragTarget);
+            int bw = Math.max(200, font.width(status) + 20);
+            int bx2 = x + (W - bw) / 2;
+            g.fill(bx2, y + H - 15, bx2 + bw, y + H - 2, 0xE8141D24);
+            frame(g, bx2, y + H - 15, bw, 13, color, 1);
+            drawCentered(g, status, x + W / 2, y + H - 12, color);
+        } else {
+            drawCentered(g,
+                    "アイコンをドラッグ: 他の枠へ＝移動　"
+                            + "枠の外で離す＝リセット",
+                    x + W / 2, y + H - 11, TEXT_DIM);
+        }
 
         if (dragSkill != null) {
-            renderDragGhost(g);
+            renderDragGhost(g, dragTarget);
         }
     }
 
@@ -498,17 +557,49 @@ public class SkillSetPanel {
         }
     }
 
-    /** Dragged icon + name following the cursor. */
-    private void renderDragGhost(GuiGraphics g) {
+    /** What releasing the dragged icon over target does. */
+    private String dragStatus(SkillTree.MotionSlot target) {
+        if (dragFromSlot != null) {
+            if (target == dragFromSlot) {
+                return dragMoved ? "元の枠: 離すと取消"
+                        : "クリック: リセット / ドラッグ: 移動";
+            }
+            if (target != null) {
+                return "⇄ 離すと「" + target.label + "」へ移動";
+            }
+            return "✕ 離すとリセット（空きに戻る）";
+        }
+        return target != null
+                ? "離すと「" + target.label + "」にセット"
+                : "左のアイコン枠へドラッグ";
+    }
+
+    private int dragStatusColor(SkillTree.MotionSlot target) {
+        if (dragFromSlot != null && target == null) {
+            return 0xFFFF6B6B; // reset: red
+        }
+        if (target != null && target != dragFromSlot) {
+            return FRAME; // move / set: blue
+        }
+        return TEXT_DIM; // cancel / guidance
+    }
+
+    /** Dragged icon + name + outcome following the cursor. */
+    private void renderDragGhost(GuiGraphics g,
+                                 SkillTree.MotionSlot target) {
         int ix = (int) dragX - ICON / 2;
         int iy = (int) dragY - ICON / 2;
         drawSkillIcon(g, dragSkill, ix, iy, true, true);
         String name = "《" + dragSkill.displayName + "》";
-        int tw = font.width(name);
-        g.fill(ix + ICON / 2 - tw / 2 - 3, iy + ICON + 1,
-                ix + ICON / 2 + tw / 2 + 3, iy + ICON + 12, 0xD8141D24);
-        g.drawString(font, name, ix + ICON / 2 - tw / 2,
-                iy + ICON + 2, GOLD, false);
+        String status = dragStatus(target);
+        int color = dragStatusColor(target);
+        int tw = Math.max(font.width(name), font.width(status));
+        int px = ix + ICON / 2 - tw / 2 - 3;
+        g.fill(px, iy + ICON + 1, px + tw + 6, iy + ICON + 24,
+                0xD8141D24);
+        frame(g, px, iy + ICON + 1, tw + 6, 23, color, 1);
+        drawCentered(g, name, ix + ICON / 2, iy + ICON + 3, GOLD);
+        drawCentered(g, status, ix + ICON / 2, iy + ICON + 14, color);
     }
 
     private static int categoryColor(SwordSkill.Category category) {
@@ -589,6 +680,19 @@ public class SkillSetPanel {
                 }
             }
         }
+    }
+
+    /** Skill icon at a larger size (left set slots, fix321),
+     *  scaled from the 18px tray icon. */
+    private void drawSkillIcon(GuiGraphics g, SwordSkill skill, int ix,
+                               int iy, boolean hover, boolean selected,
+                               int size) {
+        float scale = size / (float) (ICON - 2);
+        g.pose().pushPose();
+        g.pose().translate(ix, iy, 0);
+        g.pose().scale(scale, scale, 1.0F);
+        drawSkillIcon(g, skill, 0, 0, hover, selected);
+        g.pose().popPose();
     }
 
     /** 18px skill icon: category-coloured frame + kind
