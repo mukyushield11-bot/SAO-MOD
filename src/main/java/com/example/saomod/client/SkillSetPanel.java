@@ -25,10 +25,13 @@ import net.minecraft.world.item.ItemStack;
  * Wheel over the tray scrolls its icon rows. Layout follows
  * the user's sketch (image-0cac2eba.png): the four motion
  * slots as a 2x2 block on the left, the sword in a tall
- * centre box (with the hovered / selected skill's image and
- * name under it, so the skill can be seen large), skill
- * icons on the right, inventory along the bottom. Drawn in
- * the
+ * centre box, skill icons on the right, inventory along the
+ * bottom. fix319 (sketch image-34500330.png): the centre
+ * sword / skill image is NOT driven by the icon tray -- the
+ * bar under the centre box has ◀ ▶ arrows that choose among
+ * the skills already set in the left motion slots, and the
+ * centre shows that slot's skill image (sword + motion
+ * lines) and name. Drawn in the
  * Customize black/blue palette; server validation is the
  * existing SkillSetPacket path.
  */
@@ -51,9 +54,14 @@ public class SkillSetPanel {
     private static final int CHIP_X = 20, CHIP_Y = 50;
     private static final int CHIP_W = 54, CHIP_H = 32, CHIP_GAP = 4;
     private static final int SWORD_X = 140, SWORD_Y = 44;
-    private static final int SWORD_W = 68, SWORD_H = 96;
+    private static final int SWORD_W = 68, SWORD_H = 88;
     private static final int ICON = 20, ICON_COLS = 7, ICON_ROWS = 3;
     private static final int ICON_X = 222, ICON_Y = 58;
+    // fix319: selector bar under the centre box (sketch
+    // image-34500330.png): ◀ [slot 《skill》 n/m] ▶, choosing
+    // among the skills set in the left motion slots only.
+    private static final int SEL_Y = SWORD_Y + SWORD_H + 2;
+    private static final int SEL_H = 12, ARROW_W = 12;
 
     private final Font font;
     /** Skill being dragged (from the tray or a set chip). */
@@ -64,6 +72,9 @@ public class SkillSetPanel {
     /** Click-selected skill: next chip click sets it. */
     private SwordSkill selectedSkill;
     private int trayScroll; // in icon rows
+    /** fix319: motion slot shown in the centre box, chosen
+     *  with the ◀ ▶ arrows under it (-1 = first set slot). */
+    private int previewSlot = -1;
 
     public SkillSetPanel(Font font) {
         this.font = font;
@@ -136,9 +147,64 @@ public class SkillSetPanel {
         return null;
     }
 
+    /** Motion slots that currently have a skill set, in
+     *  slot order -- the only choices for the centre image. */
+    private List<SkillTree.MotionSlot> setSlots() {
+        List<SkillTree.MotionSlot> out = new ArrayList<>();
+        for (SkillTree.MotionSlot slot : SkillTree.MotionSlot.values()) {
+            if (SkillClientState.setSkill(slot) != null) {
+                out.add(slot);
+            }
+        }
+        return out;
+    }
+
+    /** Slot whose skill the centre box shows, or null when
+     *  nothing is set on the left. Falls back to the first
+     *  set slot when the chosen one was reset. */
+    private SkillTree.MotionSlot previewSlot() {
+        List<SkillTree.MotionSlot> set = setSlots();
+        if (set.isEmpty()) {
+            return null;
+        }
+        for (SkillTree.MotionSlot slot : set) {
+            if (slot.ordinal() == previewSlot) {
+                return slot;
+            }
+        }
+        return set.get(0);
+    }
+
+    /** fix319: ◀ ▶ under the centre box cycle the set slots. */
+    public void cyclePreview(int dir) {
+        List<SkillTree.MotionSlot> set = setSlots();
+        if (set.isEmpty()) {
+            return;
+        }
+        SkillTree.MotionSlot current = previewSlot();
+        int index = Math.max(0, set.indexOf(current));
+        index = Math.floorMod(index + dir, set.size());
+        previewSlot = set.get(index).ordinal();
+    }
+
+    private boolean arrowAt(double rx, double ry, int dir) {
+        int ax = dir < 0 ? SWORD_X - ARROW_W - 2
+                : SWORD_X + SWORD_W + 2;
+        return rx >= ax && rx < ax + ARROW_W
+                && ry >= SEL_Y && ry < SEL_Y + SEL_H;
+    }
+
     /** Returns true when the click was consumed by the panel. */
     public boolean mouseClicked(double rx, double ry, int button,
                                 double mouseX, double mouseY) {
+        if (button == 0 && arrowAt(rx, ry, -1)) {
+            cyclePreview(-1);
+            return true;
+        }
+        if (button == 0 && arrowAt(rx, ry, 1)) {
+            cyclePreview(1);
+            return true;
+        }
         if (button == 0) {
             SwordSkill icon = traySkillAt(rx, ry);
             if (icon != null) {
@@ -157,6 +223,7 @@ public class SkillSetPanel {
         if (slot != null) {
             if (button == 0 && selectedSkill != null) {
                 sendSkillSet(slot, selectedSkill.id);
+                previewSlot = slot.ordinal();
                 selectedSkill = null;
             } else if (button == 0) {
                 SwordSkill set = SkillClientState.setSkill(slot);
@@ -210,10 +277,12 @@ public class SkillSetPanel {
                     && target != dragFromSlot) {
                 sendSkillSet(target, dragSkill.id);
                 sendSkillSet(dragFromSlot, "");
+                previewSlot = target.ordinal();
             }
             selectedSkill = null;
         } else if (target != null) {
             sendSkillSet(target, dragSkill.id);
+            previewSlot = target.ordinal();
             selectedSkill = null;
         }
         dragSkill = null;
@@ -245,6 +314,7 @@ public class SkillSetPanel {
                 y + 5, TEXT_DIM, false);
 
         // Motion-slot chips, 2x2 on the left (sketch layout).
+        SkillTree.MotionSlot shownSlot = previewSlot();
         for (SkillTree.MotionSlot slot : SkillTree.MotionSlot.values()) {
             int cx = leftPos + chipX(slot);
             int cy = topPos + chipY(slot);
@@ -259,26 +329,36 @@ public class SkillSetPanel {
             g.fill(cx, cy, cx + CHIP_W, cy + CHIP_H,
                     dropTarget ? 0xD81E9BD8
                             : hover ? 0xAA1E3A4A : 0x66141D24);
+            boolean shown = slot == shownSlot;
             frame(g, cx, cy, CHIP_W, CHIP_H,
-                    dropTarget || hover ? FRAME : FRAME_DIM,
-                    dropTarget ? 2 : 1);
+                    dropTarget || hover ? FRAME
+                            : shown ? GOLD : FRAME_DIM,
+                    dropTarget || shown ? 2 : 1);
+            if (shown) {
+                g.drawString(font, "▶", cx + 3, cy + 3, GOLD, false);
+            }
             drawCentered(g, slot.label, cx + CHIP_W / 2, cy + 5, TEXT);
             drawCentered(g, set == null ? "○ 空き" : "● セット中",
                     cx + CHIP_W / 2, cy + 17,
                     set == null ? TEXT_DIM : GOLD);
         }
 
-        // Centre box: the sword large, with the hovered /
-        // selected skill's image + name under it.
+        // Centre box: the sword large with the skill image of
+        // the left slot chosen by the ◀ ▶ selector under the
+        // box (fix319; the icon tray no longer drives this).
         int bx = leftPos + SWORD_X;
         int by = topPos + SWORD_Y;
         g.fill(bx, by, bx + SWORD_W, by + SWORD_H, 0xE80A1016);
         frame(g, bx, by, SWORD_W, SWORD_H, FRAME_DIM, 1);
         cornerBrackets(g, bx, by, SWORD_W, SWORD_H);
-        drawCentered(g, "剣", bx + SWORD_W / 2, by + 3, TEXT_DIM);
+        SwordSkill preview = shownSlot == null ? null
+                : SkillClientState.setSkill(shownSlot);
+        drawCentered(g, shownSlot == null ? "剣" : shownSlot.label,
+                bx + SWORD_W / 2, by + 3,
+                shownSlot == null ? TEXT_DIM : GOLD);
         if (swordStack != null && !swordStack.isEmpty()) {
             g.pose().pushPose();
-            g.pose().translate(bx + SWORD_W / 2.0F, by + 30, 100);
+            g.pose().translate(bx + SWORD_W / 2.0F, by + 34, 100);
             g.pose().scale(2.4F, 2.4F, 1.0F);
             g.renderItem(swordStack, -8, -8);
             g.pose().popPose();
@@ -286,33 +366,56 @@ public class SkillSetPanel {
             if (font.width(name) > SWORD_W - 6) {
                 name = font.plainSubstrByWidth(name, SWORD_W - 12) + "…";
             }
-            drawCentered(g, name, bx + SWORD_W / 2, by + 50, TEXT);
+            drawCentered(g, name, bx + SWORD_W / 2, by + 54, TEXT);
         } else {
             drawCentered(g, "剣を持つと表示", bx + SWORD_W / 2,
                     by + 30, TEXT_DIM);
         }
-        SwordSkill preview = dragSkill != null ? dragSkill
-                : selectedSkill != null ? selectedSkill
-                : traySkillAt(mouseX - leftPos, mouseY - topPos);
-        if (preview == null) {
-            SkillTree.MotionSlot hoverSlot =
-                    chipAt(mouseX - leftPos, mouseY - topPos);
-            if (hoverSlot != null) {
-                preview = SkillClientState.setSkill(hoverSlot);
-            }
-        }
         if (preview != null) {
-            g.pose().pushPose();
-            g.pose().translate(bx + SWORD_W / 2.0F - 12, by + 60, 100);
-            g.pose().scale(24.0F / 18.0F, 24.0F / 18.0F, 1.0F);
-            drawSkillIcon(g, preview, 0, 0, false, true);
-            g.pose().popPose();
+            // Skill image: motion lines in the category colour
+            // around where the sword is, not the tray icon.
+            drawSkillMotion(g, preview, bx + SWORD_W / 2, by + 34);
             String name = "《" + preview.displayName + "》";
             if (font.width(name) > SWORD_W - 4) {
                 name = font.plainSubstrByWidth(name, SWORD_W - 10) + "…";
             }
-            drawCentered(g, name, bx + SWORD_W / 2, by + 86, GOLD);
+            drawCentered(g, name, bx + SWORD_W / 2, by + 72, GOLD);
+            String sub = preview.category.label
+                    + (preview.hits > 1
+                            ? " " + preview.hits + "連撃" : "");
+            drawCentered(g, sub, bx + SWORD_W / 2, by + 84, TEXT_DIM);
+        } else {
+            drawCentered(g, "左にセットすると", bx + SWORD_W / 2,
+                    by + 72, TEXT_DIM);
+            drawCentered(g, "ここに表示", bx + SWORD_W / 2,
+                    by + 84, TEXT_DIM);
         }
+
+        // fix319 selector bar under the centre box:
+        // ◀ [slot 《skill》 n/m] ▶ (sketch image-34500330.png).
+        List<SkillTree.MotionSlot> setList = setSlots();
+        int selY = topPos + SEL_Y;
+        boolean anySet = !setList.isEmpty();
+        for (int dir = -1; dir <= 1; dir += 2) {
+            int ax = leftPos + (dir < 0 ? SWORD_X - ARROW_W - 2
+                    : SWORD_X + SWORD_W + 2);
+            boolean hover = mouseX >= ax && mouseX < ax + ARROW_W
+                    && mouseY >= selY && mouseY < selY + SEL_H;
+            g.fill(ax, selY, ax + ARROW_W, selY + SEL_H,
+                    hover && anySet ? 0xD81E9BD8 : 0xC8141D24);
+            frame(g, ax, selY, ARROW_W, SEL_H,
+                    hover && anySet ? FRAME : FRAME_DIM, 1);
+            drawCentered(g, dir < 0 ? "◀" : "▶", ax + ARROW_W / 2,
+                    selY + 2, anySet ? TEXT : TEXT_DIM);
+        }
+        g.fill(bx, selY, bx + SWORD_W, selY + SEL_H, 0xC8141D24);
+        frame(g, bx, selY, SWORD_W, SEL_H, FRAME_DIM, 1);
+        String selText = !anySet ? "未セット"
+                : shownSlot.label + " "
+                        + (setList.indexOf(shownSlot) + 1)
+                        + "/" + setList.size();
+        drawCentered(g, selText, bx + SWORD_W / 2, selY + 2,
+                anySet ? GOLD : TEXT_DIM);
 
         // Learned-skill icon tray on the right.
         List<SwordSkill> skills = pickerSkills();
@@ -421,6 +524,71 @@ public class SkillSetPanel {
             case OSS -> 0xFFFFFFFF;
             case OTHER -> 0xFF9AD1FF;
         };
+    }
+
+    /** fix319: large skill image in the centre box -- motion
+     *  lines in the category colour around the sword, by kind
+     *  (slash arcs / thrust lines / multi strokes), slowly
+     *  sweeping so it reads as the skill's motion. */
+    private void drawSkillMotion(GuiGraphics g, SwordSkill skill,
+                                 int cx, int cy) {
+        int color = categoryColor(skill.category);
+        int phase = (int) ((System.currentTimeMillis() / 90) % 8);
+        switch (skill.kind) {
+            case THRUST, RANGED -> {
+                for (int i = -1; i <= 1; i++) {
+                    line(g, cx - 26, cy + i * 9, cx + 24, cy + i * 9,
+                            color);
+                    line(g, cx + 16, cy + i * 9 - 5, cx + 26,
+                            cy + i * 9, color);
+                    line(g, cx + 16, cy + i * 9 + 5, cx + 26,
+                            cy + i * 9, color);
+                }
+            }
+            case MULTI -> {
+                for (int i = 0; i < 3; i++) {
+                    int off = (i - 1) * 10;
+                    line(g, cx - 24 + off, cy + 20, cx + 14 + off,
+                            cy - 20, color);
+                }
+            }
+            case AOE, STUN_AOE, TAUNT -> {
+                for (int i = 0; i < 8; i++) {
+                    double a = i * Math.PI / 4 + phase * 0.12;
+                    int x1 = cx + (int) Math.round(Math.cos(a) * 14);
+                    int y1 = cy + (int) Math.round(Math.sin(a) * 14);
+                    int x2 = cx + (int) Math.round(Math.cos(a) * 27);
+                    int y2 = cy + (int) Math.round(Math.sin(a) * 27);
+                    line(g, x1, y1, x2, y2, color);
+                }
+            }
+            case DASH -> {
+                for (int i = -1; i <= 1; i++) {
+                    line(g, cx - 28, cy + i * 10, cx - 2,
+                            cy + i * 10, color);
+                }
+                line(g, cx + 2, cy - 14, cx + 24, cy, color);
+                line(g, cx + 2, cy + 14, cx + 24, cy, color);
+            }
+            case DEFENSE -> {
+                frame(g, cx - 20, cy - 22, 40, 34, color, 2);
+                line(g, cx - 20, cy + 12, cx, cy + 24, color);
+                line(g, cx + 20, cy + 12, cx, cy + 24, color);
+            }
+            default -> {
+                // SLASH / DISARM: two sweeping arcs.
+                for (int i = 0; i <= 14; i++) {
+                    double a = -2.2 + i * 0.16 + phase * 0.03;
+                    int px = cx + (int) Math.round(Math.cos(a) * 26);
+                    int py = cy + (int) Math.round(Math.sin(a) * 26);
+                    g.fill(px - 1, py - 1, px + 2, py + 2, color);
+                    double b = 0.9 - i * 0.16 + phase * 0.03;
+                    int qx = cx + (int) Math.round(Math.cos(b) * 20);
+                    int qy = cy + (int) Math.round(Math.sin(b) * 20);
+                    g.fill(qx - 1, qy - 1, qx + 2, qy + 2, color);
+                }
+            }
+        }
     }
 
     /** 18px skill icon: category-coloured frame + kind

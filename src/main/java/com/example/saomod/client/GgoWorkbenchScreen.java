@@ -753,6 +753,18 @@ public class GgoWorkbenchScreen
         return super.mouseScrolled(mouseX, mouseY, delta);
     }
 
+    /** fix319: ←/→ keys also cycle the centre skill image
+     *  among the left set slots (same as the ◀ ▶ bar). */
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode,
+                              int modifiers) {
+        if (skillTab && (keyCode == 262 || keyCode == 263)) {
+            skillPanel.cyclePreview(keyCode == 262 ? 1 : -1);
+            return true;
+        }
+        return super.keyPressed(keyCode, scanCode, modifiers);
+    }
+
     /** fix317: [銃] / [ソードスキル] header tabs. The gun tab
      *  is greyed while GGOカスタマイズ is still locked. */
     private void renderTabs(GuiGraphics g) {
