@@ -60,6 +60,14 @@ import org.joml.Vector4f;
  * (thickness along the camera forward) and occluded by terrain
  * and bodies. Boss bars become concentric arcs instead of a
  * vertical stack, since upright arcs would overlap.
+ *
+ * fix310 (user: reverse the gauge horizontally, and make the
+ * arc itself visible from this side): the fill is now anchored
+ * at the player's right end and drains from the left (the
+ * mirror of fix308), and the arc bows toward the camera -- its
+ * middle sits nearest the player and the ends recede -- so the
+ * curved part of the ribbon presents its front face to the
+ * player instead of lying in a flat plane over the head.
  */
 @Mod.EventBusSubscriber(modid = SaoMod.MOD_ID, value = Dist.CLIENT)
 public final class EnemyHpBar {
@@ -313,8 +321,11 @@ public final class EnemyHpBar {
      * (fix308): front, back, outer and inner faces with simple
      * per-face shading, band width and thickness tapering toward
      * both ends of the full arc. The arc is centred on the
-     * camera-up direction and fill runs from the player's left
-     * to right. {@code frac} 1 = whole arc.
+     * camera-up direction. fix310: fill is anchored at the
+     * player's right end and drains from the left (horizontal
+     * mirror of fix308), and the arc bows toward the camera so
+     * its curved middle is nearest the player and the arc reads
+     * from this side. {@code frac} 1 = whole arc.
      */
     private static void arcRibbon3D(VertexConsumer consumer,
                                     Matrix4f matrix, Matrix3f normal,
@@ -330,17 +341,25 @@ public final class EnemyHpBar {
         int gr = (rgb >> 8) & 0xFF;
         int b = rgb & 0xFF;
         // Angle in the right/up plane, 90 degrees = straight up
-        // on screen; start at the left end, fill toward the right.
-        double start = Math.PI / 2.0 + span / 2.0;
-        double end = start - span * Math.min(1.0F, frac);
+        // on screen; fix310: start at the right end and fill
+        // toward the left, so the remaining HP sits on the
+        // player's right and drains from the left.
+        double start = Math.PI / 2.0 - span / 2.0;
+        double end = start + span * Math.min(1.0F, frac);
         int segments = Math.max(6, (int) Math.round(40 * frac));
+        // How far the arc's middle bows toward the player
+        // (fix310), so the curved part is visible from this side
+        // and the ends recede behind it.
+        double bowDepth = clamp(radiusH * 0.38, 0.12, 0.60);
         // Ring points per step: outer-front, inner-front,
         // outer-back, inner-back (front = toward the player).
         Vec3[][] ring = new Vec3[segments + 1][4];
         for (int i = 0; i <= segments; i++) {
             double t = (double) i / segments;
             double angle = start + (end - start) * t;
-            double u = frac * t; // position along the full arc
+            // Position along the full arc measured from its left
+            // end, so taper and bow stay put as the fill drains.
+            double u = 1.0 - frac + frac * t;
             double taper = 0.45 + 0.55
                     * Math.pow(Math.sin(Math.PI * u), 0.7);
             double halfBand = band * taper / 2.0;
@@ -349,7 +368,9 @@ public final class EnemyHpBar {
             double sin = Math.sin(angle);
             Vec3 base = center
                     .add(cameraRight.scale(cos * radiusH))
-                    .add(cameraUp.scale(sin * radiusV));
+                    .add(cameraUp.scale(sin * radiusV))
+                    .add(cameraForward.scale(
+                            -bowDepth * Math.sin(Math.PI * u)));
             Vec3 radial = cameraRight.scale(cos)
                     .add(cameraUp.scale(sin)).normalize();
             Vec3 outer = base.add(radial.scale(halfBand));
@@ -425,12 +446,16 @@ public final class EnemyHpBar {
             double radius = clamp(e.getBbWidth() * 0.78, 0.45,
                     s.boss ? 2.4 : 0.95);
             double band = clamp(radius * 0.20, 0.085, 0.30);
-            // Top of the outermost facing arc, along camera up.
-            double arcTop = (radius + (bars - 1) * (band + 0.05))
-                    * ARC_RISE + 0.28;
+            // Top of the outermost facing arc, along camera up;
+            // fix310: the arc middle bows toward the player, so
+            // the cursor follows it toward the camera too.
+            double outerRadius = radius + (bars - 1) * (band + 0.05);
+            double arcTop = outerRadius * ARC_RISE + 0.28;
             Vec3 topWorld = pos.add(0, e.getBbHeight()
                     + (s.boss ? 0.30 : 0.22), 0)
-                    .add(cameraUp.scale(arcTop));
+                    .add(cameraUp.scale(arcTop))
+                    .add(cameraForward.scale(
+                            -clamp(outerRadius * 0.38, 0.12, 0.60)));
             double[] top = project(topWorld,
                     screenWidth, screenHeight);
             if (top == null || top[0] < -40 || top[0] > screenWidth + 40
