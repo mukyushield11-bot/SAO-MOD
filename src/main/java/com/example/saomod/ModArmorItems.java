@@ -42,6 +42,11 @@ import net.minecraftforge.registries.RegistryObject;
  * Laughing Coffin, Sylph, Salamander, Undine, Spriggan, Cait Sith.
  * Original programmatic textures (tools/gen_fix409_armor32.py),
  * icons 64x64, worn layers 128x64, one layer pair per set.
+ *
+ * <p>fix411 redesigns those 32 pieces as detailed plate armor
+ * (tools/gen_fix411_armor_cool.py): layered pauldrons, ridged
+ * breastplate with emblem medallion, faulds, poleyns, sabatons,
+ * rivets and trim, in each set's colours. Ids / stats unchanged.
  */
 public class ModArmorItems {
     public static final DeferredRegister<Item> ITEMS =
