@@ -4387,6 +4387,26 @@ public class AbilityManager {
             new DustParticleOptions(new Vector3f(0.62F, 0.25F, 0.95F), 1.2F);
     private static final DustParticleOptions ROSARIO_CORE =
             new DustParticleOptions(new Vector3f(0.92F, 0.78F, 1.0F), 0.9F);
+    // fix403: ラディアント・ライトで撃つ時だけ淡いピンクの
+    // 突き線＋白い芯（白いオーラ）。マクアフィテル／セット技は
+    // 従来の紫のまま。
+    private static final DustParticleOptions RADIANT_PINK =
+            new DustParticleOptions(new Vector3f(1.0F, 0.73F, 0.85F), 1.2F);
+    private static final DustParticleOptions RADIANT_WHITE =
+            new DustParticleOptions(new Vector3f(1.0F, 0.98F, 0.99F), 0.9F);
+
+    private static boolean radiantHeld(ServerPlayer player) {
+        return player.getMainHandItem()
+                .is(ModItems.RADIANT_LIGHT.get());
+    }
+
+    private static DustParticleOptions rosarioLine(ServerPlayer player) {
+        return radiantHeld(player) ? RADIANT_PINK : ROSARIO_PURPLE;
+    }
+
+    private static DustParticleOptions rosarioCore(ServerPlayer player) {
+        return radiantHeld(player) ? RADIANT_WHITE : ROSARIO_CORE;
+    }
 
     /** fix298: マザーズ・ロザリオ reworked to the user's sequence
      *  (still 11 hits, shared by マクアフィテル and
@@ -4538,7 +4558,7 @@ public class AbilityManager {
             double angle = now * 0.9;
             for (int i = 0; i < 2; i++) {
                 double a = angle + i * Math.PI;
-                combo.level.sendParticles(ROSARIO_CORE,
+                combo.level.sendParticles(rosarioCore(player),
                         center.x + Math.cos(a) * 0.55,
                         center.y + Math.sin(a * 1.7) * 0.3,
                         center.z + Math.sin(a) * 0.55,
@@ -4619,7 +4639,7 @@ public class AbilityManager {
                 .add(player.getLookAngle().scale(0.7));
         player.serverLevel().sendParticles(ParticleTypes.CRIT,
                 at.x, at.y, at.z, 12, 0.25, 0.25, 0.25, 0.12);
-        player.serverLevel().sendParticles(ROSARIO_CORE,
+        player.serverLevel().sendParticles(rosarioCore(player),
                 at.x, at.y, at.z, 8, 0.2, 0.2, 0.2, 0.05);
         knockback(living, player.position(), 0.45);
         sound(player, SoundEvents.SHIELD_BLOCK, 0.9F, 1.5F);
@@ -4679,19 +4699,19 @@ public class AbilityManager {
         int steps = hitIndex == 3 || hitIndex == 10 ? 14 : 10;
         for (int i = 0; i <= steps; i++) {
             Vec3 pos = from.lerp(to, i / (double) steps);
-            level.sendParticles(ROSARIO_PURPLE,
+            level.sendParticles(rosarioLine(player),
                     pos.x, pos.y, pos.z, 1, 0.02, 0.02, 0.02, 0.0);
             if (i % 2 == 0) {
-                level.sendParticles(ROSARIO_CORE,
+                level.sendParticles(rosarioCore(player),
                         pos.x, pos.y, pos.z, 1, 0.01, 0.01, 0.01, 0.0);
             }
             if (hitIndex == 3) {
                 // Charged thrust reads thick: parallel core lines.
                 Vec3 up = pos.add(0, 0.09, 0);
                 Vec3 down = pos.add(0, -0.09, 0);
-                level.sendParticles(ROSARIO_CORE,
+                level.sendParticles(rosarioCore(player),
                         up.x, up.y, up.z, 1, 0.01, 0.01, 0.01, 0.0);
-                level.sendParticles(ROSARIO_CORE,
+                level.sendParticles(rosarioCore(player),
                         down.x, down.y, down.z, 1, 0.01, 0.01, 0.01, 0.0);
             }
         }
@@ -4720,10 +4740,10 @@ public class AbilityManager {
                         .add(0, -i * 0.13, 0);
                 Vec3 downLeft = to.add(side.scale(-i * 0.10))
                         .add(0, -i * 0.13, 0);
-                level.sendParticles(ROSARIO_CORE,
+                level.sendParticles(rosarioCore(player),
                         downRight.x, downRight.y, downRight.z,
                         1, 0.01, 0.01, 0.01, 0.0);
-                level.sendParticles(ROSARIO_CORE,
+                level.sendParticles(rosarioCore(player),
                         downLeft.x, downLeft.y, downLeft.z,
                         1, 0.01, 0.01, 0.01, 0.0);
             }

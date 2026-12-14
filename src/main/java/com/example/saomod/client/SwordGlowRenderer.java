@@ -121,6 +121,12 @@ import org.joml.Vector3f;
  * 武装完全支配術 and never glows). The other 11 神器 cannot
  * fire a sword skill at all (set skills included) and never
  * glow -- charge, ready and execution alike.
+ *
+ * <p>fix403: ラディアント・ライトだけ淡いピンク
+ * (0xFFB9D9) に光り、白いオーラが溜まる感じにする。
+ * ハローは白寄りで溜まるほど大きく膨らみ、溜め中は
+ * 白と淡いピンクの光塵が渦を巻いて刀身へ集まる。
+ * 他の武器の発光色・溜め演出は従来通り。
  */
 @Mod.EventBusSubscriber(modid = SaoMod.MOD_ID, value = Dist.CLIENT)
 public final class SwordGlowRenderer {
@@ -308,7 +314,14 @@ public final class SwordGlowRenderer {
                 continue;
             }
             int used = player.getTicksUsingItem();
-            int count = used >= CHARGE_FULL_TICKS ? 2 : 1;
+            // fix403: ラディアント・ライトだけ白いオーラが
+            // 溜まる感じに -- 白と淡いピンクの光塵が多めに、
+            // 渦を巻きながら刀身へ集まる。他の武器は従来通り
+            // 刀身色の光塵が静かに寄るだけ。
+            boolean radiant = isRadiant(player.getMainHandItem());
+            int count = radiant
+                    ? (used >= CHARGE_FULL_TICKS ? 4 : 2)
+                    : (used >= CHARGE_FULL_TICKS ? 2 : 1);
             int rgb = colorFor(player.getMainHandItem());
             // A black blade （エリュシデータ) gathers dark-grey motes;
             // pure black dust would be invisible.
@@ -319,25 +332,36 @@ public final class SwordGlowRenderer {
                     new Vector3f(((rgb >> 16) & 0xFF) / 255.0F,
                             ((rgb >> 8) & 0xFF) / 255.0F,
                             (rgb & 0xFF) / 255.0F),
-                    0.65F);
+                    radiant ? 0.95F : 0.65F);
+            DustParticleOptions whiteMote = new DustParticleOptions(
+                    new Vector3f(1.0F, 0.98F, 0.99F), 0.95F);
             Vec3 look = player.getLookAngle();
             Vec3 center = player.position()
                     .add(0.0, player.getBbHeight() * 0.72, 0.0)
                     .add(look.scale(0.65));
             for (int i = 0; i < count; i++) {
-                double angle = player.getRandom().nextDouble()
-                        * Math.PI * 2.0;
-                double radius = 0.85
-                        + player.getRandom().nextDouble() * 0.55;
+                double angle = radiant
+                        ? used * 0.55 + i * (Math.PI * 2.0 / count)
+                                + player.getRandom().nextDouble() * 0.6
+                        : player.getRandom().nextDouble()
+                                * Math.PI * 2.0;
+                double radius = radiant
+                        ? 1.05 + player.getRandom().nextDouble() * 0.75
+                        : 0.85 + player.getRandom().nextDouble() * 0.55;
                 double x = center.x + Math.cos(angle) * radius;
                 double y = center.y
                         + (player.getRandom().nextDouble() - 0.5) * 1.1;
                 double z = center.z + Math.sin(angle) * radius;
-                // Drift inward toward the blade, gently.
-                double vx = (center.x - x) * 0.055;
-                double vy = (center.y - y) * 0.055 + 0.008;
-                double vz = (center.z - z) * 0.055;
-                mc.level.addParticle(mote, x, y, z, vx, vy, vz);
+                // Drift inward toward the blade, gently (the
+                // radiant aura gathers a little faster).
+                double pull = radiant ? 0.085 : 0.055;
+                double vx = (center.x - x) * pull;
+                double vy = (center.y - y) * pull
+                        + (radiant ? 0.012 : 0.008);
+                double vz = (center.z - z) * pull;
+                mc.level.addParticle(
+                        radiant && i % 2 == 0 ? whiteMote : mote,
+                        x, y, z, vx, vy, vz);
             }
         }
     }
@@ -707,7 +731,9 @@ public final class SwordGlowRenderer {
      *  神器, fix140) / ユニーク weapons whose sampled colour would
      *  misread (black blades sample blue-grey fringe). */
     private static final Map<String, Integer> COLOR_OVERRIDES = Map.ofEntries(
-            Map.entry("radiant_light", 0xFFC94D),
+            // fix403: ラディアント・ライトだけ淡いピンク発光
+            // （旧: 金 0xFFC94D）。インベントリ発光も同色。
+            Map.entry("radiant_light", 0xFFB9D9),
             // エリュシデータ glows black (fix140), not purple.
             Map.entry("elucidator", 0x000000),
             Map.entry("dark_repulser", 0x2EE6C8),
@@ -913,6 +939,13 @@ public final class SwordGlowRenderer {
         return (r << 16) | (g << 8) | b;
     }
 
+    /** fix403: ラディアント・ライト判定（淡いピンク発光＋
+     *  白いオーラはこの武器だけ）。 */
+    private static boolean isRadiant(ItemStack stack) {
+        String id = itemId(stack);
+        return id.equals(SaoMod.MOD_ID + ":radiant_light");
+    }
+
     /** fix143: weapons that glow with their 3D texture intact
      *  instead of a flat silhouette -- ユニークアイテム plus
      *  ラディアント・ライト (the one glowing 神器). */
@@ -1095,13 +1128,22 @@ public final class SwordGlowRenderer {
         }
         int base = colorFor(stack);
         float brightness = 0.45F + 0.55F * intensity;
-        int halo = scaleColor(base, brightness * 0.85F);
+        // fix403: ラディアント・ライトは白いオーラ -- ハローは
+        // 淡いピンクを白へ寄せ、溜まるほど（intensity が
+        // 上がるほど）大きく膨らむ。
+        boolean radiant = isRadiant(stack);
+        int halo = radiant
+                ? scaleColor(mixWhite(base, 0.72F), brightness)
+                : scaleColor(base, brightness * 0.85F);
+        float auraScale = radiant
+                ? haloScale * (1.0F + 0.14F * intensity)
+                : haloScale;
         // A pure-black glow （エリュシデータ, fix140) stays black: no
         // white core mix, or it would read grey.
         int core = scaleColor(mixWhite(base,
                 base == 0 ? 0.0F : 0.35F * intensity), brightness);
         pose.pushPose();
-        pose.scale(haloScale, haloScale, haloScale);
+        pose.scale(auraScale, auraScale, auraScale);
         mc.getItemRenderer().renderStatic(entity, copy, context, leftHand,
                 pose, new FlatBuffers(buffers, halo), entity.level(),
                 packedLight, OverlayTexture.NO_OVERLAY, entity.getId());
@@ -1115,8 +1157,13 @@ public final class SwordGlowRenderer {
             // skill is the texture settling back to normal. Black
             // （エリュシデータ) tints toward dark grey over its black
             // halo: detail stays, the aura reads black.
-            int tint = lerpColor(0xFFFFFF, mixWhite(base, 0.25F),
-                    0.45F * intensity);
+            // fix403: ラディアントは淡いピンクが読めるよう
+            // 色寄せを少し強くする。
+            int tint = radiant
+                    ? lerpColor(0xFFFFFF, mixWhite(base, 0.10F),
+                            0.55F * intensity)
+                    : lerpColor(0xFFFFFF, mixWhite(base, 0.25F),
+                            0.45F * intensity);
             coreBuffers = new TintBuffers(buffers, tint);
         } else {
             coreBuffers = new FlatBuffers(buffers, core);
