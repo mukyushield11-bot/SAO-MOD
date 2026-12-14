@@ -5945,7 +5945,9 @@ public class Aincrad {
             buildAscensionStair(level, floor, g, s);
         }
         // Boss gate just outside the boss-room opening, at the end
-        // of the maze: right-clicking it summons the floor boss.
+        // of the maze. fix398: it is only a marker now -- the boss
+        // fight starts when a player enters the boss room
+        // (checkBossRoomEntry), not by clicking this block.
         int gx = ax - g.signX() * 12;
         int gz = az - g.signZ() * 12;
         for (int y = 2; y <= 4; y++) {
@@ -6990,6 +6992,213 @@ public class Aincrad {
                                 && kit.isFloorBoss()));
     }
 
+    /** fix398: boss-room interior radius (arenaR is 13; the ring
+     *  wall sits at r > 12.5, so 12.0 is clearly inside). */
+    private static final double BOSS_ROOM_RADIUS = 12.0;
+    /** fix398: after a floor boss dies, entering the room does
+     *  not re-summon it for this long, so the party can loot and
+     *  climb the ascension stair; re-entering later refights. */
+    private static final long BOSS_RESPAWN_COOLDOWN_TICKS = 6000L;
+    /** fix398: game time each floor's boss last died (in-memory;
+     *  a server restart simply allows a refight on entry). */
+    private static final java.util.Map<Integer, Long> BOSS_DEFEATED_AT =
+            new java.util.concurrent.ConcurrentHashMap<>();
+    /** fix398: floors with a boss fight in progress, swept once
+     *  a second so a party that transferred to another floor
+     *  (or died / logged out) resets the boss for next entry. */
+    private static final java.util.Set<Integer> ACTIVE_BOSS_FIGHTS =
+            java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /** fix398: some bosses lock the room -- the ten canonical
+     *  hand-built bosses (bossTypeFor). Entering seals the
+     *  entrance until the party wins or loses. */
+    private static boolean isLockedBossFloor(int floor) {
+        return bossTypeFor(floor) != null;
+    }
+
+    private static boolean insideBossRoom(ServerPlayer player,
+                                          int floor, boolean wide) {
+        BlockPos c = center(floor);
+        int[] arena = arenaCenter(floor, c.getX(), c.getZ());
+        double dx = player.getX() - (arena[0] + 0.5);
+        double dz = player.getZ() - (arena[1] + 0.5);
+        double radius = wide ? 13.5 : BOSS_ROOM_RADIUS;
+        double yMax = wide ? SURFACE_Y + 16 : SURFACE_Y + 9;
+        return Math.hypot(dx, dz) <= radius
+                && player.getY() >= SURFACE_Y - 4
+                && player.getY() <= yMax;
+    }
+
+    private static Mob aliveFloorBoss(ServerLevel level, int floor) {
+        BlockPos c = center(floor);
+        int[] arena = arenaCenter(floor, c.getX(), c.getZ());
+        BlockPos arenaPos = new BlockPos(arena[0], SURFACE_Y + 1, arena[1]);
+        java.util.List<Mob> found = level.getEntitiesOfClass(Mob.class,
+                new AABB(arenaPos).inflate(40),
+                e -> isFloorBossMob(e, floor));
+        return found.isEmpty() ? null : found.get(0);
+    }
+
+    private static boolean anyPlayerInBossRoom(ServerLevel level,
+                                               int floor) {
+        for (ServerPlayer player : level.players()) {
+            if (player.isAlive() && !player.isSpectator()
+                    && floorAt(player.blockPosition()) == floor
+                    && insideBossRoom(player, floor, true)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean anyPlayerOnFloor(ServerLevel level, int floor) {
+        for (ServerPlayer player : level.players()) {
+            if (player.isAlive() && !player.isSpectator()
+                    && floorAt(player.blockPosition()) == floor) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * fix398: seal / unseal the boss-room entrance opening (the
+     * town-facing diagonal gap in the ring wall) with Immortal
+     * Object dungeon-wall blocks, floor to roof.
+     */
+    private static void sealBossRoom(ServerLevel level, int floor,
+                                     boolean seal) {
+        BlockPos c = center(floor);
+        DungeonGeom g = dungeonGeom(floor, c.getX(), c.getZ());
+        int dungeon = configFor(floor).dungeonStyle();
+        Block arenaWall = switch (dungeon) {
+            case 1 -> Blocks.STONE_BRICKS;
+            case 2 -> Blocks.TERRACOTTA;
+            case 3 -> Blocks.MOSSY_COBBLESTONE;
+            case 4 -> Blocks.PRISMARINE_BRICKS;
+            case 5 -> Blocks.DARK_PRISMARINE;
+            case 6 -> Blocks.SMOOTH_QUARTZ;
+            default -> styleFor(floor).wall;
+        };
+        Block sealBlock = ModBlocks.dungeonWallFor(arenaWall);
+        double inv = 1.0 / Math.sqrt(2.0);
+        for (int dx = -14; dx <= 14; dx++) {
+            for (int dz = -14; dz <= 14; dz++) {
+                double r = Math.hypot(dx, dz);
+                double along = (dx * g.signX() + dz * g.signZ()) * inv;
+                double side = (dx * g.signZ() - dz * g.signX()) * inv;
+                if (r <= 12.5 || r > 14 || along >= -10.5
+                        || Math.abs(side) > 2.0) {
+                    continue;
+                }
+                for (int y = 1; y <= 11; y++) {
+                    BlockPos pos = new BlockPos(g.ax() + dx,
+                            SURFACE_Y + y, g.az() + dz);
+                    if (seal) {
+                        set(level, pos.getX(), pos.getY(), pos.getZ(),
+                                sealBlock);
+                    } else if (level.getBlockState(pos).is(sealBlock)) {
+                        set(level, pos.getX(), pos.getY(), pos.getZ(),
+                                Blocks.AIR);
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * fix398: abandon / reset a floor's boss fight: despawn the
+     * boss and unseal the room, so entering again summons a
+     * fresh boss at full HP.
+     */
+    private static void resetFloorBoss(ServerLevel level, int floor) {
+        Mob boss = aliveFloorBoss(level, floor);
+        if (boss != null) {
+            boss.discard();
+        }
+        ACTIVE_BOSS_FIGHTS.remove(floor);
+        if (isLockedBossFloor(floor)) {
+            sealBossRoom(level, floor, false);
+        }
+    }
+
+    /**
+     * fix398: once-a-second sweep of in-progress boss fights.
+     * Nobody in the room and (locked boss, or nobody left on
+     * the floor at all -- transferred away / died / logged
+     * out) means the fight is abandoned: reset, so the boss
+     * spawns again at full HP on the next entry.
+     */
+    private static void sweepBossFights(ServerLevel level) {
+        if (ACTIVE_BOSS_FIGHTS.isEmpty()) {
+            return;
+        }
+        for (int floor : new java.util.ArrayList<>(ACTIVE_BOSS_FIGHTS)) {
+            if (aliveFloorBoss(level, floor) == null) {
+                ACTIVE_BOSS_FIGHTS.remove(floor);
+                if (isLockedBossFloor(floor)) {
+                    sealBossRoom(level, floor, false);
+                }
+            } else if (!anyPlayerInBossRoom(level, floor)
+                    && (isLockedBossFloor(floor)
+                            || !anyPlayerOnFloor(level, floor))) {
+                resetFloorBoss(level, floor);
+            }
+        }
+    }
+
+    /**
+     * fix398: entering the boss room starts the boss fight.
+     * Called once a second per player in Aincrad (onServerTick).
+     * The old trigger -- right-clicking the boss-gate block at
+     * the end of the maze -- is gone; the block is a marker.
+     * Canonical bosses seal the entrance until win or lose.
+     * If the party leaves the floor (transfer gate / crystal /
+     * death / logout) the boss resets and spawns again on the
+     * next entry; a locked room with nobody inside (party
+     * wiped) likewise resets and unseals.
+     */
+    private static void checkBossRoomEntry(ServerPlayer player) {
+        if (!player.isAlive() || player.isSpectator()) {
+            return;
+        }
+        ServerLevel level = (ServerLevel) player.level();
+        int floor = floorAt(player.blockPosition());
+        Mob boss = aliveFloorBoss(level, floor);
+        if (boss != null) {
+            // Fight abandoned: locked room empty = party lost /
+            // escaped; nobody left on the floor = transferred
+            // away. Either way the boss spawns again next entry.
+            if (!anyPlayerInBossRoom(level, floor)
+                    && (isLockedBossFloor(floor)
+                            || !anyPlayerOnFloor(level, floor))) {
+                resetFloorBoss(level, floor);
+            }
+            return;
+        }
+        if (!insideBossRoom(player, floor, false)) {
+            return;
+        }
+        long defeatedAt = BOSS_DEFEATED_AT.getOrDefault(floor,
+                Long.MIN_VALUE);
+        if (level.getGameTime() - defeatedAt
+                < BOSS_RESPAWN_COOLDOWN_TICKS) {
+            return;
+        }
+        if (summonFloorBoss(player, floor)
+                && isLockedBossFloor(floor)) {
+            sealBossRoom(level, floor, true);
+            for (ServerPlayer nearby : level.players()) {
+                if (floorAt(nearby.blockPosition()) == floor
+                        && insideBossRoom(nearby, floor, true)) {
+                    nearby.sendSystemMessage(Component.literal(
+                            "§4ボス部屋が封鎖された！"
+                                    + "勝つか負けるかまで出られない"));
+                }
+            }
+        }
+    }
+
     public static boolean summonFloorBoss(ServerPlayer player, int floor) {
         ServerLevel level = (ServerLevel) player.level();
         BlockPos c = center(floor);
@@ -7040,6 +7249,10 @@ public class Aincrad {
         boss.getPersistentData().putInt(TAG_FLOOR, floor);
         boss.setPersistenceRequired();
         level.addFreshEntity(boss);
+        // fix398: the fight starts on entry, so the boss
+        // immediately goes for the player who walked in.
+        boss.setTarget(player);
+        ACTIVE_BOSS_FIGHTS.add(floor);
         for (ServerPlayer nearby : level.getEntitiesOfClass(ServerPlayer.class,
                 new AABB(arena).inflate(96))) {
             nearby.sendSystemMessage(Component.literal(
@@ -7293,6 +7506,14 @@ public class Aincrad {
         // path behind the boss room; the next floor itself only
         // unlocks when a player climbs up and activates its gate.
         openAscensionPath(level, floor);
+        // fix398: win = unseal the room, and entering again does
+        // not instantly re-summon the boss just killed (loot /
+        // ascension stair); refight after the cooldown.
+        ACTIVE_BOSS_FIGHTS.remove(floor);
+        if (isLockedBossFloor(floor)) {
+            sealBossRoom(level, floor, false);
+        }
+        BOSS_DEFEATED_AT.put(floor, level.getGameTime());
         for (ServerPlayer player : level.getEntitiesOfClass(ServerPlayer.class,
                 new AABB(boss.blockPosition()).inflate(128))) {
             if (floor >= 100) {
@@ -7646,6 +7867,12 @@ public class Aincrad {
         if (event.phase != TickEvent.Phase.END || ++tickCounter % 20 != 0) {
             return;
         }
+        // fix398: reset abandoned boss fights (party transferred
+        // to another floor / died / logged out).
+        ServerLevel aincrad = event.getServer().getLevel(DIMENSION);
+        if (aincrad != null) {
+            sweepBossFights(aincrad);
+        }
         for (ServerPlayer player : event.getServer().getPlayerList().getPlayers()) {
             if (!isAincrad(player.level())) {
                 continue;
@@ -7672,6 +7899,8 @@ public class Aincrad {
             // second; dungeon-field spawning stays every 3 seconds.
             guardGateSafeZone(player);
             checkTrapRooms(player);
+            // fix398: boss fight starts on entering the boss room.
+            checkBossRoomEntry(player);
             if (tickCounter % 60 == 0) {
                 spawnFloorMobs(player);
             }

@@ -20,7 +20,9 @@ import net.minecraft.world.phys.BlockHitResult;
  * (activated floors only, fix221); sneak -> return to overworld.
  * The ascension gate above a boss room instead activates the
  * next floor (requires that floor's boss defeated).
- * Boss gate: summons the current floor's boss in its arena.
+ * Boss gate: marker at the end of the maze. fix398: clicking
+ * it no longer summons anything -- entering the boss room
+ * starts the fight (Aincrad.checkBossRoomEntry).
  */
 public class AincradGateBlock extends Block {
 
@@ -42,12 +44,10 @@ public class AincradGateBlock extends Block {
             return InteractionResult.PASS;
         }
         if (bossGate) {
-            if (!Aincrad.isAincrad(level)) {
-                serverPlayer.sendSystemMessage(Component.literal(
-                        "§c迷宮区の門はアインクラッドでのみ開く"));
-                return InteractionResult.CONSUME;
-            }
-            Aincrad.summonFloorBoss(serverPlayer, Aincrad.floorAt(pos));
+            // fix398: no block-click summon. The boss appears
+            // when a player enters the boss room past this gate.
+            serverPlayer.sendSystemMessage(Component.literal(
+                    "§c迷宮区の門の先がボス部屋だ。入ればボス戦が始まる"));
             return InteractionResult.CONSUME;
         }
         // fix221: ascension gate above the boss room.
