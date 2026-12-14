@@ -9,6 +9,9 @@
     "SlotMixin",
     "FurnaceXpMixin"
   ],
+  "client": [
+    "GunItemRendererMixin"
+  ],
   "injectors": {
     "defaultRequire": 1
   }

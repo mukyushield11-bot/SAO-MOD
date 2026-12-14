@@ -51,11 +51,44 @@ public final class GunAdsPose implements IClientItemExtensions {
         // grip hand raised to shoulder height and angled inward,
         // support hand reaching across to the handguard. Following
         // the aim pitch via head.xRot.
-        grip.xRot = -1.37F + headX;
-        grip.yRot = headY - 0.30F * side;
+        //
+        // fix475: ADS gun sat at head height, away from the body
+        // (screenshot image-1bc1921e.png). Lower it toward
+        // cheek/shoulder height and pull it toward the body centre:
+        // SR / anti-materiel plan B (moderate), every other gun
+        // plan C (stronger), per the approved preview. LMG is
+        // implemented in Arc Strike -- leave its angles exactly as
+        // they were. Reload (pose reused off ADS) also keeps the
+        // old angles; only a real ADS use state is offset. The
+        // support arm follows the grip arm's shift so both hands
+        // stay on the gun.
+        float lower = 0.0F;   // +xRot: arms (and gun) come down
+        float centre = 0.0F;  // grip yRot inward, support follows
+        ItemStack held = entity.getMainHandItem();
+        if (!(held.getItem() instanceof GunItem)) {
+            held = entity.getOffhandItem();
+        }
+        if (entity.isUsingItem() && entity.getUseItem() == held
+                && held.getItem() instanceof GunItem gun) {
+            switch (gun.gunClass()) {
+                case SNIPER, ANTIMATERIEL -> {
+                    lower = 0.18F;
+                    centre = 0.18F;
+                }
+                case LMG, LIGHTBLADE -> {
+                    // Arc Strike owns LMG; light blades never ADS.
+                }
+                default -> {
+                    lower = 0.30F;
+                    centre = 0.32F;
+                }
+            }
+        }
+        grip.xRot = -1.37F + lower + headX;
+        grip.yRot = headY - (0.30F + centre) * side;
         grip.zRot = 0.0F;
-        support.xRot = -1.50F + headX;
-        support.yRot = headY + 0.60F * side;
+        support.xRot = -1.50F + lower * 0.9F + headX;
+        support.yRot = headY + (0.60F - centre) * side;
         support.zRot = 0.0F;
         // fix256: cocking in third person (local player only; the
         // cycle is client-side, so other players' cocking is not
