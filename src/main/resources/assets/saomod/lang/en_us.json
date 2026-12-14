@@ -2730,5 +2730,8 @@
   "item.saomod.verdant_ranger_boots": "Verdant Ranger Boots",
   "entity.saomod.armed_group_member": "Armed Group Member",
   "item.saomod.armed_group_member_spawn_egg": "Armed Group Member Spawn Egg",
-  "item.saomod.gun_skin_ticket": "Gun Skin"
+  "item.saomod.gun_skin_ticket": "Gun Skin",
+  "item.saomod.silver_eclipse_boomerang": "Silver Eclipse Boomerang",
+  "item.saomod.crimson_fang_boomerang": "Crimson Fang Boomerang",
+  "item.saomod.azure_talon_boomerang": "Azure Talon Boomerang"
 }

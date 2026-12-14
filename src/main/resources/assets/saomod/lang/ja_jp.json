@@ -2730,5 +2730,8 @@
   "item.saomod.verdant_ranger_boots": "翠緑狩猟隊ブーツ",
   "entity.saomod.armed_group_member": "武装集団員",
   "item.saomod.armed_group_member_spawn_egg": "武装集団員 スポーンエッグ",
-  "item.saomod.gun_skin_ticket": "銃スキン"
+  "item.saomod.gun_skin_ticket": "銃スキン",
+  "item.saomod.silver_eclipse_boomerang": "シルバーエクリプス・ブーメラン",
+  "item.saomod.crimson_fang_boomerang": "クリムゾンファング・ブーメラン",
+  "item.saomod.azure_talon_boomerang": "アズールタロン・ブーメラン"
 }

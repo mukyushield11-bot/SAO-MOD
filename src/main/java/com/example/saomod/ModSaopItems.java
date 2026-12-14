@@ -143,6 +143,27 @@ public class ModSaopItems {
     public static final RegistryObject<Item> CHAKRAM = returning("chakram",
             new ThrowingWeaponItem.ThrowStats(ThrowingWeaponItem.Mode.RETURNING,
                     12.0F, 1.4F, 2.5F, 0.01, 4, 36, 0, false, 50.0F, 0.9F));
+    // fix421: 特殊ブーメラン3種 (供給SAO-Special-3.zip、テクスチャ
+    // 無改変)。素材ブーメランより上位の戻ってくる投擲武器 (数値仮)。
+    // 入手経路未定・レシピなし。
+    public static final RegistryObject<Item> SILVER_ECLIPSE_BOOMERANG =
+            returning("silver_eclipse_boomerang",
+                    new ThrowingWeaponItem.ThrowStats(
+                            ThrowingWeaponItem.Mode.RETURNING,
+                            10.0F, 1.4F, 2.2F, 0.005, 3, 30, 0, false,
+                            45.0F, 0.85F));
+    public static final RegistryObject<Item> CRIMSON_FANG_BOOMERANG =
+            returning("crimson_fang_boomerang",
+                    new ThrowingWeaponItem.ThrowStats(
+                            ThrowingWeaponItem.Mode.RETURNING,
+                            12.0F, 1.3F, 2.0F, 0.005, 1, 28, 0, false,
+                            40.0F, 0.85F));
+    public static final RegistryObject<Item> AZURE_TALON_BOOMERANG =
+            returning("azure_talon_boomerang",
+                    new ThrowingWeaponItem.ThrowStats(
+                            ThrowingWeaponItem.Mode.RETURNING,
+                            10.0F, 1.5F, 2.4F, 0.005, 2, 30, 0, false,
+                            45.0F, 0.85F));
     public static final RegistryObject<Item> KITCHEN_KNIFE = weapon("kitchen_knife", "KNIFE", 6.0F, -1.4F);
     public static final RegistryObject<Item> INCISIVE_KITCHEN_KNIFE = weapon("incisive_kitchen_knife", "KNIFE", 6.0F, -1.4F);
     public static final RegistryObject<Item> GREATSWORD = weapon("greatsword", "GREATSWORD", 10.0F, -2.8F);
