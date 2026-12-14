@@ -187,7 +187,10 @@ public final class SkillTree {
                 "エンダードラゴンを銃で倒す（ヘカートⅡドロップ）"),
         // fix337: 180度振り向いて後ろの敵を倒す。
         CHECK_SIX("check_six", "どんな時もチェックシックスよ",
-                "180度振り向いて後ろの敵を倒す");
+                "180度振り向いて後ろの敵を倒す"),
+        // fix401: 世界樹最上階の妖精王オベイロンを倒す。
+        ID_HEATHCLIFF("id_heathcliff", "ID ヒースクリフ",
+                "オベイロンを倒す");
 
         public final String id;
         public final String title;
@@ -1864,9 +1867,14 @@ public final class SkillTree {
         return ok;
     }
 
-    /** Weapon-category match for a set skill. */
+    /** Weapon-category match for a set skill. fix399: 神器では
+     *  セット技は発動できない（例外のラディアント／シルヴァリーも
+     *  専用技だけ。夜空の剣サイクロンは削除済み）。 */
     public static boolean canUseWithHeld(Player player,
                                          SwordSkill skill) {
+        if (WeaponCategories.isShinki(player.getMainHandItem())) {
+            return false;
+        }
         String weapon = weaponCategoryId(player.getMainHandItem());
         return switch (skill.category) {
             case ONE_HAND_SWORD -> "SWORD".equals(weapon)
@@ -2466,7 +2474,9 @@ public final class SkillTree {
             return;
         }
         // fix237: 実績。ヒースクリフ／ユウキは中立MOB（Monsterでは
-        // ない）ので isHostile 判定の前に処理する。倒した本人だけが
+        // ない）ので isHostile 判定の前に処理する。オベイロン
+        // （fix401）も同じキャラクター実体なのでここで処理する。
+        // 倒した本人だけが
         // 解除する（環境死・他MOBの撃破では解除しない）。
         if (victim instanceof SaoCharacterEntity character) {
             if (character.kind() == SaoCharacterEntity.Kind.HEATHCLIFF) {
@@ -2476,6 +2486,10 @@ public final class SkillTree {
                     == SaoCharacterEntity.Kind.YUUKI) {
                 grantAchievement(killer, Achievement.YUUKI_DEFEATED);
                 unlockMothersRosario(killer);
+            } else if (character.kind()
+                    == SaoCharacterEntity.Kind.OBERON) {
+                // fix401: 実績《ID ヒースクリフ》。
+                grantAchievement(killer, Achievement.ID_HEATHCLIFF);
             }
             return;
         }
