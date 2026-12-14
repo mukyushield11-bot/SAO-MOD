@@ -604,20 +604,19 @@ public class BossEntity extends Monster {
             case SWORD_GOLEM -> new ItemStack(ModItems.SILVARY_ETERNITY.get());
             case NICHOLAS -> new ItemStack(
                     com.example.saomod.ModBossItems.REVIVAL_CRYSTAL.get());
-            // fix406: 1層ボス イルファング・ザ・コボルドロードは
-            // コート・オブ・ミッドナイト確定ドロップ（1個、ドロップ増加の影響なし）。
+            // fix406/fix412: 1層ボス イルファング・ザ・コボルドロードは
+            // コート・オブ・ミッドナイトのみ確定ドロップ
+            // （1個、ドロップ増加の影響なし）。
             case ILLFANG -> new ItemStack(
                     com.example.saomod.ModArmorItems.COAT_OF_MIDNIGHT.get());
+            // fix412: カタナは10層ボス カガチ・ザ・サムライロードの
+            // 確定ドロップ（1個、ドロップ増加の影響なし）。
+            case KAGACHI -> new ItemStack(
+                    com.example.saomod.ModSaopItems.KATANA.get());
             default -> ItemStack.EMPTY;
         };
         if (!drop.isEmpty()) {
             this.spawnAtLocation(drop);
-        }
-        // fix408: イルファングはカタナも確定ドロップ（1個、
-        // ドロップ増加の影響なし。コート・オブ・ミッドナイトと合わせて）。
-        if (kind == Kind.ILLFANG) {
-            this.spawnAtLocation(new ItemStack(
-                    com.example.saomod.ModSaopItems.KATANA.get()));
         }
         // fix330: bosses also pay out credits like kit bosses.
         this.spawnAtLocation(new ItemStack(ModItems.CREDIT.get(),
