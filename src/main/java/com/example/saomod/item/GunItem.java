@@ -1,6 +1,7 @@
 package com.example.saomod.item;
 
 import com.example.saomod.SaoMod;
+import com.example.saomod.ability.SkillTree;
 import com.example.saomod.equipment.EquipmentData;
 import java.util.HashMap;
 import java.util.List;
@@ -1565,6 +1566,10 @@ public class GunItem extends Item implements ChargeAbilityItem {
         var source = player.serverLevel().damageSources().playerAttack(player);
         if (target instanceof EnderDragon dragon) {
             dragon.hurt(dragon.head, source, amount);
+            // fix337: 実績《THE END》（銃のとどめで倒した）。
+            if (dragon.getHealth() <= 0.0F) {
+                SkillTree.onGunKillEnderDragon(player);
+            }
         } else {
             target.hurt(source, amount);
         }

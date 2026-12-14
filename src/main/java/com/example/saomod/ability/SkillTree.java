@@ -7,6 +7,7 @@ import com.example.saomod.item.GunItem;
 import com.example.saomod.entity.SaoCharacterEntity;
 import com.example.saomod.entity.ThrownWeaponEntity;
 import com.example.saomod.network.ModNetwork;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -24,6 +25,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -178,7 +180,13 @@ public final class SkillTree {
                 "ゲームクリアおめでとう", "ヒースクリフを倒す"),
         YUUKI_DEFEATED("yuuki_defeated",
                 "ぶつからなきゃ伝わらないことだってあるよ",
-                "ユウキを倒す（ソードスキル《マザーズ・ロザリオ》開放）");
+                "ユウキを倒す（ソードスキル《マザーズ・ロザリオ》開放）"),
+        // fix337: 銃のとどめでエンダードラゴンを倒す。
+        THE_END("the_end", "THE END",
+                "エンダードラゴンを銃で倒す"),
+        // fix337: 180度振り向いて後ろの敵を倒す。
+        CHECK_SIX("check_six", "どんな時もチェックシックスよ",
+                "180度振り向いて後ろの敵を倒す");
 
         public final String id;
         public final String title;
@@ -1637,6 +1645,7 @@ public final class SkillTree {
             }
             // fix210: スキルバフの期限・周期効果・耐久力。
             tickBuff(player, now);
+            trackCheckSixTurn(player, now);
             MotionSlot currentMotion = motionOf(player);
             if (currentMotion != MotionSlot.NORMAL) {
                 RECENT_MOTION.put(player.getUUID(),
@@ -2229,6 +2238,97 @@ public final class SkillTree {
         sync(player);
     }
 
+    /** fix337: 実績《THE END》。銃のとどめでエンダードラゴン
+     *  を倒したとき GunItem.hurtTarget から呼ばれる（銃ダメージは
+     *  playerAttack ソースなので LivingDeathEvent では近接と
+     *  区別できない。光剣は射撃しないので対象外）。 */
+    public static void onGunKillEnderDragon(ServerPlayer player) {
+        grantAchievement(player, Achievement.THE_END);
+    }
+
+    // fix337: 実績《どんな時もチェックシックスよ》。
+    // 10tick（0.5秒）以内に150度以上（≒180度フリック）振り向いたら
+    // 「振り向き」として記録し、その後40tick（2秒）以内に、振り向く
+    // 前は後ろ（向きから120度以上ずれ）にいた敵を倒すと解除。
+    // ゆっくり180度回る通常戦闘では発動しない。テレポート等の
+    // 位置ジャンプ・次元移動では履歴を捨てる。
+    private record YawSample(float yaw, int tick, double x, double y,
+                             double z, String dimension) {}
+
+    private record CheckSixTurn(float preTurnYaw, int expireTick) {}
+
+    private static final Map<UUID, ArrayDeque<YawSample>> YAW_HISTORY =
+            new HashMap<>();
+    private static final Map<UUID, CheckSixTurn> CHECK_SIX_TURNS =
+            new HashMap<>();
+
+    private static void trackCheckSixTurn(ServerPlayer player, int now) {
+        UUID id = player.getUUID();
+        if (!player.isAlive()
+                || hasAchievement(player, Achievement.CHECK_SIX)) {
+            YAW_HISTORY.remove(id);
+            CHECK_SIX_TURNS.remove(id);
+            return;
+        }
+        String dimension = player.level().dimension().location()
+                .toString();
+        ArrayDeque<YawSample> history = YAW_HISTORY.computeIfAbsent(id,
+                k -> new ArrayDeque<>());
+        YawSample last = history.peekLast();
+        if (last != null && (!last.dimension().equals(dimension)
+                || player.distanceToSqr(last.x(), last.y(), last.z())
+                        > 64.0)) {
+            history.clear();
+            CHECK_SIX_TURNS.remove(id);
+        }
+        history.addLast(new YawSample(player.getYRot(), now,
+                player.getX(), player.getY(), player.getZ(),
+                dimension));
+        while (!history.isEmpty()
+                && now - history.peekFirst().tick() > 10) {
+            history.pollFirst();
+        }
+        YawSample oldest = history.peekFirst();
+        if (oldest == null || now - oldest.tick() < 2) {
+            return;
+        }
+        float turned = Math.abs(Mth.wrapDegrees(
+                player.getYRot() - oldest.yaw()));
+        CheckSixTurn active = CHECK_SIX_TURNS.get(id);
+        if (turned >= 150.0F
+                && (active == null || now > active.expireTick())) {
+            CHECK_SIX_TURNS.put(id,
+                    new CheckSixTurn(oldest.yaw(), now + 40));
+        }
+    }
+
+    /** fix337: 振り向き直後の撃破か（敵が振り向く前の後ろに
+     *  いたか）を判定して実績《どんな時もチェックシックスよ》。 */
+    private static void checkCheckSix(ServerPlayer killer,
+                                      LivingEntity victim) {
+        CheckSixTurn turn = CHECK_SIX_TURNS.get(killer.getUUID());
+        if (turn == null) {
+            return;
+        }
+        if (killer.server.getTickCount() > turn.expireTick()) {
+            CHECK_SIX_TURNS.remove(killer.getUUID());
+            return;
+        }
+        double dx = victim.getX() - killer.getX();
+        double dz = victim.getZ() - killer.getZ();
+        if (dx * dx + dz * dz < 0.25) {
+            return;
+        }
+        // Minecraft yaw: 0=南(+z), 90=西(-x), 180=北(-z), -90=東(+x)。
+        float victimYaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
+        float behind = Math.abs(Mth.wrapDegrees(
+                victimYaw - turn.preTurnYaw()));
+        if (behind >= 120.0F) {
+            CHECK_SIX_TURNS.remove(killer.getUUID());
+            grantAchievement(killer, Achievement.CHECK_SIX);
+        }
+    }
+
     private static void addProgress(ServerPlayer player,
                                     UniqueSkill unique, int amount) {
         CompoundTag tag = data(player);
@@ -2345,6 +2445,8 @@ public final class SkillTree {
         if (!AbilityManager.isHostile(victim)) {
             return;
         }
+        // fix337: 180度振り向いて後ろの敵を倒す。
+        checkCheckSix(killer, victim);
         boolean boss = AbilityManager.isBoss(victim);
         // 《暗黒剣》: HP10%以下でボス撃破。
         if (boss && killer.getHealth()
