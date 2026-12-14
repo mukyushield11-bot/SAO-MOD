@@ -211,6 +211,18 @@ import net.minecraftforge.registries.RegistryObject;
  * rings, themed per floor layout). Floor 1's boss arena becomes a
  * walled kobold labyrinth dungeon far north of the town, so the
  * boss is fought inside a dungeon away from the main town.
+ *
+ * fix307: only floor 1 (はじまりの街, the main town) keeps the
+ * centre plaza / town / arrival gate. Floors 2-100 have no
+ * centre plaza, monument, clock tower, colonnade or centre
+ * town houses; instead there is exactly one peripheral transfer
+ * gate (in a field quadrant, 20-block 圏内) and teleporting to
+ * the floor arrives at that gate. Outer settlements, outer
+ * districts, landmarks, the labyrinth and the ascension gate
+ * are unchanged. Already-generated floors are retrofitted once
+ * (centre plaza cleared, extra quadrant gates removed, the one
+ * peripheral gate built) and recorded in AincradFloorData so
+ * the retrofit never repeats.
  */
 @Mod.EventBusSubscriber(modid = SaoMod.MOD_ID)
 public class Aincrad {
@@ -378,20 +390,28 @@ public class Aincrad {
         DungeonGeom maze = dungeonGeom(floor, 0, 0);
         Random random = new Random(0x6A7EF257L + floor * 32452843L
                 + quadrant * 49979687L);
+        // fix307: floors 21+ (radius 80) also get one peripheral
+        // gate, so the spot range scales with the island.
+        boolean big = scaleFor(floor) == 2;
+        int base = big ? 38 : 26;
+        int span = big ? 88 : 34;
+        double minR = big ? 62 : 40;
+        double maxR = big ? 138 : 70;
+        int clear = big ? 30 : 24;
         for (int attempt = 0; attempt < 200; attempt++) {
-            int dx = sign[0] * (38 + random.nextInt(88));
-            int dz = sign[1] * (38 + random.nextInt(88));
+            int dx = sign[0] * (base + random.nextInt(span));
+            int dz = sign[1] * (base + random.nextInt(span));
             double r = Math.hypot(dx, dz);
-            if (r < 62 || r > 138) {
+            if (r < minR || r > maxR) {
                 continue;
             }
-            if (Math.hypot(dx - arena[0], dz - arena[1]) < 30
-                    || Math.hypot(dx - feature[0], dz - feature[1]) < 30) {
+            if (Math.hypot(dx - arena[0], dz - arena[1]) < clear
+                    || Math.hypot(dx - feature[0], dz - feature[1]) < clear) {
                 continue;
             }
             boolean nearSettlement = false;
             for (int[] spot : settlements) {
-                if (Math.hypot(dx - spot[0], dz - spot[1]) < 30) {
+                if (Math.hypot(dx - spot[0], dz - spot[1]) < clear) {
                     nearSettlement = true;
                     break;
                 }
@@ -409,13 +429,55 @@ public class Aincrad {
             return new int[]{dx, dz};
         }
         // Deterministic fallback (not expected to be reached).
-        return new int[]{sign[0] * 118, sign[1] * 40};
+        return new int[]{sign[0] * (big ? 118 : 58),
+                sign[1] * (big ? 40 : 30)};
     }
 
-    /** Quadrant gate centres for a floor (empty above floor 20). */
+    /** fix307: only floor 1 is the main town (はじまりの街). */
+    static boolean mainTownFloor(int floor) {
+        return floor == 1;
+    }
+
+    /** fix307: the one peripheral-gate quadrant on floors 2+
+     *  (a field quadrant, away from the labyrinth / landmark). */
+    private static int peripheralGateQuadrant(int floor) {
+        return quadrantRoles(floor)[2];
+    }
+
+    /** fix307: centre of the one peripheral gate (floors 2+). */
+    private static int[] peripheralGateCenter(int floor, int cx, int cz) {
+        int[] off = quadrantGateOffset(floor,
+                peripheralGateQuadrant(floor));
+        return new int[]{cx + off[0], cz + off[1]};
+    }
+
+    /**
+     * fix307: arrival transfer-gate block position. Floor 1
+     * arrives at the centre main-town gate; floors 2-100 arrive
+     * at their one peripheral gate.
+     */
+    public static BlockPos arrivalGatePos(int floor) {
+        floor = Math.max(1, Math.min(100, floor));
+        BlockPos c = center(floor);
+        if (mainTownFloor(floor)) {
+            return new BlockPos(c.getX(), SURFACE_Y + 1, c.getZ());
+        }
+        int[] gate = peripheralGateCenter(floor, c.getX(), c.getZ());
+        return new BlockPos(gate[0], SURFACE_Y + 1, gate[1]);
+    }
+
+    /**
+     * Transfer-gate centres with a 20-block 圏内: floor 1 keeps
+     * its four quadrant gates (fix257); floors 2-100 have
+     * exactly one peripheral gate (fix307).
+     */
     private static List<int[]> quadrantGateCenters(int floor,
                                                    int cx, int cz) {
         List<int[]> out = new ArrayList<>();
+        if (!mainTownFloor(floor)) {
+            out.add(peripheralGateCenter(floor, cx, cz));
+            return out;
+        }
         if (!quadrantGateFloor(floor)) {
             return out;
         }
@@ -459,7 +521,10 @@ public class Aincrad {
      */
     private static boolean isSafeZone(int floor, int cx, int cz,
                                       double x, double z) {
-        if (Math.hypot(x - cx, z - cz) < gateSafeRadius(floor)) {
+        // fix307: the centre is safe only on floor 1 (main town);
+        // floors 2+ are safe at the peripheral gate / settlements.
+        if (mainTownFloor(floor)
+                && Math.hypot(x - cx, z - cz) < gateSafeRadius(floor)) {
             return true;
         }
         for (int[] s : settlementCenters(floor, cx, cz)) {
@@ -758,9 +823,12 @@ public class Aincrad {
         }
         ensureFloor(level, floor);
         markVisited(player, floor);
-        BlockPos c = center(floor);
-        player.teleportTo(level, c.getX() + 0.5, SURFACE_Y + 1.0,
-                c.getZ() + 4.5, 180.0F, 0.0F);
+        // fix307: arrive at the main-town gate on floor 1, at
+        // the one peripheral gate on floors 2-100 (south of the
+        // gate wall, facing it).
+        BlockPos gate = arrivalGatePos(floor);
+        player.teleportTo(level, gate.getX() + 0.5, SURFACE_Y + 1.0,
+                gate.getZ() + 4.5, 180.0F, 0.0F);
         player.sendSystemMessage(Component.literal(
                 "§b《アインクラッド》 " + floorName(floor)
                         + " §7- " + floorThemeLabel(floor)));
@@ -1227,6 +1295,8 @@ public class Aincrad {
         // does not even load the centre chunk for a marker test.
         AincradFloorData data = AincradFloorData.get(level);
         if (data.isGenerated(floor)) {
+            // fix307: one-time peripheral-gate retrofit.
+            retrofitPeripheralLayout(level, floor, data);
             keepGateChunksLoaded(level, data, floor);
             return;
         }
@@ -1239,6 +1309,7 @@ public class Aincrad {
         // the marker version changed.
         if (hasGenerationMarker(level, cx, cz)) {
             data.markGenerated(floor);
+            retrofitPeripheralLayout(level, floor, data);
             keepGateChunksLoaded(level, data, floor);
             SaoMod.LOGGER.info(
                     "Aincrad floor {} already generated; not reloading it",
@@ -1251,12 +1322,12 @@ public class Aincrad {
         buildIsland(level, floor, cx, cz, s, random);
         buildRoadsAndPlaza(level, floor, cx, cz, s);
         buildQuadrantRoads(level, floor, cx, cz, s);
-        // fix195: floor-1 transfer-gate plaza on every floor. Built
-        // before town houses / landmarks so each floor's own town
-        // still wins where the two overlap at the plaza edge.
-        buildTransferGatePlaza(level, cx, cz, s);
-        if (floor != 1 && floor != 100) {
-            buildTownHouses(level, floor, cx, cz, s, random);
+        // fix307: the centre transfer-gate plaza / main town is
+        // floor 1 only. Floors 2-100 keep their roads, landmarks,
+        // settlements and outer districts, but no centre plaza,
+        // monument, clock tower, colonnade or centre town houses.
+        if (mainTownFloor(floor)) {
+            buildTransferGatePlaza(level, cx, cz, s);
         }
         scatter(level, floor, cx, cz, s, random);
         buildFeature(level, floor, cx, cz, s, random);
@@ -1280,28 +1351,153 @@ public class Aincrad {
         buildDungeonFieldRuins(level, floor, cx, cz, s);
         buildQuadrantWalls(level, floor, cx, cz, s);
         buildBossArena(level, floor, cx, cz, s);
-        // fix257/fix287: one transfer gate per quadrant (1-20),
-        // built last among the quadrant structures so its plaza
-        // clears scatter / ruins inside the safe circle.
+        // fix307: floor 1 keeps its quadrant gates; floors 2-100
+        // get exactly one peripheral gate. Built last among the
+        // quadrant structures so its plaza clears scatter /
+        // ruins inside the safe circle.
         buildQuadrantGates(level, floor, cx, cz, s);
 
-        // Transfer gate last so landmarks never overwrite it.
-        // Rebuild the monument wall here too, so the gate always
-        // ends up embedded flush in it (fix200).
-        buildGateMonument(level, cx, cz);
+        if (mainTownFloor(floor)) {
+            // Transfer gate last so landmarks never overwrite it.
+            // Rebuild the monument wall here too, so the gate
+            // always ends up embedded flush in it (fix200).
+            buildGateMonument(level, cx, cz);
+            set(level, cx, SURFACE_Y, cz, Blocks.QUARTZ_PILLAR);
+            set(level, cx, SURFACE_Y + 1, cz,
+                    ModBlocks.AINCRAD_GATE.get());
+            placeGateCrystal(level, floor, cx, cz);
+        }
+        // Generation marker stays underground at the island
+        // centre on every floor (invisible; no centre gate).
         set(level, cx, SURFACE_Y - 3, cz, ModBlocks.DUNGEON_WALL_TERRACOTTA.get());
         set(level, cx, SURFACE_Y - 2, cz, Blocks.LODESTONE);
         set(level, cx, SURFACE_Y - 1, cz, Blocks.CHISELED_QUARTZ_BLOCK);
-        set(level, cx, SURFACE_Y, cz, Blocks.QUARTZ_PILLAR);
-        set(level, cx, SURFACE_Y + 1, cz, ModBlocks.AINCRAD_GATE.get());
-        placeGateCrystal(level, floor, cx, cz);
         spawnAmbient(level, floor, cx, cz, s);
         // fix223: record it so no later teleport rebuilds it.
         data.markGenerated(floor);
+        data.markPeripheralLayout(floor);
         keepGateChunksLoaded(level, data, floor);
         SaoMod.LOGGER.info(
                 "Aincrad floor {} generated (fix223, {} outer buildings) at {},{}",
                 floor, outer, cx, cz);
+    }
+
+    /** Discard floating gate crystals near (x, z). */
+    private static void discardGateCrystals(ServerLevel level,
+                                            int x, int z, int radius) {
+        for (ItemEntity old : level.getEntitiesOfClass(ItemEntity.class,
+                new AABB(x - radius, SURFACE_Y - 2, z - radius,
+                        x + radius, SURFACE_Y + 10, z + radius),
+                e -> e.getPersistentData()
+                        .getBoolean("saomod_gate_crystal"))) {
+            old.discard();
+        }
+    }
+
+    /** Ground block to restore when clearing a plaza (fix307). */
+    private static Block restoredSurface(int floor, Style s,
+                                         int dx, int dz) {
+        int quadrant = quadrantOf(dx, dz);
+        if (quadrantGateFloor(floor) && quadrant >= 0) {
+            return THEMES[themeForQuadrant(floor, quadrant)][0];
+        }
+        return s.surface;
+    }
+
+    /** Clear one small gate plaza back to open ground. */
+    private static void clearGatePlot(ServerLevel level, int floor,
+                                      Style s, int cx, int cz,
+                                      int gx, int gz) {
+        discardGateCrystals(level, gx, gz, 4);
+        for (int dx = -6; dx <= 6; dx++) {
+            for (int dz = -6; dz <= 6; dz++) {
+                if (Math.hypot(dx, dz) > 6.5) {
+                    continue;
+                }
+                for (int y = 1; y <= 9; y++) {
+                    set(level, gx + dx, SURFACE_Y + y, gz + dz,
+                            Blocks.AIR);
+                }
+                set(level, gx + dx, SURFACE_Y, gz + dz,
+                        restoredSurface(floor, s,
+                                gx + dx - cx, gz + dz - cz));
+            }
+        }
+    }
+
+    /**
+     * fix307: one-time retrofit of an already-generated floor
+     * 2-100 to the peripheral-gate layout: build the one
+     * peripheral gate, remove the other quadrant gates
+     * (floors 2-20) and clear the centre transfer plaza
+     * (paving / monument / clock tower / colonnade, radius 18)
+     * back to open ground. Town houses, settlements, outer
+     * districts and landmarks outside that radius stay; floor
+     * 100 keeps the Ruby Palace and only loses its centre gate
+     * block / crystal. Recorded in AincradFloorData so it runs
+     * exactly once and never touches later player builds.
+     */
+    private static void retrofitPeripheralLayout(ServerLevel level,
+                                                 int floor,
+                                                 AincradFloorData data) {
+        if (mainTownFloor(floor) || data.hasPeripheralLayout(floor)) {
+            return;
+        }
+        BlockPos c = center(floor);
+        int cx = c.getX();
+        int cz = c.getZ();
+        Style s = styleFor(floor);
+        int chosen = peripheralGateQuadrant(floor);
+        int[] gate = peripheralGateCenter(floor, cx, cz);
+        buildGateAt(level, floor, chosen, gate[0], gate[1]);
+        if (quadrantGateFloor(floor)) {
+            for (int q = 0; q < 4; q++) {
+                if (q == chosen) {
+                    continue;
+                }
+                int[] off = quadrantGateOffset(floor, q);
+                clearGatePlot(level, floor, s, cx, cz,
+                        cx + off[0], cz + off[1]);
+            }
+        }
+        discardGateCrystals(level, cx, cz, 6);
+        if (floor == 100) {
+            // Ruby Palace stays; only the centre gate goes.
+            if (level.getBlockState(new BlockPos(cx, SURFACE_Y + 1, cz))
+                    .is(ModBlocks.AINCRAD_GATE.get())) {
+                set(level, cx, SURFACE_Y + 1, cz, Blocks.AIR);
+            }
+        } else {
+            for (int dx = -18; dx <= 18; dx++) {
+                for (int dz = -18; dz <= 18; dz++) {
+                    if (Math.hypot(dx, dz) > 18.5) {
+                        continue;
+                    }
+                    for (int y = 1; y <= 25; y++) {
+                        set(level, cx + dx, SURFACE_Y + y, cz + dz,
+                                Blocks.AIR);
+                    }
+                    set(level, cx + dx, SURFACE_Y, cz + dz,
+                            restoredSurface(floor, s, dx, dz));
+                }
+            }
+            // Centre-town ambient villagers go with the plaza.
+            for (Mob mob : level.getEntitiesOfClass(Mob.class,
+                    new AABB(cx - 28, SURFACE_Y - 2, cz - 28,
+                            cx + 28, SURFACE_Y + 16, cz + 28),
+                    e -> e.getType() == EntityType.VILLAGER
+                            && e.getPersistentData()
+                                    .getBoolean(TAG_AMBIENT)
+                            && e.getPersistentData()
+                                    .getInt(TAG_FLOOR) == floor)) {
+                mob.discard();
+            }
+        }
+        data.markPeripheralLayout(floor);
+        SaoMod.LOGGER.info(
+                "Aincrad floor {} retrofitted to peripheral gate "
+                        + "at {},{} (fix307)",
+                floor, gate[0], gate[1]);
     }
 
     /** Any historical generation marker under the transfer gate. */
@@ -1347,7 +1543,9 @@ public class Aincrad {
 
     private static void setGateChunksForced(ServerLevel level, int floor,
                                             boolean forced) {
-        BlockPos c = center(floor);
+        // fix307: force-load around the arrival gate (centre on
+        // floor 1, the peripheral gate on floors 2-100).
+        BlockPos c = arrivalGatePos(floor);
         int chunkX = c.getX() >> 4;
         int chunkZ = c.getZ() >> 4;
         for (int dx = -2; dx <= 2; dx++) {
@@ -1439,7 +1637,11 @@ public class Aincrad {
                 // fix257: outside the centre town each quadrant
                 // wears its own terrain theme palette.
                 int quadrant = quadrantOf(dx, dz);
-                if (quadrantGateFloor(floor) && r > 28 && quadrant >= 0) {
+                // fix307: no centre town to keep unthemed on
+                // floors 2+, so quadrant themes reach the centre.
+                if (quadrantGateFloor(floor)
+                        && r > (mainTownFloor(floor) ? 28 : 0)
+                        && quadrant >= 0) {
                     Block[] theme = THEMES[themeForQuadrant(floor, quadrant)];
                     surface = hash < 14 ? theme[1]
                             : hash < 22 ? theme[2] : theme[0];
@@ -1556,6 +1758,12 @@ public class Aincrad {
                 }
             }
         }
+        // fix307: plaza ring + paving are main-town (floor 1)
+        // only; floors 2+ keep their roads / canals / grids as
+        // routes, with no centre plaza.
+        if (!mainTownFloor(floor)) {
+            return;
+        }
         if (layout == L_GENERIC || layout == L_CAPITAL) {
             if (s.roadPattern == 1) {
             int ringR = s.plazaR + 7;
@@ -1593,6 +1801,9 @@ public class Aincrad {
         // (obelisks + colonnade, fix195), on every floor.
     }
 
+    /** Centre town houses (pre-fix307). No longer built: only
+     *  floor 1 is the main town, and it has buildFloor1 houses. */
+    @SuppressWarnings("unused")
     private static void buildTownHouses(ServerLevel level, int floor,
                                         int cx, int cz, Style s, Random random) {
         int layout = configFor(floor).layout();
@@ -1823,7 +2034,9 @@ public class Aincrad {
      */
     private static void buildFieldTerrain(ServerLevel level, int floor,
                                           int cx, int cz, Style s, Random random) {
-        int inner = floor <= 20 ? 36 : gateSafeRadius(floor) + 4;
+        // fix307: no centre town to keep clear on floors 2+.
+        int inner = !mainTownFloor(floor) ? 0
+                : floor <= 20 ? 36 : gateSafeRadius(floor) + 4;
         for (int dx = -radiusFor(floor) + 2; dx <= radiusFor(floor) - 2; dx++) {
             for (int dz = -radiusFor(floor) + 2; dz <= radiusFor(floor) - 2; dz++) {
                 double r = Math.hypot(dx, dz);
@@ -2984,8 +3197,10 @@ public class Aincrad {
                 "墓守", "パズルの案内人", "竹細工師", "牧場主", "鉱夫",
                 "城下町の商人"};
         if (floor >= 3 && floor <= 10) {
+            // fix307: guide NPC waits by the peripheral gate.
+            int[] gate = peripheralGateCenter(floor, cx, cz);
             spawnAmbientMob(level, floor, EntityType.VILLAGER,
-                    cx + 12, cz + 10, roleNames[floor]);
+                    gate[0] + 4, gate[1] + 4, roleNames[floor]);
         }
         if (floor == 6) {
             // Star-shaped lake in the landmark quadrant (fix197).
@@ -3354,7 +3569,8 @@ public class Aincrad {
                 set(level, cx + 18, SURFACE_Y + 1, cz + 18, Blocks.QUARTZ_PILLAR);
                 set(level, cx + 18, SURFACE_Y + 2, cz + 18, Blocks.SEA_LANTERN);
             }
-            case 75 -> buildColonnade(level, cx, cz, 14, s, true);
+            // fix307: no centre colonnade off the main town.
+            case 75 -> { }
             case 100 -> buildRubyPalace(level, cx, cz, s);
             default -> { }
         }
@@ -3689,25 +3905,37 @@ public class Aincrad {
     }
 
     /**
-     * fix257/fix287: one transfer gate per quadrant (1-20).
-     * Small monument plaza at the quadrant's random gate spot:
-     * concentric paving, black wall with the gate block embedded
-     * flush, quartz pillars, cap band, end rods and a floating
+     * fix257/fix287: quadrant transfer gates. Small monument
+     * plaza at the quadrant's random gate spot: concentric
+     * paving, black wall with the gate block embedded flush,
+     * quartz pillars, cap band, end rods and a floating
      * transfer crystal naming the quadrant theme. Right-click
-     * opens the same floor-select screen as the centre gate
-     * (activated floors only); sneak returns to the overworld.
-     * The 20-block circle around it is safe zone (isSafeZone).
+     * opens the floor-select screen (activated floors only);
+     * sneak returns to the overworld. The 20-block circle
+     * around it is safe zone (isSafeZone).
+     *
+     * fix307: floor 1 keeps one gate per quadrant; floors
+     * 2-100 build exactly one peripheral gate (the arrival
+     * gate), in a field quadrant.
      */
     private static void buildQuadrantGates(ServerLevel level, int floor,
                                            int cx, int cz, Style s) {
-        if (!quadrantGateFloor(floor)) {
-            return;
-        }
-        String[] quadrantNames = {"北東", "北西", "南東", "南西"};
-        for (int q = 0; q < 4; q++) {
+        int[] quadrants = mainTownFloor(floor)
+                ? new int[]{0, 1, 2, 3}
+                : new int[]{peripheralGateQuadrant(floor)};
+        for (int q : quadrants) {
             int[] off = quadrantGateOffset(floor, q);
-            int gx = cx + off[0];
-            int gz = cz + off[1];
+            buildGateAt(level, floor, q, cx + off[0], cz + off[1]);
+        }
+    }
+
+    /** One small transfer-gate plaza at (gx, gz). */
+    private static void buildGateAt(ServerLevel level, int floor,
+                                    int quadrant, int gx, int gz) {
+        discardGateCrystals(level, gx, gz, 4);
+        String[] quadrantNames = {"北東", "北西", "南東", "南西"};
+        {
+            int q = quadrant;
             // Clear the plaza plot (scatter / ruins / wall stubs).
             for (int dx = -6; dx <= 6; dx++) {
                 for (int dz = -6; dz <= 6; dz++) {
@@ -3757,7 +3985,9 @@ public class Aincrad {
                     new ItemStack(Items.END_CRYSTAL));
             crystal.setCustomName(Component.literal(
                     "§b転移門 §7（" + quadrantNames[q] + "区画・"
-                            + BAND_NAMES[themeForQuadrant(floor, q)]
+                            + BAND_NAMES[quadrantGateFloor(floor)
+                                    ? themeForQuadrant(floor, q)
+                                    : bandFor(floor)]
                             + "／右クリック）"));
             crystal.setCustomNameVisible(true);
             crystal.setNoGravity(true);
@@ -4078,9 +4308,11 @@ public class Aincrad {
         int[] feature = featureCenter(floor, cx, cz);
         for (int i = 0; i < attempts && placed < target; i++) {
             double angle = random.nextDouble() * Math.PI * 2;
-            double dist = gateSafeRadius(floor) + 8
-                    + random.nextDouble()
-                            * (radius - gateSafeRadius(floor) - 16);
+            // fix307: ruins may use the centre on floors 2+
+            // (no main town there); safe zones still excluded.
+            int inner = mainTownFloor(floor) ? gateSafeRadius(floor) : 0;
+            double dist = inner + 8
+                    + random.nextDouble() * (radius - inner - 16);
             int x = cx + (int) Math.round(Math.cos(angle) * dist);
             int z = cz + (int) Math.round(Math.sin(angle) * dist);
             int dx = x - cx;
@@ -5665,8 +5897,8 @@ public class Aincrad {
 
     private static void spawnAmbient(ServerLevel level, int floor,
                                      int cx, int cz, Style s) {
-        // Villagers in the town (more on floor 1's market street).
-        int villagers = floor == 1 ? 6 : floor == 100 ? 0 : 3;
+        // fix307: centre-town villagers are floor 1 only.
+        int villagers = floor == 1 ? 6 : 0;
         for (int i = 0; i < villagers; i++) {
             double angle = i * Math.PI * 2 / Math.max(1, villagers) + floor;
             int x = cx + (int) Math.round(Math.cos(angle) * (s.plazaR + 3));
@@ -6074,6 +6306,12 @@ public class Aincrad {
                 ensureDungeonEntrance(
                         (ServerLevel) player.level(), tickFloor);
             }
+            // fix307: peripheral-gate retrofit also runs for a
+            // player who logged in on an old-layout floor (the
+            // SavedData record makes it one-time).
+            ServerLevel tickLevel = (ServerLevel) player.level();
+            retrofitPeripheralLayout(tickLevel, tickFloor,
+                    AincradFloorData.get(tickLevel));
             // fix220: the transfer-gate safe zone is guarded every
             // second; dungeon-field spawning stays every 3 seconds.
             guardGateSafeZone(player);
@@ -6199,10 +6437,13 @@ public class Aincrad {
         ServerLevel level = (ServerLevel) player.level();
         int floor = floorAt(player.blockPosition());
         BlockPos c = center(floor);
-        // fix257: guard the centre gate and every quadrant gate
-        // (20-block safe circle) the same way.
+        // fix307: guard the centre gate on floor 1 plus its
+        // quadrant gates; floors 2+ guard only the one
+        // peripheral gate (20-block safe circle).
         List<int[]> gates = new ArrayList<>();
-        gates.add(new int[]{c.getX(), c.getZ()});
+        if (mainTownFloor(floor)) {
+            gates.add(new int[]{c.getX(), c.getZ()});
+        }
         gates.addAll(quadrantGateCenters(floor, c.getX(), c.getZ()));
         int safe = Math.max(gateSafeRadius(floor),
                 QUADRANT_GATE_SAFE_RADIUS);

@@ -32,6 +32,10 @@ public class AincradFloorData extends SavedData {
 
     /** Bit (floor - 1) set = that floor has been generated. */
     private final BitSet generated = new BitSet(100);
+    /** fix307: floors already converted to the peripheral-gate
+     *  layout (no centre plaza / one arrival gate on floors 2+),
+     *  so the one-time retrofit never repeats. */
+    private final BitSet peripheralLayout = new BitSet(100);
     /** Recently visited floors, oldest first (gate chunks forced). */
     private final List<Integer> recent = new ArrayList<>();
 
@@ -47,6 +51,20 @@ public class AincradFloorData extends SavedData {
     public void markGenerated(int floor) {
         if (floor >= 1 && floor <= 100 && !generated.get(floor - 1)) {
             generated.set(floor - 1);
+            setDirty();
+        }
+    }
+
+    /** fix307: has this floor had the peripheral-gate retrofit? */
+    public boolean hasPeripheralLayout(int floor) {
+        return floor >= 1 && floor <= 100
+                && peripheralLayout.get(floor - 1);
+    }
+
+    public void markPeripheralLayout(int floor) {
+        if (floor >= 1 && floor <= 100
+                && !peripheralLayout.get(floor - 1)) {
+            peripheralLayout.set(floor - 1);
             setDirty();
         }
     }
@@ -72,6 +90,8 @@ public class AincradFloorData extends SavedData {
     private static AincradFloorData load(CompoundTag tag) {
         AincradFloorData data = new AincradFloorData();
         data.generated.or(BitSet.valueOf(tag.getLongArray("generated")));
+        data.peripheralLayout.or(
+                BitSet.valueOf(tag.getLongArray("peripheral_layout")));
         for (int floor : tag.getIntArray("recent")) {
             if (floor >= 1 && floor <= 100
                     && !data.recent.contains(floor)) {
@@ -84,6 +104,8 @@ public class AincradFloorData extends SavedData {
     @Override
     public CompoundTag save(CompoundTag tag) {
         tag.putLongArray("generated", generated.toLongArray());
+        tag.putLongArray("peripheral_layout",
+                peripheralLayout.toLongArray());
         tag.putIntArray("recent",
                 recent.stream().mapToInt(Integer::intValue).toArray());
         return tag;

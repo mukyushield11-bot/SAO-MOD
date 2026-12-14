@@ -29,10 +29,12 @@ import net.minecraftforge.fml.common.Mod;
  * player visits.
  *
  * <ul>
- *   <li>キリト / アスナ / ユイ(SAO): Aincrad floor 22 town,
+ *   <li>キリト / アスナ / ユイ(SAO): Aincrad floor 22,
  *       クライン / アルゴ: floor 1, シリカ: floor 35,
- *       リズベット: floor 48, エギル: floor 50 (centre town by
- *       the transfer gate, each at a fixed offset).</li>
+ *       リズベット: floor 48, エギル: floor 50 (by the arrival
+ *       transfer gate -- centre main town on floor 1, the one
+ *       peripheral gate on floors 2+, fix307 -- each at a fixed
+ *       offset).</li>
  *   <li>シノン(ALO) / リーファ(ALO): inside the fairy village
  *       structure.</li>
  *   <li>デスガン (neutral): beside the 総督府 merchants.</li>
@@ -61,13 +63,15 @@ public final class SaoNpcPlacement {
         }
     }
 
-    /** Aincrad NPCs stand in their assigned floor's centre town. */
+    /** Aincrad NPCs stand by their floor's arrival gate. */
     private static void placeAincradNpcs(ServerLevel level,
                                          ServerPlayer player) {
         int floor = Aincrad.floorAt(player.blockPosition());
-        BlockPos center = Aincrad.center(floor);
-        // Only bother when the player is near the centre town.
-        if (player.blockPosition().distSqr(center) > 96 * 96) {
+        // fix307: centre main-town gate on floor 1, the one
+        // peripheral gate on floors 2+.
+        BlockPos gate = Aincrad.arrivalGatePos(floor);
+        // Only bother when the player is near the gate.
+        if (player.blockPosition().distSqr(gate) > 96 * 96) {
             return;
         }
         int slot = 0;
@@ -77,9 +81,9 @@ public final class SaoNpcPlacement {
                 continue;
             }
             // Fixed offsets around the gate plaza (south side).
-            BlockPos home = center.offset(-6 + slot * 4, 1, 10);
+            BlockPos home = gate.offset(-6 + slot * 4, 0, 9);
             slot++;
-            ensureNpc(level, kind, home);
+            ensureNpc(level, kind, home, true);
         }
     }
 
@@ -127,16 +131,32 @@ public final class SaoNpcPlacement {
         return new BlockPos(pos.getX(), y, pos.getZ());
     }
 
-    /** Spawn the NPC at home unless one of the same kind is alive
-     *  within 96 blocks of home. */
     private static void ensureNpc(ServerLevel level,
                                   SaoNpcEntity.Kind kind,
                                   BlockPos home) {
-        boolean present = !level.getEntitiesOfClass(
+        ensureNpc(level, kind, home, false);
+    }
+
+    /** Spawn the NPC at home unless one of the same kind is alive
+     *  within 96 blocks of home. With migrate (fix307 Aincrad
+     *  NPCs), an existing NPC left at the old centre town is
+     *  moved to the new gate-side home instead of duplicated. */
+    private static void ensureNpc(ServerLevel level,
+                                  SaoNpcEntity.Kind kind,
+                                  BlockPos home, boolean migrate) {
+        var existing = level.getEntitiesOfClass(
                 SaoNpcEntity.class,
-                new AABB(home).inflate(96.0),
-                e -> e.isAlive() && e.kind() == kind).isEmpty();
-        if (present) {
+                new AABB(home).inflate(migrate ? 192.0 : 96.0),
+                e -> e.isAlive() && e.kind() == kind);
+        if (!existing.isEmpty()) {
+            if (migrate) {
+                SaoNpcEntity npc = existing.get(0);
+                if (npc.blockPosition().distSqr(home) > 32 * 32) {
+                    npc.moveTo(home.getX() + 0.5, home.getY(),
+                            home.getZ() + 0.5, 180.0F, 0.0F);
+                    npc.setHomePos(home);
+                }
+            }
             return;
         }
         EntityType<SaoNpcEntity> type = ModEntities.npc(kind).get();

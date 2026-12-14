@@ -307,7 +307,7 @@ public class GateSelectScreen extends Screen {
         String[] lines = floor == 0
                 ? new String[]{"アインクラッドから", "ログアウトして帰還する。"}
                 : floor == current
-                ? new String[]{"いまいる階層。", "転移門広場へ戻る。"}
+                ? new String[]{"いまいる階層。", "転移門へ戻る。"}
                 : !selLocked
                 ? new String[]{"転移門が解放済みの階層。", "クリックで転移する。"}
                 : new String[]{"まだ解放されていない階層。", "ボスを倒して上層の門を起動しよう。"};
