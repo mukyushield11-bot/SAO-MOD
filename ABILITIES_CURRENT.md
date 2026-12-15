@@ -1420,3 +1420,9 @@
 - 持った時のテクスチャ（リモート512×512、md5 f0fc3d3c）・モデルJSON2種は不変。現行リモートアイコンは64×64（ローカル16×16は古いコピーだったため、リモートHEAD fix478から同期してから作業）。
 - アイコンPNGはバイナリのためZIPアップロード待ち: `your_files/sao-mod-fix479-guilty-thorn-icon.zip`（1枚）。未アップロードのfix476スコープアイコン10枚と同梱した `sao-mod-fix479-icon-plus-fix476-scope-textures.zip`（11枚）も用意。アップロード前は現行64×64アイコンのまま。
 - javac全174ファイル成功（警告76件既存、Java変更なし）。生成はtools/gen_fix479_guilty_thorn_icon.py（配線・held不変assert、冪等・同一md5）、プレビューpreview_fix479_guilty_thorn_icon.png。プロトコル変更なし。実機・緑ビルド未確認。
+
+## fix480 エリュシデータ インベントリアイコン48×48
+- ユーザー供給の絵（erishu.webp、2048×2048、48×48ドット絵）からおすすめ案で実装: 格子を1ドットずつそのまま切り出し（再構成一致98.91%）、改変・再サンプリングなしで `elucidator.png` を48×48に差し替え。現行64×64への拡大は輪郭がぼやけるため不採用（プレビュー提示済み）。
+- 持った時のテクスチャ（1024×1024、md5 e5bdeb3e）・モデルJSON2種は不変。リモートHEAD fix479でアイコン/held/モデルのblobがローカルと一致確認済み。
+- アイコンPNGはバイナリのためZIPアップロード待ち: `your_files/sao-mod-fix480-elucidator-icon.zip`（1枚）。未アップロードのfix479ギルティソーン＋fix476スコープアイコン10枚と同梱した `sao-mod-fix480-icons-plus-fix479-fix476-textures.zip`（12枚）も用意。アップロード前は現行64×64アイコンのまま。
+- javac成功（Java変更なし）。生成はtools/gen_fix480_elucidator_icon.py（配線・held不変assert、冪等・同一md5）、プレビューpreview_fix480_elucidator_icon.png。プロトコル変更なし。実機・緑ビルド未確認。
