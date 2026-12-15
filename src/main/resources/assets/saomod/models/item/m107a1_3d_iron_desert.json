@@ -1,0 +1,7 @@
+{
+  "parent": "saomod:item/m107a1_3d_iron",
+  "textures": {
+    "all": "saomod:item/skin/desert",
+    "particle": "saomod:item/skin/desert"
+  }
+}

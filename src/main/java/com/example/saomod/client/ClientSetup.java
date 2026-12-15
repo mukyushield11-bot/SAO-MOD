@@ -12,8 +12,10 @@ import com.example.saomod.ability.SkillTree;
 import com.example.saomod.ability.SwordSkill;
 import com.example.saomod.SaoMod;
 import com.example.saomod.entity.BossEntity;
+import com.example.saomod.equipment.EquipmentData;
 import com.example.saomod.ggo.GunSkin;
 import com.example.saomod.item.GunItem;
+import com.example.saomod.item.GunOptic;
 import com.example.saomod.item.HammerItem;
 import com.example.saomod.item.MateChopperItem;
 import com.example.saomod.item.ReturningThrowingWeaponItem;
@@ -85,14 +87,20 @@ import org.lwjgl.glfw.GLFW;
  * inventory icons for the 3D gun model / slim 3D sword model while held (fix14).
  * Registered with Dist.CLIENT so a dedicated server never loads this class.
  *
- * <p>Gun controls follow Flan's Mod / ドルフロMOD / ゲリラMOD conventions
- * (fix8): <b>right-click hold = ADS</b> (FOV zoom, snipers strongest; gun
- * model centred; bullet circle shrinks, spread x0.35), <b>left-click
- * (hold) = fire</b> (hip-fire allowed, wider circle), <b>R = reload</b>
- * magazine. Recoil kicks the camera up per shot with partial recovery.
- * fix21 scopes: HIGH (sniper/anti-materiel) circular overlay + mil-dot
- * + 2-stage zoom (wheel/Z) + breath hold (Shift) + sway + scope jump;
- * DOT (AR/battle) dot sight; IRON (rest) light vignette only.
+ * <p>Gun controls (fix476): <b>ADS key (default right-click) =
+ * ADS</b> in toggle mode (press cycles hip -&gt; min
+ * magnification -&gt; max -&gt; hip) or hold mode (press jumps
+ * to max, release cancels), chosen in Settings, toggle by
+ * default. Every gun is iron sights by default; magnification
+ * comes only from the fitted optic (GunOptic, ten kinds).
+ * Reload / weapon swap cancel ADS; sprinting cancels it only
+ * with an optic fitted. <b>Left-click (hold) = fire</b>
+ * (hip-fire allowed, wider circle), <b>R = reload</b> magazine.
+ * Recoil kicks the camera up per shot with partial recovery.
+ * 3x+ optics get the circular mask + reticle + breath hold
+ * (Shift) + sway + scope jump, and the bullet circle is clipped
+ * inside the scope view; digital-threat optics highlight
+ * visible enemies while ADS (never through walls).
  */
 @Mod.EventBusSubscriber(modid = SaoMod.MOD_ID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
 public class ClientSetup {
@@ -109,7 +117,9 @@ public class ClientSetup {
             GLFW.GLFW_KEY_R,
             "key.categories.saomod");
 
-    /** fix21: scope zoom stage toggle (high-power scopes; wheel works too). */
+    /** fix21: old scope zoom key. fix476: magnification is on
+     *  the ADS key now, so this is kept registered (existing
+     *  keybinds do not break) but does nothing. */
     public static final KeyMapping SCOPE_ZOOM_KEY = new KeyMapping(
             "key.saomod.scope_zoom",
             InputConstants.Type.KEYSYM,
@@ -175,6 +185,12 @@ public class ClientSetup {
             cockStartTick = -1000000L;
             cockSnapPlayed = true;
             cancelReloadAnim();
+            // fix476: ADS does not carry across levels.
+            adsStage = 0;
+            adsStack = null;
+            adsActive = false;
+            adsBlend = 0.0F;
+            adsFovShown = 1.0F;
         }
     }
 
@@ -236,6 +252,133 @@ public class ClientSetup {
 
     private static boolean adsActive;
     private static float adsBlend; // 0 = hip, 1 = fully aimed (smoothed)
+
+    // ---- fix476: ADS toggle/hold + scope-as-attachment ----
+    // Stage: 0 hip, 1 min magnification, 2 max (variable optics
+    // only). The client owns the mode setting and stage cycling
+    // and reports every change to the server (AdsPacket), which
+    // re-validates it. The vanilla use-item state is re-asserted
+    // each tick while ADS so the pose (GunAdsPose /
+    // GunThirdPersonScale / Arc Strike) follows in toggle mode
+    // after the key is released.
+    private static int adsStage;
+    private static ItemStack adsStack;
+    private static int adsStartTick;
+    private static boolean adsHoldMode; // false = toggle (default)
+    private static boolean adsConfigLoaded;
+    private static boolean adsKeyWasDown;
+    private static float adsFovShown = 1.0F;
+
+    private static java.io.File adsConfigFile() {
+        return new java.io.File(Minecraft.getInstance().gameDirectory,
+                "config/saomod-client.properties");
+    }
+
+    private static void loadAdsConfig() {
+        if (adsConfigLoaded) {
+            return;
+        }
+        adsConfigLoaded = true;
+        try {
+            java.io.File file = adsConfigFile();
+            if (file.isFile()) {
+                java.util.Properties props = new java.util.Properties();
+                try (java.io.FileInputStream in =
+                        new java.io.FileInputStream(file)) {
+                    props.load(in);
+                }
+                adsHoldMode = "hold".equals(
+                        props.getProperty("ads_mode", "toggle"));
+            }
+        } catch (java.io.IOException ignored) {
+            // Default toggle; a broken config never blocks play.
+        }
+    }
+
+    /** Settings row label (SaoMenuScreen). */
+    public static String adsModeLabel() {
+        loadAdsConfig();
+        return adsHoldMode ? "長押し" : "切り替え";
+    }
+
+    /** Settings row action: flip toggle/hold and persist it. */
+    public static String toggleAdsMode() {
+        loadAdsConfig();
+        adsHoldMode = !adsHoldMode;
+        try {
+            java.io.File file = adsConfigFile();
+            file.getParentFile().mkdirs();
+            java.util.Properties props = new java.util.Properties();
+            props.setProperty("ads_mode",
+                    adsHoldMode ? "hold" : "toggle");
+            try (java.io.FileOutputStream out =
+                    new java.io.FileOutputStream(file)) {
+                props.store(out, "SAO MOD client settings");
+            }
+        } catch (java.io.IOException ignored) {
+            // Setting still applies for this session.
+        }
+        return adsModeLabel();
+    }
+
+    /** Current magnification (1 = iron sights / 1x optic). */
+    private static int currentMagnification(Minecraft mc) {
+        GunItem gun = heldGun(mc);
+        if (gun == null || adsStage <= 0) {
+            return 1;
+        }
+        GunOptic optic = EquipmentData.optic(
+                mc.player.getMainHandItem());
+        return optic == null ? 1 : optic.magnification(adsStage);
+    }
+
+    private static void setAdsStage(Minecraft mc, int stage) {
+        GunItem gun = heldGun(mc);
+        ItemStack stack = mc.player == null ? ItemStack.EMPTY
+                : mc.player.getMainHandItem();
+        GunOptic optic = EquipmentData.optic(stack);
+        if (stage > 0 && (gun == null
+                || GunItem.isDualPistols(mc.player)
+                || (optic != null && mc.player.isSprinting()))) {
+            stage = 0; // scoped sprint never enters ADS
+        }
+        if (stage > 0 && (optic == null || !optic.variable())) {
+            stage = 1;
+        }
+        stage = Math.max(0, Math.min(2, stage));
+        if (stage == adsStage && (stage == 0 || adsStack == stack)) {
+            return;
+        }
+        if (stage > 0 && adsStage == 0) {
+            adsStartTick = mc.player.tickCount;
+        }
+        adsStage = stage;
+        adsStack = stage > 0 ? stack : null;
+        adsActive = stage > 0;
+        if (stage > 0) {
+            if (!mc.player.isUsingItem()
+                    || mc.player.getUseItem() != stack) {
+                mc.player.startUsingItem(InteractionHand.MAIN_HAND);
+            }
+        } else if (mc.player != null && mc.player.isUsingItem()
+                && mc.player.getUseItem().getItem()
+                        instanceof GunItem) {
+            mc.player.stopUsingItem();
+        }
+        if (mc.getConnection() != null) {
+            ModNetwork.CHANNEL.sendToServer(
+                    new ModNetwork.AdsPacket(stage));
+        }
+    }
+
+    private static void cancelAds(Minecraft mc) {
+        if (adsStage > 0) {
+            setAdsStage(mc, 0);
+        } else {
+            adsActive = false;
+            adsStack = null;
+        }
+    }
     private static float recoilKick; // decaying hand/camera kick 0..~2
     private static float recoilRecover; // pitch degrees left to recover
 
@@ -533,8 +676,8 @@ public class ClientSetup {
     }
 
     // ---- fix21 scope state (all client-side; only breathHeld is
-    // reported to the server, inside FirePacket, for spread) ----
-    private static int scopeZoomStage; // HIGH scopes: 0 = low, 1 = high
+    // reported to the server, inside FirePacket, for spread).
+    // fix476: magnification stage lives in adsStage above. ----
     private static boolean breathHeldNow;
     private static float breathStamina = 100.0F; // placeholder: ~5 s hold
     private static boolean breathExhausted;
@@ -738,6 +881,27 @@ public class ClientSetup {
                 }
             }
         }
+        // fix476: iron-sight variants of the eleven guns whose
+        // _3d model has a baked-in scope (scope_* elements).
+        // With no optic fitted the held model swaps to these
+        // (saomod:iron_sight predicate); the customize screen
+        // fetches them directly too. Hécate II is excluded: its
+        // optic is fixed, so it always shows the scope.
+        for (String id : new String[] {
+                "g3a3zf", "lee_enfield_no4_mk1t", "m107a1",
+                "m14_ebr", "m24", "m40a3", "msg90", "ptrd1941",
+                "r93_tactical2", "savage_110ba", "vss"}) {
+            event.register(new ModelResourceLocation(SaoMod.MOD_ID,
+                    id + "_3d_iron", "inventory"));
+            for (GunSkin skin : GunSkin.values()) {
+                if (skin != GunSkin.DEFAULT) {
+                    event.register(new ModelResourceLocation(
+                            SaoMod.MOD_ID,
+                            id + "_3d_iron" + skin.modelSuffix(),
+                            "inventory"));
+                }
+            }
+        }
         event.register(new ModelResourceLocation(SaoMod.MOD_ID,
                 "hecate_ii_3d", "inventory"));
         for (GunSkin skin : GunSkin.values()) {
@@ -813,6 +977,22 @@ public class ClientSetup {
             ItemProperties.register(ModItems.HECATE_II.get(), skin,
                     (stack, level, entity, seed) ->
                             GunSkin.of(stack).ordinal());
+            // fix476: saomod:iron_sight = 1 while no optic is
+            // fitted (the default). The eleven baked-scope guns
+            // use it to swap to their _3d_iron held model.
+            ResourceLocation ironSight = new ResourceLocation(
+                    SaoMod.MOD_ID, "iron_sight");
+            for (RegistryObject<Item> gun : ModGunItems.ALL_GUNS) {
+                ItemProperties.register(gun.get(), ironSight,
+                        (stack, level, entity, seed) ->
+                                EquipmentData.optic(stack) == null
+                                        ? 1.0F : 0.0F);
+            }
+            ItemProperties.register(ModItems.HECATE_II.get(),
+                    ironSight,
+                    (stack, level, entity, seed) ->
+                            EquipmentData.optic(stack) == null
+                                    ? 1.0F : 0.0F);
             // fix18: concept/base swords held in ModItems.
             for (RegistryObject<Item> sword : java.util.List.of(
                     ModItems.NIGHT_SKY_SWORD, ModItems.BLUE_ROSE_SWORD,
@@ -1062,8 +1242,11 @@ public class ClientSetup {
                     incarnationVisible = false;
                     lastRecoilTick = -1000000L;
                     lastClientLevel = null;
+                    adsStage = 0;
+                    adsStack = null;
                     adsActive = false;
                     adsBlend = 0.0F;
+                    adsFovShown = 1.0F;
                     breathHeldNow = false;
                     breathStamina = 100.0F;
                     breathExhausted = false;
@@ -1071,7 +1254,6 @@ public class ClientSetup {
                     swayYawApplied = 0.0F;
                     scopeKickX = 0.0F;
                     scopeKickY = 0.0F;
-                    scopeZoomStage = 0;
                 });
     }
 
@@ -1301,7 +1483,8 @@ public class ClientSetup {
                             || gun.gunClass() == GunItem.GunClass.LIGHTBLADE) {
                         return;
                     }
-                    int usedTicks = adsActive ? mc.player.getTicksUsingItem() : 0;
+                    int usedTicks = adsActive ? Math.max(0,
+                            mc.player.tickCount - adsStartTick) : 0;
                     // fix252: pulse clock with partialTick so the
                     // expanding/shrinking circle animates smoothly
                     // per frame (server uses the same sine on ticks).
@@ -1343,10 +1526,42 @@ public class ClientSetup {
                     // the radius -- a fixed 48 dots left wide gaps
                     // on the bigger circle.
                     int dots = Math.max(48, Math.min(192, radius * 2));
+                    // fix476: at 3x or more the bullet circle is
+                    // clipped inside the scope view (display only;
+                    // the actual spread is unchanged). Dots that
+                    // would fall just outside the rim leave a
+                    // small edge mark on the rim, so it still
+                    // reads that the circle is wider than the
+                    // scope (approved recommendation B).
+                    boolean clip = adsActive
+                            && currentMagnification(mc) >= 3;
+                    int scopeCx = screenWidth / 2
+                            + Math.round(scopeKickX);
+                    int scopeCy = screenHeight / 2
+                            + Math.round(scopeKickY);
+                    int scopeR = (int) (Math.min(screenWidth,
+                            screenHeight) * 0.46F);
                     for (int i = 0; i < dots; i++) {
                         double angle = Math.PI * 2 * i / dots;
                         int x = cx + (int) Math.round(Math.cos(angle) * radius);
                         int y = cy + (int) Math.round(Math.sin(angle) * radius);
+                        if (clip) {
+                            double dx = x - scopeCx;
+                            double dy = y - scopeCy;
+                            double dist = Math.sqrt(dx * dx + dy * dy);
+                            if (dist > scopeR - 2) {
+                                if (dist <= scopeR + 10 && dist > 0) {
+                                    int ex = scopeCx + (int) Math.round(
+                                            dx / dist * (scopeR - 4));
+                                    int ey = scopeCy + (int) Math.round(
+                                            dy / dist * (scopeR - 4));
+                                    guiGraphics.fill(ex - 1, ey - 1,
+                                            ex + 2, ey + 2,
+                                            BULLET_CIRCLE_COLOR);
+                                }
+                                continue;
+                            }
+                        }
                         guiGraphics.fill(x, y, x + 2, y + 2, BULLET_CIRCLE_COLOR);
                     }
                     // Centre dot while ADS (iron sights only; scope/dot
@@ -1578,29 +1793,38 @@ public class ClientSetup {
         return gun.scopeType(mc.player.getMainHandItem());
     }
 
-    /** FOV multiplier while ADS (lower = more zoom), by fitted scope.
-     *  HIGH scopes have two stages (wheel / Z while aiming). */
+    /** FOV multiplier while ADS (lower = more zoom). fix476:
+     *  from the fitted optic's current magnification (preview
+     *  factors in GunOptic.fovFactor); iron sights get a slight
+     *  ADS zoom only. Smoothed in the client tick so a stage
+     *  change eases instead of popping, and the bullet-circle
+     *  projection uses this same value. */
     private static float adsZoomFactor(Minecraft mc) {
-        GunItem gun = heldGun(mc);
-        if (gun == null) {
-            return 1.0F;
-        }
-        return switch (heldScope(mc, gun)) {
-            case HIGH -> gun.gunClass() == GunItem.GunClass.ANTIMATERIEL
-                    ? (scopeZoomStage == 0 ? 0.30F : 0.15F)
-                    : (scopeZoomStage == 0 ? 0.35F : 0.18F);
-            case DOT -> gun.gunClass() == GunItem.GunClass.BATTLE_RIFLE
-                    ? 0.55F : 0.62F;
-            case IRON -> gun.gunClass() == GunItem.GunClass.HANDGUN
-                    ? 0.8F : 0.7F;
-        };
+        return adsFovShown;
     }
 
-    /** fix21 scope overlay, drawn entirely in code (no texture):
-     *  HIGH = black mask outside a circular field + mil-dot reticle;
-     *  DOT = dimmed surround + small ring + red dot; IRON = light
-     *  vignette only. Fades in with adsBlend; centre follows the scope
-     *  jump after a shot, same offset as the bullet circle. */
+    private static float adsZoomTarget(Minecraft mc) {
+        GunItem gun = heldGun(mc);
+        if (gun == null || adsStage <= 0) {
+            return 1.0F;
+        }
+        GunOptic optic = EquipmentData.optic(
+                mc.player.getMainHandItem());
+        if (optic == null) {
+            return gun.gunClass() == GunItem.GunClass.HANDGUN
+                    ? 0.85F : 0.80F;
+        }
+        return GunOptic.fovFactor(currentMagnification(mc));
+    }
+
+    /** fix21/fix476 scope overlay, drawn entirely in code (no
+     *  texture): iron sights = light vignette; 1x optics = thin
+     *  frame / holo circle / digital brackets, clear view; 2x =
+     *  circular field; 3x+ = black mask outside a circular field
+     *  with the optic's reticle (chevron / AOG / mil-dot /
+     *  digital) and the breath bar. Fades in with adsBlend;
+     *  centre follows the scope jump after a shot, same offset
+     *  as the bullet circle. */
     private static void drawScopeOverlay(GuiGraphics g, int w, int h) {
         Minecraft mc = Minecraft.getInstance();
         GunItem gun = heldGun(mc);
@@ -1623,30 +1847,149 @@ public class ClientSetup {
         if (cock > 0.01F) {
             a *= 1.0F - 0.88F * cock;
         }
-        switch (heldScope(mc, gun)) {
-            case HIGH -> {
-                int r = (int) (Math.min(w, h) * 0.46F);
-                int mask = ((int) (255 * a) << 24);
-                for (int y = 0; y < h; y++) {
-                    int dy = y - cy;
-                    if (Math.abs(dy) >= r) {
-                        g.fill(0, y, w, y + 1, mask);
-                    } else {
-                        int half = (int) Math.sqrt((double) r * r - dy * dy);
-                        g.fill(0, y, cx - half, y + 1, mask);
-                        g.fill(cx + half, y, w, y + 1, mask);
-                    }
-                }
-                // Scope rim.
-                for (int i = 0; i < 96; i++) {
-                    double ang = Math.PI * 2 * i / 96;
+        GunOptic optic = EquipmentData.optic(
+                mc.player.getMainHandItem());
+        int magnification = currentMagnification(mc);
+        if (optic == null) {
+            // Iron sights: light vignette, darkened edges only.
+            int edge = Math.max(8, Math.min(w, h) / 10);
+            for (int i = 0; i < edge; i++) {
+                int alpha = (int) (90 * a * (1.0F - (float) i / edge));
+                int col = (alpha << 24);
+                g.fill(0, i, w, i + 1, col);
+                g.fill(0, h - i - 1, w, h - i, col);
+                g.fill(i, 0, i + 1, h, col);
+                g.fill(w - i - 1, 0, w - i, h, col);
+            }
+            return;
+        }
+        if (magnification <= 1) {
+            drawLowPowerFrame(g, w, h, cx, cy, a, optic);
+            return;
+        }
+        int r = (int) (Math.min(w, h)
+                * (magnification >= 3 ? 0.46F : 0.40F));
+        int mask = ((int) (255 * a) << 24);
+        for (int y = 0; y < h; y++) {
+            int dy = y - cy;
+            if (Math.abs(dy) >= r) {
+                g.fill(0, y, w, y + 1, mask);
+            } else {
+                int half = (int) Math.sqrt((double) r * r - dy * dy);
+                g.fill(0, y, cx - half, y + 1, mask);
+                g.fill(cx + half, y, w, y + 1, mask);
+            }
+        }
+        // Scope rim.
+        for (int i = 0; i < 96; i++) {
+            double ang = Math.PI * 2 * i / 96;
+            int x = cx + (int) Math.round(Math.cos(ang) * r);
+            int y = cy + (int) Math.round(Math.sin(ang) * r);
+            g.fill(x - 1, y - 1, x + 2, y + 2, 0xFF101010);
+        }
+        drawReticle(g, cx, cy, r, a, optic);
+        // Magnification label, lower right inside the field.
+        String label = magnification + "x";
+        g.drawString(mc.font, label,
+                cx + r / 2 - mc.font.width(label), cy + r / 2,
+                ((int) (200 * a) << 24) | 0xBFF3E6, true);
+        if (magnification >= 2) {
+            drawBreathBar(g, cx, cy + r / 2);
+        }
+    }
+
+    /** 1x optic frame: HCOG thin frame (clear view), holo
+     *  circle + dot, digital corner brackets + dot. */
+    private static void drawLowPowerFrame(GuiGraphics g, int w, int h,
+                                          int cx, int cy, float a,
+                                          GunOptic optic) {
+        int frame = ((int) (220 * a) << 24) | 0x14181C;
+        int accent = optic.digitalThreat()
+                ? ((int) (255 * a) << 24) | 0xFF5533
+                : 0xFFFF2222;
+        int fw = Math.min(w, h) / 3;
+        int fh = Math.min(w, h) / 4;
+        switch (optic.reticle()) {
+            case HOLO -> {
+                int r = Math.min(w, h) / 7;
+                for (int i = 0; i < 72; i++) {
+                    double ang = Math.PI * 2 * i / 72;
                     int x = cx + (int) Math.round(Math.cos(ang) * r);
                     int y = cy + (int) Math.round(Math.sin(ang) * r);
-                    g.fill(x - 1, y - 1, x + 2, y + 2, 0xFF101010);
+                    g.fill(x - 1, y - 1, x + 2, y + 2, accent);
                 }
-                // Mil-dot reticle: cross with centre gap + dots.
-                int ret = ((int) (235 * a) << 24);
-                int gap = Math.max(6, r / 14);
+                g.fill(cx - 1, cy - 1, cx + 2, cy + 2, accent);
+            }
+            case DIGITAL -> {
+                int len = 26;
+                int t = 3;
+                // Four corner brackets.
+                g.fill(cx - fw, cy - fh, cx - fw + len, cy - fh + t, frame);
+                g.fill(cx - fw, cy - fh, cx - fw + t, cy - fh + len, frame);
+                g.fill(cx + fw - len, cy - fh, cx + fw, cy - fh + t, frame);
+                g.fill(cx + fw - t, cy - fh, cx + fw, cy - fh + len, frame);
+                g.fill(cx - fw, cy + fh - t, cx - fw + len, cy + fh, frame);
+                g.fill(cx - fw, cy + fh - len, cx - fw + t, cy + fh, frame);
+                g.fill(cx + fw - len, cy + fh - t, cx + fw, cy + fh, frame);
+                g.fill(cx + fw - t, cy + fh - len, cx + fw, cy + fh, frame);
+                g.fill(cx - 1, cy - 1, cx + 2, cy + 2, accent);
+            }
+            default -> {
+                // HCOG classic: thin frame, chevron centre.
+                g.fill(cx - fw, cy - fh, cx + fw, cy - fh + 2, frame);
+                g.fill(cx - fw, cy + fh - 2, cx + fw, cy + fh, frame);
+                g.fill(cx - fw, cy - fh, cx - fw + 2, cy + fh, frame);
+                g.fill(cx + fw - 2, cy - fh, cx + fw, cy + fh, frame);
+                drawChevron(g, cx, cy, 12, accent);
+            }
+        }
+    }
+
+    /** Chevron reticle (HCOG / AOG centre). */
+    private static void drawChevron(GuiGraphics g, int cx, int cy,
+                                    int size, int color) {
+        for (int i = 0; i < size; i++) {
+            g.fill(cx - i - 1, cy + i, cx - i + 1, cy + i + 2, color);
+            g.fill(cx + i - 1, cy + i, cx + i + 1, cy + i + 2, color);
+        }
+        g.fill(cx - 1, cy + size, cx + 2, cy + size + 10, color);
+    }
+
+    /** Circular-field reticle by optic kind (2x and up). */
+    private static void drawReticle(GuiGraphics g, int cx, int cy,
+                                    int r, float a, GunOptic optic) {
+        int ret = ((int) (235 * a) << 24);
+        int gap = Math.max(6, r / 14);
+        switch (optic.reticle()) {
+            case CHEVRON, AOG -> {
+                // Fine cross with centre gap + chevron.
+                g.fill(cx - r, cy, cx - gap * 2, cy + 1, ret);
+                g.fill(cx + gap * 2, cy, cx + r, cy + 1, ret);
+                g.fill(cx, cy - r, cx + 1, cy - gap, ret);
+                g.fill(cx, cy + gap * 3, cx + 1, cy + r, ret);
+                drawChevron(g, cx, cy - gap / 2, Math.max(8, r / 12),
+                        0xFFFF2222);
+                if (optic.reticle() == GunOptic.Reticle.AOG) {
+                    // BDC ticks below the chevron.
+                    for (int i = 1; i <= 3; i++) {
+                        int y = cy + gap * 3 + i * r / 7;
+                        int half = Math.max(4, r / 16 - i * 2);
+                        g.fill(cx - half, y, cx + half, y + 1, ret);
+                    }
+                }
+            }
+            case HOLO -> {
+                int rr = r / 3;
+                for (int i = 0; i < 72; i++) {
+                    double ang = Math.PI * 2 * i / 72;
+                    int x = cx + (int) Math.round(Math.cos(ang) * rr);
+                    int y = cy + (int) Math.round(Math.sin(ang) * rr);
+                    g.fill(x - 1, y - 1, x + 2, y + 2, 0xFFFF2222);
+                }
+                g.fill(cx - 1, cy - 1, cx + 2, cy + 2, 0xFFFF2222);
+            }
+            case MIL_DOT, DIGITAL -> {
+                // Mil-dot cross with centre gap + dots.
                 g.fill(cx - r, cy, cx - gap, cy + 1, ret);
                 g.fill(cx + gap, cy, cx + r, cy + 1, ret);
                 g.fill(cx, cy - r, cx + 1, cy - gap, ret);
@@ -1659,52 +2002,11 @@ public class ClientSetup {
                     g.fill(cx - 1, cy + d - 1, cx + 2, cy + d + 2, ret);
                     g.fill(cx - 1, cy - d - 1, cx + 2, cy - d + 2, ret);
                 }
-                // Teal centre dot matches bullet circle / prediction line.
-                g.fill(cx - 1, cy - 1, cx + 2, cy + 2, BULLET_CIRCLE_COLOR);
-                drawBreathBar(g, cx, cy + r / 2);
-            }
-            case DOT -> {
-                // fix99: rifle classes (AR / battle rifle) ADS through
-                // the scope like the high-power scopes -- black mask
-                // outside a circular field, rim, red dot reticle --
-                // instead of the old dimmed surround. The gun model
-                // and arms hide once ADS is mostly raised (see
-                // onRenderHand), so this reads as looking through it.
-                int r = (int) (Math.min(w, h) * 0.40F);
-                int mask = ((int) (255 * a) << 24);
-                for (int y = 0; y < h; y++) {
-                    int dy = y - cy;
-                    if (Math.abs(dy) >= r) {
-                        g.fill(0, y, w, y + 1, mask);
-                    } else {
-                        int half = (int) Math.sqrt((double) r * r - dy * dy);
-                        g.fill(0, y, cx - half, y + 1, mask);
-                        g.fill(cx + half, y, w, y + 1, mask);
-                    }
-                }
-                for (int i = 0; i < 96; i++) {
-                    double ang = Math.PI * 2 * i / 96;
-                    int x = cx + (int) Math.round(Math.cos(ang) * r);
-                    int y = cy + (int) Math.round(Math.sin(ang) * r);
-                    g.fill(x - 1, y - 1, x + 2, y + 2, 0xFF101010);
-                }
-                // Red dot + faint post below it.
-                g.fill(cx - 1, cy - 1, cx + 2, cy + 2, 0xFFFF2222);
-                g.fill(cx, cy + 4, cx + 1, cy + r / 3,
-                        ((int) (160 * a) << 24) | 0x101010);
-                drawBreathBar(g, cx, cy + r / 2);
-            }
-            case IRON -> {
-                // Light vignette: darkened screen edges only.
-                int edge = Math.max(8, Math.min(w, h) / 10);
-                for (int i = 0; i < edge; i++) {
-                    int alpha = (int) (90 * a * (1.0F - (float) i / edge));
-                    int col = (alpha << 24);
-                    g.fill(0, i, w, i + 1, col);
-                    g.fill(0, h - i - 1, w, h - i, col);
-                    g.fill(i, 0, i + 1, h, col);
-                    g.fill(w - i - 1, 0, w - i, h, col);
-                }
+                // Teal centre dot matches bullet circle /
+                // prediction line; digital threat uses orange.
+                g.fill(cx - 1, cy - 1, cx + 2, cy + 2,
+                        optic.digitalThreat() ? 0xFFFF7733
+                                : BULLET_CIRCLE_COLOR);
             }
         }
     }
@@ -1721,18 +2023,10 @@ public class ClientSetup {
                 breathExhausted ? 0xCCFF5544 : 0xCC2EE6C8);
     }
 
-    /** Wheel while aiming a HIGH scope switches zoom stage instead of
-     *  changing the hotbar slot. */
+    /** fix476: the wheel no longer switches magnification
+     *  (the ADS key does); scrolling keeps its vanilla hotbar
+     *  role, and the resulting weapon swap cancels ADS. */
     private static void onMouseScroll(InputEvent.MouseScrollingEvent event) {
-        Minecraft mc = Minecraft.getInstance();
-        GunItem gun = heldGun(mc);
-        if (!adsActive || gun == null
-                || heldScope(mc, gun) != GunItem.ScopeType.HIGH
-                || event.getScrollDelta() == 0) {
-            return;
-        }
-        scopeZoomStage = event.getScrollDelta() > 0 ? 1 : 0;
-        event.setCanceled(true);
     }
 
     private static void onComputeFov(ViewportEvent.ComputeFov event) {
@@ -1751,14 +2045,21 @@ public class ClientSetup {
         }
     }
 
-    /** fix99: rifle classes ADS through a scope (sniper /
-     *  anti-materiel = HIGH, assault / battle rifle = DOT); the rest
-     *  keep the gun visible on the right side with both hands on it. */
+    /** fix99: rifle classes ADS through a scope; the rest keep
+     *  the gun visible on the right side with both hands on it.
+     *  fix476: only with an optic fitted -- iron-sight rifles
+     *  stay visible like the other guns. */
     private static boolean isRifle(GunItem gun) {
         return switch (gun.gunClass()) {
             case ASSAULT_RIFLE, BATTLE_RIFLE, SNIPER, ANTIMATERIEL -> true;
             default -> false;
         };
+    }
+
+    private static boolean scopeHidesGun(Minecraft mc, GunItem gun) {
+        return isRifle(gun) && mc.player != null
+                && EquipmentData.optic(mc.player.getMainHandItem())
+                        != null;
     }
 
 
@@ -1837,7 +2138,7 @@ public class ClientSetup {
         // fix256: while cocking, the gun dips back into view below
         // the reticle (coming off the scope to work the bolt), then
         // hides again once the action has cycled.
-        if (isRifle(gun) && adsBlend > 0.6F && cock <= 0.01F
+        if (scopeHidesGun(mc, gun) && adsBlend > 0.6F && cock <= 0.01F
                 && reloadP < 0.0F) {
             event.setCanceled(true);
             return;
@@ -1900,7 +2201,7 @@ public class ClientSetup {
             // and the scope overlay/FOV come off while cycling
             // (drawScopeOverlay / onComputeFov).
             double dip = -0.09 * cock
-                    - (isRifle(gun) && adsBlend > 0.6F
+                    - (scopeHidesGun(mc, gun) && adsBlend > 0.6F
                             ? 0.10 * cock : 0.0);
             event.getPoseStack().translate(
                     side * 0.06 * cock, dip, 0.24 * cock);
@@ -1917,7 +2218,7 @@ public class ClientSetup {
             // the gun works below the reticle (mask/FOV relax in
             // drawScopeOverlay / onComputeFov).
             double dip = reload.gunY()
-                    - (isRifle(gun) && adsBlend > 0.6F ? 0.12 : 0.0);
+                    - (scopeHidesGun(mc, gun) && adsBlend > 0.6F ? 0.12 : 0.0);
             event.getPoseStack().translate(
                     side * reload.gunX(), dip, reload.gunZ());
             event.getPoseStack().mulPose(
@@ -2025,6 +2326,38 @@ public class ClientSetup {
      *  blocks (mining) and misses stay vanilla. */
     private static void onInteractionKey(InputEvent.InteractionKeyMappingTriggered event) {
         Minecraft mc = Minecraft.getInstance();
+        // fix476: ADS key (default right-click) while holding a
+        // gun. Toggle: press cycles hip -> min -> max -> hip
+        // (fixed optic / iron: hip -> ADS -> hip), release keeps
+        // ADS. Hold: press jumps straight to max, release
+        // cancels (client tick). Only the physical press counts:
+        // vanilla repeats startUseItem while the key is held, and
+        // those repeats must not cycle the stage again.
+        if (event.isUseItem()) {
+            if (event.getHand() == InteractionHand.MAIN_HAND
+                    && holdingGunItem(mc) && mc.screen == null
+                    && !GunItem.isDualPistols(mc.player)) {
+                event.setSwingHand(false);
+                event.setCanceled(true);
+                if (!adsKeyWasDown) {
+                    loadAdsConfig();
+                    GunOptic optic = EquipmentData.optic(
+                            mc.player.getMainHandItem());
+                    if (adsHoldMode) {
+                        setAdsStage(mc, optic != null
+                                && optic.variable() ? 2 : 1);
+                    } else if (adsStage == 0) {
+                        setAdsStage(mc, 1);
+                    } else if (adsStage == 1 && optic != null
+                            && optic.variable()) {
+                        setAdsStage(mc, 2);
+                    } else {
+                        setAdsStage(mc, 0);
+                    }
+                }
+            }
+            return;
+        }
         if (!event.isAttack()) {
             return;
         }
@@ -2235,8 +2568,9 @@ public class ClientSetup {
             while (SWITCH_KEY.consumeClick()) {
                 // discard
             }
-            adsActive = false;
+            cancelAds(mc);
             adsBlend = 0.0F;
+            adsFovShown = 1.0F;
             recoilKick = 0.0F;
             recoilRecover = 0.0F;
             cockStartTick = -1000000L;
@@ -2253,7 +2587,6 @@ public class ClientSetup {
             swayYawApplied = 0.0F;
             scopeKickX = 0.0F;
             scopeKickY = 0.0F;
-            scopeZoomStage = 0;
             return;
         }
         while (ABILITY_KEY.consumeClick()) {
@@ -2280,6 +2613,19 @@ public class ClientSetup {
             // fix329: 光剣 + offhand pistol also reloads with R.
             if (holdingGunItem(mc)
                     || GunItem.isLightbladePistol(mc.player)) {
+                // fix476: reload start cancels ADS (both modes).
+                // Mirror the server gates so a refused reload
+                // (full magazine / no ammo) keeps ADS.
+                GunItem reloadGun = heldGun(mc);
+                if (reloadGun != null
+                        && GunItem.magazineOf(
+                                mc.player.getMainHandItem())
+                                < reloadGun.magazineSize(
+                                        mc.player.getMainHandItem())
+                        && (mc.player.isCreative()
+                                || reloadGun.hasAmmo(mc.player))) {
+                    cancelAds(mc);
+                }
                 ModNetwork.CHANNEL.sendToServer(new ModNetwork.ReloadPacket());
                 // fix306: action-matched reload motion, same
                 // duration as the server reload.
@@ -2290,25 +2636,40 @@ public class ClientSetup {
             }
         }
         tickReloadAnim(mc);
-        // ADS = right-click hold (item use). Hecate II: bow draw counts.
-        // fix385: 二丁拳銃はADS不可能 -- no zoom / scope / centre
-        // dot / raised pose while dual-wielding pistols.
-        adsActive = holdingGun(mc) && mc.player.isUsingItem()
-                && mc.player.getUseItem() == mc.player.getMainHandItem()
+        // fix476: ADS upkeep. Weapon swap / dual pistols /
+        // scoped sprint / death cancel it; hold mode cancels on
+        // key release; the vanilla use-item pose is re-asserted
+        // so toggle ADS keeps the pose after release.
+        loadAdsConfig();
+        boolean useDown = mc.options.keyUse.isDown();
+        if (adsStage > 0) {
+            ItemStack stack = mc.player.getMainHandItem();
+            GunOptic optic = EquipmentData.optic(stack);
+            if (!mc.player.isAlive() || mc.player.isSpectator()
+                    || adsStack != stack || !holdingGunItem(mc)
+                    || GunItem.isDualPistols(mc.player)
+                    || (optic != null && mc.player.isSprinting())
+                    || (adsHoldMode && !useDown)) {
+                cancelAds(mc);
+            } else if (!mc.player.isUsingItem()
+                    || mc.player.getUseItem() != stack) {
+                mc.player.startUsingItem(InteractionHand.MAIN_HAND);
+            }
+        }
+        adsKeyWasDown = useDown;
+        adsActive = adsStage > 0 && holdingGunItem(mc)
                 && !GunItem.isDualPistols(mc.player);
         adsBlend += ((adsActive ? 1.0F : 0.0F) - adsBlend) * 0.35F;
         if (adsBlend < 0.01F) {
             adsBlend = 0.0F;
         }
-        if (!adsActive) {
-            scopeZoomStage = 0; // each ADS starts at low magnification
+        float fovTarget = adsActive ? adsZoomTarget(mc) : 1.0F;
+        adsFovShown += (fovTarget - adsFovShown) * 0.45F;
+        if (Math.abs(fovTarget - adsFovShown) < 0.002F) {
+            adsFovShown = fovTarget;
         }
         while (SCOPE_ZOOM_KEY.consumeClick()) {
-            GunItem gun = heldGun(mc);
-            if (adsActive && gun != null
-                    && heldScope(mc, gun) == GunItem.ScopeType.HIGH) {
-                scopeZoomStage = scopeZoomStage == 0 ? 1 : 0;
-            }
+            // fix476: magnification is on the ADS key now.
         }
         updateScopeState(mc);
         // Fire = left-click hold; server enforces interval/magazine/reload.
@@ -2418,7 +2779,8 @@ public class ClientSetup {
         recoilKick = Math.min(2.0F, recoilKick + kick * 0.55F);
         // fix21: scope jump -- overlay/reticle/bullet circle kick up and
         // settle back (scopeKick decays in the client tick).
-        if (adsActive && heldScope(mc, gun) != GunItem.ScopeType.IRON) {
+        if (adsActive && EquipmentData.optic(
+                mc.player.getMainHandItem()) != null) {
             scopeKickY -= kick * 4.0F;
             scopeKickX += (mc.level.random.nextFloat() - 0.5F) * kick * 2.0F;
         }
@@ -2488,8 +2850,10 @@ public class ClientSetup {
      *  moving makes it larger/faster. Leaving ADS removes the offset. */
     private static void updateScopeState(Minecraft mc) {
         GunItem gun = heldGun(mc);
+        // fix476: breath hold + sway from 2x up (1x optics and
+        // iron sights are steady close-range sights).
         boolean scoped = adsActive && gun != null
-                && heldScope(mc, gun) != GunItem.ScopeType.IRON
+                && currentMagnification(mc) >= 2
                 && mc.options.getCameraType()
                         == net.minecraft.client.CameraType.FIRST_PERSON;
         boolean wantBreath = scoped && mc.options.keyShift.isDown()
@@ -2514,8 +2878,9 @@ public class ClientSetup {
             double speed = mc.player.getDeltaMovement().horizontalDistance();
             double move = Math.min(2.5, speed * 8.0);
             swayPhase += 0.045 + move * 0.05;
-            float amp = (heldScope(mc, gun) == GunItem.ScopeType.HIGH
-                    ? 0.35F : 0.15F) * (1.0F + (float) move);
+            float amp = Math.min(0.45F,
+                    0.08F + 0.04F * currentMagnification(mc))
+                    * (1.0F + (float) move);
             targetPitch = (float) Math.sin(swayPhase) * amp;
             targetYaw = (float) Math.cos(swayPhase * 0.83) * amp;
         }
@@ -2535,6 +2900,123 @@ public class ClientSetup {
                 && Math.abs(swayYawApplied) < 0.001F) {
             swayPitchApplied = 0.0F;
             swayYawApplied = 0.0F;
+        }
+    }
+
+
+    /** fix476: digital-threat enemy highlight. ADS only, visible
+     *  enemies only: a block clip from the eye to the entity
+     *  centre must reach it, so nothing shows through walls.
+     *  Range is a placeholder (80 blocks). Drawn as a translucent
+     *  box + bright edges around the entity. */
+    private static void renderDigitalThreat(RenderLevelStageEvent event,
+                                            Minecraft mc) {
+        if (!adsActive || mc.player == null || mc.level == null
+                || mc.options.getCameraType()
+                        != net.minecraft.client.CameraType.FIRST_PERSON) {
+            return;
+        }
+        GunOptic optic = EquipmentData.optic(
+                mc.player.getMainHandItem());
+        if (optic == null || !optic.digitalThreat()) {
+            return;
+        }
+        Vec3 eye = mc.player.getEyePosition();
+        Vec3 camera = event.getCamera().getPosition();
+        PoseStack pose = event.getPoseStack();
+        RenderType type = RenderType.entityTranslucent(WHITE_TEXTURE);
+        MultiBufferSource.BufferSource buffers =
+                mc.renderBuffers().bufferSource();
+        VertexConsumer consumer = buffers.getBuffer(type);
+        boolean drew = false;
+        var search = mc.player.getBoundingBox().inflate(80.0);
+        for (LivingEntity entity : mc.level.getEntitiesOfClass(
+                LivingEntity.class, search,
+                e -> e.isAlive() && e != mc.player
+                        && e instanceof net.minecraft.world.entity
+                                .monster.Enemy)) {
+            Vec3 centre = entity.position()
+                    .add(0, entity.getBbHeight() * 0.5, 0);
+            double dist = eye.distanceTo(centre);
+            if (dist > 80.0) {
+                continue;
+            }
+            HitResult hit = mc.level.clip(new ClipContext(eye, centre,
+                    ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE,
+                    mc.player));
+            if (hit.getType() != HitResult.Type.MISS
+                    && eye.distanceTo(hit.getLocation()) < dist - 0.5) {
+                continue; // wall in the way: no highlight
+            }
+            var box = entity.getBoundingBox().inflate(0.08);
+            pose.pushPose();
+            pose.translate(-camera.x, -camera.y, -camera.z);
+            Matrix4f matrix = pose.last().pose();
+            Matrix3f normal = pose.last().normal();
+            // Translucent fill.
+            addBox(consumer, matrix, normal,
+                    box.minX, box.minY, box.minZ,
+                    box.maxX, box.maxY, box.maxZ,
+                    255, 90, 40, 46);
+            // Bright edges (12 thin boxes).
+            double t = 0.035;
+            double[][] edges = {
+                {box.minX, box.minY, box.minZ, box.maxX, box.minY + t, box.minZ + t},
+                {box.minX, box.minY, box.maxZ - t, box.maxX, box.minY + t, box.maxZ},
+                {box.minX, box.maxY - t, box.minZ, box.maxX, box.maxY, box.minZ + t},
+                {box.minX, box.maxY - t, box.maxZ - t, box.maxX, box.maxY, box.maxZ},
+                {box.minX, box.minY, box.minZ, box.minX + t, box.maxY, box.minZ + t},
+                {box.maxX - t, box.minY, box.minZ, box.maxX, box.maxY, box.minZ + t},
+                {box.minX, box.minY, box.maxZ - t, box.minX + t, box.maxY, box.maxZ},
+                {box.maxX - t, box.minY, box.maxZ - t, box.maxX, box.maxY, box.maxZ},
+                {box.minX, box.minY, box.minZ, box.minX + t, box.minY + t, box.maxZ},
+                {box.maxX - t, box.minY, box.minZ, box.maxX, box.minY + t, box.maxZ},
+                {box.minX, box.maxY - t, box.minZ, box.minX + t, box.maxY, box.maxZ},
+                {box.maxX - t, box.maxY - t, box.minZ, box.maxX, box.maxY, box.maxZ},
+            };
+            for (double[] e : edges) {
+                addBox(consumer, matrix, normal,
+                        e[0], e[1], e[2], e[3], e[4], e[5],
+                        255, 120, 50, 220);
+            }
+            pose.popPose();
+            drew = true;
+        }
+        if (drew) {
+            buffers.endBatch(type);
+        }
+    }
+
+    /** One translucent box between two corners (world space,
+     *  camera already subtracted by the pose). */
+    private static void addBox(VertexConsumer consumer, Matrix4f matrix,
+                               Matrix3f normal,
+                               double x0, double y0, double z0,
+                               double x1, double y1, double z1,
+                               int r, int g, int b, int alpha) {
+        double[][] corners = {
+            {x0, y0, z0}, {x1, y0, z0}, {x1, y1, z0}, {x0, y1, z0},
+            {x0, y0, z1}, {x1, y0, z1}, {x1, y1, z1}, {x0, y1, z1}};
+        int[][] faces = {
+            {0, 1, 5, 4}, {1, 2, 6, 5}, {2, 3, 7, 6}, {3, 0, 4, 7},
+            {4, 5, 6, 7}, {3, 2, 1, 0}};
+        float[][] normals = {
+            {0, 0, -1}, {1, 0, 0}, {0, 0, 1},
+            {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}};
+        float[][] uvs = {{0, 1}, {1, 1}, {1, 0}, {0, 0}};
+        for (int f = 0; f < faces.length; f++) {
+            for (int v = 0; v < 4; v++) {
+                double[] c = corners[faces[f][v]];
+                consumer.vertex(matrix, (float) c[0], (float) c[1],
+                                (float) c[2])
+                        .color(r, g, b, alpha)
+                        .uv(uvs[v][0], uvs[v][1])
+                        .overlayCoords(OverlayTexture.NO_OVERLAY)
+                        .uv2(0xF000F0)
+                        .normal(normal, normals[f][0], normals[f][1],
+                                normals[f][2])
+                        .endVertex();
+            }
         }
     }
 
@@ -2559,6 +3041,8 @@ public class ClientSetup {
         }
         // fix231: 弾道予測線 (independent of the freeze visual).
         renderPredictionLines(event, mc);
+        // fix476: digital-threat enemy highlight (ADS only).
+        renderDigitalThreat(event, mc);
         if (FROZEN_VISUAL.isEmpty()) {
             return;
         }

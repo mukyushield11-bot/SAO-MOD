@@ -4,6 +4,7 @@ import com.example.saomod.SaoMod;
 import com.example.saomod.WeaponCategories;
 import com.example.saomod.item.GunAttachmentItem;
 import com.example.saomod.item.GunItem;
+import com.example.saomod.item.GunOptic;
 import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -92,10 +93,70 @@ public final class EquipmentData {
                 && gun.gunClass() != GunItem.GunClass.LIGHTBLADE;
     }
 
+    /** fix476: Ultima Ratio Hécate II always carries the full
+     *  fixed attachment set and it can never be removed or
+     *  swapped (user spec). The set is virtual: attachment() /
+     *  hasAttachment() report it whatever the stack NBT says, so
+     *  every acquisition route (drop / shop / Solus transform /
+     *  an old stack from before fix476) is fitted, and
+     *  setAttachment() refuses to change it. */
+    public static boolean isHecateII(ItemStack stack) {
+        ResourceLocation id = ForgeRegistries.ITEMS.getKey(
+                stack.getItem());
+        return id != null && SaoMod.MOD_ID.equals(id.getNamespace())
+                && "hecate_ii".equals(id.getPath());
+    }
+
+    /** fix476: Hécate II's fixed set, one per slot (strongest
+     *  build from the approved preview): 4-10x digital threat
+     *  optic / compensator / bipod / extended magazine /
+     *  tactical stock. */
+    private static String hecateFixedId(GunAttachmentItem.Slot slot) {
+        return switch (slot) {
+            case OPTIC -> GunOptic.DIGITAL_THREAT_SNIPER_SCOPE.id();
+            case MUZZLE -> "compensator";
+            case UNDERBARREL -> "bipod";
+            case MAGAZINE -> "extended_magazine";
+            case STOCK -> "tactical_stock";
+        };
+    }
+
+    /** fix476: pre-fix476 fitted optic ids read as the nearest
+     *  new optic that fits this gun, so an old SR with a
+     *  variable_scope keeps a sniper scope and an old AR with one
+     *  gets the AOG instead of losing its sight. */
+    @Nullable
+    static GunOptic legacyOptic(String id, GunItem.GunClass gunClass) {
+        return switch (id) {
+            case "red_dot_sight" -> GunOptic.HCOG_CLASSIC;
+            case "variable_scope" -> switch (gunClass) {
+                case SNIPER, ANTIMATERIEL ->
+                        GunOptic.VARIABLE_SNIPER_SCOPE;
+                case ASSAULT_RIFLE, BATTLE_RIFLE, LMG ->
+                        GunOptic.VARIABLE_AOG;
+                default -> GunOptic.VARIABLE_HOLO_SIGHT;
+            };
+            default -> null;
+        };
+    }
+
+    private static GunAttachmentItem attachmentById(String id) {
+        Item item = ForgeRegistries.ITEMS.getValue(
+                new ResourceLocation(SaoMod.MOD_ID, id));
+        return item instanceof GunAttachmentItem attachment
+                ? attachment : null;
+    }
+
     @Nullable
     public static GunAttachmentItem attachment(ItemStack gun,
                                                GunAttachmentItem.Slot slot) {
-        if (!isAttachableGun(gun) || !gun.hasTag()) {
+        if (!isAttachableGun(gun)) {
+            return null;
+        }
+        if (isHecateII(gun)) {
+            return attachmentById(hecateFixedId(slot));
+        }
+        if (!gun.hasTag()) {
             return null;
         }
         CompoundTag tag = gun.getTag().getCompound(TAG_ATTACHMENTS);
@@ -103,14 +164,42 @@ public final class EquipmentData {
         if (id.isEmpty()) {
             return null;
         }
-        Item item = ForgeRegistries.ITEMS.getValue(
-                new ResourceLocation(SaoMod.MOD_ID, id));
-        return item instanceof GunAttachmentItem attachment
-                && attachment.slot() == slot ? attachment : null;
+        GunItem.GunClass gunClass =
+                ((GunItem) gun.getItem()).gunClass();
+        GunOptic legacy = slot == GunAttachmentItem.Slot.OPTIC
+                ? legacyOptic(id, gunClass) : null;
+        if (legacy != null) {
+            // Comes back out as the new item (no loss, no dupe:
+            // the slot view is this same read).
+            return attachmentById(legacy.id());
+        }
+        GunAttachmentItem attachment = attachmentById(id);
+        if (attachment == null || attachment.slot() != slot) {
+            return null;
+        }
+        // fix476: an optic that does not fit this gun class (can
+        // only exist via commands / old data) does not count.
+        if (attachment.optic() != null
+                && !attachment.optic().fits(gunClass)) {
+            return null;
+        }
+        return attachment;
     }
 
     public static boolean hasAttachment(ItemStack gun, String id) {
-        if (!isAttachableGun(gun) || !gun.hasTag()) {
+        if (!isAttachableGun(gun)) {
+            return false;
+        }
+        if (isHecateII(gun)) {
+            for (GunAttachmentItem.Slot slot
+                    : GunAttachmentItem.Slot.values()) {
+                if (id.equals(hecateFixedId(slot))) {
+                    return true;
+                }
+            }
+            return false;
+        }
+        if (!gun.hasTag()) {
             return false;
         }
         CompoundTag tag = gun.getTag().getCompound(TAG_ATTACHMENTS);
@@ -119,14 +208,46 @@ public final class EquipmentData {
                 return true;
             }
         }
-        return false;
+        // fix476: a legacy fitted optic counts as its new
+        // equivalent for effect checks.
+        GunAttachmentItem optic = attachment(gun,
+                GunAttachmentItem.Slot.OPTIC);
+        return optic != null && optic.optic() != null
+                && id.equals(optic.optic().id());
     }
 
-    /** Install (item != null) or remove (item == null) one slot. */
+    /** fix476: may this attachment go on this gun? Optics have
+     *  per-class compatibility; Hécate II takes nothing (fixed
+     *  set); everything else fits every non-lightblade gun. */
+    public static boolean canAttach(ItemStack gun, Item item) {
+        if (!isAttachableGun(gun) || isHecateII(gun)
+                || !(item instanceof GunAttachmentItem attachment)) {
+            return false;
+        }
+        return attachment.optic() == null
+                || attachment.optic().fits(
+                        ((GunItem) gun.getItem()).gunClass());
+    }
+
+    /** fix476: the fitted optic, or null = iron sights (the
+     *  default for every gun). */
+    @Nullable
+    public static GunOptic optic(ItemStack gun) {
+        GunAttachmentItem attachment = attachment(gun,
+                GunAttachmentItem.Slot.OPTIC);
+        return attachment == null ? null : attachment.optic();
+    }
+
+    /** Install (item != null) or remove (item == null) one slot.
+     *  fix476: Hécate II's fixed set and incompatible optics are
+     *  refused here too, so no menu path can bypass them. */
     public static void setAttachment(ItemStack gun,
                                      GunAttachmentItem.Slot slot,
                                      @Nullable Item item) {
-        if (!isAttachableGun(gun)) {
+        if (!isAttachableGun(gun) || isHecateII(gun)) {
+            return;
+        }
+        if (item != null && !canAttach(gun, item)) {
             return;
         }
         CompoundTag root = gun.getOrCreateTag();
@@ -135,7 +256,10 @@ public final class EquipmentData {
                 && attachment.slot() == slot) {
             ResourceLocation id = ForgeRegistries.ITEMS.getKey(item);
             if (id != null) {
-                tag.putString(slot.name(), id.getPath());
+                // fix476: store the new optic id even when a
+                // legacy item was put in.
+                tag.putString(slot.name(), attachment.optic() != null
+                        ? attachment.optic().id() : id.getPath());
             }
         } else {
             tag.remove(slot.name());

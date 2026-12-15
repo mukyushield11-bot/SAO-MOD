@@ -21,6 +21,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * GunThirdPersonScale; this only brackets renderStatic with the
  * pose push/pop. Refmap entry added by hand (SRG m_269491_) --
  * regenerate saomod.refmap.json if this target ever changes.
+ *
+ * <p>fix476: the fitted optic (GunOpticRenderer) is drawn at
+ * RETURN before the scale pose is popped, so the optic inherits
+ * the same third-person size state as the gun under it.
  */
 @Mixin(ItemRenderer.class)
 public class GunItemRendererMixin {
@@ -54,6 +58,11 @@ public class GunItemRendererMixin {
                                     MultiBufferSource buffer, Level level,
                                     int light, int overlay, int seed,
                                     CallbackInfo ci) {
+        // fix476: fitted optic boxes, drawn while the fix475
+        // third-person scale pose is still active.
+        com.example.saomod.client.GunOpticRenderer.renderOptic(
+                entity, stack, context, poseStack, buffer, level,
+                light, overlay, seed);
         GunThirdPersonScale.end();
     }
 }

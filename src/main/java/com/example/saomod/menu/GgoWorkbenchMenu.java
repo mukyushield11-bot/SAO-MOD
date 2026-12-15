@@ -186,6 +186,12 @@ public class GgoWorkbenchMenu extends AbstractContainerMenu {
         ItemStack stack = slot.getItem();
         ItemStack copy = stack.copy();
         if (index < INV_START) {
+            // fix476: Hécate II's fixed attachments cannot be
+            // shift-clicked out either (the gun itself can).
+            if (index >= SLOT_FIRST_ATTACHMENT
+                    && EquipmentData.isHecateII(equipmentStack())) {
+                return ItemStack.EMPTY;
+            }
             // Equipment / attachment -> player inventory. Taking an
             // attachment out uninstalls it (AttachmentSlots writes
             // the gun NBT back on the change).
@@ -193,7 +199,8 @@ public class GgoWorkbenchMenu extends AbstractContainerMenu {
                 return ItemStack.EMPTY;
             }
         } else if (stack.getItem() instanceof GunAttachmentItem attachment
-                && EquipmentData.isAttachableGun(equipmentStack())) {
+                && EquipmentData.canAttach(equipmentStack(),
+                        stack.getItem())) {
             int target = SLOT_FIRST_ATTACHMENT + attachment.slot().ordinal();
             if (slots.get(target).hasItem()
                     || !moveItemStackTo(stack, target, target + 1, false)) {

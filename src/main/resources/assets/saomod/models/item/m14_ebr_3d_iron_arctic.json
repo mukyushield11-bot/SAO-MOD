@@ -1,0 +1,7 @@
+{
+  "parent": "saomod:item/m14_ebr_3d_iron",
+  "textures": {
+    "all": "saomod:item/skin/arctic",
+    "particle": "saomod:item/skin/arctic"
+  }
+}

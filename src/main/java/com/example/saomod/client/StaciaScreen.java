@@ -8,6 +8,7 @@ import com.example.saomod.item.AbilityBowItem;
 import com.example.saomod.item.AbilitySwordItem;
 import com.example.saomod.item.BlueRoseSwordItem;
 import com.example.saomod.item.GunItem;
+import com.example.saomod.item.GunOptic;
 import com.example.saomod.item.RedRoseSwordItem;
 import com.example.saomod.item.SilvaryEternityItem;
 import com.example.saomod.ability.SkillTree;
@@ -968,9 +969,12 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
         // ---- MOD-specific info ----
         if (stack.getItem() instanceof GunItem gun
                 && gun.gunClass() != GunItem.GunClass.LIGHTBLADE) {
+            GunOptic optic = gun.optic(stack);
             lines.add(Component.literal("GGOシリーズ / "
                     + gun.gunClass().categoryLine()
-                    + " / スコープ: " + gun.scopeType(stack).label()));
+                    + " / スコープ: " + (optic == null
+                            ? "アイアンサイト（デフォルト）"
+                            : optic.label())));
             lines.add(Component.literal("威力: "
                     + String.format("%.1f", gun.gunDamage(stack))
                     + " / 連射間隔: " + gun.intervalTicks() + "tick"
@@ -978,9 +982,11 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
                     + "/" + gun.magazineSize(stack)
                     + " / リロード: " + gun.reloadTicks(stack) + "tick"));
             lines.add(Component.literal(
-                    "右長押し=ADS / 左=射撃 / R=リロード"
-                            + (gun.scopeType(stack) == GunItem.ScopeType.HIGH
-                                    ? " / ホイール・Z=倍率 / Shift=息止め" : "")));
+                    "ADSキー=構え/倍率切替（設定で切り替え/長押し）"
+                            + " / 左=射撃 / R=リロード"
+                            + (optic != null
+                                    && optic.maxMagnification() >= 2
+                                    ? " / Shift=息止め" : "")));
             lines.add(Component.literal(
                     "移動中はバレットサークルがずれ・拡がります。"
                             + "静止・しゃがみ・ADS・息止めで収束。"));

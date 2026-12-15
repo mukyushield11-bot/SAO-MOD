@@ -19,10 +19,13 @@ import net.minecraft.world.level.Level;
  *
  * <p>fix376: the tooltip spells out the effect (numbers checked
  * against GunItem), which gun genres it fits, and which genres it
- * suits. Compatibility itself is unchanged: every attachment fits
- * every gun genre except the light blade
- * (EquipmentData.isAttachableGun), so "おすすめ" is advice, not a
- * restriction.
+ * suits.
+ *
+ * <p>fix476: optics are the exception -- the ten sights
+ * (GunOptic) have real compatibility limits per gun class
+ * (EquipmentData.canAttach enforces them server-side). Every
+ * other attachment still fits every gun genre except the light
+ * blade, so for those "おすすめ" is advice, not a restriction.
  */
 public class GunAttachmentItem extends Item {
 
@@ -48,14 +51,27 @@ public class GunAttachmentItem extends Item {
     private final int price;
     private final String recommended;
     private final String[] effectLines;
+    /** fix476: non-null for the ten optic attachments. */
+    private final GunOptic optic;
 
     public GunAttachmentItem(Slot slot, int price, String recommended,
                              String... effectLines) {
+        this(slot, price, recommended, null, effectLines);
+    }
+
+    public GunAttachmentItem(Slot slot, int price, String recommended,
+                             GunOptic optic, String... effectLines) {
         super(new Item.Properties().stacksTo(1));
         this.slot = slot;
         this.price = price;
         this.recommended = recommended;
+        this.optic = optic;
         this.effectLines = effectLines;
+    }
+
+    /** fix476: the optic this item is, or null for other slots. */
+    public GunOptic optic() {
+        return optic;
     }
 
     public Slot slot() {
@@ -90,7 +106,9 @@ public class GunAttachmentItem extends Item {
             tooltip.add(Component.literal(
                     (i == 0 ? "効果: " : "　　　") + effectLines[i]));
         }
-        tooltip.add(Component.literal("対応: " + COMPATIBLE_GENRES)
+        tooltip.add(Component.literal("対応: " + (optic != null
+                        ? optic.compatibleLabel() + "（光剣×）"
+                        : COMPATIBLE_GENRES))
                 .withStyle(ChatFormatting.GREEN));
         tooltip.add(Component.literal("おすすめ: " + recommended)
                 .withStyle(ChatFormatting.GOLD));

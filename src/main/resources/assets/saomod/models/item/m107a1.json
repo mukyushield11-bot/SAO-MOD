@@ -86,6 +86,101 @@
         "saomod:skin": 11
       },
       "model": "saomod:item/m107a1_3d_rogue"
+    },
+    {
+      "predicate": {
+        "saomod:held": 1,
+        "saomod:iron_sight": 1
+      },
+      "model": "saomod:item/m107a1_3d_iron"
+    },
+    {
+      "predicate": {
+        "saomod:held": 1,
+        "saomod:skin": 1,
+        "saomod:iron_sight": 1
+      },
+      "model": "saomod:item/m107a1_3d_iron_camo"
+    },
+    {
+      "predicate": {
+        "saomod:held": 1,
+        "saomod:skin": 2,
+        "saomod:iron_sight": 1
+      },
+      "model": "saomod:item/m107a1_3d_iron_desert"
+    },
+    {
+      "predicate": {
+        "saomod:held": 1,
+        "saomod:skin": 3,
+        "saomod:iron_sight": 1
+      },
+      "model": "saomod:item/m107a1_3d_iron_arctic"
+    },
+    {
+      "predicate": {
+        "saomod:held": 1,
+        "saomod:skin": 4,
+        "saomod:iron_sight": 1
+      },
+      "model": "saomod:item/m107a1_3d_iron_pink"
+    },
+    {
+      "predicate": {
+        "saomod:held": 1,
+        "saomod:skin": 5,
+        "saomod:iron_sight": 1
+      },
+      "model": "saomod:item/m107a1_3d_iron_gold"
+    },
+    {
+      "predicate": {
+        "saomod:held": 1,
+        "saomod:skin": 6,
+        "saomod:iron_sight": 1
+      },
+      "model": "saomod:item/m107a1_3d_iron_cyber"
+    },
+    {
+      "predicate": {
+        "saomod:held": 1,
+        "saomod:skin": 7,
+        "saomod:iron_sight": 1
+      },
+      "model": "saomod:item/m107a1_3d_iron_abyss"
+    },
+    {
+      "predicate": {
+        "saomod:held": 1,
+        "saomod:skin": 8,
+        "saomod:iron_sight": 1
+      },
+      "model": "saomod:item/m107a1_3d_iron_crystal"
+    },
+    {
+      "predicate": {
+        "saomod:held": 1,
+        "saomod:skin": 9,
+        "saomod:iron_sight": 1
+      },
+      "model": "saomod:item/m107a1_3d_iron_argent"
+    },
+    {
+      "predicate": {
+        "saomod:held": 1,
+        "saomod:skin": 10,
+        "saomod:iron_sight": 1
+      },
+      "model": "saomod:item/m107a1_3d_iron_champion"
+    },
+    {
+      "predicate": {
+        "saomod:held": 1,
+        "saomod:skin": 11,
+        "saomod:iron_sight": 1
+      },
+      "model": "saomod:item/m107a1_3d_iron_rogue"
     }
   ]
 }

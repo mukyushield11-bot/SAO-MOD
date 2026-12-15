@@ -1,0 +1,7 @@
+{
+  "parent": "saomod:item/msg90_3d_iron",
+  "textures": {
+    "all": "saomod:item/skin/crystal",
+    "particle": "saomod:item/skin/crystal"
+  }
+}

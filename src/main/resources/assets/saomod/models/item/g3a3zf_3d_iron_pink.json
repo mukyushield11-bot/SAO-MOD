@@ -1,0 +1,7 @@
+{
+  "parent": "saomod:item/g3a3zf_3d_iron",
+  "textures": {
+    "all": "saomod:item/skin/pink",
+    "particle": "saomod:item/skin/pink"
+  }
+}

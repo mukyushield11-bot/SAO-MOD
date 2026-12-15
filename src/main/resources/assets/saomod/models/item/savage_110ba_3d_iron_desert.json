@@ -1,0 +1,7 @@
+{
+  "parent": "saomod:item/savage_110ba_3d_iron",
+  "textures": {
+    "all": "saomod:item/skin/desert",
+    "particle": "saomod:item/skin/desert"
+  }
+}

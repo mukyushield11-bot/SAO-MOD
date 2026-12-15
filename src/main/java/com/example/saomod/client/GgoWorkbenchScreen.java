@@ -4,6 +4,7 @@ import com.example.saomod.equipment.EquipmentData;
 import com.example.saomod.ggo.GunSkin;
 import com.example.saomod.item.GunAttachmentItem;
 import com.example.saomod.item.GunItem;
+import com.example.saomod.item.GunOptic;
 import com.example.saomod.menu.GgoWorkbenchMenu;
 import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -78,6 +79,11 @@ import net.minecraftforge.registries.ForgeRegistries;
  * SAO menu Customize > ソードスキルセット it lands on the
  * skill tab and works before シノン unlocks GGOカスタマイズ
  * (gun slots locked server-side in that case).
+ * fix476: scopes are attachments -- the centre gun shows its
+ * iron-sight model while no optic is fitted (baked-scope guns
+ * swap to {@code _3d_iron}) and the fitted optic as a 3D part
+ * otherwise. Ultima Ratio Hécate II shows its fixed attachment
+ * set greyed with padlocks; the menu/server refuse changes.
  */
 public class GgoWorkbenchScreen
         extends AbstractContainerScreen<GgoWorkbenchMenu> {
@@ -239,13 +245,19 @@ public class GgoWorkbenchScreen
 
         // Attachment slots: near-black chips, blue frame when
         // filled, pale slate frame + dim slate X while empty.
+        // fix476: Hécate II's fixed set is greyed (padlocks are
+        // drawn over the icons in renderLabels).
+        boolean hecateFixed = EquipmentData.isHecateII(stack);
         for (int i = 0; i < GunAttachmentItem.Slot.values().length; i++) {
             int[] pos = GgoWorkbenchMenu.ATTACH_POS[i];
             int ax = x + pos[0];
             int ay = y + pos[1];
-            g.fill(ax - 5, ay - 5, ax + 21, ay + 21, SLOT_FILL);
+            g.fill(ax - 5, ay - 5, ax + 21, ay + 21,
+                    hecateFixed ? 0xE00D1114 : SLOT_FILL);
             frame(g, ax - 5, ay - 5, 26, 26,
-                    menu.slots.get(1 + i).hasItem() ? FRAME : SLOT_EDGE, 1);
+                    hecateFixed ? 0xFF5A666E
+                            : menu.slots.get(1 + i).hasItem()
+                                    ? FRAME : SLOT_EDGE, 1);
             frame(g, ax - 6, ay - 6, 28, 28, FRAME_DIM, 1);
             if (!menu.slots.get(1 + i).hasItem()) {
                 emptyX(g, ax - 5, ay - 5, 26);
@@ -401,8 +413,11 @@ public class GgoWorkbenchScreen
                                 - stack.getDamageValue())
                                 + "/" + stack.getMaxDamage() + "  "
                         : "")
-                + (EquipmentData.isAttachableGun(stack)
-                        ? "付け替え自由" : "銃を置くと付け替え可能");
+                + (EquipmentData.isHecateII(stack)
+                        ? "固定装備・外せない"
+                        : EquipmentData.isAttachableGun(stack)
+                                ? "付け替え自由"
+                                : "銃を置くと付け替え可能");
         g.drawString(font, note, imageWidth - 14 - font.width(note),
                 26, INK_DIM, false);
 
@@ -438,6 +453,19 @@ public class GgoWorkbenchScreen
             drawCentered(g, slot.label, cx, ly + 9, INK_DIM);
         }
 
+        // fix476: Hécate II fixed attachments -- grey veil over
+        // each slot icon plus a padlock (procedural; the font
+        // has no lock glyph). Clicks are refused server-side.
+        if (EquipmentData.isHecateII(stack)) {
+            for (int i = 0;
+                    i < GunAttachmentItem.Slot.values().length; i++) {
+                int[] pos = GgoWorkbenchMenu.ATTACH_POS[i];
+                g.fill(pos[0] - 5, pos[1] - 5,
+                        pos[0] + 21, pos[1] + 21, 0x8A0A0E12);
+                drawPadlock(g, pos[0] + 13, pos[1] + 12);
+            }
+        }
+
         // Short effect summary along the gun window's bottom.
         String effect = effectLine(stack);
         if (!effect.isEmpty()) {
@@ -453,6 +481,33 @@ public class GgoWorkbenchScreen
                     WIN_X + WIN_W - 4 - font.width("ドラッグで回転"),
                     WIN_Y + 4, INK_DIM, false);
         }
+    }
+
+    /** fix476: small procedural padlock (shackle + body). */
+    private static void drawPadlock(GuiGraphics g, int x, int y) {
+        int metal = 0xFFC8D2D8;
+        int dark = 0xFF39424A;
+        // Shackle.
+        frame(g, x + 2, y, 6, 6, metal, 2);
+        // Body.
+        g.fill(x, y + 5, x + 10, y + 13, 0xFFE8B93D);
+        frame(g, x, y + 5, 10, 8, dark, 1);
+        // Keyhole.
+        g.fill(x + 4, y + 7, x + 6, y + 9, dark);
+        g.fill(x + 4, y + 9, x + 6, y + 11, dark);
+    }
+
+    /** fix476: guns whose _3d model has a baked-in scope
+     *  (scope_* elements); they swap to _3d_iron while no optic
+     *  is fitted. Hécate II is fixed-optic, never iron. */
+    private static boolean bakedScopeGun(ResourceLocation id) {
+        return switch (id.getPath()) {
+            case "g3a3zf", "hecate_ii", "lee_enfield_no4_mk1t",
+                    "m107a1", "m14_ebr", "m24", "m40a3", "msg90",
+                    "ptrd1941", "r93_tactical2", "savage_110ba",
+                    "vss" -> true;
+            default -> false;
+        };
     }
 
     /**
@@ -472,9 +527,15 @@ public class GgoWorkbenchScreen
             return false;
         }
         // fix355: preview the chosen skin variant model.
+        // fix476: a baked-scope gun with no optic fitted shows
+        // its iron-sight variant; with an optic it shows the
+        // scoped _3d model (the baked scope is the optic).
+        boolean ironVariant = bakedScopeGun(id)
+                && EquipmentData.optic(stack) == null;
         BakedModel model = mc.getModelManager().getModel(
                 new ModelResourceLocation(id.getNamespace(),
                         id.getPath() + "_3d"
+                                + (ironVariant ? "_iron" : "")
                                 + GunSkin.of(stack).modelSuffix(),
                         "inventory"));
         if (model == mc.getModelManager().getMissingModel()) {
@@ -525,11 +586,20 @@ public class GgoWorkbenchScreen
      * part per attachment kind, so swapping kinds (red dot vs
      * scope, suppressor vs compensator, ...) also reads on
      * the gun. Empty slot = no part.
+     * fix476: the optic part is drawn from the fitted GunOptic
+     * (all ten kinds, tube length by magnification, digital
+     * accent orange), except on baked-scope guns whose scoped
+     * _3d model already shows it.
      */
     private void renderAttachmentParts(GuiGraphics g,
                                        MultiBufferSource buffers) {
         VertexConsumer vc = buffers.getBuffer(
                 RenderType.entityCutoutNoCull(PART_TEXTURE));
+        ItemStack equipment = menu.equipmentStack();
+        ResourceLocation equipmentId = equipment.isEmpty() ? null
+                : ForgeRegistries.ITEMS.getKey(equipment.getItem());
+        boolean bakedScope = equipmentId != null
+                && bakedScopeGun(equipmentId);
         for (GunAttachmentItem.Slot slot
                 : GunAttachmentItem.Slot.values()) {
             ItemStack part = menu.slots.get(1 + slot.ordinal())
@@ -542,23 +612,17 @@ public class GgoWorkbenchScreen
             if (id == null) {
                 continue;
             }
+            if (slot == GunAttachmentItem.Slot.OPTIC) {
+                GunOptic optic = EquipmentData.optic(equipment);
+                if (optic != null && !bakedScope
+                        && equipment.getItem()
+                                instanceof GunItem equipGun) {
+                    drawOpticPart(g, vc, equipGun.gunClass(),
+                            optic);
+                }
+                continue;
+            }
             switch (id.getPath()) {
-                case "red_dot_sight" -> {
-                    box(g, vc, 7.2, 11.1, 7.4, 8.8, 11.7, 8.6, 0x2A2E33);
-                    box(g, vc, 7.3, 11.7, 7.4, 7.7, 13.2, 8.6, 0x2A2E33);
-                    box(g, vc, 8.3, 11.7, 7.4, 8.7, 13.2, 8.6, 0x2A2E33);
-                    box(g, vc, 7.3, 12.9, 7.4, 8.7, 13.3, 8.6, 0x2A2E33);
-                    box(g, vc, 7.9, 11.8, 7.5, 8.1, 12.9, 8.5, 0xE83A30);
-                }
-                case "variable_scope" -> {
-                    box(g, vc, 6.8, 11.0, 7.5, 7.3, 11.9, 8.5, 0x2A2E33);
-                    box(g, vc, 8.7, 11.0, 7.5, 9.2, 11.9, 8.5, 0x2A2E33);
-                    box(g, vc, 6.2, 11.9, 7.4, 9.8, 13.1, 8.6, 0x33404C);
-                    box(g, vc, 9.3, 11.7, 7.2, 10.2, 13.3, 8.8, 0x33404C);
-                    box(g, vc, 5.7, 11.8, 7.3, 6.4, 13.2, 8.7, 0x232A31);
-                    box(g, vc, 7.6, 13.1, 7.6, 8.4, 13.9, 8.4, 0x232A31);
-                    box(g, vc, 10.2, 12.0, 7.5, 10.35, 13.0, 8.5, 0x35B6F2);
-                }
                 case "suppressor" -> {
                     box(g, vc, 15.8, 8.7, 7.1, 19.2, 10.5, 8.9, 0x3A3F45);
                     box(g, vc, 16.2, 8.55, 6.95, 16.6, 10.65, 9.05, 0x2A2E33);
@@ -614,6 +678,55 @@ public class GgoWorkbenchScreen
                 }
             }
         }
+    }
+
+    /** fix476: fitted optic as boxes on the centre gun,
+     *  centred on the rail (same anchor as the held model,
+     *  GunOpticRenderer.railAnchor). 1x optics are an open
+     *  frame; tube scopes grow longer with magnification;
+     *  digital-threat glass is orange. */
+    private static void drawOpticPart(GuiGraphics g,
+                                      VertexConsumer vc,
+                                      GunItem.GunClass gunClass,
+                                      GunOptic optic) {
+        int body = 0x2A2E33;
+        int dark = 0x1C2024;
+        int glass = optic.digitalThreat() ? 0xFF7733 : 0x35B6F2;
+        int mag = optic.maxMagnification();
+        double[] anchor = GunOpticRenderer.railAnchor(gunClass);
+        double cx = anchor[0];
+        double base = anchor[1];
+        if (mag <= 1) {
+            box(g, vc, cx - 0.8, base, 7.4, cx + 0.8, base + 0.5,
+                    8.6, body);
+            box(g, vc, cx - 0.7, base + 0.5, 7.4, cx - 0.3,
+                    base + 2.0, 8.6, body);
+            box(g, vc, cx + 0.3, base + 0.5, 7.4, cx + 0.7,
+                    base + 2.0, 8.6, body);
+            box(g, vc, cx - 0.7, base + 1.7, 7.4, cx + 0.7,
+                    base + 2.1, 8.6, body);
+            box(g, vc, cx - 0.1, base + 0.6, 7.5, cx + 0.1,
+                    base + 1.7, 8.5,
+                    optic.digitalThreat() ? 0xFF5533 : 0xE83A30);
+            return;
+        }
+        double len = 2.2 + Math.min(2.4, mag * 0.28);
+        double x0 = cx - len / 2.0;
+        double x1 = cx + len / 2.0;
+        box(g, vc, x0 + 0.4, base, 7.75, x0 + 0.8, base + 0.7,
+                8.25, dark);
+        box(g, vc, x1 - 0.8, base, 7.75, x1 - 0.4, base + 0.7,
+                8.25, dark);
+        box(g, vc, x0, base + 0.65, 7.6, x1, base + 1.35, 8.4,
+                body);
+        box(g, vc, x1, base + 0.45, 7.45, x1 + 0.75, base + 1.55,
+                8.55, body);
+        box(g, vc, x1 + 0.75, base + 0.65, 7.65, x1 + 0.9,
+                base + 1.35, 8.35, glass);
+        box(g, vc, x0 - 0.55, base + 0.55, 7.55, x0, base + 1.45,
+                8.45, dark);
+        box(g, vc, cx - 0.3, base + 1.35, 7.7, cx + 0.3,
+                base + 1.95, 8.3, dark);
     }
 
     /** One shaded box in gun model space (see

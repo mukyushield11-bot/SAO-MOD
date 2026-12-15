@@ -1,0 +1,7 @@
+{
+  "parent": "saomod:item/lee_enfield_no4_mk1t_3d_iron",
+  "textures": {
+    "all": "saomod:item/skin/abyss",
+    "particle": "saomod:item/skin/abyss"
+  }
+}

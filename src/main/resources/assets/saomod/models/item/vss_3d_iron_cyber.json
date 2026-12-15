@@ -1,0 +1,7 @@
+{
+  "parent": "saomod:item/vss_3d_iron",
+  "textures": {
+    "all": "saomod:item/skin/cyber",
+    "particle": "saomod:item/skin/cyber"
+  }
+}

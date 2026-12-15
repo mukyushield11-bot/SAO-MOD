@@ -1622,6 +1622,11 @@ public class SaoMenuScreen extends Screen {
                         (String) null));
             }
             case SETTINGS -> {
+                // fix476: ADS operation, toggle (default) / hold.
+                // Clicking flips it and persists client-side.
+                rows.add(new Row("ADS操作", 4,
+                        () -> ClientSetup.toggleAdsMode(),
+                        ClientSetup.adsModeLabel(), List.of()));
                 rows.add(new Row("Options", 4,
                         () -> minecraft.setScreen(
                                 new PauseScreen(true))));

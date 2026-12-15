@@ -57,6 +57,9 @@ public final class GunHands {
             relocateOffhandGun(player);
         }
         GunItem.tickDualPistols(player);
+        // fix476: ADS upkeep (swap / scoped sprint cancel,
+        // toggle-mode pose re-assert).
+        GunItem.tickAds(player);
     }
 
     private static void relocateOffhandGun(ServerPlayer player) {

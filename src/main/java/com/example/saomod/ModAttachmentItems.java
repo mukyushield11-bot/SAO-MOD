@@ -1,6 +1,7 @@
 package com.example.saomod;
 
 import com.example.saomod.item.GunAttachmentItem;
+import com.example.saomod.item.GunOptic;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.world.item.Item;
@@ -9,33 +10,69 @@ import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 
 /**
- * fix171: GGO gun attachments (10 kinds, five slots; the laser
- * sight was removed in fix183). Sold by the 総督府 item merchant
- * for credits; effects are applied in GunItem.
+ * fix171: GGO gun attachments (five slots; the laser sight was
+ * removed in fix183). Sold by the 総督府 item merchant for
+ * credits; effects are applied in GunItem.
  * All numbers are placeholders.
  *
  * <p>fix376: effect text checked against GunItem (suppressor
  * range -5% etc. were missing) and each attachment now names the
- * genres it suits. Compatibility is unchanged -- every attachment
- * fits every genre except the light blade; the genre list in the
- * tooltip is advice, not a restriction.
+ * genres it suits.
+ *
+ * <p>fix476: the optic slot is now the ten sights of GunOptic
+ * (default every gun is iron sights; magnification comes only
+ * from the fitted optic, with real per-class compatibility).
+ * The old red_dot_sight / variable_scope items stay registered
+ * so existing stacks do not vanish, but they are no longer sold
+ * or in the creative tab (excluded from ALL): a fitted legacy
+ * optic reads as its nearest new equivalent
+ * (EquipmentData.legacyOptic) and comes back out as that item.
  */
 public class ModAttachmentItems {
     public static final DeferredRegister<Item> ITEMS =
             DeferredRegister.create(ForgeRegistries.ITEMS, SaoMod.MOD_ID);
     public static final List<RegistryObject<Item>> ALL = new ArrayList<>();
 
-    // 照準器
-    public static final RegistryObject<Item> RED_DOT_SIGHT = attachment(
-            "red_dot_sight", GunAttachmentItem.Slot.OPTIC, 18,
-            "HG・SMG・AR・BR・SG・LMG（近〜中距離）",
-            "ADSがドットサイト化、ADS中の拡散-8%",
-            "SR・AMRは高倍率スコープがドットに変わる");
-    public static final RegistryObject<Item> VARIABLE_SCOPE = attachment(
-            "variable_scope", GunAttachmentItem.Slot.OPTIC, 42,
-            "SR・AMR・BR・AR（遠距離）",
-            "ADSが高倍率スコープ化（円形・倍率2段階・息止め）",
-            "ADS中の拡散-8%、射程+10%");
+    // 照準器 (fix476: 10種。デフォルトは全銃アイアンサイト)
+    public static final RegistryObject<Item> HCOG_CLASSIC = optic(
+            GunOptic.HCOG_CLASSIC, "全武器（近距離）",
+            "1倍。枠が細く視界クリア、ADS中の拡散-8%");
+    public static final RegistryObject<Item> HOLO_SIGHT = optic(
+            GunOptic.HOLO_SIGHT, "全武器（近距離）",
+            "1倍。円＋ドットで狙いやすい、ADS中の拡散-8%");
+    public static final RegistryObject<Item> VARIABLE_HOLO_SIGHT = optic(
+            GunOptic.VARIABLE_HOLO_SIGHT, "全武器（近〜中距離）",
+            "1〜2倍可変（最小/最大のみ）、ADS中の拡散-8%");
+    public static final RegistryObject<Item> HCOG_BRUISER = optic(
+            GunOptic.HCOG_BRUISER, "全武器（AR・SMGの近〜中距離）",
+            "2倍、ADS中の拡散-8%、息止め可");
+    public static final RegistryObject<Item> DIGITAL_THREAT_SIGHT = optic(
+            GunOptic.DIGITAL_THREAT_SIGHT, "SMG・SG・ピストル（近距離）",
+            "1倍。ADS中だけ敵を強調表示（壁越しなし）、拡散-8%");
+    public static final RegistryObject<Item> HCOG_RANGER = optic(
+            GunOptic.HCOG_RANGER, "AR・LMG・マークスマン(BR)・SR・AMR",
+            "3倍。円形マスク＋息止め、ADS中の拡散-8%、射程+10%");
+    public static final RegistryObject<Item> VARIABLE_AOG = optic(
+            GunOptic.VARIABLE_AOG, "AR・LMG・マークスマン(BR)・SR・AMR",
+            "2〜4倍可変（最小/最大のみ）、拡散-8%、射程+10%");
+    public static final RegistryObject<Item> SNIPER_SCOPE_6X = optic(
+            GunOptic.SNIPER_SCOPE_6X, "SR・AMR（遠距離）",
+            "6倍。ミルドット＋息止め、ADS中の拡散-8%、射程+10%");
+    public static final RegistryObject<Item> VARIABLE_SNIPER_SCOPE = optic(
+            GunOptic.VARIABLE_SNIPER_SCOPE, "SR・AMR（遠距離）",
+            "4〜8倍可変（最小/最大のみ）、拡散-8%、射程+10%");
+    public static final RegistryObject<Item> DIGITAL_THREAT_SNIPER_SCOPE =
+            optic(GunOptic.DIGITAL_THREAT_SNIPER_SCOPE,
+                    "SR・AMR（遠距離）",
+                    "4〜10倍可変。ADS中だけ敵を強調表示（壁越しなし）",
+                    "ADS中の拡散-8%、射程+10%");
+
+    // fix476: 旧照準器（登録だけ残す。販売・クリエイティブには出さず、
+    // 装着済みは近い新照準器として読み替える）
+    public static final RegistryObject<Item> RED_DOT_SIGHT = legacy(
+            "red_dot_sight", GunOptic.HCOG_CLASSIC);
+    public static final RegistryObject<Item> VARIABLE_SCOPE = legacy(
+            "variable_scope", GunOptic.VARIABLE_SNIPER_SCOPE);
 
     // 銃口
     public static final RegistryObject<Item> SUPPRESSOR = attachment(
@@ -83,6 +120,30 @@ public class ModAttachmentItems {
             "HG・SMG・AR・SG（機動力重視）",
             "リロード時間-10%",
             "移動中の拡散-6%");
+
+    private static RegistryObject<Item> optic(
+            GunOptic optic, String recommended,
+            String... effectLines) {
+        RegistryObject<Item> obj = ITEMS.register(optic.id(),
+                () -> new GunAttachmentItem(
+                        GunAttachmentItem.Slot.OPTIC, optic.price(),
+                        recommended, optic, effectLines));
+        ALL.add(obj);
+        return obj;
+    }
+
+    /** fix476: pre-fix476 optic item, kept registered for old
+     *  saves but excluded from ALL (shop / creative tab). */
+    private static RegistryObject<Item> legacy(String id,
+                                               GunOptic asOptic) {
+        return ITEMS.register(id,
+                () -> new GunAttachmentItem(
+                        GunAttachmentItem.Slot.OPTIC, asOptic.price(),
+                        "旧照準器（" + asOptic.label() + "として扱う）",
+                        asOptic,
+                        "旧仕様の照準器。" + asOptic.label()
+                                + "として扱われる"));
+    }
 
     private static RegistryObject<Item> attachment(
             String id, GunAttachmentItem.Slot slot, int price,

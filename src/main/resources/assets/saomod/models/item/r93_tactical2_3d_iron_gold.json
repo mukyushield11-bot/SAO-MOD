@@ -1,0 +1,7 @@
+{
+  "parent": "saomod:item/r93_tactical2_3d_iron",
+  "textures": {
+    "all": "saomod:item/skin/gold",
+    "particle": "saomod:item/skin/gold"
+  }
+}

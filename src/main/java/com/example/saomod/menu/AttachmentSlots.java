@@ -84,9 +84,20 @@ public class AttachmentSlots {
         return new Slot(container, FIRST_ATTACHMENT + slot.ordinal(), x, y) {
             @Override
             public boolean mayPlace(ItemStack stack) {
-                return EquipmentData.isAttachableGun(equipment())
+                // fix476: optic compatibility per gun class, and
+                // Hécate II's fixed set takes nothing.
+                return EquipmentData.canAttach(equipment(),
+                                stack.getItem())
                         && stack.getItem() instanceof GunAttachmentItem a
                         && a.slot() == slot;
+            }
+
+            @Override
+            public boolean mayPickup(
+                    net.minecraft.world.entity.player.Player player) {
+                // fix476: Hécate II's attachments are fixed and
+                // cannot be taken out.
+                return !EquipmentData.isHecateII(equipment());
             }
 
             @Override

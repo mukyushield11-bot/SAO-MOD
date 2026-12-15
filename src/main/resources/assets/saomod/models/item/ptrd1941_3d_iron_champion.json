@@ -1,0 +1,7 @@
+{
+  "parent": "saomod:item/ptrd1941_3d_iron",
+  "textures": {
+    "all": "saomod:item/skin/champion",
+    "particle": "saomod:item/skin/champion"
+  }
+}

@@ -39,9 +39,15 @@ import net.minecraftforge.registries.ForgeRegistries;
 /**
  * Shared GGO gun system (data-driven stats per gun).
  *
- * Controls follow Flan's Mod / ドルフロMOD / ゲリラMOD (fix8):
- * <b>right-click hold = ADS</b> (zoom + centred 3D model client-side,
- * spread x0.35), <b>left-click hold =
+ * Controls (fix476): <b>ADS key (default right-click) = ADS</b>,
+ * either toggle (press cycles hip -&gt; min magnification -&gt;
+ * max -&gt; hip) or hold (press jumps to max, release cancels),
+ * chosen in Settings, toggle by default. Every gun is iron
+ * sights by default; magnification comes only from the fitted
+ * optic attachment (GunOptic, ten kinds). Reload / weapon swap
+ * cancel ADS, and sprinting cancels it only while an optic is
+ * fitted (iron sights keep ADS while sprinting). <b>Left-click
+ * hold =
  * fire</b> (hip-fire allowed; client sends FirePacket, server enforces
  * interval), <b>R = reload</b> magazine from ammo items (creative: free).
  * fix231/fix249: the red 弾道予測線 is drawn client-side as an actual
@@ -140,12 +146,13 @@ public class GunItem extends Item implements ChargeAbilityItem {
         }
     }
 
-    /** fix21 scope fitted by class （ドルフロMOD/ゲリラMOD style):
-     *  HIGH = circular scope overlay + mil-dot reticle + 2-stage zoom
-     *  (sniper / anti-materiel incl. ヘカートⅡ), DOT = low-power dot
-     *  sight (AR / battle rifle), IRON = iron sights, light vignette
-     *  only (everything else). Overlay/sway/breath rendering is client
-     *  side (ClientSetup); the spread factor below is the server part. */
+    /** fix21 scope kind, redefined by fix476 around the fitted
+     *  optic instead of the gun class: HIGH = optic of 3x or
+     *  more (circular mask + mil-dot/AOG reticle + breath hold),
+     *  DOT = 1-2x optic (frame reticle), IRON = no optic fitted
+     *  (the default for every gun, light vignette only).
+     *  Overlay/sway/breath rendering is client side
+     *  (ClientSetup); the spread factor below is the server part. */
     public enum ScopeType {
         HIGH("高倍率スコープ"), DOT("ドットサイト"), IRON("アイアンサイト");
 
@@ -160,24 +167,137 @@ public class GunItem extends Item implements ChargeAbilityItem {
         }
     }
 
+    /** fix476: no optic is fitted by default, whatever the class. */
     public ScopeType scopeType() {
-        return switch (gunClass) {
-            case SNIPER, ANTIMATERIEL -> ScopeType.HIGH;
-            case ASSAULT_RIFLE, BATTLE_RIFLE -> ScopeType.DOT;
-            default -> ScopeType.IRON;
-        };
+        return ScopeType.IRON;
     }
 
-    /** fix171: fitted optic overrides the class scope on any gun:
-     *  variable scope = HIGH, red dot = DOT (even on a sniper). */
+    /** fix476: scope kind from the fitted optic (GunOptic). */
     public ScopeType scopeType(ItemStack stack) {
-        if (EquipmentData.hasAttachment(stack, "variable_scope")) {
-            return ScopeType.HIGH;
+        GunOptic optic = EquipmentData.optic(stack);
+        if (optic == null) {
+            return ScopeType.IRON;
         }
-        if (EquipmentData.hasAttachment(stack, "red_dot_sight")) {
-            return ScopeType.DOT;
+        return optic.maxMagnification() >= 3
+                ? ScopeType.HIGH : ScopeType.DOT;
+    }
+
+    /** fix476: fitted optic, or null = iron sights. */
+    public GunOptic optic(ItemStack stack) {
+        return EquipmentData.optic(stack);
+    }
+
+    // ---- fix476: server ADS state ----
+    // The client owns the toggle/hold setting and the stage
+    // cycling; it reports the resulting stage (0 hip / 1 min /
+    // 2 max) in AdsPacket and the server re-validates it here
+    // (gun, dual pistols, optic compatibility is already in the
+    // NBT read, sprint-with-optic, reload). The vanilla use-item
+    // state is kept asserted while ADS so the third-person pose
+    // (GunAdsPose / GunThirdPersonScale / Arc Strike) follows,
+    // even in toggle mode after the key is released -- vanilla
+    // sends a release packet then, so tickAds re-asserts it and
+    // releaseUsing deliberately does not clear this state.
+    private record AdsState(ItemStack stack, GunOptic optic,
+                            int stage, int magnification,
+                            long startTick) {}
+
+    private static final Map<UUID, AdsState> ADS =
+            new ConcurrentHashMap<>();
+
+    /** Client-reported ADS stage change (AdsPacket). */
+    public static void handleAdsStage(ServerPlayer player, int stage) {
+        ItemStack stack = player.getMainHandItem();
+        if (stage <= 0 || !(stack.getItem() instanceof GunItem gun)
+                || gun.gunClass == GunClass.LIGHTBLADE
+                || isDualPistols(player)) {
+            cancelAds(player);
+            return;
         }
-        return scopeType();
+        GunOptic optic = EquipmentData.optic(stack);
+        if (optic != null && player.isSprinting()) {
+            cancelAds(player); // scoped sprint cancels / never enters
+            return;
+        }
+        if (gun.isReloading(player)) {
+            // Reload start cancels ADS; it cannot re-enter
+            // until the reload finishes.
+            cancelAds(player);
+            return;
+        }
+        int clamped = optic != null && optic.variable()
+                ? Math.min(2, stage) : 1;
+        int magnification = optic == null ? 1
+                : optic.magnification(clamped);
+        AdsState old = ADS.get(player.getUUID());
+        long now = player.serverLevel().getGameTime();
+        // Keep the original aim start while only the stage
+        // changes, so the bullet circle does not re-converge.
+        long start = old != null && old.stack() == stack
+                && old.optic() == optic ? old.startTick() : now;
+        ADS.put(player.getUUID(), new AdsState(stack, optic,
+                clamped, magnification, start));
+        if (!player.isUsingItem() || player.getUseItem() != stack) {
+            player.startUsingItem(InteractionHand.MAIN_HAND);
+        }
+    }
+
+    /** Cancel ADS (hip). Safe to call when not aiming. */
+    public static void cancelAds(ServerPlayer player) {
+        if (ADS.remove(player.getUUID()) != null
+                && player.isUsingItem()
+                && player.getUseItem().getItem() instanceof GunItem) {
+            player.stopUsingItem();
+        }
+    }
+
+    public static void cancelAds(UUID playerId) {
+        ADS.remove(playerId);
+    }
+
+    /** Current validated ADS state for this exact stack, or null. */
+    private static AdsState adsState(ServerPlayer player,
+                                     ItemStack stack) {
+        AdsState state = ADS.get(player.getUUID());
+        if (state == null || state.stack() != stack
+                || isDualPistols(player)) {
+            return null;
+        }
+        GunOptic optic = EquipmentData.optic(stack);
+        if (optic != state.optic()) {
+            return null; // optic changed/removed while aiming
+        }
+        if (optic != null && player.isSprinting()) {
+            return null;
+        }
+        return state;
+    }
+
+    /** Per-tick ADS upkeep (GunHands): weapon swap / dual
+     *  pistols / scoped sprint / death cancel it; otherwise the
+     *  vanilla use-item pose is re-asserted after the toggle
+     *  mode release packet stops it. */
+    public static void tickAds(ServerPlayer player) {
+        AdsState state = ADS.get(player.getUUID());
+        if (state == null) {
+            return;
+        }
+        ItemStack stack = player.getMainHandItem();
+        if (!player.isAlive() || player.isSpectator()
+                || state.stack() != stack
+                || !(stack.getItem() instanceof GunItem gun)
+                || gun.gunClass == GunClass.LIGHTBLADE
+                || isDualPistols(player)
+                || gun.isReloading(player)
+                || EquipmentData.optic(stack) != state.optic()
+                || (state.optic() != null
+                        && player.isSprinting())) {
+            cancelAds(player);
+            return;
+        }
+        if (!player.isUsingItem() || player.getUseItem() != stack) {
+            player.startUsingItem(InteractionHand.MAIN_HAND);
+        }
     }
 
     /** fix250: one bullet circle for every gun. The base spread is
@@ -224,8 +344,7 @@ public class GunItem extends Item implements ChargeAbilityItem {
 
     public float adsSpreadFactor(ItemStack stack) {
         float factor = 0.35F;
-        if (EquipmentData.hasAttachment(stack, "red_dot_sight")
-                || EquipmentData.hasAttachment(stack, "variable_scope")) {
+        if (EquipmentData.optic(stack) != null) {
             factor *= 0.92F;
         }
         if (EquipmentData.hasAttachment(stack, "tactical_stock")) {
@@ -387,6 +506,7 @@ public class GunItem extends Item implements ChargeAbilityItem {
     /** fix12: forget per-player gun state (logout). Game-time stamps from
      *  one world must not block shooting/reloading in the next. */
     public static void clearPlayer(UUID playerId) {
+        ADS.remove(playerId);
         LAST_SHOT.remove(playerId);
         RELOADS.remove(playerId);
         BREATH.remove(playerId);
@@ -395,6 +515,7 @@ public class GunItem extends Item implements ChargeAbilityItem {
 
     /** fix12: forget all gun state (server stop). */
     public static void clearAll() {
+        ADS.clear();
         LAST_SHOT.clear();
         RELOADS.clear();
         BREATH.clear();
@@ -472,7 +593,8 @@ public class GunItem extends Item implements ChargeAbilityItem {
     /** fix171: range with attachments fitted. */
     public double range(ItemStack stack) {
         double result = range;
-        if (EquipmentData.hasAttachment(stack, "variable_scope")) {
+        GunOptic optic = EquipmentData.optic(stack);
+        if (optic != null && optic.maxMagnification() >= 3) {
             result *= 1.10;
         }
         if (EquipmentData.hasAttachment(stack, "suppressor")) {
@@ -616,11 +738,22 @@ public class GunItem extends Item implements ChargeAbilityItem {
                                     reloadTicks(stack) / 20.0F)
                             + "秒）")
                     .withStyle(ChatFormatting.GRAY));
+            GunOptic optic = EquipmentData.optic(stack);
+            tooltip.add(Component.literal(
+                    "照準器: " + (optic == null
+                            ? "アイアンサイト（デフォルト）"
+                            : optic.label())
+                            + (EquipmentData.isHecateII(stack)
+                                    ? "（全アタッチメント固定・外せない）"
+                                    : ""))
+                    .withStyle(ChatFormatting.AQUA));
             tooltip.add(Component.literal(
                     "弾倉: " + magazineOf(stack) + " / " + magazineSize(stack)
-                            + "（右クリック長押し=ADS / 左クリック=射撃 / R=リロード"
-                            + (scopeType(stack) == ScopeType.HIGH
-                                    ? " / ホイール・Z=倍率切替 / Shift=息止め" : "")
+                            + "（ADSキー=構え/倍率切替（設定で切り替え/長押し）"
+                            + " / 左クリック=射撃 / R=リロード"
+                            + (optic != null
+                                    && optic.maxMagnification() >= 2
+                                    ? " / Shift=息止め" : "")
                             + "）"));
             if (gunClass == GunClass.SHOTGUN) {
                 tooltip.add(Component.literal(
@@ -675,6 +808,14 @@ public class GunItem extends Item implements ChargeAbilityItem {
         if (isDualPistols(player)) {
             return InteractionResultHolder.fail(stack);
         }
+        // fix476: scoped guns cannot ADS while sprinting (iron
+        // sights can). The client normally intercepts the ADS
+        // key and reports the stage; this is the vanilla path.
+        if (hand == InteractionHand.MAIN_HAND
+                && EquipmentData.optic(stack) != null
+                && player.isSprinting()) {
+            return InteractionResultHolder.fail(stack);
+        }
         player.startUsingItem(hand);
         return InteractionResultHolder.consume(stack);
     }
@@ -723,6 +864,15 @@ public class GunItem extends Item implements ChargeAbilityItem {
         // the ADS use state at once, dual pistols cannot ADS.
         if (entity instanceof Player player && isDualPistols(player)) {
             player.stopUsingItem();
+            return;
+        }
+        // fix476: sprinting with an optic fitted drops ADS at
+        // once (server state too, not just the pose).
+        if (entity instanceof ServerPlayer serverPlayer
+                && EquipmentData.optic(stack) != null
+                && serverPlayer.isSprinting()) {
+            cancelAds(serverPlayer);
+            serverPlayer.stopUsingItem();
             return;
         }
         // Right-click hold = ADS. Firing is left-click
@@ -786,11 +936,14 @@ public class GunItem extends Item implements ChargeAbilityItem {
             pelletsToFire = Math.min(pellets, mag);
             setMagazine(stack, mag - pelletsToFire);
         }
-        boolean ads = player.isUsingItem() && player.getUseItem() == stack;
-        int aimTicks = ads ? player.getTicksUsingItem() : 0;
+        AdsState adsState = adsState(player, stack);
+        boolean ads = adsState != null;
+        int aimTicks = ads ? (int) Math.max(0L,
+                now - adsState.startTick()) : 0;
+        GunOptic optic = EquipmentData.optic(stack);
         fire(player, stack, InteractionHand.MAIN_HAND, aimTicks, ads,
-                pelletsToFire, ads
-                        && scopeType(stack) != ScopeType.IRON
+                pelletsToFire, ads && optic != null
+                        && adsState.magnification() >= 2
                         && breathBenefit(player, breathHeld),
                 0.0F, null);
         if (!solus) {
@@ -839,6 +992,8 @@ public class GunItem extends Item implements ChargeAbilityItem {
             }
         }
         cancelDualPistols(player.getUUID());
+        // fix476: reload start cancels ADS (both modes).
+        cancelAds(player);
         ItemStack first = queue.get(0);
         GunItem firstGun = (GunItem) first.getItem();
         RELOADS.put(player.getUUID(), new ReloadState(
@@ -1075,8 +1230,9 @@ public class GunItem extends Item implements ChargeAbilityItem {
         }
         LAST_SHOT.put(player.getUUID(),
                 player.serverLevel().getGameTime());
+        GunOptic optic = EquipmentData.optic(stack);
         fire(player, stack, hand, aimTicks, ads, 1,
-                ads && scopeType(stack) != ScopeType.IRON
+                ads && optic != null && optic.maxMagnification() >= 2
                         && breathBenefit(player, breathHeld),
                 damageBonus, target);
         stack.hurtAndBreak(1, player,
@@ -1143,7 +1299,9 @@ public class GunItem extends Item implements ChargeAbilityItem {
             moveFactor *= 0.55F; // sneaking: steadier than standing
         }
         float factor = ads ? adsSpreadFactor(stack) : 1.0F;
-        if (ads && breathHeld && scopeType(stack) != ScopeType.IRON) {
+        GunOptic optic = EquipmentData.optic(stack);
+        if (ads && breathHeld && optic != null
+                && optic.maxMagnification() >= 2) {
             factor *= 0.5F; // breath held: steadier shot
         }
         // fix171 attachments + enhancement.

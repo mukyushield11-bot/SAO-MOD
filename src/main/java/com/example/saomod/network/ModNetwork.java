@@ -89,8 +89,10 @@ public class ModNetwork {
     // fix474: MovementPacket + MovementVisualPacket appended
     // last (gun sliding / fixed crouch / prone / dual-pistol
     // big jump + blink); protocol bumped, same jar for all.
+    // fix476: AdsPacket appended last (scope-as-attachment:
+    // ADS toggle/hold stage report); protocol bumped.
     private static final String PROTOCOL_VERSION =
-            "39-slide-prone-blink1";
+            "40-scope-ads1";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(SaoMod.MOD_ID, "main"),
             () -> PROTOCOL_VERSION,
@@ -244,6 +246,12 @@ public class ModNetwork {
                 MovementVisualPacket::decode,
                 MovementVisualPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        // fix476: ADS stage (scope-as-attachment toggle/hold).
+        CHANNEL.registerMessage(nextId++, AdsPacket.class,
+                AdsPacket::encode,
+                AdsPacket::decode,
+                AdsPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
     }
 
     /** Sent when the player presses the ability key (default X = 記憶解放術
@@ -297,6 +305,41 @@ public class ModNetwork {
                 if (player != null) {
                     AbilityManager.handleMotionSkillLeftClick(
                             player, packet.slotOrdinal);
+                }
+            });
+            ctx.setPacketHandled(true);
+        }
+    }
+
+    /** fix476: ADS stage report. The client owns the
+     *  toggle/hold setting (default toggle: press cycles
+     *  hip -> min magnification -> max -> hip; hold: press jumps
+     *  to max, release cancels) and sends the resulting stage
+     *  (0 hip / 1 min / 2 max) on every change. The server
+     *  re-validates gun / dual pistols / scoped sprint in
+     *  GunItem.handleAdsStage, so a spoofed stage gains nothing. */
+    public static class AdsPacket {
+        private final int stage;
+
+        public AdsPacket(int stage) {
+            this.stage = stage;
+        }
+
+        public static void encode(AdsPacket packet, FriendlyByteBuf buf) {
+            buf.writeVarInt(packet.stage);
+        }
+
+        public static AdsPacket decode(FriendlyByteBuf buf) {
+            return new AdsPacket(buf.readVarInt());
+        }
+
+        public static void handle(AdsPacket packet,
+                                  Supplier<NetworkEvent.Context> ctxSupplier) {
+            NetworkEvent.Context ctx = ctxSupplier.get();
+            ctx.enqueueWork(() -> {
+                ServerPlayer player = ctx.getSender();
+                if (player != null) {
+                    GunItem.handleAdsStage(player, packet.stage);
                 }
             });
             ctx.setPacketHandled(true);
