@@ -82,8 +82,7 @@ public class RadiusPartEntity extends Entity {
         }
     }
 
-    @Override
-    public net.minecraft.world.phys.AABB getBoundingBox() {
+    private void updatePartBox() {
         double[][] offsets = {
                 {0.0, 0.0, 0.0},
                 {3.8, 3.4, 1.6}, {-3.8, 3.4, 1.6},
@@ -97,9 +96,9 @@ public class RadiusPartEntity extends Entity {
         double cz = getZ() + o[0] * sin + o[2] * cos;
         EntityDimensions d = getDimensions(getPose());
         double hw = d.width / 2.0;
-        return new net.minecraft.world.phys.AABB(
+        setBoundingBox(new net.minecraft.world.phys.AABB(
                 cx - hw, getY() + o[1], cz - hw,
-                cx + hw, getY() + o[1] + d.height, cz + hw);
+                cx + hw, getY() + o[1] + d.height, cz + hw));
     }
 
     @Override
@@ -123,6 +122,7 @@ public class RadiusPartEntity extends Entity {
         setXRot(parent.getXRot());
         yRotO = parent.yRotO;
         xRotO = parent.xRotO;
+        updatePartBox();
     }
 
     @Override
