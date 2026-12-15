@@ -1439,3 +1439,8 @@
 - リモートHEAD 32ab38c（ラディウスmultipart後）で編集対象blobを確認: ModCreativeTabs/langはローカル一致、ModArmorItemsは順序・コメント差のみだったためリモート版に同じ編集を載せてプッシュ（巻き戻しなし）。ABILITIESもリモートベースsnapshotに本節のみ追加。
 - テクスチャ6枚（アイコン64×64×4＋着用レイヤー128×64×2）はバイナリのためZIPアップロード待ち: `your_files/sao-mod-fix482-debug-armor-textures.zip`（6枚）。未アップロードのfix481持った時＋fix480/479アイコン＋fix476スコープアイコン13枚と同梱した `sao-mod-fix482-debug-plus-fix481-fix480-fix479-fix476-textures.zip`（19枚）も用意。アップロード前はmissing texture。
 - javac全180ファイル成功（警告77件既存、リモートベースModArmorItemsのoverlayも成功）。生成はtools/gen_fix482_debug_armor.py（配線assert、冪等・同一md5）、プレビューpreview_fix482_debug_armor.png。Codexレビュー指摘3件を検証: 後段の固定値足し戻しは二重ガードで対応、再生の残り時間コメント修正、耐久は素材0で不壊を確認。実機・緑ビルド未確認。
+
+## fix483 リベレイター アイコン＋持った時テクスチャA案
+- ユーザーが2枚目の絵（image-5967af6d.png、2048×2048）でプレビューA案を選択（同じ長さ・同じ握り）。アイコンは64×64中央値切り出し（再現率93.1%、32×32だと赤い十字の斜めが潰れるため64採用、現行も64×64でモデルJSON不変）、持った時は同じ64ドット絵の16倍等倍拡大1024×1024（改変なし）に差し替え、持った時モデルの縁（厚み）を旧輪郭135要素から新輪郭241セルで再生成（面2＋縁241＝243要素、露出面のみ）。プレビューの表示約×0.666＋位置調整は要素座標に焼き込み（キャンバス10.658/16、握り点は旧絵と一致、剣長14.366単位で現行維持、厚みも同率）。表示倍率・回転は不変で、ground/fixed/gui・ソードスキル発光の再描画も新輪郭に追従。リベレイターの盾は変更なし（生成スクリプトでmd5不変assert）。
+- リモートHEAD 6ade7a7（Radius mane pink修正＋ユーザーアップロードfdbca7f/22564f4＋fix482）でアイコン/持った時/モデル両JSONのblobがローカルと一致確認後に作業。PNG2枚はバイナリのためZIPアップロード待ち: `your_files/sao-mod-fix483-liberator-textures.zip`（2枚）。アップロード前は新モデルが旧持った時テクスチャをサンプリングするため（同じ1024×1024だが輪郭がずれる）、先にZIPを上げてからテストすること。ABILITIESはリモートベースsnapshotに本節のみ追加（ローカル未プッシュ節は除外）。
+- javac全180ファイル成功（警告77件既存、Java変更なし。リモート最新RadiusGeckoMeshData/RadiusGeoRendererをoverlayした版も成功）。生成はtools/gen_fix483_liberator_icon_held_a.py（配線・握り/長さ・盾不変assert、冪等・同一md5）、プレビューpreview_fix483_liberator_icon_held_a.png。プロトコル変更なし。実機・緑ビルド未確認。背負い表示（Arc側が持った時テクスチャを直接描画）は絵が追従するが大きさは要確認。
