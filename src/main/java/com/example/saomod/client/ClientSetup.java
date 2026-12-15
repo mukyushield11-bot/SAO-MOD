@@ -1324,6 +1324,8 @@ public class ClientSetup {
                 RadiusBossRenderer.GreatTreeRenderer::new);
         event.registerEntityRenderer(ModEntities.RADIUS_BRANCH.get(),
                 RadiusBossRenderer.BranchRenderer::new);
+        event.registerEntityRenderer(ModEntities.RADIUS.get(),
+                RadiusGeoRenderer::new);
         // fix288: Kobold_Pack geo models (GeoMobRenderer, no
         // GeckoLib dependency); warrior look replaced by the pack.
         // fix290: renderer generalised over the entity type.
@@ -2471,11 +2473,10 @@ public class ClientSetup {
                 || "silvary_eternity".equals(path))) {
             return slot.ordinal();
         }
-        if (saomod && "night_sky_sword".equals(path)) {
-            return slot == SkillTree.MotionSlot.SNEAK ? slot.ordinal() : -1;
-        }
         if (WeaponCategories.isShinkiNoGlow(stack)) {
-            return -1; // 神器 arts stay on right-hold / X
+            // fix399: 夜空の剣 included -- 神器 have no sneak /
+            // motion sword skill; arts stay on right-hold / X.
+            return -1;
         }
         // Motion-slot set skill (fix182), when learned + usable.
         SwordSkill set = SkillClientState.setSkill(slot);

@@ -17,6 +17,7 @@ import com.example.saomod.entity.ArmedGroupEntity;
 import com.example.saomod.entity.RadiusBossEntity;
 import com.example.saomod.entity.RadiusBranchEntity;
 import com.example.saomod.entity.RadiusGreatTreeEntity;
+import com.example.saomod.entity.RadiusGeoEntity;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
@@ -93,13 +94,26 @@ public class ModEntities {
                                     .clientTrackingRange(12)
                                     .updateInterval(2)
                                     .build("an_incarnate_of_the_radius"));
+    /** GeckoLib-model Radius from the approved four-view build
+     *  (saomod:radius). Same AI/skills as the baked-mesh boss;
+     *  floor-100 spawn is not switched yet. */
+    public static final RegistryObject<EntityType<RadiusGeoEntity>>
+            RADIUS = ENTITIES.register(
+                    "radius", () ->
+                            EntityType.Builder.<RadiusGeoEntity>of(
+                                            RadiusGeoEntity::new,
+                                            MobCategory.MONSTER)
+                                    .sized(6.0F, 9.9F).fireImmune()
+                                    .clientTrackingRange(12)
+                                    .updateInterval(2)
+                                    .build("radius"));
     public static final RegistryObject<EntityType<RadiusGreatTreeEntity>>
             RADIUS_GREAT_TREE = ENTITIES.register(
                     "radius_great_tree", () ->
                             EntityType.Builder.<RadiusGreatTreeEntity>of(
                                             RadiusGreatTreeEntity::new,
                                             MobCategory.MONSTER)
-                                    .sized(4.5F, 12.0F).fireImmune()
+                                    .sized(5.0F, 12.0F).fireImmune()
                                     .clientTrackingRange(12)
                                     .noSave()
                                     .build("radius_great_tree"));
@@ -109,7 +123,7 @@ public class ModEntities {
                             EntityType.Builder.<RadiusBranchEntity>of(
                                             RadiusBranchEntity::new,
                                             MobCategory.MISC)
-                                    .sized(1.2F, 4.5F).fireImmune()
+                                    .sized(1.4F, 5.5F).fireImmune()
                                     .clientTrackingRange(8)
                                     .noSave()
                                     .build("radius_branch"));
@@ -469,6 +483,7 @@ public class ModEntities {
         // fix477: Radius dedicated boss + great-tree vision.
         event.put(AN_INCARNATE_OF_THE_RADIUS.get(),
                 RadiusBossEntity.attributes().build());
+        event.put(RADIUS.get(), RadiusBossEntity.attributes().build());
         event.put(RADIUS_GREAT_TREE.get(),
                 RadiusGreatTreeEntity.attributes().build());
         // fix228: floor-1 stats (placeholders); Aincrad scaling adds
