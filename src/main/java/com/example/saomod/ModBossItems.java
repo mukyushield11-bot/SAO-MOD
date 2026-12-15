@@ -34,6 +34,10 @@ public class ModBossItems {
     public static final RegistryObject<Item> KAGACHI_SAMURAI_LORD_SPAWN_EGG = egg("kagachi_samurai_lord_spawn_egg", ModEntities.KAGACHI_SAMURAI_LORD);
     public static final RegistryObject<Item> ABYSSAL_HORROR_SPAWN_EGG = egg("abyssal_horror_spawn_egg", ModEntities.ABYSSAL_HORROR);
     public static final RegistryObject<Item> SWORD_GOLEM_SPAWN_EGG = egg("sword_golem_spawn_egg", ModEntities.SWORD_GOLEM);
+    // fix477: dedicated Radius boss test egg (floor-100 spawn is
+    // still the old boss until verification + OK).
+    public static final RegistryObject<Item> AN_INCARNATE_OF_THE_RADIUS_SPAWN_EGG =
+            radiusEgg();
 
     // fix228: floor-1 field mob spawn eggs (debug / placement).
     public static final RegistryObject<Item> KOBOLD_WARRIOR_SPAWN_EGG =
@@ -312,6 +316,17 @@ public class ModBossItems {
     public static final RegistryObject<Item> SWORD_GOLEM_CRYSTAL = summonCrystal(
             "sword_golem_crystal", ModEntities.SWORD_GOLEM);
     public static final RegistryObject<Item> REVIVAL_CRYSTAL = simple("revival_crystal");
+
+    private static RegistryObject<Item> radiusEgg() {
+        RegistryObject<Item> obj = ITEMS.register(
+                "an_incarnate_of_the_radius_spawn_egg", () ->
+                        new ForgeSpawnEggItem(
+                                ModEntities.AN_INCARNATE_OF_THE_RADIUS,
+                                0x7A061D, 0xF8E2E8,
+                                new Item.Properties()));
+        ALL.add(obj);
+        return obj;
+    }
 
     private static RegistryObject<Item> egg(String id,
             RegistryObject<EntityType<BossEntity>> type) {

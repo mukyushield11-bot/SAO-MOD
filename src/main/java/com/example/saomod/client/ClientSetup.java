@@ -1315,6 +1315,15 @@ public class ClientSetup {
                 ctx -> new BossRenderer(ctx, BossEntity.Kind.ABYSSAL_HORROR));
         event.registerEntityRenderer(ModEntities.SWORD_GOLEM.get(),
                 ctx -> new BossRenderer(ctx, BossEntity.Kind.SWORD_GOLEM));
+        // fix477: dedicated Radius boss (baked voxel mesh) + its
+        // great-tree vision and erupted branches.
+        event.registerEntityRenderer(
+                ModEntities.AN_INCARNATE_OF_THE_RADIUS.get(),
+                RadiusBossRenderer::new);
+        event.registerEntityRenderer(ModEntities.RADIUS_GREAT_TREE.get(),
+                RadiusBossRenderer.GreatTreeRenderer::new);
+        event.registerEntityRenderer(ModEntities.RADIUS_BRANCH.get(),
+                RadiusBossRenderer.BranchRenderer::new);
         // fix288: Kobold_Pack geo models (GeoMobRenderer, no
         // GeckoLib dependency); warrior look replaced by the pack.
         // fix290: renderer generalised over the entity type.

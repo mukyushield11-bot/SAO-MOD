@@ -139,6 +139,8 @@ public final class TameSwitchManager {
      *  canonical characters and NPCs / human gunmen are out. */
     private static double baseChance(Mob mob) {
         if (mob instanceof BossEntity
+                || mob instanceof com.example.saomod.entity.RadiusBossEntity
+                || mob instanceof com.example.saomod.entity.RadiusGreatTreeEntity
                 || mob instanceof SaoCharacterEntity
                 || mob instanceof SaoNpcEntity
                 || mob instanceof GgoMerchantEntity

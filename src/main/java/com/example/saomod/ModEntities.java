@@ -14,6 +14,9 @@ import com.example.saomod.entity.YuiEntity;
 import com.example.saomod.entity.ThrownWeaponEntity;
 import com.example.saomod.entity.UntouchableGunmanEntity;
 import com.example.saomod.entity.ArmedGroupEntity;
+import com.example.saomod.entity.RadiusBossEntity;
+import com.example.saomod.entity.RadiusBranchEntity;
+import com.example.saomod.entity.RadiusGreatTreeEntity;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
@@ -73,6 +76,43 @@ public class ModEntities {
     public static final RegistryObject<EntityType<SaoCharacterEntity>> OBERON =
             registerCharacter("oberon", SaoCharacterEntity.Kind.OBERON,
                     0.84F, 2.52F);
+
+    /** fix477: An Incarnate of the Radius, dedicated boss entity
+     *  (test implementation; the existing KitMobs Radius and the
+     *  canonical INCARNATE above stay, and floor 100 still spawns
+     *  the old boss until verification + OK). Hitbox 6.0x9.9 per
+     *  RADIUS_SPEC.md (wings/swords have no hitbox). The great
+     *  tree and branches are its heal/attack entities. */
+    public static final RegistryObject<EntityType<RadiusBossEntity>>
+            AN_INCARNATE_OF_THE_RADIUS = ENTITIES.register(
+                    "an_incarnate_of_the_radius", () ->
+                            EntityType.Builder.<RadiusBossEntity>of(
+                                            RadiusBossEntity::new,
+                                            MobCategory.MONSTER)
+                                    .sized(6.0F, 9.9F).fireImmune()
+                                    .clientTrackingRange(12)
+                                    .updateInterval(2)
+                                    .build("an_incarnate_of_the_radius"));
+    public static final RegistryObject<EntityType<RadiusGreatTreeEntity>>
+            RADIUS_GREAT_TREE = ENTITIES.register(
+                    "radius_great_tree", () ->
+                            EntityType.Builder.<RadiusGreatTreeEntity>of(
+                                            RadiusGreatTreeEntity::new,
+                                            MobCategory.MONSTER)
+                                    .sized(4.5F, 12.0F).fireImmune()
+                                    .clientTrackingRange(12)
+                                    .noSave()
+                                    .build("radius_great_tree"));
+    public static final RegistryObject<EntityType<RadiusBranchEntity>>
+            RADIUS_BRANCH = ENTITIES.register(
+                    "radius_branch", () ->
+                            EntityType.Builder.<RadiusBranchEntity>of(
+                                            RadiusBranchEntity::new,
+                                            MobCategory.MISC)
+                                    .sized(1.2F, 4.5F).fireImmune()
+                                    .clientTrackingRange(8)
+                                    .noSave()
+                                    .build("radius_branch"));
 
     /** fix228: floor-1 field mobs (FieldMobs.zip). No natural spawn
      *  placement / biome modifier: ダイアウルフ is spawned by
@@ -426,6 +466,11 @@ public class ModEntities {
         // fix402: オベイロン HP1600・攻撃28・防御18・速度0.24 (仮)。
         event.put(OBERON.get(),
                 SaoCharacterEntity.attributes(1600.0, 28.0, 0.24, 18.0, 8.0, 1.0).build());
+        // fix477: Radius dedicated boss + great-tree vision.
+        event.put(AN_INCARNATE_OF_THE_RADIUS.get(),
+                RadiusBossEntity.attributes().build());
+        event.put(RADIUS_GREAT_TREE.get(),
+                RadiusGreatTreeEntity.attributes().build());
         // fix228: floor-1 stats (placeholders); Aincrad scaling adds
         // +6% HP / +3% attack per floor on top when spawned there.
         event.put(KOBOLD_WARRIOR.get(),

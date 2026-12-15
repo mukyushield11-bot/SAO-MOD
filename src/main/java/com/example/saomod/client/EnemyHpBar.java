@@ -292,6 +292,10 @@ public final class EnemyHpBar {
                             || (living instanceof Mob mob
                                     && mob.getTarget() == mc.player));
             boolean boss = (living instanceof BossEntity)
+                    // fix477: dedicated Radius boss gets the name +
+                    // stacked-bar display like the canon bosses.
+                    || (living instanceof
+                            com.example.saomod.entity.RadiusBossEntity)
                     // fix330: catalog kit floor bosses get the
                     // name + stacked-bar boss display too.
                     || (living instanceof KitMobs.Creature kit

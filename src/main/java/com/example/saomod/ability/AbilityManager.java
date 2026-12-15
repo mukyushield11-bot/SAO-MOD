@@ -2169,6 +2169,7 @@ public class AbilityManager {
         return type == EntityType.ENDER_DRAGON || type == EntityType.WITHER
                 || type == EntityType.WARDEN
                 || e instanceof BossEntity
+                || e instanceof com.example.saomod.entity.RadiusBossEntity
                 || e instanceof SaoCharacterEntity
                 || (e instanceof KitMobs.Creature kit && kit.isFloorBoss());
     }

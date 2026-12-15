@@ -91,8 +91,10 @@ public class ModNetwork {
     // big jump + blink); protocol bumped, same jar for all.
     // fix476: AdsPacket appended last (scope-as-attachment:
     // ADS toggle/hold stage report); protocol bumped.
+    // fix477: Radius dedicated boss entities added (new entity
+    // types + synced state); protocol bumped, same jar for all.
     private static final String PROTOCOL_VERSION =
-            "40-scope-ads1";
+            "41-radius-boss1";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(SaoMod.MOD_ID, "main"),
             () -> PROTOCOL_VERSION,
