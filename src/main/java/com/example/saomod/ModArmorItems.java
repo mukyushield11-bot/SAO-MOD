@@ -1,5 +1,6 @@
 package com.example.saomod;
 
+import com.example.saomod.item.DebugImmortalArmorItem;
 import java.util.List;
 import java.util.function.Supplier;
 import net.minecraft.sounds.SoundEvent;
@@ -52,6 +53,13 @@ import net.minecraftforge.registries.RegistryObject;
  * leggings / boots) from the supplied Moon-Scout.zip, textures
  * byte-identical (icons 64x64, worn layers 128x64, one layer pair
  * named {@code moon_scout}). Stats are placeholders.
+ *
+ * <p>fix482 adds the debug immortal set (helmet / chestplate /
+ * leggings / boots, material {@code debug_immortal}): unbreakable,
+ * creative-tab only, makeshift magenta/cyan checker textures. The
+ * set effect (damage zeroed, Regeneration V, hunger pinned) lives
+ * in {@code equipment.DebugImmortalArmor}; the defense numbers
+ * here are ordinary armor values, not the source of the effect.
  *
  * <p>fix417 integrates the user-supplied SAO-Guild-32.zip (8 sets x
  * 4 pieces, textures byte-identical, only file names mapped):
@@ -134,6 +142,14 @@ public class ModArmorItems {
         return ITEMS.register(piece.id(), () -> new ArmorItem(
                 new Material(piece), piece.type(),
                 new Item.Properties().durability(piece.durability())));
+    }
+
+    /** fix482: debug pieces have no durability at all (never break,
+     *  not even in lava) and carry the set-effect tooltip. */
+    private static RegistryObject<Item> debugArmor(Piece piece) {
+        return ITEMS.register(piece.id(), () -> new DebugImmortalArmorItem(
+                new Material(piece), piece.type(),
+                new Item.Properties().fireResistant()));
     }
 
     // ---- Chestplates (coats / jacket / chestguard / armor) ----
@@ -350,7 +366,17 @@ public class ModArmorItems {
     public static final RegistryObject<Item> VERDANT_RANGER_BOOTS = armor(
             new Piece("verdant_ranger_boots", "verdant_ranger", ArmorItem.Type.BOOTS, 4, 460, 0.0F));
 
-    /** All 82 pieces, for the creative tab. */
+    // ---- Debug immortal set (fix482, boss-pattern observation) ----
+    public static final RegistryObject<Item> DEBUG_IMMORTAL_HELMET = debugArmor(
+            new Piece("debug_immortal_helmet", "debug_immortal", ArmorItem.Type.HELMET, 3, 0, 2.0F));
+    public static final RegistryObject<Item> DEBUG_IMMORTAL_CHESTPLATE = debugArmor(
+            new Piece("debug_immortal_chestplate", "debug_immortal", ArmorItem.Type.CHESTPLATE, 8, 0, 2.0F));
+    public static final RegistryObject<Item> DEBUG_IMMORTAL_LEGGINGS = debugArmor(
+            new Piece("debug_immortal_leggings", "debug_immortal", ArmorItem.Type.LEGGINGS, 6, 0, 2.0F));
+    public static final RegistryObject<Item> DEBUG_IMMORTAL_BOOTS = debugArmor(
+            new Piece("debug_immortal_boots", "debug_immortal", ArmorItem.Type.BOOTS, 3, 0, 2.0F));
+
+    /** All 86 pieces, for the creative tab. */
     public static final List<Supplier<Item>> ALL = List.of(
             BLACKWYRM_COAT, COAT_OF_MIDNIGHT, NOCTURNAL_COAT,
             PALE_RIDERS_JACKET, SILVER_CHESTGUARD, SILVERTHREAD_ARMOR,
@@ -359,7 +385,8 @@ public class ModArmorItems {
             ACADEMY_CHESTPLATE, ACADEMY_LEGGINGS, ACADEMY_BOOTS, BLACK_KNIGHT_CHESTPLATE, BLACK_KNIGHT_LEGGINGS, BLACK_KNIGHT_BOOTS, BLOOD_OATH_FEMALE_CHESTPLATE, BLOOD_OATH_FEMALE_LEGGINGS, BLOOD_OATH_FEMALE_BOOTS, BLOOD_OATH_MALE_CHESTPLATE, BLOOD_OATH_MALE_LEGGINGS, BLOOD_OATH_MALE_BOOTS, BLUE_KNIGHT_CHESTPLATE, BLUE_KNIGHT_LEGGINGS, BLUE_KNIGHT_BOOTS,
             FUURINKAZAN_HELMET, FUURINKAZAN_CHESTPLATE, FUURINKAZAN_LEGGINGS, FUURINKAZAN_BOOTS, HOLY_DRAGON_HELMET, HOLY_DRAGON_CHESTPLATE, HOLY_DRAGON_LEGGINGS, HOLY_DRAGON_BOOTS, LAUGHING_COFFIN_HELMET, LAUGHING_COFFIN_CHESTPLATE, LAUGHING_COFFIN_LEGGINGS, LAUGHING_COFFIN_BOOTS, SYLPH_HELMET, SYLPH_CHESTPLATE, SYLPH_LEGGINGS, SYLPH_BOOTS, SALAMANDER_HELMET, SALAMANDER_CHESTPLATE, SALAMANDER_LEGGINGS, SALAMANDER_BOOTS, UNDINE_HELMET, UNDINE_CHESTPLATE, UNDINE_LEGGINGS, UNDINE_BOOTS, SPRIGGAN_HELMET, SPRIGGAN_CHESTPLATE, SPRIGGAN_LEGGINGS, SPRIGGAN_BOOTS, CAIT_SITH_HELMET, CAIT_SITH_CHESTPLATE, CAIT_SITH_LEGGINGS, CAIT_SITH_BOOTS,
             MOON_SCOUT_HELMET, MOON_SCOUT_CHESTPLATE, MOON_SCOUT_LEGGINGS, MOON_SCOUT_BOOTS,
-            DAWN_GUARD_HELMET, DAWN_GUARD_CHESTPLATE, DAWN_GUARD_LEGGINGS, DAWN_GUARD_BOOTS, EMBER_FORGE_HELMET, EMBER_FORGE_CHESTPLATE, EMBER_FORGE_LEGGINGS, EMBER_FORGE_BOOTS, FROST_CRYSTAL_HELMET, FROST_CRYSTAL_CHESTPLATE, FROST_CRYSTAL_LEGGINGS, FROST_CRYSTAL_BOOTS, MOON_WEAVER_HELMET, MOON_WEAVER_CHESTPLATE, MOON_WEAVER_LEGGINGS, MOON_WEAVER_BOOTS, VERDANT_RANGER_HELMET, VERDANT_RANGER_CHESTPLATE, VERDANT_RANGER_LEGGINGS, VERDANT_RANGER_BOOTS);
+            DAWN_GUARD_HELMET, DAWN_GUARD_CHESTPLATE, DAWN_GUARD_LEGGINGS, DAWN_GUARD_BOOTS, EMBER_FORGE_HELMET, EMBER_FORGE_CHESTPLATE, EMBER_FORGE_LEGGINGS, EMBER_FORGE_BOOTS, FROST_CRYSTAL_HELMET, FROST_CRYSTAL_CHESTPLATE, FROST_CRYSTAL_LEGGINGS, FROST_CRYSTAL_BOOTS, MOON_WEAVER_HELMET, MOON_WEAVER_CHESTPLATE, MOON_WEAVER_LEGGINGS, MOON_WEAVER_BOOTS, VERDANT_RANGER_HELMET, VERDANT_RANGER_CHESTPLATE, VERDANT_RANGER_LEGGINGS, VERDANT_RANGER_BOOTS,
+            DEBUG_IMMORTAL_HELMET, DEBUG_IMMORTAL_CHESTPLATE, DEBUG_IMMORTAL_LEGGINGS, DEBUG_IMMORTAL_BOOTS);
 
     /**
      * Chest coats that ship a layer_2 (skirt over the legs) texture.
