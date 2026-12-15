@@ -18,6 +18,7 @@ import com.example.saomod.entity.RadiusBossEntity;
 import com.example.saomod.entity.RadiusBranchEntity;
 import com.example.saomod.entity.RadiusGreatTreeEntity;
 import com.example.saomod.entity.RadiusGeoEntity;
+import com.example.saomod.entity.RadiusPartEntity;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
@@ -107,6 +108,18 @@ public class ModEntities {
                                     .clientTrackingRange(12)
                                     .updateInterval(2)
                                     .build("radius"));
+    /** Multipart Radius body part (body/wings/arms). */
+    public static final RegistryObject<EntityType<RadiusPartEntity>>
+            RADIUS_PART = ENTITIES.register(
+                    "radius_part", () ->
+                            EntityType.Builder.<RadiusPartEntity>of(
+                                            RadiusPartEntity::new,
+                                            MobCategory.MISC)
+                                    .sized(6.0F, 9.9F).fireImmune()
+                                    .clientTrackingRange(12)
+                                    .updateInterval(2)
+                                    .noSave()
+                                    .build("radius_part"));
     public static final RegistryObject<EntityType<RadiusGreatTreeEntity>>
             RADIUS_GREAT_TREE = ENTITIES.register(
                     "radius_great_tree", () ->

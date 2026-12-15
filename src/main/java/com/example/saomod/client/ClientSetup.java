@@ -1326,6 +1326,8 @@ public class ClientSetup {
                 RadiusBossRenderer.BranchRenderer::new);
         event.registerEntityRenderer(ModEntities.RADIUS.get(),
                 RadiusGeoRenderer::new);
+        event.registerEntityRenderer(ModEntities.RADIUS_PART.get(),
+                RadiusGeoRenderer.PartRenderer::new);
         // fix288: Kobold_Pack geo models (GeoMobRenderer, no
         // GeckoLib dependency); warrior look replaced by the pack.
         // fix290: renderer generalised over the entity type.
