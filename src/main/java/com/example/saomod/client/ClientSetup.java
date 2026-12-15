@@ -1027,6 +1027,16 @@ public class ClientSetup {
             // (SCYTHE category is not in heldCats, register explicitly).
             ItemProperties.register(ModSaopItems.VARIABLE_SICKLE.get(), held,
                     ClientSetup::heldPredicate);
+            // fix486: ユニーク槍4種 (カテゴリLANCEは heldCats 外)
+            // の held モデル切替。デスガンのレイピアは RAPIER で
+            // 下の heldCats 走査に入る。
+            for (RegistryObject<Item> spear : java.util.List.of(
+                    ModSaopItems.GAE_BOLG,
+                    ModSaopItems.SPEAR_THE_GUNGNIR,
+                    ModSaopItems.GAE_JARG, ModSaopItems.GAE_BOW)) {
+                ItemProperties.register(spear.get(), held,
+                        ClientSetup::heldPredicate);
+            }
             // fix299: while the blade is extended toward the enemy
             // (blade_out NBT flag, set server-side), the held model
             // swaps to the handle/shaft only.

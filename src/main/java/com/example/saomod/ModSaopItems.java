@@ -193,6 +193,25 @@ public class ModSaopItems {
     // デスガン等のキャラクター・NPCは除外)。
     public static final RegistryObject<Item> AN_INCARNATE_OF_THE_RADIUS =
             radiusIncarnate();
+    // fix486: 新規ユニークアイテム5種 (ユーザー供給グラフィック)。
+    // 槍4種はカテゴリLANCE (槍熟練度・槍ソードスキル
+    // ヘリカル・トワイス、SaopSkills)、デスガンのレイピア
+    // (エストック) はカテゴリRAPIER (最上位階層
+    // フラッシング・ペネトレイター)。攻撃力はユニーク帯の仮数値
+    // (表示攻撃力 = 1 + bonus)。槍4種の入手経路は未定
+    // (クリエイティブのみ)、デスガンのレイピアはデスガンNPCが
+    // オフハンドに構え、敵対デスガンを倒すとドロップする
+    // (SaoNpcEntity)。
+    public static final RegistryObject<Item> GAE_BOLG =
+            weapon("gae_bolg", "LANCE", 9.0F, -2.6F);
+    public static final RegistryObject<Item> SPEAR_THE_GUNGNIR =
+            weapon("spear_the_gungnir", "LANCE", 9.0F, -2.6F);
+    public static final RegistryObject<Item> GAE_JARG =
+            weapon("gae_jarg", "LANCE", 9.0F, -2.6F);
+    public static final RegistryObject<Item> GAE_BOW =
+            weapon("gae_bow", "LANCE", 9.0F, -2.6F);
+    public static final RegistryObject<Item> DEATH_GUN_RAPIER =
+            weapon("death_gun_rapier", "RAPIER", 8.0F, -1.8F);
     public static final RegistryObject<Item> IRON_SCYTHE = weapon("iron_scythe", "SCYTHE", 10.0F, -2.6F);
     // fix410: 素材武器41種。槍/大鎌/丸盾/ダガー/大剣/刀は
     // 木・石・鉄・金・ダイヤ・ネザライトの6段、ブーメランは

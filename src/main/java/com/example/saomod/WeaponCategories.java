@@ -41,7 +41,10 @@ public final class WeaponCategories {
             "guilty_thorn",
             // fix414: 「An Incarnate of the Radius」もユニーク
             // (fix426: 大剣ではなく片手剣扱い).
-            "an_incarnate_of_the_radius");
+            "an_incarnate_of_the_radius",
+            // fix486: 新規ユニーク5種 (槍4種 + デスガンのレイピア)
+            "gae_bolg", "spear_the_gungnir", "gae_jarg", "gae_bow",
+            "death_gun_rapier");
 
     /** 神器シリーズ 14 (fix140): blade glow is for sword skills
      *  only, and of the 神器 only ラディアント・ライト has one

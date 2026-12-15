@@ -213,9 +213,15 @@ public class SaoNpcEntity extends PathfinderMob implements NeutralMob {
             case YUI_SAO -> ItemStack.EMPTY;
         };
         setItemSlot(EquipmentSlot.MAINHAND, main);
-        setItemSlot(EquipmentSlot.OFFHAND, kind == Kind.KIRITO_SAO
-                ? new ItemStack(ModSaopItems.DARK_REPULSER.get())
-                : ItemStack.EMPTY);
+        // fix486: デスガンはメイン Five-seveN + オフハンドに
+        // レイピア (エストック) を構える。
+        setItemSlot(EquipmentSlot.OFFHAND, switch (kind) {
+            case KIRITO_SAO ->
+                    new ItemStack(ModSaopItems.DARK_REPULSER.get());
+            case DEATH_GUN, DEATH_GUN_GLOCKEN ->
+                    new ItemStack(ModSaopItems.DEATH_GUN_RAPIER.get());
+            default -> ItemStack.EMPTY;
+        });
     }
 
     @Override
@@ -349,6 +355,12 @@ public class SaoNpcEntity extends PathfinderMob implements NeutralMob {
         if (kind.behavior == Behavior.HOSTILE) {
             spawnAtLocation(new ItemStack(ModItems.CREDIT.get(),
                     8 + random.nextInt(9)));
+            // fix486: 敵対デスガンはレイピア (エストック) を
+            // 確定ドロップ (銃は従来通りドロップしない)。
+            if (kind == Kind.DEATH_GUN) {
+                spawnAtLocation(new ItemStack(
+                        ModSaopItems.DEATH_GUN_RAPIER.get()));
+            }
         }
     }
 

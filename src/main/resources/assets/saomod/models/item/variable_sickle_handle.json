@@ -1,4 +1,5 @@
 {
+  "gui_light": "front",
   "textures": {
     "all": "saomod:item/variable_sickle_held",
     "particle": "saomod:item/variable_sickle_held"
@@ -18,10 +19,10 @@
       "faces": {
         "south": {
           "uv": [
-            2.0312,
-            5.625,
-            11.4062,
-            13.5938
+            0.0,
+            6.0,
+            10.0,
+            16.0
           ],
           "texture": "#all"
         }
@@ -41,10 +42,10 @@
       "faces": {
         "north": {
           "uv": [
-            11.4062,
-            5.625,
-            2.0312,
-            13.5938
+            10.0,
+            6.0,
+            0.0,
+            16.0
           ],
           "texture": "#all"
         }

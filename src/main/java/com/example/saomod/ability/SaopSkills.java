@@ -264,6 +264,8 @@ public class SaopSkills {
             // フラッシング・ペネトレイター: シバルリック/ウィントリー
             // + ネザライトのレイピア (助走が必要)
             case "chivalric_rapier", "wintry_stroke",
+                    // fix486: デスガンのレイピア (ユニーク) も最上位階層
+                    "death_gun_rapier",
                     "netherite_rapier" -> "FLASHING_PENETRATOR";
             default -> null;
         };
@@ -749,7 +751,10 @@ public class SaopSkills {
         }
         return switch (id.getPath()) {
             case "smart_lance", "guard_lance" -> "FATAL_THRUST";
-            case "cross_spear", "jumonji_yari" -> "HELICAL_TWICE";
+            case "cross_spear", "jumonji_yari",
+                    // fix486: ユニーク槍4種もヘリカル・トワイス
+                    "gae_bolg", "spear_the_gungnir", "gae_jarg",
+                    "gae_bow" -> "HELICAL_TWICE";
             case "guilty_thorn" -> "REVOVE_ARTS";
             default -> null;
         };

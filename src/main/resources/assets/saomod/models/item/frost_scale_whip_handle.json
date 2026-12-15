@@ -1,4 +1,5 @@
 {
+  "gui_light": "front",
   "textures": {
     "all": "saomod:item/frost_scale_whip_held",
     "particle": "saomod:item/frost_scale_whip_held"
@@ -18,10 +19,10 @@
       "faces": {
         "south": {
           "uv": [
-            4.6875,
-            8.8281,
-            7.9688,
-            12.8125
+            1.5,
+            11.0,
+            5.5,
+            15.5
           ],
           "texture": "#all"
         }
@@ -41,10 +42,10 @@
       "faces": {
         "north": {
           "uv": [
-            7.9688,
-            8.8281,
-            4.6875,
-            12.8125
+            5.5,
+            11.0,
+            1.5,
+            15.5
           ],
           "texture": "#all"
         }
