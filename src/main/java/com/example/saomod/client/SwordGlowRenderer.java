@@ -127,6 +127,17 @@ import org.joml.Vector3f;
  * ハローは白寄りで溜まるほど大きく膨らみ、溜め中は
  * 白と淡いピンクの光塵が渦を巻いて刀身へ集まる。
  * 他の武器の発光色・溜め演出は従来通り。
+ *
+ * <p>fix484: ソードスキル発光は持ってる武器そのままの
+ * サイズで光る（プレビューA確定）。ハロー拡大
+ * （1人称1.06倍／3人称1.08倍・芯1.02倍）とラディアントの
+ * 白オーラ膨張（最大約1.21倍）を廃止し、全部1.00倍。
+ * 全武器テクスチャ保持のままフルブライト＋発光色寄せで
+ * 光り（fix143のユニーク／ラディアント限定を全武器へ）、
+ * 単色は同サイズの下地として縁の光だけ残す。3人称で
+ * 下の通常剣と重なる分のちらつきは、拡大ではなく頂点の
+ * 法線方向への微小オフセットで避ける。ラディアントの
+ * 集まる光塵・斬撃エフェクト・発光色・対象武器は従来通り。
  */
 @Mod.EventBusSubscriber(modid = SaoMod.MOD_ID, value = Dist.CLIENT)
 public final class SwordGlowRenderer {
@@ -960,95 +971,34 @@ public final class SwordGlowRenderer {
         return id.equals(SaoMod.MOD_ID + ":radiant_light");
     }
 
-    /** fix143: weapons that glow with their 3D texture intact
-     *  instead of a flat silhouette -- ユニークアイテム plus
-     *  ラディアント・ライト (the one glowing 神器). */
-    private static boolean texturedGlow(ItemStack stack) {
-        if (WeaponCategories.isUniqueItem(stack)) {
-            return true;
-        }
-        String id = itemId(stack);
-        return id.substring(id.indexOf(':') + 1).equals("radiant_light");
-    }
-
     // ------------------------------------------------------------ render
 
+    /** fix484: normal offsets (pose-space units) replacing the old
+     *  silhouette enlargement. The core sits a hair in front of the
+     *  vanilla blade underneath (third person) so the same-size
+     *  glow does not z-fight it; the flat underlay sits behind the
+     *  core on camera-facing faces but its side faces protrude a
+     *  little further, which reads as an edge light without the
+     *  sword itself growing. */
+    private static final float CORE_OFFSET = 0.0030F;
+    private static final float HALO_FACE_OFFSET = 0.0012F;
+    private static final float HALO_EDGE_OFFSET = 0.0070F;
+
     /** Buffer wrapper forcing flat colour + full-bright light. */
-    private record FlatBuffers(MultiBufferSource delegate, int rgb)
+    private record FlatBuffers(MultiBufferSource delegate, int rgb,
+                               float viewX, float viewY, float viewZ)
             implements MultiBufferSource {
         @Override
         public VertexConsumer getBuffer(RenderType type) {
-            return new FlatConsumer(delegate.getBuffer(type), rgb);
-        }
-    }
-
-    private static final class FlatConsumer implements VertexConsumer {
-        private final VertexConsumer delegate;
-        private final int r, g, b;
-
-        FlatConsumer(VertexConsumer delegate, int rgb) {
-            this.delegate = delegate;
-            this.r = (rgb >> 16) & 0xFF;
-            this.g = (rgb >> 8) & 0xFF;
-            this.b = rgb & 0xFF;
-        }
-
-        @Override
-        public VertexConsumer vertex(double x, double y, double z) {
-            delegate.vertex(x, y, z);
-            return this;
-        }
-
-        @Override
-        public VertexConsumer color(int red, int green, int blue,
-                                    int alpha) {
-            delegate.color(r, g, b, 255);
-            return this;
-        }
-
-        @Override
-        public VertexConsumer uv(float u, float v) {
-            delegate.uv(u, v);
-            return this;
-        }
-
-        @Override
-        public VertexConsumer overlayCoords(int u, int v) {
-            delegate.overlayCoords(OverlayTexture.NO_OVERLAY);
-            return this;
-        }
-
-        @Override
-        public VertexConsumer uv2(int u, int v) {
-            delegate.uv2(0xF0, 0xF0); // full-bright
-            return this;
-        }
-
-        @Override
-        public VertexConsumer normal(float x, float y, float z) {
-            delegate.normal(x, y, z);
-            return this;
-        }
-
-        @Override
-        public void endVertex() {
-            delegate.endVertex();
-        }
-
-        @Override
-        public void defaultColor(int red, int green, int blue, int alpha) {
-            delegate.defaultColor(r, g, b, 255);
-        }
-
-        @Override
-        public void unsetDefaultColor() {
-            delegate.unsetDefaultColor();
+            return new FlatConsumer(delegate.getBuffer(type), rgb,
+                    viewX, viewY, viewZ);
         }
     }
 
     /** Buffer wrapper keeping the texture, multiplying vertex colour
-     *  by a tint and forcing full-bright light (fix143). The model
-     *  detail stays readable; the tint carries the glow colour. */
+     *  by a tint and forcing full-bright light (fix143, fix484: now
+     *  every glowing weapon). The model detail stays readable; the
+     *  tint carries the glow colour. */
     private record TintBuffers(MultiBufferSource delegate, int rgb)
             implements MultiBufferSource {
         @Override
@@ -1057,64 +1007,154 @@ public final class SwordGlowRenderer {
         }
     }
 
-    private static final class TintConsumer implements VertexConsumer {
+    /** fix484: one vertex is buffered until endVertex so it can be
+     *  nudged along its face normal (the normal arrives after the
+     *  position in the VertexConsumer call order). Attribute order
+     *  on emission is the standard one ItemRenderer uses. */
+    private abstract static class GlowConsumer
+            implements VertexConsumer {
         private final VertexConsumer delegate;
-        private final int r, g, b;
+        private final float faceOffset;
+        private final float edgeOffset;
+        private final float viewX, viewY, viewZ;
 
-        TintConsumer(VertexConsumer delegate, int rgb) {
+        private double x, y, z;
+        private boolean hasVertex, hasColor, hasUv, hasOverlay;
+        private boolean hasUv2, hasNormal;
+        private int cr, cg, cb, ca;
+        private float u, v;
+        private float nx, ny, nz;
+
+        GlowConsumer(VertexConsumer delegate, float faceOffset,
+                     float edgeOffset, float viewX, float viewY,
+                     float viewZ) {
             this.delegate = delegate;
-            this.r = (rgb >> 16) & 0xFF;
-            this.g = (rgb >> 8) & 0xFF;
-            this.b = rgb & 0xFF;
+            this.faceOffset = faceOffset;
+            this.edgeOffset = edgeOffset;
+            double len = Math.sqrt(viewX * viewX + viewY * viewY
+                    + viewZ * viewZ);
+            if (len > 1.0E-6) {
+                this.viewX = (float) (viewX / len);
+                this.viewY = (float) (viewY / len);
+                this.viewZ = (float) (viewZ / len);
+            } else {
+                this.viewX = 0.0F;
+                this.viewY = 0.0F;
+                this.viewZ = 1.0F;
+            }
         }
 
+        /** Map one vertex colour to the glow colour, packed ARGB. */
+        abstract int mapColor(int red, int green, int blue, int alpha);
+
         @Override
-        public VertexConsumer vertex(double x, double y, double z) {
-            delegate.vertex(x, y, z);
+        public VertexConsumer vertex(double vx, double vy, double vz) {
+            x = vx;
+            y = vy;
+            z = vz;
+            hasVertex = true;
             return this;
         }
 
         @Override
         public VertexConsumer color(int red, int green, int blue,
                                     int alpha) {
-            delegate.color(red * r / 255, green * g / 255,
-                    blue * b / 255, alpha);
+            int packed = mapColor(red, green, blue, alpha);
+            ca = (packed >>> 24) & 0xFF;
+            cr = (packed >> 16) & 0xFF;
+            cg = (packed >> 8) & 0xFF;
+            cb = packed & 0xFF;
+            hasColor = true;
             return this;
         }
 
         @Override
-        public VertexConsumer uv(float u, float v) {
-            delegate.uv(u, v);
+        public VertexConsumer uv(float uu, float vv) {
+            u = uu;
+            v = vv;
+            hasUv = true;
             return this;
         }
 
         @Override
-        public VertexConsumer overlayCoords(int u, int v) {
-            delegate.overlayCoords(OverlayTexture.NO_OVERLAY);
+        public VertexConsumer overlayCoords(int ou, int ov) {
+            hasOverlay = true; // emitted as NO_OVERLAY
             return this;
         }
 
         @Override
-        public VertexConsumer uv2(int u, int v) {
-            delegate.uv2(0xF0, 0xF0); // full-bright
+        public VertexConsumer uv2(int lu, int lv) {
+            hasUv2 = true; // emitted full-bright
             return this;
         }
 
         @Override
-        public VertexConsumer normal(float x, float y, float z) {
-            delegate.normal(x, y, z);
+        public VertexConsumer normal(float nnx, float nny, float nnz) {
+            nx = nnx;
+            ny = nny;
+            nz = nnz;
+            hasNormal = true;
             return this;
         }
 
         @Override
         public void endVertex() {
+            if (!hasVertex) {
+                return;
+            }
+            double ox = 0.0, oy = 0.0, oz = 0.0;
+            if (hasNormal) {
+                double len = Math.sqrt(nx * nx + ny * ny + nz * nz);
+                if (len > 1.0E-6) {
+                    double ux = nx / len, uy = ny / len, uz = nz / len;
+                    // Camera-facing faces (facing > 0) always stay
+                    // behind the core: faceOffset < CORE_OFFSET, so
+                    // the flat underlay can never cover the textured
+                    // core, even at oblique angles. Only side/back
+                    // faces (facing <= 0) ramp out to edgeOffset,
+                    // protruding past the core as the edge light.
+                    // The view direction is fixed per hand, so every
+                    // vertex of a face moves by the same amount.
+                    double facing = ux * viewX + uy * viewY
+                            + uz * viewZ;
+                    double t = Math.max(0.0, Math.min(1.0,
+                            -facing / 0.3));
+                    t = t * t * (3.0 - 2.0 * t);
+                    double offset = faceOffset
+                            + (edgeOffset - faceOffset) * t;
+                    ox = ux * offset;
+                    oy = uy * offset;
+                    oz = uz * offset;
+                }
+            }
+            delegate.vertex(x + ox, y + oy, z + oz);
+            if (hasColor) {
+                delegate.color(cr, cg, cb, ca);
+            }
+            if (hasUv) {
+                delegate.uv(u, v);
+            }
+            if (hasOverlay) {
+                delegate.overlayCoords(OverlayTexture.NO_OVERLAY);
+            }
+            if (hasUv2) {
+                delegate.uv2(0xF0, 0xF0); // full-bright
+            }
+            if (hasNormal) {
+                delegate.normal(nx, ny, nz);
+            }
             delegate.endVertex();
+            hasVertex = hasColor = hasUv = hasOverlay = false;
+            hasUv2 = hasNormal = false;
         }
 
         @Override
-        public void defaultColor(int red, int green, int blue, int alpha) {
-            delegate.defaultColor(red * r / 255, green * g / 255,
-                    blue * b / 255, alpha);
+        public void defaultColor(int red, int green, int blue,
+                                 int alpha) {
+            int packed = mapColor(red, green, blue, alpha);
+            delegate.defaultColor((packed >> 16) & 0xFF,
+                    (packed >> 8) & 0xFF, packed & 0xFF,
+                    (packed >>> 24) & 0xFF);
         }
 
         @Override
@@ -1123,69 +1163,97 @@ public final class SwordGlowRenderer {
         }
     }
 
-    /** Render the held model twice: larger deep halo, lighter core.
-     *  Textured-glow weapons (fix143) get the flat halo behind a
-     *  full-bright tinted render of the original texture instead of
-     *  the flat core. */
+    private static final class FlatConsumer extends GlowConsumer {
+        private final int r, g, b;
+
+        FlatConsumer(VertexConsumer delegate, int rgb,
+                     float viewX, float viewY, float viewZ) {
+            super(delegate, HALO_FACE_OFFSET, HALO_EDGE_OFFSET,
+                    viewX, viewY, viewZ);
+            this.r = (rgb >> 16) & 0xFF;
+            this.g = (rgb >> 8) & 0xFF;
+            this.b = rgb & 0xFF;
+        }
+
+        @Override
+        int mapColor(int red, int green, int blue, int alpha) {
+            return 0xFF000000 | (r << 16) | (g << 8) | b;
+        }
+    }
+
+    private static final class TintConsumer extends GlowConsumer {
+        private final int r, g, b;
+
+        TintConsumer(VertexConsumer delegate, int rgb) {
+            // Core: same offset on every face, in front of both the
+            // vanilla blade and the flat underlay's facing faces.
+            super(delegate, CORE_OFFSET, CORE_OFFSET, 0.0F, 0.0F, 1.0F);
+            this.r = (rgb >> 16) & 0xFF;
+            this.g = (rgb >> 8) & 0xFF;
+            this.b = rgb & 0xFF;
+        }
+
+        @Override
+        int mapColor(int red, int green, int blue, int alpha) {
+            return (alpha << 24) | ((red * r / 255) << 16)
+                    | ((green * g / 255) << 8) | (blue * b / 255);
+        }
+    }
+
+    /** fix484: render the held model at exactly its held size
+     *  (1.00x, no silhouette enlargement): a flat glow-colour
+     *  underlay for the edge light, then the original texture
+     *  full-bright and tinted toward the glow colour for every
+     *  weapon (fix143 was unique/radiant only). The radiant white
+     *  aura no longer swells; its gathering motes stay. */
     private static void renderGlowItem(Minecraft mc, LivingEntity entity,
                                        ItemStack stack,
                                        ItemDisplayContext context,
                                        boolean leftHand, PoseStack pose,
                                        MultiBufferSource buffers,
-                                       int packedLight, float intensity,
-                                       float haloScale, float coreScale) {
+                                       int packedLight, float intensity) {
         ItemStack copy = stack.copy();
         if (copy.hasTag()) {
-            // No enchantment foil over the flat colour.
+            // No enchantment foil over the glow.
             copy.getTag().remove("Enchantments");
             copy.getTag().remove("StoredEnchantments");
         }
         int base = colorFor(stack);
         float brightness = 0.45F + 0.55F * intensity;
-        // fix403: ラディアント・ライトは白いオーラ -- ハローは
-        // 淡いピンクを白へ寄せ、溜まるほど（intensity が
-        // 上がるほど）大きく膨らむ。
+        // fix403: ラディアント・ライトは白いオーラ -- 下地は
+        // 淡いピンクを白へ寄せる（fix484: 膨張は廃止、同サイズ）。
         boolean radiant = isRadiant(stack);
         int halo = radiant
                 ? scaleColor(mixWhite(base, 0.72F), brightness)
                 : scaleColor(base, brightness * 0.85F);
-        float auraScale = radiant
-                ? haloScale * (1.0F + 0.14F * intensity)
-                : haloScale;
-        // A pure-black glow （エリュシデータ, fix140) stays black: no
-        // white core mix, or it would read grey.
-        int core = scaleColor(mixWhite(base,
-                base == 0 ? 0.0F : 0.35F * intensity), brightness);
-        pose.pushPose();
-        pose.scale(auraScale, auraScale, auraScale);
+        // Direction to the camera in pose space, fixed per hand:
+        // the pose translation is the hand's camera-relative
+        // position (first person view space / third person entity
+        // space alike), so the camera lies along -translation.
+        org.joml.Matrix4f matrix = pose.last().pose();
+        float viewX = -matrix.m30();
+        float viewY = -matrix.m31();
+        float viewZ = -matrix.m32();
         mc.getItemRenderer().renderStatic(entity, copy, context, leftHand,
-                pose, new FlatBuffers(buffers, halo), entity.level(),
-                packedLight, OverlayTexture.NO_OVERLAY, entity.getId());
-        pose.popPose();
-        pose.pushPose();
-        pose.scale(coreScale, coreScale, coreScale);
-        MultiBufferSource coreBuffers;
-        if (texturedGlow(stack)) {
-            // Original texture, full-bright, tinted toward the glow
-            // colour. Tint fades with intensity, so the end of the
-            // skill is the texture settling back to normal. Black
-            // （エリュシデータ) tints toward dark grey over its black
-            // halo: detail stays, the aura reads black.
-            // fix403: ラディアントは淡いピンクが読めるよう
-            // 色寄せを少し強くする。
-            int tint = radiant
-                    ? lerpColor(0xFFFFFF, mixWhite(base, 0.10F),
-                            0.55F * intensity)
-                    : lerpColor(0xFFFFFF, mixWhite(base, 0.25F),
-                            0.45F * intensity);
-            coreBuffers = new TintBuffers(buffers, tint);
-        } else {
-            coreBuffers = new FlatBuffers(buffers, core);
-        }
+                pose, new FlatBuffers(buffers, halo, viewX, viewY,
+                        viewZ),
+                entity.level(), packedLight,
+                OverlayTexture.NO_OVERLAY, entity.getId());
+        // Original texture, full-bright, tinted toward the glow
+        // colour. Tint fades with intensity, so the end of the
+        // skill is the texture settling back to normal. Black
+        // （エリュシデータ) tints toward dark grey over its black
+        // underlay: detail stays, the aura reads black.
+        // fix403: ラディアントは淡いピンクが読めるよう
+        // 色寄せを少し強くする。
+        int tint = radiant
+                ? lerpColor(0xFFFFFF, mixWhite(base, 0.10F),
+                        0.55F * intensity)
+                : lerpColor(0xFFFFFF, mixWhite(base, 0.25F),
+                        0.50F * intensity);
         mc.getItemRenderer().renderStatic(entity, copy, context, leftHand,
-                pose, coreBuffers, entity.level(),
+                pose, new TintBuffers(buffers, tint), entity.level(),
                 packedLight, OverlayTexture.NO_OVERLAY, entity.getId());
-        pose.popPose();
     }
 
     // ------------------------------------------------------- first person
@@ -1233,7 +1301,7 @@ public final class SwordGlowRenderer {
                         : ItemDisplayContext.FIRST_PERSON_LEFT_HAND,
                 arm == HumanoidArm.LEFT, pose,
                 event.getMultiBufferSource(), event.getPackedLight(),
-                intensity, 1.06F, 1.0F);
+                intensity);
         pose.popPose();
         event.setCanceled(true);
     }
@@ -1301,8 +1369,9 @@ public final class SwordGlowRenderer {
      * multiplayer), replicating the LivingEntityRenderer +
      * ItemInHandLayer transform. The model arm pose is whatever
      * setupAnim left behind this frame, so the glow follows the
-     * charge pose, swings and lunges exactly. Slightly larger than
-     * the vanilla blade so it covers it without z-fighting.
+     * charge pose, swings and lunges exactly. Same size as the
+     * vanilla blade (fix484); a tiny normal offset in the buffer
+     * wrappers keeps it from z-fighting the blade underneath.
      */
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onRenderLivingPost(
@@ -1371,7 +1440,7 @@ public final class SwordGlowRenderer {
                 left ? ItemDisplayContext.THIRD_PERSON_LEFT_HAND
                         : ItemDisplayContext.THIRD_PERSON_RIGHT_HAND,
                 left, pose, event.getMultiBufferSource(),
-                event.getPackedLight(), intensity, 1.08F, 1.02F);
+                event.getPackedLight(), intensity);
         pose.popPose();
     }
 }
