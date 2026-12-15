@@ -459,31 +459,13 @@ public class RadiusBossRenderer extends EntityRenderer<RadiusBossEntity> {
             pose.mulPose(Axis.ZP.rotation(Mth.sin(time * 0.03F) * 0.02F));
             VertexConsumer vc = buffers.getBuffer(
                     RenderType.entityTranslucent(WHITE));
-            Matrix4f matrix = pose.last().pose();
-            Matrix3f normal = pose.last().normal();
-            // Trunk + branches (pale vision wood).
-            prism(vc, matrix, normal, new Vec3(0, 0, 0),
-                    new Vec3(0, 7.6, 0), 0.55F, 205, 225, 200, 185);
-            for (int i = 0; i < 5; i++) {
-                double ang = i * Math.PI * 2.0 / 5.0 + 0.5;
-                Vec3 end = new Vec3(Math.cos(ang) * 2.6, 9.3,
-                        Math.sin(ang) * 2.6);
-                prism(vc, matrix, normal, new Vec3(0, 6.4, 0), end,
-                        0.20F, 205, 225, 200, 170);
+            drawTreeMesh(vc, pose, 0, packedLight);
+            if (buffers instanceof MultiBufferSource.BufferSource bs) {
+                bs.endBatch(RenderType.entityTranslucent(WHITE));
             }
-            // Canopy.
-            sphere(vc, matrix, normal, new Vec3(0, 9.6, 0), 3.4F,
-                    185, 255, 210, 115);
-            sphere(vc, matrix, normal, new Vec3(-2.1, 8.3, 0), 2.2F,
-                    170, 245, 200, 105);
-            sphere(vc, matrix, normal, new Vec3(2.1, 8.3, 0), 2.2F,
-                    170, 245, 200, 105);
-            sphere(vc, matrix, normal, new Vec3(0, 8.5, -2.1), 2.2F,
-                    170, 245, 200, 105);
-            sphere(vc, matrix, normal, new Vec3(0, 8.5, 2.1), 2.2F,
-                    170, 245, 200, 105);
-            sphere(vc, matrix, normal, new Vec3(0, 11.2, 0), 2.3F,
-                    200, 255, 225, 120);
+            VertexConsumer glow = buffers.getBuffer(
+                    RenderType.entityTranslucentEmissive(WHITE));
+            drawTreeMesh(glow, pose, 1, FULL_LIGHT);
             pose.popPose();
 
             // Falling drop toward the boss (heal timer progress).
@@ -514,6 +496,37 @@ public class RadiusBossRenderer extends EntityRenderer<RadiusBossEntity> {
             }
             super.render(entity, entityYaw, partialTick, pose, buffers,
                     packedLight);
+        }
+    }
+
+
+    static void drawTreeMesh(VertexConsumer vc, PoseStack pose,
+                             int group, int light) {
+        Matrix4f matrix = pose.last().pose();
+        Matrix3f normal = pose.last().normal();
+        int start = GreatTreeMeshData.GROUP_START[group];
+        int end = start + GreatTreeMeshData.GROUP_COUNT[group];
+        for (int i = start; i < end; i++) {
+            int colour = GreatTreeMeshData.COLORS[i];
+            int a = (colour >>> 24) & 255;
+            int r = (colour >> 16) & 255;
+            int g = (colour >> 8) & 255;
+            int b = colour & 255;
+            float nx = GreatTreeMeshData.NORMALS[i * 3];
+            float ny = GreatTreeMeshData.NORMALS[i * 3 + 1];
+            float nz = GreatTreeMeshData.NORMALS[i * 3 + 2];
+            for (int k = 0; k < 4; k++) {
+                int base = i * 12 + k * 3;
+                vc.vertex(matrix, GreatTreeMeshData.VERTS[base],
+                                GreatTreeMeshData.VERTS[base + 1],
+                                GreatTreeMeshData.VERTS[base + 2])
+                        .color(r, g, b, a)
+                        .uv(0.5F, 0.5F)
+                        .overlayCoords(OverlayTexture.NO_OVERLAY)
+                        .uv2(light)
+                        .normal(normal, nx, ny, nz)
+                        .endVertex();
+            }
         }
     }
 
@@ -551,29 +564,8 @@ public class RadiusBossRenderer extends EntityRenderer<RadiusBossEntity> {
             pose.scale(1.0F, scaleY, 1.0F);
             VertexConsumer vc = buffers.getBuffer(
                     RenderType.entityCutoutNoCull(WHITE));
-            Matrix4f matrix = pose.last().pose();
-            Matrix3f normal = pose.last().normal();
-            // Bent tapered trunk in segments, dark bark with a
-            // glowing red core stripe.
-            Vec3 prev = Vec3.ZERO;
-            int segments = 5;
-            for (int i = 1; i <= segments; i++) {
-                float t = i / (float) segments;
-                Vec3 point = new Vec3(t * t * 0.9F, t * 4.4F, 0);
-                float half = 0.52F * (1.0F - t * 0.82F);
-                prism(vc, matrix, normal, prev, point, half,
-                        42, 29, 22, 255);
-                prism(vc, matrix, normal,
-                        prev.add(half * 0.8F, 0, 0),
-                        point.add(half * 0.8F, 0, 0), half * 0.30F,
-                        214, 22, 34, 255);
-                prev = point;
-            }
-            // Side twigs.
-            prism(vc, matrix, normal, new Vec3(0.25, 2.2, 0),
-                    new Vec3(1.5, 3.4, 0.4), 0.13F, 42, 29, 22, 255);
-            prism(vc, matrix, normal, new Vec3(0.45, 3.1, 0),
-                    new Vec3(-0.7, 4.2, -0.3), 0.10F, 42, 29, 22, 255);
+            drawTreeMesh(vc, pose, 2, packedLight);
+            drawTreeMesh(vc, pose, 3, FULL_LIGHT);
             pose.popPose();
             super.render(entity, entityYaw, partialTick, pose, buffers,
                     packedLight);
