@@ -220,9 +220,7 @@ public class RadiusGeoRenderer extends EntityRenderer<RadiusGeoEntity> {
         public boolean shouldRender(RadiusPartEntity entity,
                                     Frustum frustum,
                                     double x, double y, double z) {
-            AABB box = entity.getBoundingBox().inflate(9.0, 2.0, 9.0);
-            return frustum.isVisible(box)
-                    && entity.distanceToSqr(x, y, z) < 220.0 * 220.0;
+            return entity.distanceToSqr(x, y, z) < 220.0 * 220.0;
         }
 
         @Override
@@ -268,9 +266,13 @@ public class RadiusGeoRenderer extends EntityRenderer<RadiusGeoEntity> {
             pose.mulPose(Axis.ZP.rotation(az));
             pose.translate(-pivot[0], -pivot[1], -pivot[2]);
 
-            VertexConsumer vc = buffers.getBuffer(
-                    RenderType.entityCutoutNoCull(WHITE));
+            RenderType type = RenderType.entityCutoutNoCull(WHITE);
+            VertexConsumer vc = buffers.getBuffer(type);
             drawGroup(vc, pose, part * 2, packedLight, overlay, 1.0F);
+            if (buffers instanceof net.minecraft.client.renderer.MultiBufferSource.BufferSource bs) {
+                bs.endBatch(type);
+                vc = buffers.getBuffer(type);
+            }
             float glowPulse = 1.0F;
             if (state == RadiusBossEntity.STATE_BEAM
                     || state == RadiusBossEntity.STATE_LASER
