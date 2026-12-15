@@ -711,6 +711,11 @@ public class ClientSetup {
         if (gun == null || mc.level == null || mc.player == null) {
             return;
         }
+        // fix488: shotguns draw the server-sent pellet lines
+        // (onShotgunPelletLines), not this centre line.
+        if (gun.isShotgun()) {
+            return;
+        }
         long now = mc.level.getGameTime();
         boolean solus = GunItem.isSolus(mc.player.getMainHandItem());
         // fix384: dual pistols fire every 3 ticks alternating
@@ -741,10 +746,17 @@ public class ClientSetup {
             length = Math.max(2.0, eye.distanceTo(hit.getLocation()));
         }
         Vec3 end = eye.add(dir.scale(length));
-        // Start near the muzzle (right / below / ahead of the eye)
-        // instead of at the eye, so the line is visible converging
-        // toward the bullet circle in first person instead of
-        // collapsing to a dot on the crosshair.
+        PREDICTION_LINES.add(new PredictionLine(
+                predictionLineStart(mc), end, now));
+        trimPredictionLines();
+    }
+
+    /** fix488: line start near the muzzle (right / below / ahead
+     *  of the eye) instead of at the eye, so the line is visible
+     *  converging toward the bullet circle in first person
+     *  instead of collapsing to a dot on the crosshair. */
+    private static Vec3 predictionLineStart(Minecraft mc) {
+        Vec3 eye = mc.player.getEyePosition();
         Vec3 look = mc.player.getLookAngle();
         Vec3 right = look.cross(new Vec3(0, 1, 0));
         if (right.lengthSqr() < 1.0E-6) {
@@ -752,12 +764,33 @@ public class ClientSetup {
         } else {
             right = right.normalize();
         }
-        Vec3 start = eye.add(right.scale(0.22))
+        return eye.add(right.scale(0.22))
                 .add(0, -0.18, 0).add(look.scale(0.6));
-        PREDICTION_LINES.add(new PredictionLine(start, end, now));
-        while (PREDICTION_LINES.size() > 6) {
+    }
+
+    /** fix488: cap raised 6 -> 36 so a shotgun blast's six lines
+     *  survive several shots instead of erasing each other. */
+    private static void trimPredictionLines() {
+        while (PREDICTION_LINES.size() > 36) {
             PREDICTION_LINES.remove(0);
         }
+    }
+
+    /** fix488: server-sent shotgun pellet end points (shooter
+     *  only). One red line per pellet actually fired -- six for
+     *  a full blast, fewer from a partly loaded magazine --
+     *  ending exactly where each pellet stopped. */
+    public static void onShotgunPelletLines(List<Vec3> ends) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || mc.player == null || ends.isEmpty()) {
+            return;
+        }
+        long now = mc.level.getGameTime();
+        Vec3 start = predictionLineStart(mc);
+        for (Vec3 end : ends) {
+            PREDICTION_LINES.add(new PredictionLine(start, end, now));
+        }
+        trimPredictionLines();
     }
 
     /** Render the captured prediction lines as thin red ribbons

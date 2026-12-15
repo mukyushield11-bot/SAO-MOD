@@ -4,6 +4,8 @@ import com.example.saomod.SaoMod;
 import com.example.saomod.ability.SkillTree;
 import com.example.saomod.equipment.EquipmentData;
 import com.example.saomod.ggo.GunSkin;
+import com.example.saomod.network.ModNetwork;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Optional;
@@ -34,6 +36,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.registries.ForgeRegistries;
 
 /**
@@ -426,6 +429,36 @@ public class GunItem extends Item implements ChargeAbilityItem {
         return player.isCrouching()
                 || com.example.saomod.ability.MovementManager
                         .proneSteady(player);
+    }
+
+    /** fix488: shotgun-only posture split for the bullet circle
+     *  (A plan: standing and crouching are not very stable, prone
+     *  is about good enough to hit). Prone is the forced SWIMMING
+     *  pose on land, which a gun slide also uses, so prone only
+     *  counts at crawl speed -- a fast slide reads as standing
+     *  and keeps the full movement penalty. Airborne crouch also
+     *  reads as standing. Other guns keep crouchSteady as-is. */
+    private enum ShotgunPosture { STANDING, CROUCHING, PRONE }
+
+    private ShotgunPosture shotgunPosture(Player player) {
+        if (!player.onGround()) {
+            return ShotgunPosture.STANDING;
+        }
+        if (com.example.saomod.ability.MovementManager
+                        .proneSteady(player)
+                && player.getDeltaMovement().horizontalDistance()
+                        < 0.16) {
+            return ShotgunPosture.PRONE;
+        }
+        if (player.isCrouching()) {
+            return ShotgunPosture.CROUCHING;
+        }
+        return ShotgunPosture.STANDING;
+    }
+
+    /** fix488: true for a shotgun stack's gun (client line gate). */
+    public boolean isShotgun() {
+        return gunClass == GunClass.SHOTGUN;
     }
 
     /** fix329: 光剣 (main) + ピストル (offhand), the X special. */
@@ -1282,6 +1315,9 @@ public class GunItem extends Item implements ChargeAbilityItem {
         // while standing still / sneaking / ADS / breath-hold converge it.
         double speed = player.getDeltaMovement().horizontalDistance();
         float moveAmp = movementAmp(player, ads, breathHeld);
+        // fix488: shotgun posture (null for every other gun).
+        ShotgunPosture sgPosture = gunClass == GunClass.SHOTGUN
+                ? shotgunPosture(player) : null;
         float aimFloor = ads ? 0.12F : 0.25F;
         // Moving keeps the circle from settling to its minimum.
         // fix186: running keeps it wide open -- the floor rises
@@ -1302,7 +1338,12 @@ public class GunItem extends Item implements ChargeAbilityItem {
         GunOptic optic = EquipmentData.optic(stack);
         if (ads && breathHeld && optic != null
                 && optic.maxMagnification() >= 2) {
-            factor *= 0.5F; // breath held: steadier shot
+            // fix488: shotgun breath-hold is full effect only
+            // prone; standing / crouching are only steadied a
+            // little (A plan).
+            factor *= sgPosture == null
+                    || sgPosture == ShotgunPosture.PRONE
+                    ? 0.5F : 0.85F;
         }
         // fix171 attachments + enhancement.
         factor *= (float) Math.pow(0.98,
@@ -1321,8 +1362,16 @@ public class GunItem extends Item implements ChargeAbilityItem {
             factor *= 0.94F;
         }
         if (EquipmentData.hasAttachment(stack, "bipod")) {
-            factor *= crouchSteady(player) && player.onGround()
-                    && moveAmp < 0.3F ? 0.62F : 1.08F;
+            // fix488: shotgun bipod is full effect only prone;
+            // crouching gets a weakened benefit, standing keeps
+            // the handling penalty (A plan).
+            factor *= sgPosture != null
+                    ? (sgPosture == ShotgunPosture.PRONE
+                            && moveAmp < 0.3F ? 0.62F
+                            : sgPosture == ShotgunPosture.CROUCHING
+                                    && moveAmp < 0.3F ? 0.85F : 1.08F)
+                    : crouchSteady(player) && player.onGround()
+                            && moveAmp < 0.3F ? 0.62F : 1.08F;
         }
         // fix250: same base circle for every gun (see
         // BULLET_CIRCLE_BASE_SPREAD_DEG); the per-gun spreadDeg in
@@ -1367,6 +1416,27 @@ public class GunItem extends Item implements ChargeAbilityItem {
                 pulseExtra *= 0.35F;
             }
         }
+        if (sgPosture != null && moveAmp < 0.15F) {
+            // fix488 A plan pulse swing for a still shotgun, so
+            // the stationary spread ranges land on the preview
+            // table (hip 1.75-3.68 / 2.20-3.52 / 1.40-2.24,
+            // ADS 0.60-1.10 / 0.50-0.85 / 0.30-0.45 deg).
+            // Breath-hold calms it fully only prone.
+            pulseExtra = ads
+                    ? switch (sgPosture) {
+                        case STANDING -> 0.8333F;
+                        case CROUCHING -> 0.70F;
+                        case PRONE -> 0.50F;
+                    }
+                    : switch (sgPosture) {
+                        case STANDING -> 1.10F;
+                        case CROUCHING, PRONE -> 0.60F;
+                    };
+            if (breathHeld) {
+                pulseExtra *= sgPosture == ShotgunPosture.PRONE
+                        ? 0.35F : 0.85F;
+            }
+        }
         double pulseWave = 0.5 + 0.5 * Math.sin(
                 Math.PI * 2.0 * pulseTimeTicks
                         / BULLET_CIRCLE_PULSE_PERIOD_TICKS);
@@ -1374,14 +1444,37 @@ public class GunItem extends Item implements ChargeAbilityItem {
         // Cap the total so a sprinting pulse peak cannot throw the
         // shot backwards off the screen (base sprint spread x3.6
         // would pass 100 deg); 40 deg is already screen-filling.
+        // fix488 A plan: shotgun posture spread multiplier.
+        // The generic formula gives a converged stationary
+        // shotgun hip 1.75 / crouch=prone 0.9625 and ADS 0.294 /
+        // crouch=prone 0.162 deg at the pulse bottom; these
+        // multipliers move crouch / prone (and ADS standing) to
+        // the preview table. Movement terms stay on top, so
+        // walking / sprinting / air / slide still blow the
+        // circle up from the posture base.
+        float postureFactor = 1.0F;
+        if (sgPosture != null) {
+            postureFactor = ads
+                    ? switch (sgPosture) {
+                        case STANDING -> 2.0408F;  // 0.294 -> 0.60
+                        case CROUCHING -> 3.0864F; // 0.162 -> 0.50
+                        case PRONE -> 1.8519F;     // 0.162 -> 0.30
+                    }
+                    : switch (sgPosture) {
+                        case STANDING -> 1.0F;     // 1.75 kept
+                        case CROUCHING -> 2.2857F; // 0.9625 -> 2.20
+                        case PRONE -> 1.4545F;     // 0.9625 -> 1.40
+                    };
+        }
         return Math.min(40.0F, BULLET_CIRCLE_BASE_SPREAD_DEG
-                * aimFactor * moveFactor * factor * pulse);
+                * aimFactor * moveFactor * factor * pulse
+                * postureFactor);
     }
 
     /** fix22 movement instability 0 (still) .. ~2.5 (sprint-jumping).
      *  Shared by spread and circle-centre drift, client and server. */
-    private static float movementAmp(Player player, boolean ads,
-                                     boolean breathHeld) {
+    private float movementAmp(Player player, boolean ads,
+                              boolean breathHeld) {
         double speed = player.getDeltaMovement().horizontalDistance();
         float amp = (float) Math.min(1.6, speed / 0.22); // walk ~= 1
         if (player.isSprinting()) {
@@ -1389,6 +1482,25 @@ public class GunItem extends Item implements ChargeAbilityItem {
         }
         if (!player.onGround()) {
             amp += 0.9F; // jumping / falling: worst handling
+        }
+        if (gunClass == GunClass.SHOTGUN) {
+            // fix488: shotgun crouching barely steadies movement,
+            // prone steadies fully, and a slide (SWIMMING pose at
+            // speed) gets no steadying at all. Breath-hold is
+            // full effect only prone.
+            ShotgunPosture posture = shotgunPosture(player);
+            amp *= switch (posture) {
+                case PRONE -> 0.35F;
+                case CROUCHING -> 0.70F;
+                case STANDING -> 1.0F;
+            };
+            if (ads) {
+                amp *= 0.55F;
+            }
+            if (breathHeld) {
+                amp *= posture == ShotgunPosture.PRONE ? 0.2F : 0.6F;
+            }
+            return amp;
         }
         if (crouchSteady(player) && player.onGround()) {
             amp *= 0.35F;
@@ -1473,10 +1585,35 @@ public class GunItem extends Item implements ChargeAbilityItem {
         // deg (ADS walking widens too). Sprint hip-fire keeps
         // the fix206 full-screen rectangle below, untouched.
         // Crouching (1.5) and breath-hold (0.5) stay steady.
-        double floorRadius = breathHeld ? 0.5
-                : crouching ? 1.5
-                : ads ? 4.5
-                : 4.5 + 3.0 * Math.max(0.0, 1.0 - amp / 0.7);
+        // fix488 A plan: shotgun centre-wander floor by posture
+        // (hip stand 7.5 / crouch 5.5 / prone 2.5, ADS 5.5 /
+        // 4.0 / 2.0 deg). Breath-hold pulls it to 0.5 only
+        // prone; standing / crouching keep most of the wander.
+        ShotgunPosture sgPosture = gunClass == GunClass.SHOTGUN
+                ? shotgunPosture(player) : null;
+        double floorRadius;
+        if (sgPosture != null) {
+            floorRadius = ads
+                    ? switch (sgPosture) {
+                        case STANDING -> 5.5;
+                        case CROUCHING -> 4.0;
+                        case PRONE -> 2.0;
+                    }
+                    : switch (sgPosture) {
+                        case STANDING -> 7.5;
+                        case CROUCHING -> 5.5;
+                        case PRONE -> 2.5;
+                    };
+            if (breathHeld) {
+                floorRadius = sgPosture == ShotgunPosture.PRONE
+                        ? 0.5 : floorRadius * 0.85;
+            }
+        } else {
+            floorRadius = breathHeld ? 0.5
+                    : crouching ? 1.5
+                    : ads ? 4.5
+                    : 4.5 + 3.0 * Math.max(0.0, 1.0 - amp / 0.7);
+        }
         double radius = Math.min(40.0, floorRadius + 13.0 * amp * amp);
         // Ring bias only at speed: running targets avoid the middle,
         // so the circle rarely crosses the crosshair. Still /
@@ -1505,6 +1642,9 @@ public class GunItem extends Item implements ChargeAbilityItem {
         // wider wander also moves more; sprint (5) and crouch
         // (40) periods unchanged.
         long period = fullScreen ? 5L
+                // fix488: shotgun crouching wanders at standing
+                // pace; only prone keeps the slow drift.
+                : sgPosture == ShotgunPosture.CROUCHING ? 16L
                 : crouching ? 40L
                 : amp < 0.15F ? 16L
                 : ads && amp < 0.7F ? 10L
@@ -1530,7 +1670,13 @@ public class GunItem extends Item implements ChargeAbilityItem {
         // visibly trembles instead of only drifting. Breath-hold
         // and crouching keep the old near-zero jitter; sprint
         // full-screen jitter unchanged.
-        double jitterAmp = (breathHeld ? 0.18
+        double jitterAmp = (sgPosture == ShotgunPosture.CROUCHING
+                        ? (ads ? 0.8 : 1.0) * (breathHeld ? 0.85 : 1.0)
+                : sgPosture == ShotgunPosture.PRONE
+                        ? (breathHeld ? 0.18 : 0.05)
+                : sgPosture == ShotgunPosture.STANDING && breathHeld
+                        ? (ads ? 0.8 : 1.0) * 0.85
+                : breathHeld ? 0.18
                 : crouching ? 0.05
                 : fullScreen ? 2.2
                 : amp < 0.15F ? (ads ? 0.8 : 1.0)
@@ -1651,6 +1797,11 @@ public class GunItem extends Item implements ChargeAbilityItem {
         // same-tick repeat hurts were eaten by invulnerableTime, so a
         // shotgun blast only ever dealt one pellet of damage.
         Map<LivingEntity, Float> pelletDamage = new HashMap<>();
+        // fix488: shotgun prediction lines A -- the server sends
+        // each pellet's actual end point to the shooter, who
+        // draws one red line per pellet fired.
+        List<Vec3> pelletEnds = gunClass == GunClass.SHOTGUN
+                ? new ArrayList<>() : null;
         Vec3 baseDir;
         if (target != null && target.isAlive()) {
             // fix329: combo shots are aimed at the opponent the
@@ -1672,7 +1823,10 @@ public class GunItem extends Item implements ChargeAbilityItem {
         for (int i = 0; i < pelletsToFire; i++) {
             Vec3 dir = spreadDirection(baseDir, spread, level);
             PelletHit hit = hitscan(player, stack, dir);
-            if (hit != null) {
+            if (pelletEnds != null && hit != null) {
+                pelletEnds.add(hit.point());
+            }
+            if (hit != null && hit.target() != null) {
                 float dmg = isSolus(stack) ? 50.0F
                         : gunDamage(stack) + damageBonus;
                 if (gunClass == GunClass.SHOTGUN) {
@@ -1685,9 +1839,17 @@ public class GunItem extends Item implements ChargeAbilityItem {
         for (Map.Entry<LivingEntity, Float> entry : pelletDamage.entrySet()) {
             hurtTarget(player, entry.getKey(), entry.getValue());
         }
+        if (pelletEnds != null && !pelletEnds.isEmpty()) {
+            ModNetwork.CHANNEL.send(
+                    PacketDistributor.PLAYER.with(() -> player),
+                    new ModNetwork.ShotgunPelletLinesPacket(pelletEnds));
+        }
         // fix231: no server particles for the 弾道予測線 -- the
         // shooter client draws it as a real line on firing
         // (ClientSetup.capturePredictionLine, same aim direction).
+        // fix488: shotguns are the exception above -- the actual
+        // pellet end points go to the shooter only, so the six
+        // lines match the pellets that really flew.
         boolean suppressed =
                 EquipmentData.hasAttachment(stack, "suppressor");
         level.playSound(null, player.blockPosition(), SoundEvents.GENERIC_EXPLODE,
@@ -1712,7 +1874,10 @@ public class GunItem extends Item implements ChargeAbilityItem {
             return dir;
         }
         double rad = Math.toRadians(spreadDeg);
-        // Random point inside the bullet circle.
+        // fix488 A plan: random point inside the bullet circle,
+        // area-uniform (sqrt radius), never outside it. Each
+        // pellet rolls independently, so a full shotgun blast
+        // bursts six pellets across the displayed circle.
         double r = Math.sqrt(level.random.nextDouble()) * rad;
         double theta = level.random.nextDouble() * Math.PI * 2;
         Vec3 up = Math.abs(dir.y) > 0.9 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0);
@@ -1722,8 +1887,11 @@ public class GunItem extends Item implements ChargeAbilityItem {
                 .add(realUp.scale(Math.sin(theta) * Math.tan(r))).normalize();
     }
 
-    /** One pellet's result: target + distance to the hit point. */
-    private record PelletHit(LivingEntity target, double distance) {
+    /** One pellet's result: target (null on a miss) + distance
+     *  to the hit point + the hit point itself (fix488: the
+     *  shotgun prediction line ends exactly there). */
+    private record PelletHit(LivingEntity target, double distance,
+                             Vec3 point) {
     }
 
     /** fix255: shotgun pellet damage falloff: full damage up to
@@ -1781,7 +1949,7 @@ public class GunItem extends Item implements ChargeAbilityItem {
                     SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 1.0F, 0.8F);
             return null;
         }
-        return best == null ? null : new PelletHit(best, bestDist);
+        return new PelletHit(best, bestDist, hitPoint);
     }
 
     /** fix12: EnderDragon.hurt(source, amount) always returns false; the

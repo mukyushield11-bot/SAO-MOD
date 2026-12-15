@@ -93,8 +93,11 @@ public class ModNetwork {
     // ADS toggle/hold stage report); protocol bumped.
     // fix477: Radius dedicated boss entities added (new entity
     // types + synced state); protocol bumped, same jar for all.
+    // fix488: ShotgunPelletLinesPacket appended last (server ->
+    // shooter, actual pellet end points for the six prediction
+    // lines); protocol bumped, same jar for all.
     private static final String PROTOCOL_VERSION =
-            "41-radius-boss1";
+            "42-shotgun-a1";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(SaoMod.MOD_ID, "main"),
             () -> PROTOCOL_VERSION,
@@ -254,6 +257,14 @@ public class ModNetwork {
                 AdsPacket::decode,
                 AdsPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        // fix488: shotgun pellet prediction lines (server ->
+        // shooter only).
+        CHANNEL.registerMessage(nextId++,
+                ShotgunPelletLinesPacket.class,
+                ShotgunPelletLinesPacket::encode,
+                ShotgunPelletLinesPacket::decode,
+                ShotgunPelletLinesPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     }
 
     /** Sent when the player presses the ability key (default X = 記憶解放術
@@ -1620,6 +1631,53 @@ public class ModNetwork {
                             .onMovementVisual(packet.entityId,
                                     packet.visual,
                                     packet.durationTicks)));
+            ctx.setPacketHandled(true);
+        }
+    }
+
+    /** fix488: server -> shooter only, the actual end point of
+     *  every shotgun pellet just fired (one per round loaded,
+     *  max 6), so the client draws prediction lines that match
+     *  the pellets that really flew, stopping at the wall /
+     *  enemy each pellet reached. Other players never see them. */
+    public static class ShotgunPelletLinesPacket {
+        private final java.util.List<net.minecraft.world.phys.Vec3> ends;
+
+        public ShotgunPelletLinesPacket(
+                java.util.List<net.minecraft.world.phys.Vec3> ends) {
+            this.ends = ends;
+        }
+
+        public static void encode(ShotgunPelletLinesPacket packet,
+                                  FriendlyByteBuf buf) {
+            buf.writeVarInt(packet.ends.size());
+            for (net.minecraft.world.phys.Vec3 end : packet.ends) {
+                buf.writeDouble(end.x);
+                buf.writeDouble(end.y);
+                buf.writeDouble(end.z);
+            }
+        }
+
+        public static ShotgunPelletLinesPacket decode(
+                FriendlyByteBuf buf) {
+            int count = Math.max(0, Math.min(6, buf.readVarInt()));
+            java.util.List<net.minecraft.world.phys.Vec3> ends =
+                    new java.util.ArrayList<>(count);
+            for (int i = 0; i < count; i++) {
+                ends.add(new net.minecraft.world.phys.Vec3(
+                        buf.readDouble(), buf.readDouble(),
+                        buf.readDouble()));
+            }
+            return new ShotgunPelletLinesPacket(ends);
+        }
+
+        public static void handle(ShotgunPelletLinesPacket packet,
+                                  Supplier<NetworkEvent.Context> ctxSupplier) {
+            NetworkEvent.Context ctx = ctxSupplier.get();
+            ctx.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(
+                    Dist.CLIENT,
+                    () -> () -> com.example.saomod.client.ClientSetup
+                            .onShotgunPelletLines(packet.ends)));
             ctx.setPacketHandled(true);
         }
     }
