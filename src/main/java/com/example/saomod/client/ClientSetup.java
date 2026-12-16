@@ -586,7 +586,7 @@ public class ClientSetup {
                         20.0F * stroke,
                         0.0F, -0.02F * env, 0.03F * env, 0.0F);
             }
-            case SEMI_AUTO -> {
+            case SEMI_AUTO, FULL_AUTO -> {
                 // Magazine out (hand drops), magazine in (hand
                 // rises), charging-handle / slide rack to finish.
                 float mag = pulse(p, 0.10F, 0.28F, 0.44F, 0.62F);
@@ -645,7 +645,7 @@ public class ClientSetup {
             case PUMP -> new float[][]{
                     {0.16F, 0.9F}, {0.36F, 1.15F}, {0.44F, 0.9F},
                     {0.64F, 1.15F}, {0.72F, 0.9F}, {0.90F, 1.2F}};
-            case SEMI_AUTO -> new float[][]{
+            case SEMI_AUTO, FULL_AUTO -> new float[][]{
                     {0.14F, 1.1F}, {0.56F, 1.35F},
                     {0.74F, 1.0F}, {0.92F, 1.3F}};
         };
@@ -2444,13 +2444,13 @@ public class ClientSetup {
         if (holdingGunItem(mc)) {
             event.setSwingHand(false);
             event.setCanceled(true);
-            // fix329: 二丁拳銃 -- every mash click is input for
-            // the special motion, not just the held ticks, so
-            // 連打 keeps the alternating fire going like holding.
-            if (GunItem.isDualPistols(mc.player)) {
-                ModNetwork.CHANNEL.sendToServer(
-                        new ModNetwork.FirePacket(false));
-            }
+            // fix494: send the press itself for every gun, not
+            // only 二丁拳銃 (fix329 mash input). The held ticks
+            // below keep full-auto going; the server interval
+            // gate dedups this press packet against the same
+            // tick's held packet, so it can never double-fire.
+            ModNetwork.CHANNEL.sendToServer(
+                    new ModNetwork.FirePacket(breathHeldNow));
             return;
         }
         // fix41: アニヒレート・レイ cannot normal-attack; 天穿剣 while its
@@ -2502,6 +2502,32 @@ public class ClientSetup {
         return mc.player != null
                 && mc.player.getMainHandItem().getItem() instanceof GunItem gun
                 && gun.gunClass() != GunItem.GunClass.LIGHTBLADE;
+    }
+
+    /** fix494: is the attack button physically held? The tick
+     *  fire loop used to trust keyAttack.isDown() alone, but
+     *  vanilla clears key-mapping state when a screen opens /
+     *  mouse capture or focus is lost, and it does not come back
+     *  until a fresh press -- so a button held through any of
+     *  those read as released and full-auto stopped after one
+     *  shot. Poll the hardware state as well (same approach as
+     *  InvMoveClient); scancode bindings cannot be polled by
+     *  token, so they keep the mapping state. Callers only run
+     *  this with no screen open, so GUI clicks never fire. */
+    private static boolean attackHeld(Minecraft mc) {
+        KeyMapping attack = mc.options.keyAttack;
+        if (attack.isDown()) {
+            return true;
+        }
+        InputConstants.Key key = attack.getKey();
+        long window = mc.getWindow().getWindow();
+        return switch (key.getType()) {
+            case KEYSYM -> InputConstants.isKeyDown(
+                    window, key.getValue());
+            case MOUSE -> GLFW.glfwGetMouseButton(
+                    window, key.getValue()) == GLFW.GLFW_PRESS;
+            case SCANCODE -> false;
+        };
     }
 
     /** fix191: last MotionSkillPacket send tick (hold-to-mine repeat
@@ -2751,8 +2777,9 @@ public class ClientSetup {
             // fix476: magnification is on the ADS key now.
         }
         updateScopeState(mc);
-        // Fire = left-click hold; server enforces interval/magazine/reload.
-        if (holdingGunItem(mc) && mc.options.keyAttack.isDown()) {
+        // Fire = left-click hold (fix494: physical button state,
+        // see attackHeld); server enforces interval/magazine/reload.
+        if (holdingGunItem(mc) && attackHeld(mc)) {
             ModNetwork.CHANNEL.sendToServer(
                     new ModNetwork.FirePacket(breathHeldNow));
             // fix231: capture before recoil moves the camera, so
@@ -2890,6 +2917,21 @@ public class ClientSetup {
                 cockAmplitude = 1.3F;
                 cockPitch = 1.0F;
             }
+            case FULL_AUTO -> {
+                // fix494: the cycle must finish inside the shot
+                // interval (SMG/LMG 3t, AR 4t, BR 5t); the old
+                // 7-10t semi-auto cycle never completed while
+                // holding and read as manual cocking per shot.
+                if (gun.gunClass() == GunItem.GunClass.BATTLE_RIFLE) {
+                    cockDurationTicks = 5.0F;
+                    cockAmplitude = 0.7F;
+                    cockPitch = 1.1F;
+                } else { // SMG / assault rifle / LMG
+                    cockDurationTicks = 3.0F;
+                    cockAmplitude = 0.5F;
+                    cockPitch = 1.3F;
+                }
+            }
             case SEMI_AUTO -> {
                 switch (gun.gunClass()) {
                     case GRENADE_LAUNCHER -> {
@@ -2902,12 +2944,12 @@ public class ClientSetup {
                         cockAmplitude = 1.1F;
                         cockPitch = 1.5F;
                     }
-                    case BATTLE_RIFLE, SNIPER, ANTIMATERIEL -> {
+                    case SNIPER, ANTIMATERIEL -> {
                         cockDurationTicks = 10.0F;
                         cockAmplitude = 1.0F;
                         cockPitch = 1.1F;
                     }
-                    default -> { // SMG / assault rifle / LMG
+                    default -> {
                         cockDurationTicks = 7.0F;
                         cockAmplitude = 0.75F;
                         cockPitch = 1.3F;

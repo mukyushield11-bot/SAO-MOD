@@ -130,7 +130,7 @@ public class GunItem extends Item implements ChargeAbilityItem {
      *  pump, snipers/anti-materiel bolt, SMG/AR/BR/LMG full-auto,
      *  handguns/grenade launcher semi-auto); individual semi-auto
      *  snipers (MSG90 / VSS / M107A1) override it in ModGunItems.
-     *  fix493: the auto classes were labelled SEMI_AUTO, which
+     *  fix494: the auto classes were labelled SEMI_AUTO, which
      *  read as "needs an attachment to rapid-fire" in game; they
      *  are FULL_AUTO and holding left click fires continuously
      *  at the gun's interval, no attachment involved. No
@@ -587,14 +587,14 @@ public class GunItem extends Item implements ChargeAbilityItem {
         return switch (gunClass) {
             case SHOTGUN -> ActionType.PUMP;
             case SNIPER, ANTIMATERIEL -> ActionType.BOLT;
-            // fix493: auto classes are full-auto (hold to fire).
+            // fix494: auto classes are full-auto (hold to fire).
             case SMG, ASSAULT_RIFLE, BATTLE_RIFLE, LMG ->
                     ActionType.FULL_AUTO;
             default -> ActionType.SEMI_AUTO;
         };
     }
 
-    /** fix493: true for full-auto guns (SMG/AR/BR/LMG): holding
+    /** fix494: true for full-auto guns (SMG/AR/BR/LMG): holding
      *  left click fires continuously at intervalTicks. */
     public boolean isFullAuto() {
         return actionType == ActionType.FULL_AUTO;
@@ -958,7 +958,7 @@ public class GunItem extends Item implements ChargeAbilityItem {
         return stack.hasTag() && stack.getTag().getBoolean(SOLUS_TAG);
     }
 
-    /** fix493: shot-interval gate. A missing entry is ready, and
+    /** fix494: shot-interval gate. A missing entry is ready, and
      *  a timestamp in the future (level clock moved backwards:
      *  world/server change while LAST_SHOT survived) is ready
      *  too -- the old getOrDefault(-1000) subtraction stayed
