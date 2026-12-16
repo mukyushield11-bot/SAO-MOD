@@ -416,6 +416,8 @@
   "item.saomod.glass_showcase_vertical": "縦型ガラスショーケース",
   "block.saomod.glass_showcase_cube": "小物ショーケース",
   "item.saomod.glass_showcase_cube": "小物ショーケース",
+  "block.saomod.shop_flag": "店旗",
+  "item.saomod.shop_flag": "店旗",
   "block.saomod.weapon_display_extension": "武器展示",
   "item.saomod.weapon_display_extension": "武器展示",
   "entity.saomod.ggo_merchant": "総督府の商人",

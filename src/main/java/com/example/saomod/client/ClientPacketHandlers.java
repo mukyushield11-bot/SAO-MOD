@@ -18,6 +18,26 @@ public final class ClientPacketHandlers {
         Minecraft.getInstance().setScreen(new RaceSelectScreen());
     }
 
+    /** fix492: shop-flag range-setting screen. */
+    public static void openShopFlag(
+            net.minecraft.core.BlockPos pos, String shopName,
+            int color, int[] extents, boolean open,
+            boolean confirmed, int footfallPercent, int stock) {
+        Minecraft.getInstance().setScreen(new ShopFlagScreen(
+                pos, shopName, color, extents, open, confirmed,
+                footfallPercent, stock));
+    }
+
+    /** fix492: price-setting / purchase-confirmation screen. */
+    public static void openShopPrice(
+            net.minecraft.core.BlockPos pos, int slot, int mode,
+            String itemName, long price, long market, long balance,
+            String shopName) {
+        Minecraft.getInstance().setScreen(new ShopPriceScreen(
+                pos, slot, mode, itemName, price, market, balance,
+                shopName));
+    }
+
     /** fix490: 総督府・両替機 exchange screen. */
     public static void openColExchange(
             net.minecraft.core.BlockPos pos) {

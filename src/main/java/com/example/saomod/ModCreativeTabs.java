@@ -148,6 +148,8 @@ public class ModCreativeTabs {
                         output.accept(ModItems.GLASS_SHOWCASE_COUNTER.get());
                         output.accept(ModItems.GLASS_SHOWCASE_VERTICAL.get());
                         output.accept(ModItems.GLASS_SHOWCASE_CUBE.get());
+                        // fix492: player shop flag.
+                        output.accept(ModItems.SHOP_FLAG.get());
                         // fix359: 銃スキン ticket (武装集団 drop).
                         output.accept(com.example.saomod.item
                                 .GunSkinTicketItem.create(

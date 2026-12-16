@@ -2,6 +2,7 @@ package com.example.saomod;
 
 import com.example.saomod.block.FlagOfValorBlockEntity;
 import com.example.saomod.block.LisbethAnvilBlockEntity;
+import com.example.saomod.block.ShopFlagBlockEntity;
 import com.example.saomod.block.WeaponDisplayBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraftforge.registries.DeferredRegister;
@@ -43,5 +44,13 @@ public class ModBlockEntities {
                             ModBlocks.GLASS_SHOWCASE_VERTICAL.get(),
                             ModBlocks.GLASS_SHOWCASE_CUBE.get(),
                             ModBlocks.WEAPON_DISPLAY_EXTENSION.get())
+                            .build(null));
+
+    // fix492: player shop flag.
+    public static final RegistryObject<BlockEntityType<ShopFlagBlockEntity>> SHOP_FLAG =
+            BLOCK_ENTITIES.register("shop_flag",
+                    () -> BlockEntityType.Builder.of(
+                            ShopFlagBlockEntity::new,
+                            ModBlocks.SHOP_FLAG.get())
                             .build(null));
 }

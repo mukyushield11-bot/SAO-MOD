@@ -1356,6 +1356,10 @@ public class ClientSetup {
         event.registerBlockEntityRenderer(
                 ModBlockEntities.WEAPON_DISPLAY.get(),
                 WeaponDisplayRenderer::new);
+        // fix492: hanging shop-flag cloth + name plate.
+        event.registerBlockEntityRenderer(
+                ModBlockEntities.SHOP_FLAG.get(),
+                ShopFlagRenderer::new);
         // One renderer (and custom model) per boss kind.
         // fix85: ゼーファン back to the fix83 rig look (fix84 reverted).
         event.registerEntityRenderer(ModEntities.XRPHAN_WHITE_WYRM.get(),
@@ -3114,6 +3118,8 @@ public class ClientSetup {
             PREDICTION_LINES.clear();
             return;
         }
+        // fix492: shop range box while the owner edits it.
+        ShopFlagScreen.renderRangePreview(event);
         // fix231: 弾道予測線 (independent of the freeze visual).
         renderPredictionLines(event, mc);
         // fix476: digital-threat enemy highlight (ADS only).

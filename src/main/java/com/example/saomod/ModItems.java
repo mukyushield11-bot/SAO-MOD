@@ -275,6 +275,26 @@ public class ModItems {
     public static final RegistryObject<Item> GLASS_SHOWCASE_CUBE =
             ITEMS.register("glass_showcase_cube", () -> new WeaponDisplayBlockItem(
                     ModBlocks.GLASS_SHOWCASE_CUBE.get(), new Item.Properties()));
+    // fix492: 吊り型・店旗 (player shop flag; wall / ceiling).
+    public static final RegistryObject<Item> SHOP_FLAG =
+            ITEMS.register("shop_flag",
+                    () -> new BlockItem(ModBlocks.SHOP_FLAG.get(),
+                            new Item.Properties()) {
+                        @Override
+                        public void appendHoverText(ItemStack stack,
+                                @Nullable Level level,
+                                List<Component> tooltip,
+                                TooltipFlag flag) {
+                            tooltip.add(Component.literal(
+                                    "壁か天井に吊る。範囲内の値付け展示が売れる")
+                                    .withStyle(net.minecraft
+                                            .ChatFormatting.GRAY));
+                            tooltip.add(Component.literal(
+                                    "展示はコル袋を持って右クリックで値付け")
+                                    .withStyle(net.minecraft
+                                            .ChatFormatting.GRAY));
+                        }
+                    });
 
     // fix174: アインクラッド転移門 / 迷宮区の門.
     public static final RegistryObject<Item> AINCRAD_GATE = ITEMS.register("aincrad_gate",

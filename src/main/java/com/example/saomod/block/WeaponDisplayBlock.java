@@ -1,6 +1,7 @@
 package com.example.saomod.block;
 
 import com.example.saomod.ModBlockEntities;
+import com.example.saomod.ModItems;
 import com.example.saomod.ModBlocks;
 import com.example.saomod.SaoMod;
 import java.util.ArrayList;
@@ -392,14 +393,34 @@ public class WeaponDisplayBlock extends HorizontalDirectionalBlock
         BlockPos anchor = display.getBlockPos();
         Kind displayKind = display.kind();
         boolean creative = player.getAbilities().instabuild;
+        ItemStack held = player.getItemInHand(hand);
+        int slot = targetedSlot(display, anchor, hit);
+        // fix492: player shops. Owner holding a コル袋 prices the
+        // slot; a non-owner right-clicking a priced slot in an
+        // open shop gets the purchase-confirmation screen
+        // (sneak bypasses it for creative rearranging).
+        if (player instanceof net.minecraft.server.level
+                .ServerPlayer serverPlayer) {
+            boolean isOwner = display.owner() != null
+                    && display.owner().equals(player.getUUID());
+            if (isOwner && held.is(ModItems.COL_BAG.get())) {
+                com.example.saomod.shop.ShopManager
+                        .openPriceScreen(serverPlayer, display, slot);
+                return InteractionResult.CONSUME;
+            }
+            if (!isOwner && !player.isShiftKeyDown()
+                    && com.example.saomod.shop.ShopManager
+                            .openBuyScreen(serverPlayer, display,
+                                    slot)) {
+                return InteractionResult.CONSUME;
+            }
+        }
         if (!creative && (display.owner() == null
                 || !display.owner().equals(player.getUUID()))) {
             player.displayClientMessage(Component.literal(
                     "他の人の展示は動かせない"), true);
             return InteractionResult.CONSUME;
         }
-        ItemStack held = player.getItemInHand(hand);
-        int slot = targetedSlot(display, anchor, hit);
 
         if (held.isEmpty() && player.isShiftKeyDown()) {
             for (int i = 0; i < display.slotCount(); i++) {

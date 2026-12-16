@@ -416,6 +416,8 @@
   "item.saomod.glass_showcase_vertical": "Vertical Glass Showcase",
   "block.saomod.glass_showcase_cube": "Glass Display Cube",
   "item.saomod.glass_showcase_cube": "Glass Display Cube",
+  "block.saomod.shop_flag": "Shop Flag",
+  "item.saomod.shop_flag": "Shop Flag",
   "block.saomod.weapon_display_extension": "Weapon Display",
   "item.saomod.weapon_display_extension": "Weapon Display",
   "entity.saomod.ggo_merchant": "Glocken Merchant",

@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "ceiling=false,facing=south": {
+      "model": "saomod:block/shop_flag"
+    },
+    "ceiling=true,facing=south": {
+      "model": "saomod:block/shop_flag"
+    },
+    "ceiling=false,facing=west": {
+      "model": "saomod:block/shop_flag",
+      "y": 90
+    },
+    "ceiling=true,facing=west": {
+      "model": "saomod:block/shop_flag",
+      "y": 90
+    },
+    "ceiling=false,facing=north": {
+      "model": "saomod:block/shop_flag",
+      "y": 180
+    },
+    "ceiling=true,facing=north": {
+      "model": "saomod:block/shop_flag",
+      "y": 180
+    },
+    "ceiling=false,facing=east": {
+      "model": "saomod:block/shop_flag",
+      "y": 270
+    },
+    "ceiling=true,facing=east": {
+      "model": "saomod:block/shop_flag",
+      "y": 270
+    }
+  }
+}

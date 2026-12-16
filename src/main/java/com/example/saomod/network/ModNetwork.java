@@ -100,8 +100,11 @@ public class ModNetwork {
     // OpenColExchangePacket appended last (コル balance sync,
     // wallet/exchange actions, exchange screen); protocol
     // bumped, same jar for all.
+    // fix492: OpenShopFlagPacket + OpenShopPricePacket +
+    // ShopActionPacket appended last (player shop flag range
+    // setting / pricing / buying); protocol bumped.
     private static final String PROTOCOL_VERSION =
-            "43-col1";
+            "44-shopflag1";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(SaoMod.MOD_ID, "main"),
             () -> PROTOCOL_VERSION,
@@ -287,6 +290,28 @@ public class ModNetwork {
                 OpenColExchangePacket::decode,
                 OpenColExchangePacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        // fix492: open the shop-flag range screen (server ->
+        // owner) and the price / buy screen.
+        CHANNEL.registerMessage(nextId++,
+                OpenShopFlagPacket.class,
+                OpenShopFlagPacket::encode,
+                OpenShopFlagPacket::decode,
+                OpenShopFlagPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(nextId++,
+                OpenShopPricePacket.class,
+                OpenShopPricePacket::encode,
+                OpenShopPricePacket::decode,
+                OpenShopPricePacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        // fix492: shop actions (confirm / cancel / set price /
+        // buy), all re-validated server-side in ShopManager.
+        CHANNEL.registerMessage(nextId++,
+                ShopActionPacket.class,
+                ShopActionPacket::encode,
+                ShopActionPacket::decode,
+                ShopActionPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
     }
 
     /** Sent when the player presses the ability key (default X = 記憶解放術
@@ -1841,6 +1866,205 @@ public class ModNetwork {
                     () -> () -> com.example.saomod.client
                             .ClientPacketHandlers
                             .openColExchange(packet.pos)));
+            ctx.setPacketHandled(true);
+        }
+    }
+
+    /** fix492: server -> owner, open the shop-flag range screen. */
+    public static class OpenShopFlagPacket {
+        private final net.minecraft.core.BlockPos pos;
+        private final String shopName;
+        private final int color;
+        private final int[] extents;
+        private final boolean open;
+        private final boolean confirmed;
+        private final int footfallPercent;
+        private final int stock;
+
+        public OpenShopFlagPacket(net.minecraft.core.BlockPos pos,
+                String shopName, int color, int[] extents,
+                boolean open, boolean confirmed,
+                int footfallPercent, int stock) {
+            this.pos = pos;
+            this.shopName = shopName;
+            this.color = color;
+            this.extents = extents;
+            this.open = open;
+            this.confirmed = confirmed;
+            this.footfallPercent = footfallPercent;
+            this.stock = stock;
+        }
+
+        public static void encode(OpenShopFlagPacket packet,
+                                  FriendlyByteBuf buf) {
+            buf.writeBlockPos(packet.pos);
+            buf.writeUtf(packet.shopName, 64);
+            buf.writeVarInt(packet.color);
+            for (int e : packet.extents) {
+                buf.writeVarInt(e);
+            }
+            buf.writeBoolean(packet.open);
+            buf.writeBoolean(packet.confirmed);
+            buf.writeVarInt(packet.footfallPercent);
+            buf.writeVarInt(packet.stock);
+        }
+
+        public static OpenShopFlagPacket decode(FriendlyByteBuf buf) {
+            net.minecraft.core.BlockPos pos = buf.readBlockPos();
+            String name = buf.readUtf(64);
+            int color = buf.readVarInt();
+            int[] extents = new int[6];
+            for (int i = 0; i < 6; i++) {
+                extents[i] = buf.readVarInt();
+            }
+            return new OpenShopFlagPacket(pos, name, color, extents,
+                    buf.readBoolean(), buf.readBoolean(),
+                    buf.readVarInt(), buf.readVarInt());
+        }
+
+        public static void handle(OpenShopFlagPacket packet,
+                Supplier<NetworkEvent.Context> ctxSupplier) {
+            NetworkEvent.Context ctx = ctxSupplier.get();
+            ctx.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(
+                    Dist.CLIENT,
+                    () -> () -> com.example.saomod.client
+                            .ClientPacketHandlers.openShopFlag(
+                                    packet.pos, packet.shopName,
+                                    packet.color, packet.extents,
+                                    packet.open, packet.confirmed,
+                                    packet.footfallPercent,
+                                    packet.stock)));
+            ctx.setPacketHandled(true);
+        }
+    }
+
+    /** fix492: server -> player, price-setting (mode 0) or
+     *  purchase-confirmation (mode 1) screen for one display
+     *  slot, with the market estimate. */
+    public static class OpenShopPricePacket {
+        private final net.minecraft.core.BlockPos pos;
+        private final int slot;
+        private final int mode;
+        private final String itemName;
+        private final long price;
+        private final long market;
+        private final long balance;
+        private final String shopName;
+
+        public OpenShopPricePacket(net.minecraft.core.BlockPos pos,
+                int slot, int mode, String itemName, long price,
+                long market, long balance, String shopName) {
+            this.pos = pos;
+            this.slot = slot;
+            this.mode = mode;
+            this.itemName = itemName;
+            this.price = price;
+            this.market = market;
+            this.balance = balance;
+            this.shopName = shopName;
+        }
+
+        public static void encode(OpenShopPricePacket packet,
+                                  FriendlyByteBuf buf) {
+            buf.writeBlockPos(packet.pos);
+            buf.writeVarInt(packet.slot);
+            buf.writeVarInt(packet.mode);
+            buf.writeUtf(packet.itemName, 128);
+            buf.writeLong(packet.price);
+            buf.writeLong(packet.market);
+            buf.writeLong(packet.balance);
+            buf.writeUtf(packet.shopName, 64);
+        }
+
+        public static OpenShopPricePacket decode(FriendlyByteBuf buf) {
+            return new OpenShopPricePacket(buf.readBlockPos(),
+                    buf.readVarInt(), buf.readVarInt(),
+                    buf.readUtf(128), buf.readLong(), buf.readLong(),
+                    buf.readLong(), buf.readUtf(64));
+        }
+
+        public static void handle(OpenShopPricePacket packet,
+                Supplier<NetworkEvent.Context> ctxSupplier) {
+            NetworkEvent.Context ctx = ctxSupplier.get();
+            ctx.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(
+                    Dist.CLIENT,
+                    () -> () -> com.example.saomod.client
+                            .ClientPacketHandlers.openShopPrice(
+                                    packet.pos, packet.slot,
+                                    packet.mode, packet.itemName,
+                                    packet.price, packet.market,
+                                    packet.balance,
+                                    packet.shopName)));
+            ctx.setPacketHandled(true);
+        }
+    }
+
+    /** fix492: client -> server shop action. action: 0 confirm
+     *  range, 1 cancel edit, 2 set price, 3 buy (amount is the
+     *  price / expected price). */
+    public static class ShopActionPacket {
+        private final int action;
+        private final net.minecraft.core.BlockPos pos;
+        private final int slot;
+        private final long amount;
+        private final int[] extents;
+        private final String name;
+        private final boolean open;
+
+        public ShopActionPacket(int action,
+                net.minecraft.core.BlockPos pos, int slot,
+                long amount, int[] extents, String name,
+                boolean open) {
+            this.action = action;
+            this.pos = pos;
+            this.slot = slot;
+            this.amount = amount;
+            this.extents = extents;
+            this.name = name;
+            this.open = open;
+        }
+
+        public static void encode(ShopActionPacket packet,
+                                  FriendlyByteBuf buf) {
+            buf.writeVarInt(packet.action);
+            buf.writeBlockPos(packet.pos);
+            buf.writeVarInt(packet.slot);
+            buf.writeLong(packet.amount);
+            for (int i = 0; i < 6; i++) {
+                buf.writeVarInt(packet.extents != null
+                        && i < packet.extents.length
+                        ? packet.extents[i] : 0);
+            }
+            buf.writeUtf(packet.name == null ? "" : packet.name, 64);
+            buf.writeBoolean(packet.open);
+        }
+
+        public static ShopActionPacket decode(FriendlyByteBuf buf) {
+            int action = buf.readVarInt();
+            net.minecraft.core.BlockPos pos = buf.readBlockPos();
+            int slot = buf.readVarInt();
+            long amount = buf.readLong();
+            int[] extents = new int[6];
+            for (int i = 0; i < 6; i++) {
+                extents[i] = buf.readVarInt();
+            }
+            return new ShopActionPacket(action, pos, slot, amount,
+                    extents, buf.readUtf(64), buf.readBoolean());
+        }
+
+        public static void handle(ShopActionPacket packet,
+                Supplier<NetworkEvent.Context> ctxSupplier) {
+            NetworkEvent.Context ctx = ctxSupplier.get();
+            ctx.enqueueWork(() -> {
+                ServerPlayer player = ctx.getSender();
+                if (player != null) {
+                    com.example.saomod.shop.ShopManager.handleAction(
+                            player, packet.action, packet.pos,
+                            packet.slot, packet.amount,
+                            packet.extents, packet.name,
+                            packet.open);
+                }
+            });
             ctx.setPacketHandled(true);
         }
     }

@@ -6,6 +6,7 @@ import com.example.saomod.block.FlagOfValorBlock;
 import com.example.saomod.block.GgoWorkbenchBlock;
 import com.example.saomod.block.LisbethAnvilBlock;
 import com.example.saomod.block.LisbethFurnaceBlock;
+import com.example.saomod.block.ShopFlagBlock;
 import com.example.saomod.block.WeaponDisplayBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -239,6 +240,19 @@ public class ModBlocks {
                     () -> displayBlock(
                             WeaponDisplayBlock.Kind.EXTENSION,
                             SoundType.WOOD, 0));
+
+    // fix492: 吊り型・店旗 -- player shop flag (wall bracket /
+    // ceiling hang, custom range up to 100x100, NPC customers).
+    // Vanilla textures only (cloth drawn by ShopFlagRenderer).
+    public static final RegistryObject<Block> SHOP_FLAG =
+            BLOCKS.register("shop_flag",
+                    () -> new ShopFlagBlock(
+                            BlockBehaviour.Properties
+                                    .copy(Blocks.OAK_PLANKS)
+                                    .strength(1.0F, 3.0F)
+                                    .sound(SoundType.WOOD)
+                                    .noOcclusion()
+                                    .pushReaction(PushReaction.BLOCK)));
 
     // fix132: フラグ・オブ・バラー -- placeable guild banner.
     public static final RegistryObject<Block> FLAG_OF_VALOR = BLOCKS.register("flag_of_valor",
