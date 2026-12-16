@@ -45,6 +45,8 @@ import org.lwjgl.opengl.GL11;
  * 角から霜と氷結晶が育ち、凍った所だけきらきら光る。
  * fix499: 熾焔弓はC案「火の粉だけ」。背景透過のまま
  * 弓身に小さい炎と舞い上がる火の粉、弦は燃やさない。
+ * fix500: 赤薔薇の剣は青薔薇の氷結反応を赤くした版。
+ * 配置・周期・結晶は青と完全同一で、色だけ赤。
  */
 @Mod.EventBusSubscriber(modid = SaoMod.MOD_ID, value = Dist.CLIENT)
 public final class InventoryGlow {
@@ -367,7 +369,13 @@ public final class InventoryGlow {
         // fix498: 青薔薇の剣は右下だけ氷結反応（背景透過）.
         if (!stack.isEmpty()
                 && stack.is(ModItems.BLUE_ROSE_SWORD.get())) {
-            drawBlueRose(g, stack, x, y, hovered);
+            drawRoseFreeze(g, stack, x, y, hovered, false);
+            return;
+        }
+        // fix500: 赤薔薇の剣は同じ氷結反応を赤く（背景透過）.
+        if (!stack.isEmpty()
+                && stack.is(ModItems.RED_ROSE_SWORD.get())) {
+            drawRoseFreeze(g, stack, x, y, hovered, true);
             return;
         }
         // fix499: 熾焔弓は火の粉メイン（C案、背景透過）.
@@ -584,7 +592,7 @@ public final class InventoryGlow {
                 stack, x, y);
     }
 
-    // ---- fix498: 青薔薇の剣「右下だけ氷結反応」 ----
+    // ---- fix498/fix500: 青薔薇／赤薔薇「右下だけ氷結反応」 ----
 
     /** Frost cells inside the 16x16 slot (x, y pairs), rooted
      *  at the bottom-right corner: a diagonal main dendrite plus
@@ -606,18 +614,32 @@ public final class InventoryGlow {
         return ((15 - cx) + (15 - cy)) / 16.0 * 0.85;
     }
 
-    /** Bottom-right freeze for one 青薔薇の剣 slot at (x, y).
-     *  No backdrop panel: the slot background stays transparent
-     *  and only the corner frosts over. ~4s cycle: frost grows
-     *  from the corner, holds while the frozen part sparkles,
-     *  then melts back a little (the corner itself never fully
-     *  thaws). The icon is untouched; frost lies over its
-     *  bottom-right edge like ice creeping across it. */
-    private static void drawBlueRose(GuiGraphics g, ItemStack stack,
-                                     int x, int y, boolean hovered) {
+    /** Bottom-right freeze for one 青薔薇の剣 / 赤薔薇の剣 slot
+     *  at (x, y). No backdrop panel: the slot background stays
+     *  transparent and only the corner frosts over. ~4s cycle:
+     *  frost grows from the corner, holds while the frozen part
+     *  sparkles, then melts back a little (the corner itself
+     *  never fully thaws). The icon is untouched; frost lies
+     *  over its bottom-right edge like ice creeping across it.
+     *  fix500: red=true is the 赤薔薇の剣 -- identical cells,
+     *  timing and sparkles, only the palette turns red (frost
+     *  white to pale pink, bleed red), so transforming from
+     *  青薔薇 changes the colour in place and nothing else. */
+    private static void drawRoseFreeze(GuiGraphics g,
+                                       ItemStack stack,
+                                       int x, int y,
+                                       boolean hovered,
+                                       boolean red) {
         long now = System.currentTimeMillis();
         double t = now / 1000.0;
         double dim = hovered ? 0.45 : 1.0;
+        int sheen = red ? 0xFF485C : 0x9FD8F5;
+        int frostMid = red ? 0xFFE4E8 : 0xDFF4FF;
+        int frostTip = red ? 0xFFB0BC : 0xA8DCF8;
+        int sparkAlt = red ? 0xFFD2DA : 0xC8EEFF;
+        // Red bleed needs more alpha than the pale blue to read
+        // as red on the grey slot (approved preview strength).
+        double sheenK = red ? 1.9 : 1.0;
         // Phase-offset per slot so a row never freezes together.
         double p = Math.floorMod(now + (x * 977L + y * 613L),
                 4000L) / 4000.0;
@@ -641,10 +663,10 @@ public final class InventoryGlow {
                     continue;
                 }
                 int alpha = (int) (58.0 * (s - 9) / 7.0
-                        * level * dim);
+                        * level * dim * sheenK);
                 if (alpha > 0) {
                     g.fill(x + px, y + py, x + px + 1, y + py + 1,
-                            (alpha << 24) | 0x9FD8F5);
+                            (alpha << 24) | sheen);
                 }
             }
         }
@@ -662,7 +684,7 @@ public final class InventoryGlow {
             int alpha = (int) ((150 + 75 * (1.0 - th))
                     * fade * dim);
             int rgb = th < 0.22 ? 0xFFFFFF
-                    : (th < 0.45 ? 0xDFF4FF : 0xA8DCF8);
+                    : (th < 0.45 ? frostMid : frostTip);
             g.fill(x + cx, y + cy, x + cx + 1, y + cy + 1,
                     (alpha << 24) | rgb);
         }
@@ -670,11 +692,11 @@ public final class InventoryGlow {
         // lower and right halves only.
         for (int i = 0; i < 7; i++) {
             int alpha = (int) (46.0 * (i + 1) / 7.0
-                    * level * dim);
+                    * level * dim * sheenK);
             g.fill(x + 16, y + 9 + i, x + 17, y + 10 + i,
-                    (alpha << 24) | 0x9FD8F5);
+                    (alpha << 24) | sheen);
             g.fill(x + 9 + i, y + 16, x + 10 + i, y + 17,
-                    (alpha << 24) | 0x9FD8F5);
+                    (alpha << 24) | sheen);
         }
         // Sparkles: only where the frost has actually reached,
         // each on its own short twinkle so the frozen corner
@@ -692,7 +714,7 @@ public final class InventoryGlow {
                 continue;
             }
             double k = (tw - 0.55) / 0.45;
-            int rgb = i % 2 == 0 ? 0xFFFFFF : 0xC8EEFF;
+            int rgb = i % 2 == 0 ? 0xFFFFFF : sparkAlt;
             int core = (int) (235 * k * dim);
             int arm = (int) (150 * k * dim);
             g.fill(x + sx, y + sy, x + sx + 1, y + sy + 1,
