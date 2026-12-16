@@ -41,6 +41,8 @@ import org.lwjgl.opengl.GL11;
  * スロット内が深い紺〜青紫の夜空になり、星雲が漂い、星が
  * 瞬き、約6.4秒に1回流れ星が横切る。アイコン自体は不変で
  * 背景の上に描き直す。ユニークには専用演出を付けない。
+ * fix498: 青薔薇の剣は背景透過のまま右下だけ氷結反応。
+ * 角から霜と氷結晶が育ち、凍った所だけきらきら光る。
  */
 @Mod.EventBusSubscriber(modid = SaoMod.MOD_ID, value = Dist.CLIENT)
 public final class InventoryGlow {
@@ -360,6 +362,12 @@ public final class InventoryGlow {
             drawNightSky(g, stack, x, y, hovered);
             return;
         }
+        // fix498: 青薔薇の剣は右下だけ氷結反応（背景透過）.
+        if (!stack.isEmpty()
+                && stack.is(ModItems.BLUE_ROSE_SWORD.get())) {
+            drawBlueRose(g, stack, x, y, hovered);
+            return;
+        }
         int rgb = materialColor(stack);
         if (rgb == 0) {
             rgb = SwordGlowRenderer.colorFor(stack);
@@ -564,6 +572,134 @@ public final class InventoryGlow {
         // Icon itself unchanged, on top of the night sky.
         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
         g.renderItem(stack, x, y);
+        g.renderItemDecorations(Minecraft.getInstance().font,
+                stack, x, y);
+    }
+
+    // ---- fix498: 青薔薇の剣「右下だけ氷結反応」 ----
+
+    /** Frost cells inside the 16x16 slot (x, y pairs), rooted
+     *  at the bottom-right corner: a diagonal main dendrite plus
+     *  branches up the right edge and along the bottom edge.
+     *  The rest of the slot stays transparent. */
+    private static final int[] FROST_CELLS = {
+            15, 15, 14, 15, 15, 14, 14, 14, 13, 15, 15, 13, 14, 13, 13, 14, 13, 13, 12, 12, 11, 11, 10, 10, 14, 12, 12, 14, 13, 11, 14, 10, 11, 13, 10, 14, 12, 10, 10, 12, 15, 12, 15, 11, 15, 10, 15, 9, 15, 8, 14, 11, 14, 9, 12, 15, 11, 15, 10, 15, 9, 15, 8, 15, 11, 14, 9, 14,
+    };
+
+    /** Sparkle points, all inside the frozen corner. A point
+     *  only glitters once the frost has grown out to it. */
+    private static final int[] FROST_SPARKLES = {
+            14, 10, 11, 13, 13, 14, 10, 11, 15, 12, 12, 15,
+    };
+
+    /** Growth threshold of a frost cell: cells near the corner
+     *  freeze first, branch tips last. */
+    private static double frostThreshold(int cx, int cy) {
+        return ((15 - cx) + (15 - cy)) / 16.0 * 0.85;
+    }
+
+    /** Bottom-right freeze for one 青薔薇の剣 slot at (x, y).
+     *  No backdrop panel: the slot background stays transparent
+     *  and only the corner frosts over. ~4s cycle: frost grows
+     *  from the corner, holds while the frozen part sparkles,
+     *  then melts back a little (the corner itself never fully
+     *  thaws). The icon is untouched; frost lies over its
+     *  bottom-right edge like ice creeping across it. */
+    private static void drawBlueRose(GuiGraphics g, ItemStack stack,
+                                     int x, int y, boolean hovered) {
+        long now = System.currentTimeMillis();
+        double t = now / 1000.0;
+        double dim = hovered ? 0.45 : 1.0;
+        // Phase-offset per slot so a row never freezes together.
+        double p = Math.floorMod(now + (x * 977L + y * 613L),
+                4000L) / 4000.0;
+        double level;
+        if (p < 0.40) {
+            double u = p / 0.40;
+            level = 0.35 + 0.65 * (u * u * (3.0 - 2.0 * u));
+        } else if (p < 0.75) {
+            level = 1.0;
+        } else {
+            double u = (p - 0.75) / 0.25;
+            level = 1.0 - 0.65 * (u * u * (3.0 - 2.0 * u));
+        }
+        RenderSystem.enableBlend();
+        // Glassy cold sheen in the corner triangle only; the
+        // rest of the slot is left fully transparent.
+        for (int py = 7; py < 16; py++) {
+            for (int px = 7; px < 16; px++) {
+                int s = (px - 7) + (py - 7);
+                if (s < 9) {
+                    continue;
+                }
+                int alpha = (int) (58.0 * (s - 9) / 7.0
+                        * level * dim);
+                if (alpha > 0) {
+                    g.fill(x + px, y + py, x + px + 1, y + py + 1,
+                            (alpha << 24) | 0x9FD8F5);
+                }
+            }
+        }
+        // Frost dendrites, white at the root to pale ice-blue
+        // at the tips, fading in as the freeze reaches them.
+        for (int i = 0; i < FROST_CELLS.length / 2; i++) {
+            int cx = FROST_CELLS[i * 2];
+            int cy = FROST_CELLS[i * 2 + 1];
+            double th = frostThreshold(cx, cy);
+            if (level < th) {
+                continue;
+            }
+            double fade = Math.min(1.0,
+                    (level - th) / 0.08 + 0.35);
+            int alpha = (int) ((150 + 75 * (1.0 - th))
+                    * fade * dim);
+            int rgb = th < 0.22 ? 0xFFFFFF
+                    : (th < 0.45 ? 0xDFF4FF : 0xA8DCF8);
+            g.fill(x + cx, y + cy, x + cx + 1, y + cy + 1,
+                    (alpha << 24) | rgb);
+        }
+        // Faint cold bleed 1px past the right / bottom edges,
+        // lower and right halves only.
+        for (int i = 0; i < 7; i++) {
+            int alpha = (int) (46.0 * (i + 1) / 7.0
+                    * level * dim);
+            g.fill(x + 16, y + 9 + i, x + 17, y + 10 + i,
+                    (alpha << 24) | 0x9FD8F5);
+            g.fill(x + 9 + i, y + 16, x + 10 + i, y + 17,
+                    (alpha << 24) | 0x9FD8F5);
+        }
+        // Sparkles: only where the frost has actually reached,
+        // each on its own short twinkle so the frozen corner
+        // glitters like ice.
+        RenderSystem.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
+        for (int i = 0; i < FROST_SPARKLES.length / 2; i++) {
+            int sx = FROST_SPARKLES[i * 2];
+            int sy = FROST_SPARKLES[i * 2 + 1];
+            if (level < frostThreshold(sx, sy) + 0.05) {
+                continue;
+            }
+            double tw = 0.5 + 0.5 * Math.sin(
+                    t * (Math.PI * 2.0 / 0.9) + i * 2.39);
+            if (tw < 0.55) {
+                continue;
+            }
+            double k = (tw - 0.55) / 0.45;
+            int rgb = i % 2 == 0 ? 0xFFFFFF : 0xC8EEFF;
+            int core = (int) (235 * k * dim);
+            int arm = (int) (150 * k * dim);
+            g.fill(x + sx, y + sy, x + sx + 1, y + sy + 1,
+                    (core << 24) | rgb);
+            g.fill(x + sx - 1, y + sy, x + sx, y + sy + 1,
+                    (arm << 24) | rgb);
+            g.fill(x + sx + 1, y + sy, x + sx + 2, y + sy + 1,
+                    (arm << 24) | rgb);
+            g.fill(x + sx, y + sy - 1, x + sx + 1, y + sy,
+                    (arm << 24) | rgb);
+            g.fill(x + sx, y + sy + 1, x + sx + 1, y + sy + 2,
+                    (arm << 24) | rgb);
+        }
+        RenderSystem.defaultBlendFunc();
+        // Count / durability decorations back on top of the ice.
         g.renderItemDecorations(Minecraft.getInstance().font,
                 stack, x, y);
     }
