@@ -7,6 +7,7 @@ import com.example.saomod.block.GgoWorkbenchBlock;
 import com.example.saomod.block.LisbethAnvilBlock;
 import com.example.saomod.block.LisbethFurnaceBlock;
 import com.example.saomod.block.ShopFlagBlock;
+import com.example.saomod.block.VehicleRentalTerminalBlock;
 import com.example.saomod.block.WeaponDisplayBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -253,6 +254,21 @@ public class ModBlocks {
                                     .sound(SoundType.WOOD)
                                     .noOcclusion()
                                     .pushReaction(PushReaction.BLOCK)));
+
+    // fix496: 総督府レンタルターミナル (GGO vehicles for
+    // クレジット). Placed once beside the Glocken merchants;
+    // craftable for player bases. Vanilla textures only.
+    public static final RegistryObject<Block>
+            VEHICLE_RENTAL_TERMINAL = BLOCKS.register(
+                    "vehicle_rental_terminal",
+                    () -> new VehicleRentalTerminalBlock(
+                            BlockBehaviour.Properties
+                                    .copy(Blocks.IRON_BLOCK)
+                                    .strength(3.5F, 6.0F)
+                                    .sound(SoundType.METAL)
+                                    .lightLevel(state -> 7)
+                                    .noOcclusion()
+                                    .requiresCorrectToolForDrops()));
 
     // fix132: フラグ・オブ・バラー -- placeable guild banner.
     public static final RegistryObject<Block> FLAG_OF_VALOR = BLOCKS.register("flag_of_valor",

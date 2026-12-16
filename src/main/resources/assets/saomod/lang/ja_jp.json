@@ -2808,5 +2808,13 @@
   "item.saomod.pneuma_flower": "プネウマの花",
   "item.saomod.familiar_heart": "○○の心",
   "tooltip.saomod.pneuma_flower": "右クリック: 使用後1分以内に○○の心を使うと使い魔が蘇生（47層・思い出の丘の石碑で1日1個）",
-  "tooltip.saomod.familiar_heart": "プネウマの花使用後1分以内に右クリック: 使い魔を蘇生"
+  "tooltip.saomod.familiar_heart": "プネウマの花使用後1分以内に右クリック: 使い魔を蘇生",
+  "block.saomod.vehicle_rental_terminal": "総督府レンタルターミナル",
+  "item.saomod.vehicle_rental_terminal": "総督府レンタルターミナル",
+  "entity.saomod.ggo_buggy": "二人乗りバギー",
+  "entity.saomod.ggo_bike": "バイク",
+  "entity.saomod.ggo_mech_horse": "機械型の馬",
+  "item.saomod.ggo_buggy_spawn_egg": "二人乗りバギー スポーンエッグ",
+  "item.saomod.ggo_bike_spawn_egg": "バイク スポーンエッグ",
+  "item.saomod.ggo_mech_horse_spawn_egg": "機械型の馬 スポーンエッグ"
 }

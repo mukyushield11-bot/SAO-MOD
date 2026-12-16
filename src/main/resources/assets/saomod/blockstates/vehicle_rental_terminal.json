@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "saomod:block/vehicle_rental_terminal"
+    }
+  }
+}

@@ -237,6 +237,24 @@ public class ModItems {
                     () -> new BlockItem(
                             ModBlocks.COL_EXCHANGE_MACHINE.get(),
                             new Item.Properties()));
+    // fix496: 総督府レンタルターミナル (creative / craft).
+    public static final RegistryObject<Item>
+            VEHICLE_RENTAL_TERMINAL = ITEMS.register(
+                    "vehicle_rental_terminal",
+                    () -> new BlockItem(
+                            ModBlocks.VEHICLE_RENTAL_TERMINAL.get(),
+                            new Item.Properties()) {
+                        @Override
+                        public void appendHoverText(ItemStack stack,
+                                @Nullable Level level,
+                                List<Component> tooltip,
+                                TooltipFlag flag) {
+                            tooltip.add(Component.literal(
+                                    "クレジットでバギー／バイク／機械馬を借りる")
+                                    .withStyle(net.minecraft
+                                            .ChatFormatting.GRAY));
+                        }
+                    });
     // fix491: weapon displays (pedestal / rack / wall /
     // showcase / tabletop; see WeaponDisplayBlock).
     public static final RegistryObject<Item> WEAPON_PEDESTAL =

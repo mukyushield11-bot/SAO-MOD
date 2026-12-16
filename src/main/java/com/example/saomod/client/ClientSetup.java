@@ -1526,6 +1526,14 @@ public class ClientSetup {
         // fix269: 特殊NPC シノン (総督府).
         event.registerEntityRenderer(ModEntities.SINON.get(),
                 SinonRenderer::new);
+        // fix496: GGO rental vehicles (part models in code).
+        event.registerEntityRenderer(ModEntities.GGO_BUGGY.get(),
+                VehicleRenderer::new);
+        event.registerEntityRenderer(ModEntities.GGO_BIKE.get(),
+                VehicleRenderer::new);
+        event.registerEntityRenderer(
+                ModEntities.GGO_MECH_HORSE.get(),
+                VehicleRenderer::new);
         // fix280: SAO NPC 11人 (player model + supplied skins).
         for (com.example.saomod.entity.SaoNpcEntity.Kind kind
                 : com.example.saomod.entity.SaoNpcEntity.Kind.values()) {
@@ -1539,6 +1547,13 @@ public class ClientSetup {
     public static void onRegisterOverlays(RegisterGuiOverlaysEvent event) {
         // fix21 scope overlay registered first so the teal bullet circle
         // (registered next, same layer) draws inside/on top of the scope.
+        // fix496: vehicle HUD (speed / health / horse timing).
+        event.registerAbove(VanillaGuiOverlay.HOTBAR.id(),
+                "vehicle_hud",
+                (gui, guiGraphics, partialTick, screenWidth,
+                        screenHeight) -> VehicleClient.drawHud(
+                                guiGraphics, screenWidth,
+                                screenHeight));
         event.registerAbove(VanillaGuiOverlay.CROSSHAIR.id(), "gun_scope",
                 (gui, guiGraphics, partialTick, screenWidth, screenHeight) ->
                         drawScopeOverlay(guiGraphics, screenWidth, screenHeight));

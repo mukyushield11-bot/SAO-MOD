@@ -2808,5 +2808,13 @@
   "item.saomod.pneuma_flower": "Pneuma Flower",
   "item.saomod.familiar_heart": "Familiar Heart",
   "tooltip.saomod.pneuma_flower": "Right-click: use a familiar heart within 1 minute to revive it (1 per day at the Floor 47 Hill of Memories monument)",
-  "tooltip.saomod.familiar_heart": "Right-click within 1 minute after using Pneuma Flower: revive the familiar"
+  "tooltip.saomod.familiar_heart": "Right-click within 1 minute after using Pneuma Flower: revive the familiar",
+  "block.saomod.vehicle_rental_terminal": "Glocken Rental Terminal",
+  "item.saomod.vehicle_rental_terminal": "Glocken Rental Terminal",
+  "entity.saomod.ggo_buggy": "Two-Seat Buggy",
+  "entity.saomod.ggo_bike": "Motorbike",
+  "entity.saomod.ggo_mech_horse": "Mechanical Horse",
+  "item.saomod.ggo_buggy_spawn_egg": "Two-Seat Buggy Spawn Egg",
+  "item.saomod.ggo_bike_spawn_egg": "Motorbike Spawn Egg",
+  "item.saomod.ggo_mech_horse_spawn_egg": "Mechanical Horse Spawn Egg"
 }

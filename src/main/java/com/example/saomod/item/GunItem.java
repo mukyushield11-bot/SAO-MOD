@@ -976,6 +976,20 @@ public class GunItem extends Item implements ChargeAbilityItem {
                 || player.getMainHandItem().getItem() != this) {
             return;
         }
+        // fix496: shooting from a moving rental vehicle. The
+        // buggy passenger may fire anything; its driver only
+        // when stopped. Bike / mech-horse riders keep one hand
+        // on the bars / reins: HG and SMG only while moving.
+        if (player.getVehicle() instanceof com.example.saomod
+                .entity.VehicleEntity vehicle
+                && Math.abs(vehicle.speedPerSecond()) > 1.5F
+                && vehicle.isDriver(player)
+                && (vehicle.kind() == com.example.saomod.entity
+                                .VehicleEntity.Kind.BUGGY
+                        || (gunClass != GunClass.HANDGUN
+                                && gunClass != GunClass.SMG))) {
+            return;
+        }
         // fix329: 二丁拳銃 -- left-click hold (or mashing clicks)
         // runs the alternating special motion instead of plain
         // main-hand fire.
@@ -1517,6 +1531,26 @@ public class GunItem extends Item implements ChargeAbilityItem {
      *  Shared by spread and circle-centre drift, client and server. */
     private float movementAmp(Player player, boolean ads,
                               boolean breathHeld) {
+        // fix496: riding a rental vehicle -- the bullet circle
+        // destabilises with vehicle speed (a passenger's own
+        // delta movement does not carry the vehicle's).
+        if (player.getVehicle() instanceof com.example.saomod
+                .entity.VehicleEntity vehicle) {
+            double vehicleSpeed = Math.abs(
+                    vehicle.speedPerSecond()) / 20.0;
+            float amp = (float) Math.min(2.4,
+                    vehicleSpeed / 0.22);
+            if (!vehicle.onGround()) {
+                amp += 0.6F;
+            }
+            if (ads) {
+                amp *= 0.55F;
+            }
+            if (breathHeld) {
+                amp *= 0.35F;
+            }
+            return amp;
+        }
         double speed = player.getDeltaMovement().horizontalDistance();
         float amp = (float) Math.min(1.6, speed / 0.22); // walk ~= 1
         if (player.isSprinting()) {

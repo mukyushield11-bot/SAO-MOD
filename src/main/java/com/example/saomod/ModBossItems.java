@@ -39,6 +39,19 @@ public class ModBossItems {
     public static final RegistryObject<Item> AN_INCARNATE_OF_THE_RADIUS_SPAWN_EGG =
             radiusEgg();
 
+    // fix496: GGO rental vehicle eggs (test placement; in
+    // game they are rented at the Glocken terminal).
+    public static final RegistryObject<Item> GGO_BUGGY_SPAWN_EGG =
+            vehicleEgg("ggo_buggy_spawn_egg",
+                    ModEntities.GGO_BUGGY, 0xD4A03E, 0x2A2A2E);
+    public static final RegistryObject<Item> GGO_BIKE_SPAWN_EGG =
+            vehicleEgg("ggo_bike_spawn_egg",
+                    ModEntities.GGO_BIKE, 0x5C6642, 0x40E0D0);
+    public static final RegistryObject<Item>
+            GGO_MECH_HORSE_SPAWN_EGG = vehicleEgg(
+                    "ggo_mech_horse_spawn_egg",
+                    ModEntities.GGO_MECH_HORSE, 0x3A4230, 0x40E0D0);
+
     // fix228: floor-1 field mob spawn eggs (debug / placement).
     public static final RegistryObject<Item> KOBOLD_WARRIOR_SPAWN_EGG =
             fieldMobEgg("kobold_warrior_spawn_egg",
@@ -198,6 +211,17 @@ public class ModBossItems {
             map.put(kind, obj);
         }
         return map;
+    }
+
+    private static RegistryObject<Item> vehicleEgg(String id,
+            RegistryObject<EntityType<
+                    com.example.saomod.entity.VehicleEntity>> type,
+            int bg, int spot) {
+        RegistryObject<Item> obj = ITEMS.register(id,
+                () -> new com.example.saomod.item.VehicleEggItem(
+                        type, new Item.Properties()));
+        ALL.add(obj);
+        return obj;
     }
 
     private static RegistryObject<Item> fieldMobEgg(String id,

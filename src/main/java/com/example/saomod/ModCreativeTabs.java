@@ -135,6 +135,9 @@ public class ModCreativeTabs {
                                 .ColBagItem.create(10_000L));
                         output.accept(ModItems.COL_EXCHANGE_MACHINE
                                 .get());
+                        // fix496: vehicle rental terminal.
+                        output.accept(ModItems
+                                .VEHICLE_RENTAL_TERMINAL.get());
                         // fix491: weapon displays x12.
                         output.accept(ModItems.WEAPON_PEDESTAL.get());
                         output.accept(ModItems.ROTATING_WEAPON_PEDESTAL.get());
@@ -195,7 +198,10 @@ public class ModCreativeTabs {
                             // filtering by type keeps future eggs in this tab
                             // automatically and leaves the crystals out.
                             ModBossItems.ALL.forEach(obj -> {
-                                if (obj.get() instanceof SpawnEggItem) {
+                                if (obj.get() instanceof SpawnEggItem
+                                        || obj.get() instanceof
+                                                com.example.saomod.item
+                                                        .VehicleEggItem) {
                                     output.accept(obj.get());
                                 }
                             }))

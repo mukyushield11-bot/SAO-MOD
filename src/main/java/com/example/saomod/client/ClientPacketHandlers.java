@@ -44,6 +44,13 @@ public final class ClientPacketHandlers {
         Minecraft.getInstance().setScreen(ColScreen.exchange(pos));
     }
 
+    /** fix496: 総督府レンタルターミナル screen. */
+    public static void openVehicleRental(
+            net.minecraft.core.BlockPos pos, int credits) {
+        Minecraft.getInstance().setScreen(
+                new VehicleRentalScreen(pos, credits));
+    }
+
     /** fix348: お手伝いロボット card-wall weapon shop. */
     public static void openRobotShop(int entityId) {
         Minecraft.getInstance().setScreen(new RobotShopScreen(entityId));

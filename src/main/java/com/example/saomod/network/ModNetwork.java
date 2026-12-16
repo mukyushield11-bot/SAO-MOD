@@ -106,8 +106,12 @@ public class ModNetwork {
     // fix493: BulletHolePacket appended last (bullet-hole
     // decals: add / remove / full sync, server -> dimension);
     // protocol bumped, same jar for all.
+    // fix496: VehicleInputPacket + OpenVehicleRentalPacket +
+    // VehicleRentalPacket appended last (GGO rental vehicles:
+    // driver input, terminal screen, rent / return); protocol
+    // bumped, same jar for all.
     private static final String PROTOCOL_VERSION =
-            "45-bullethole1";
+            "46-vehicle1";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(SaoMod.MOD_ID, "main"),
             () -> PROTOCOL_VERSION,
@@ -323,6 +327,26 @@ public class ModNetwork {
                 BulletHolePacket::decode,
                 BulletHolePacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        // fix496: GGO rental vehicles (driver input, terminal
+        // screen open, rent / return action).
+        CHANNEL.registerMessage(nextId++,
+                VehicleInputPacket.class,
+                VehicleInputPacket::encode,
+                VehicleInputPacket::decode,
+                VehicleInputPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CHANNEL.registerMessage(nextId++,
+                OpenVehicleRentalPacket.class,
+                OpenVehicleRentalPacket::encode,
+                OpenVehicleRentalPacket::decode,
+                OpenVehicleRentalPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(nextId++,
+                VehicleRentalPacket.class,
+                VehicleRentalPacket::encode,
+                VehicleRentalPacket::decode,
+                VehicleRentalPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
     }
 
     /** Sent when the player presses the ability key (default X = 記憶解放術
@@ -2180,6 +2204,146 @@ public class ModNetwork {
                             .BulletHoleRenderer.apply(packet.mode,
                                     packet.entries,
                                     packet.removeIds)));
+            ctx.setPacketHandled(true);
+        }
+    }
+
+    /** fix496: driver input for a GGO rental vehicle, sent
+     *  every client tick while driving. The server runs the
+     *  physics (VehicleEntity.setInput re-validates the
+     *  driver seat); jumpPressed is the Space press edge for
+     *  the mech-horse timing check. */
+    public static class VehicleInputPacket {
+        private final boolean forward;
+        private final boolean back;
+        private final boolean left;
+        private final boolean right;
+        private final boolean jump;
+        private final boolean jumpPressed;
+
+        public VehicleInputPacket(boolean forward, boolean back,
+                                  boolean left, boolean right,
+                                  boolean jump,
+                                  boolean jumpPressed) {
+            this.forward = forward;
+            this.back = back;
+            this.left = left;
+            this.right = right;
+            this.jump = jump;
+            this.jumpPressed = jumpPressed;
+        }
+
+        public static void encode(VehicleInputPacket packet,
+                                  FriendlyByteBuf buf) {
+            int bits = (packet.forward ? 1 : 0)
+                    | (packet.back ? 2 : 0)
+                    | (packet.left ? 4 : 0)
+                    | (packet.right ? 8 : 0)
+                    | (packet.jump ? 16 : 0)
+                    | (packet.jumpPressed ? 32 : 0);
+            buf.writeByte(bits);
+        }
+
+        public static VehicleInputPacket decode(FriendlyByteBuf buf) {
+            int bits = buf.readByte();
+            return new VehicleInputPacket(
+                    (bits & 1) != 0, (bits & 2) != 0,
+                    (bits & 4) != 0, (bits & 8) != 0,
+                    (bits & 16) != 0, (bits & 32) != 0);
+        }
+
+        public static void handle(VehicleInputPacket packet,
+                Supplier<NetworkEvent.Context> ctxSupplier) {
+            NetworkEvent.Context ctx = ctxSupplier.get();
+            ctx.enqueueWork(() -> {
+                ServerPlayer player = ctx.getSender();
+                if (player != null && player.getVehicle()
+                        instanceof com.example.saomod.entity
+                                .VehicleEntity vehicle) {
+                    vehicle.setInput(player, packet.forward,
+                            packet.back, packet.left, packet.right,
+                            packet.jump, packet.jumpPressed);
+                }
+            });
+            ctx.setPacketHandled(true);
+        }
+    }
+
+    /** fix496: server -> player, open the rental terminal. */
+    public static class OpenVehicleRentalPacket {
+        private final net.minecraft.core.BlockPos pos;
+        private final int credits;
+
+        public OpenVehicleRentalPacket(
+                net.minecraft.core.BlockPos pos, int credits) {
+            this.pos = pos;
+            this.credits = credits;
+        }
+
+        public static void encode(OpenVehicleRentalPacket packet,
+                                  FriendlyByteBuf buf) {
+            buf.writeBlockPos(packet.pos);
+            buf.writeVarInt(packet.credits);
+        }
+
+        public static OpenVehicleRentalPacket decode(
+                FriendlyByteBuf buf) {
+            return new OpenVehicleRentalPacket(buf.readBlockPos(),
+                    buf.readVarInt());
+        }
+
+        public static void handle(OpenVehicleRentalPacket packet,
+                Supplier<NetworkEvent.Context> ctxSupplier) {
+            NetworkEvent.Context ctx = ctxSupplier.get();
+            ctx.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(
+                    Dist.CLIENT,
+                    () -> () -> com.example.saomod.client
+                            .ClientPacketHandlers
+                            .openVehicleRental(packet.pos,
+                                    packet.credits)));
+            ctx.setPacketHandled(true);
+        }
+    }
+
+    /** fix496: client -> server rent (action 0, kind ordinal)
+     *  or return (action 1) at a rental terminal. */
+    public static class VehicleRentalPacket {
+        private final int action;
+        private final net.minecraft.core.BlockPos pos;
+        private final int kindOrdinal;
+
+        public VehicleRentalPacket(int action,
+                net.minecraft.core.BlockPos pos, int kindOrdinal) {
+            this.action = action;
+            this.pos = pos;
+            this.kindOrdinal = kindOrdinal;
+        }
+
+        public static void encode(VehicleRentalPacket packet,
+                                  FriendlyByteBuf buf) {
+            buf.writeVarInt(packet.action);
+            buf.writeBlockPos(packet.pos);
+            buf.writeVarInt(packet.kindOrdinal);
+        }
+
+        public static VehicleRentalPacket decode(
+                FriendlyByteBuf buf) {
+            return new VehicleRentalPacket(buf.readVarInt(),
+                    buf.readBlockPos(), buf.readVarInt());
+        }
+
+        public static void handle(VehicleRentalPacket packet,
+                Supplier<NetworkEvent.Context> ctxSupplier) {
+            NetworkEvent.Context ctx = ctxSupplier.get();
+            ctx.enqueueWork(() -> {
+                ServerPlayer player = ctx.getSender();
+                if (player != null) {
+                    com.example.saomod.ggo.VehicleRental
+                            .handleAction(player, packet.action,
+                                    packet.pos,
+                                    packet.kindOrdinal);
+                }
+            });
             ctx.setPacketHandled(true);
         }
     }

@@ -14,6 +14,7 @@ import com.example.saomod.entity.YuiEntity;
 import com.example.saomod.entity.ThrownWeaponEntity;
 import com.example.saomod.entity.UntouchableGunmanEntity;
 import com.example.saomod.entity.ArmedGroupEntity;
+import com.example.saomod.entity.VehicleEntity;
 import com.example.saomod.entity.RadiusBossEntity;
 import com.example.saomod.entity.RadiusBranchEntity;
 import com.example.saomod.entity.RadiusGreatTreeEntity;
@@ -437,6 +438,44 @@ public class ModEntities {
                                     MobCategory.MONSTER)
                             .sized(0.6F, 1.8F).clientTrackingRange(10)
                             .build("armed_group_member"));
+
+    /** fix496: GGO rental vehicles (buggy / bike / mech
+     *  horse). No natural spawn; rented at the Glocken
+     *  terminal, spawn eggs for testing. */
+    public static final RegistryObject<EntityType<VehicleEntity>>
+            GGO_BUGGY = ENTITIES.register("ggo_buggy", () ->
+                    EntityType.Builder.<VehicleEntity>of(
+                                    (type, level) -> new VehicleEntity(
+                                            type, level,
+                                            VehicleEntity.Kind.BUGGY),
+                                    MobCategory.MISC)
+                            .sized(1.9F, 1.7F)
+                            .clientTrackingRange(12)
+                            .updateInterval(2)
+                            .build("ggo_buggy"));
+    public static final RegistryObject<EntityType<VehicleEntity>>
+            GGO_BIKE = ENTITIES.register("ggo_bike", () ->
+                    EntityType.Builder.<VehicleEntity>of(
+                                    (type, level) -> new VehicleEntity(
+                                            type, level,
+                                            VehicleEntity.Kind.BIKE),
+                                    MobCategory.MISC)
+                            .sized(1.1F, 1.5F)
+                            .clientTrackingRange(12)
+                            .updateInterval(2)
+                            .build("ggo_bike"));
+    public static final RegistryObject<EntityType<VehicleEntity>>
+            GGO_MECH_HORSE = ENTITIES.register("ggo_mech_horse",
+                    () -> EntityType.Builder.<VehicleEntity>of(
+                                    (type, level) -> new VehicleEntity(
+                                            type, level,
+                                            VehicleEntity.Kind
+                                                    .MECH_HORSE),
+                                    MobCategory.MISC)
+                            .sized(1.3F, 2.3F)
+                            .clientTrackingRange(12)
+                            .updateInterval(2)
+                            .build("ggo_mech_horse"));
 
     private static RegistryObject<EntityType<SaoCharacterEntity>> registerCharacter(
             String id, SaoCharacterEntity.Kind kind) {
