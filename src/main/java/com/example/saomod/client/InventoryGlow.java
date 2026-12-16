@@ -37,6 +37,10 @@ import org.lwjgl.opengl.GL11;
  * RGB分離ゴーストと走査線、コンテナ画面の左上にシステム
  * エラーウィンドウ（CHEAT CODE / LIMITER FAIL / RUNAWAY RISK）、
  * ホットバー所持時は上部に小さいエラータグが出る。
+ * fix497: 夜空の剣だけ専用演出「星屑の夜空」（月なし）。
+ * スロット内が深い紺〜青紫の夜空になり、星雲が漂い、星が
+ * 瞬き、約6.4秒に1回流れ星が横切る。アイコン自体は不変で
+ * 背景の上に描き直す。ユニークには専用演出を付けない。
  */
 @Mod.EventBusSubscriber(modid = SaoMod.MOD_ID, value = Dist.CLIENT)
 public final class InventoryGlow {
@@ -108,7 +112,18 @@ public final class InventoryGlow {
             }
             ItemStack stack = slot.getItem();
             if (glows(stack)) {
-                drawGlow(g, stack, left + slot.x, top + slot.y);
+                int sx = left + slot.x;
+                int sy = top + slot.y;
+                // While carrying anything (incl. drag-split
+                // previews) or hovering, the night-sky backdrop
+                // must not cover tooltips / vanilla previews.
+                boolean hovered = !screen.getMenu().getCarried()
+                        .isEmpty()
+                        || (event.getMouseX() >= sx
+                        && event.getMouseX() < sx + 16
+                        && event.getMouseY() >= sy
+                        && event.getMouseY() < sy + 16);
+                drawGlow(g, stack, sx, sy, hovered);
             }
             if (isSaCore(stack)) {
                 saCore = true;
@@ -120,7 +135,7 @@ public final class InventoryGlow {
         ItemStack carried = screen.getMenu().getCarried();
         if (glows(carried)) {
             drawGlow(g, carried, event.getMouseX() - 8,
-                    event.getMouseY() - 8);
+                    event.getMouseY() - 8, false);
         }
         if (isSaCore(carried)) {
             saCore = true;
@@ -150,7 +165,7 @@ public final class InventoryGlow {
             ItemStack stack = mc.player.getInventory().getItem(i);
             if (glows(stack)) {
                 drawGlow(g, stack, width / 2 - 90 + i * 20 + 2,
-                        height - 19);
+                        height - 19, false);
             }
             if (isSaCore(stack)) {
                 saCore = true;
@@ -338,7 +353,13 @@ public final class InventoryGlow {
      *  small per-slot phase offset so a row of 神器 does not pulse
      *  in perfect lockstep. */
     private static void drawGlow(GuiGraphics g, ItemStack stack,
-                                 int x, int y) {
+                                 int x, int y, boolean hovered) {
+        // fix497: 夜空の剣は共通ハローではなく専用の夜空.
+        if (!stack.isEmpty()
+                && stack.is(ModItems.NIGHT_SKY_SWORD.get())) {
+            drawNightSky(g, stack, x, y, hovered);
+            return;
+        }
         int rgb = materialColor(stack);
         if (rgb == 0) {
             rgb = SwordGlowRenderer.colorFor(stack);
@@ -393,5 +414,157 @@ public final class InventoryGlow {
             }
         }
         RenderSystem.defaultBlendFunc();
+    }
+
+    // ---- fix497: 夜空の剣「星屑の夜空」（月なし） ----
+
+    /** Fixed star positions inside the 16x16 slot (x, y pairs),
+     *  composed so the diagonal blade stays readable. */
+    private static final int[] NIGHT_STARS = {
+            1, 2, 4, 0, 7, 3, 10, 1, 13, 2, 15, 5,
+            2, 6, 5, 8, 0, 10, 3, 12, 6, 14, 9, 11,
+            12, 8, 14, 13, 11, 15, 7, 6, 15, 0, 0, 14,
+            8, 15, 13, 5, 5, 4, 10, 13,
+    };
+
+    private static int lerpColor(int a, int b, double t) {
+        int r = (int) (((a >> 16) & 0xFF)
+                + (((b >> 16) & 0xFF) - ((a >> 16) & 0xFF)) * t);
+        int gr = (int) (((a >> 8) & 0xFF)
+                + (((b >> 8) & 0xFF) - ((a >> 8) & 0xFF)) * t);
+        int bl = (int) ((a & 0xFF) + ((b & 0xFF) - (a & 0xFF)) * t);
+        return (r << 16) | (gr << 8) | bl;
+    }
+
+    /** Soft additive nebula blob, clipped to the slot panel. */
+    private static void nebula(GuiGraphics g, int x, int y,
+                               double cx, double cy,
+                               double rx, double ry,
+                               int rgb, int maxAlpha) {
+        for (int dy = -(int) ry; dy <= (int) ry; dy++) {
+            double ny = dy / ry;
+            if (ny * ny >= 1.0) {
+                continue;
+            }
+            double half = rx * Math.sqrt(1.0 - ny * ny);
+            int py = y + (int) Math.round(cy) + dy;
+            if (py < y - 1 || py > y + 16) {
+                continue;
+            }
+            int x0 = Math.max(x - 1,
+                    x + (int) Math.round(cx - half));
+            int x1 = Math.min(x + 17,
+                    x + (int) Math.round(cx + half));
+            if (x1 <= x0) {
+                continue;
+            }
+            int alpha = (int) (maxAlpha * (1.0 - ny * ny));
+            if (alpha > 0) {
+                g.fill(x0, py, x1, py + 1, (alpha << 24) | rgb);
+            }
+        }
+    }
+
+    /** Night-sky backdrop for one 夜空の剣 slot at (x, y):
+     *  deep navy-to-violet gradient, drifting nebulae, twinkling
+     *  stars and a shooting star about every 6.4s. No moon.
+     *  The icon is redrawn unchanged on top, with its count /
+     *  durability decorations. While hovered the backdrop is
+     *  dimmed so the tooltip drawn under this overlay stays
+     *  readable. */
+    private static void drawNightSky(GuiGraphics g, ItemStack stack,
+                                     int x, int y, boolean hovered) {
+        long now = System.currentTimeMillis();
+        double t = now / 1000.0;
+        RenderSystem.enableBlend();
+        if (hovered) {
+            RenderSystem.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
+            nebula(g, x, y, 8.0, 8.0, 7.0, 5.0, 0x4A3FA8, 26);
+            for (int i = 0; i < NIGHT_STARS.length / 2; i++) {
+                double tw = 0.5 + 0.5 * Math.sin(
+                        t * (Math.PI * 2.0 / 3.2) + i * 1.71);
+                int alpha = (int) (50 + 90 * tw);
+                g.fill(x + NIGHT_STARS[i * 2],
+                        y + NIGHT_STARS[i * 2 + 1],
+                        x + NIGHT_STARS[i * 2] + 1,
+                        y + NIGHT_STARS[i * 2 + 1] + 1,
+                        (alpha << 24) | 0xBFE0FF);
+            }
+            RenderSystem.defaultBlendFunc();
+            return;
+        }
+        int panelAlpha = 244;
+        // Faint violet bleed 1px past the slot, no more.
+        g.fill(x - 2, y - 2, x + 18, y + 18,
+                (30 << 24) | 0x4A2E8A);
+        // Gradient panel covering the slot interior.
+        for (int row = 0; row < 18; row++) {
+            int rgb = lerpColor(0x0B1238, 0x200E42, row / 17.0);
+            g.fill(x - 1, y - 1 + row, x + 17, y + row,
+                    (panelAlpha << 24) | rgb);
+        }
+        // Drifting nebulae (additive, subtle).
+        RenderSystem.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
+        int nebAlpha = 42;
+        nebula(g, x, y, 4.5 + Math.sin(t * 0.35) * 1.2,
+                4.5 + Math.cos(t * 0.27) * 0.8, 6.5, 3.5,
+                0x6A3DF0, nebAlpha);
+        nebula(g, x, y, 11.5 + Math.cos(t * 0.30) * 1.1,
+                11.0 + Math.sin(t * 0.24) * 0.8, 6.0, 3.2,
+                0x1E7FA8, nebAlpha * 3 / 4);
+        nebula(g, x, y, 11.0 + Math.sin(t * 0.22 + 2.0),
+                2.5, 4.5, 2.4, 0x8A2E7A, nebAlpha / 2);
+        // Twinkling stars, each on its own ~3.2s cycle.
+        for (int i = 0; i < NIGHT_STARS.length / 2; i++) {
+            int sx = x + NIGHT_STARS[i * 2];
+            int sy = y + NIGHT_STARS[i * 2 + 1];
+            double tw = 0.5 + 0.5 * Math.sin(
+                    t * (Math.PI * 2.0 / 3.2) + i * 1.71);
+            int alpha = (int) (110 + 130 * tw);
+            int rgb = i % 5 == 3 ? 0xFFE9B8
+                    : (i % 3 == 1 ? 0xBFE0FF : 0xFFFFFF);
+            g.fill(sx, sy, sx + 1, sy + 1, (alpha << 24) | rgb);
+            // Brightest stars get a small cross sparkle.
+            if (i % 6 == 0 && tw > 0.82) {
+                int arm = (int) (150 * (tw - 0.82) / 0.18);
+                int col = (arm << 24) | rgb;
+                g.fill(sx - 1, sy, sx, sy + 1, col);
+                g.fill(sx + 1, sy, sx + 2, sy + 1, col);
+                g.fill(sx, sy - 1, sx + 1, sy, col);
+                g.fill(sx, sy + 1, sx + 1, sy + 2, col);
+            }
+        }
+        // Shooting star: 0.45s streak once per 6.4s cycle,
+        // phase-offset per slot so a row never fires together.
+        long cycle = Math.floorMod(now + (x * 977L + y * 613L),
+                6400L);
+        if (cycle < 450L) {
+            double p = cycle / 450.0;
+            double hx = 2.0 + p * 11.0;
+            double hy = 2.5 + p * 5.0;
+            for (int seg = 0; seg < 6; seg++) {
+                int px = x + (int) Math.round(hx - seg * 0.9);
+                int py = y + (int) Math.round(hy - seg * 0.42);
+                int alpha = (int) (230 * (1.0 - seg / 6.0)
+                        * Math.sin(Math.PI * Math.min(1.0, p * 1.15)));
+                if (alpha > 0 && px >= x && px < x + 16
+                        && py >= y && py < y + 16) {
+                    g.fill(px, py, px + 1, py + 1,
+                            (alpha << 24) | 0xEAF4FF);
+                }
+            }
+        }
+        RenderSystem.defaultBlendFunc();
+        // Indigo frame with brighter corners.
+        int frame = (190 << 24) | 0x4A3FA8;
+        g.fill(x - 1, y - 1, x + 17, y, frame);
+        g.fill(x - 1, y + 16, x + 17, y + 17, frame);
+        g.fill(x - 1, y - 1, x, y + 17, frame);
+        g.fill(x + 16, y - 1, x + 17, y + 17, frame);
+        // Icon itself unchanged, on top of the night sky.
+        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+        g.renderItem(stack, x, y);
+        g.renderItemDecorations(Minecraft.getInstance().font,
+                stack, x, y);
     }
 }
