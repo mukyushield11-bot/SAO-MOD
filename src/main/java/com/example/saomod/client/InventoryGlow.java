@@ -43,6 +43,8 @@ import org.lwjgl.opengl.GL11;
  * 背景の上に描き直す。ユニークには専用演出を付けない。
  * fix498: 青薔薇の剣は背景透過のまま右下だけ氷結反応。
  * 角から霜と氷結晶が育ち、凍った所だけきらきら光る。
+ * fix499: 熾焔弓はC案「火の粉だけ」。背景透過のまま
+ * 弓身に小さい炎と舞い上がる火の粉、弦は燃やさない。
  */
 @Mod.EventBusSubscriber(modid = SaoMod.MOD_ID, value = Dist.CLIENT)
 public final class InventoryGlow {
@@ -366,6 +368,12 @@ public final class InventoryGlow {
         if (!stack.isEmpty()
                 && stack.is(ModItems.BLUE_ROSE_SWORD.get())) {
             drawBlueRose(g, stack, x, y, hovered);
+            return;
+        }
+        // fix499: 熾焔弓は火の粉メイン（C案、背景透過）.
+        if (!stack.isEmpty()
+                && stack.is(ModItems.SCORCHING_FLAME_BOW.get())) {
+            drawScorchingFlameBow(g, stack, x, y, hovered);
             return;
         }
         int rgb = materialColor(stack);
@@ -700,6 +708,123 @@ public final class InventoryGlow {
         }
         RenderSystem.defaultBlendFunc();
         // Count / durability decorations back on top of the ice.
+        g.renderItemDecorations(Minecraft.getInstance().font,
+                stack, x, y);
+    }
+
+    // ---- fix499: 熾焔弓「火の粉だけ」（C案） ----
+
+    /** Bow-limb arc inside the 16x16 slot (x, y pairs), top
+     *  tip to bottom tip through the grip. The string (the
+     *  diagonal to the bottom-right) is not part of it and
+     *  never burns. */
+    private static final int[] BOW_ARC = {
+            15, 2, 13, 2, 11, 3, 9, 4, 7, 6, 5, 8, 4, 10, 3, 12, 2, 14,
+    };
+
+    /** Base flame-tongue height in px per arc point; the grip
+     *  burns a little taller than the tips. Option C keeps
+     *  these small: the embers are the main event. */
+    private static final double[] BOW_FLAME_H = {
+            1.6, 1.9, 2.2, 2.5, 2.9, 2.5, 2.2, 1.9, 1.7,
+    };
+
+    /** Embers-first burn for one 熾焔弓 slot at (x, y). No
+     *  backdrop panel: the slot stays transparent, small flame
+     *  tongues lick along the outside of the limb (deep red to
+     *  orange to yellow-white, ~1.6s flicker, phase-offset per
+     *  point and per slot) and embers rise off the limb,
+     *  drifting left as they cool from yellow-white to deep
+     *  red and fade. The icon itself is untouched. */
+    private static void drawScorchingFlameBow(GuiGraphics g,
+                                              ItemStack stack,
+                                              int x, int y,
+                                              boolean hovered) {
+        long now = System.currentTimeMillis();
+        double t = now / 1000.0;
+        double dim = hovered ? 0.45 : 1.0;
+        RenderSystem.enableBlend();
+        // Faint heat shimmer hugging the limb, additive.
+        RenderSystem.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
+        nebula(g, x, y, 5.0, 5.5, 5.5, 4.5, 0xFF5414,
+                (int) (15 * dim));
+        nebula(g, x, y, 11.5, 1.5, 3.4, 2.2, 0xFF6A1E,
+                (int) (11 * dim));
+        RenderSystem.defaultBlendFunc();
+        // Small flame tongues on the outside of the limb.
+        for (int i = 0; i < BOW_ARC.length / 2; i++) {
+            int bx = x + BOW_ARC[i * 2] - 2;
+            int by = y + BOW_ARC[i * 2 + 1] - 1;
+            double flick = 0.72 + 0.52 * (0.5 + 0.5 * Math.sin(
+                    t * (Math.PI * 2.0 / 1.6) * 1.7 + i * 2.33
+                            + (x * 31 + y * 17) % 628 / 100.0));
+            double h = BOW_FLAME_H[i] * flick;
+            int rows = Math.max(1, (int) Math.round(h));
+            // Tongues lean outward (up-left); the top tip leans
+            // right so it does not clip the slot corner.
+            int lean = i == 0 ? 1 : -1;
+            for (int row = 0; row < rows; row++) {
+                double f = rows == 1 ? 0.4
+                        : (double) row / (rows - 1);
+                int rgb = f < 0.34 ? 0xFFB234
+                        : (f < 0.72 ? 0xFF6816 : 0xC6220E);
+                int alpha = (int) ((235 - 55 * f) * dim);
+                int px = bx + (row >= 2 ? lean : 0);
+                int py = by - row;
+                g.fill(px, py, px + 1, py + 1,
+                        (alpha << 24) | rgb);
+                // Wider, deeper-red foot where the tongue
+                // leaves the limb.
+                if (row == 0) {
+                    int foot = (int) (105 * dim);
+                    g.fill(px - 1, py, px, py + 1,
+                            (foot << 24) | 0xC6220E);
+                    g.fill(px + 1, py, px + 2, py + 1,
+                            (foot << 24) | 0xFF6816);
+                }
+            }
+        }
+        // Embers: the main event. Each rises off a limb point
+        // on its own cycle, swaying and drifting left, cooling
+        // yellow-white -> orange -> deep red as it fades.
+        RenderSystem.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
+        for (int i = 0; i < 16; i++) {
+            int p = i % (BOW_ARC.length / 2);
+            double ox = BOW_ARC[p * 2] - 2
+                    + (rand(i, 11) % 3 - 1) * 0.6;
+            double oy = BOW_ARC[p * 2 + 1] - 2.0;
+            long dur = 1600L + (i * 137L) % 900L;
+            double prog = Math.floorMod(
+                    now + i * 613L + x * 977L + y * 613L, dur)
+                    / (double) dur;
+            double ex = ox - 1.6 * prog
+                    + Math.sin(prog * 9.0 + i * 2.3) * 0.55;
+            double ey = oy - 5.2 * prog;
+            if (ey < -2.0 || ex < -2.0) {
+                continue;
+            }
+            int alpha = (int) (235 * Math.pow(1.0 - prog, 1.15)
+                    * dim);
+            if (alpha <= 0) {
+                continue;
+            }
+            int rgb = prog < 0.35 ? 0xFFD66E
+                    : (prog < 0.72 ? 0xFF8C3C : 0xE84A1E);
+            int px = x + (int) Math.round(ex);
+            int py = y + (int) Math.round(ey);
+            g.fill(px, py, px + 1, py + 1, (alpha << 24) | rgb);
+            // Fresh embers sparkle with a faint cross.
+            if (prog < 0.25 && i % 3 == 0) {
+                int arm = alpha / 2;
+                int col = (arm << 24) | 0xFFECB4;
+                g.fill(px - 1, py, px, py + 1, col);
+                g.fill(px + 1, py, px + 2, py + 1, col);
+                g.fill(px, py - 1, px + 1, py, col);
+                g.fill(px, py + 1, px + 1, py + 2, col);
+            }
+        }
+        RenderSystem.defaultBlendFunc();
+        // Count / durability decorations back on top.
         g.renderItemDecorations(Minecraft.getInstance().font,
                 stack, x, y);
     }
