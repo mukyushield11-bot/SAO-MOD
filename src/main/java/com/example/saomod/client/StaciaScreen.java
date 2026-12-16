@@ -1104,7 +1104,10 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
                         "雷槌。鍛冶道具でありながら攻撃力14。殴ると30%で落雷（追加ダメージ6）。右2秒長押し=ソードスキル「雷槌撃」（雷を纏う重撃、当たった敵全員に落雷）";
                 case "smart_lance", "guard_lance" ->
                         "槍。右長押し=ソードスキル「フェイタル・スラスト」（踏み込み突き＋先端の衝撃波）";
-                case "cross_spear", "jumonji_yari" ->
+                case "cross_spear", "jumonji_yari",
+                        // fix486: ユニーク槍4種も槍扱い
+                        "gae_bolg", "spear_the_gungnir", "gae_jarg",
+                        "gae_bow" ->
                         "槍。右長押し=ソードスキル「ヘリカル・トワイス」（前進回転攻撃2連撃）";
                 case "guilty_thorn" ->
                         "剣。製作者：グリセルダ。右長押し=ソードスキル「リヴォーブ・アーツ」（回転前進3連撃→叩き付け）";
