@@ -2,6 +2,7 @@ package com.example.saomod.client;
 
 import com.example.saomod.menu.LisbethAnvilMenu;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
@@ -35,6 +36,51 @@ public class LisbethAnvilScreen extends AbstractContainerScreen<LisbethAnvilMenu
         inventoryLabelY = 124;
     }
 
+    // fix487: 強化×1 / ×10 buttons under the craft slots.
+    private Button enhanceOnce;
+    private Button enhanceTen;
+
+    @Override
+    protected void init() {
+        super.init();
+        enhanceOnce = addRenderableWidget(Button.builder(
+                        Component.literal("強化×1"),
+                        button -> clickEnhance(0))
+                .bounds(leftPos + 20, topPos + 144, 62, 16)
+                .build());
+        enhanceTen = addRenderableWidget(Button.builder(
+                        Component.literal("強化×10"),
+                        button -> clickEnhance(1))
+                .bounds(leftPos + 88, topPos + 144, 62, 16)
+                .build());
+        updateEnhanceButtons();
+    }
+
+    private void clickEnhance(int id) {
+        if (minecraft != null && minecraft.gameMode != null) {
+            minecraft.gameMode.handleInventoryButtonClick(
+                    menu.containerId, id);
+        }
+    }
+
+    private void updateEnhanceButtons() {
+        boolean ready = menu.enhanceState()
+                        == LisbethAnvilMenu.EnhanceState.READY
+                && !menu.isForging() && menu.hasHammer();
+        if (enhanceOnce != null) {
+            enhanceOnce.active = ready;
+        }
+        if (enhanceTen != null) {
+            enhanceTen.active = ready;
+        }
+    }
+
+    @Override
+    protected void containerTick() {
+        super.containerTick();
+        updateEnhanceButtons();
+    }
+
     @Override
     protected void renderBg(GuiGraphics g, float partialTick,
                             int mouseX, int mouseY) {
@@ -62,11 +108,45 @@ public class LisbethAnvilScreen extends AbstractContainerScreen<LisbethAnvilMenu
         // forging motion instead.
         g.drawString(font, Component.literal("SAO武器クラフトはこの鍛冶台で"),
                 20, 122, DIM, true);
-        g.drawString(font, Component.literal("スニーク+右クリックで回収"),
-                20, 134, DIM, true);
+        // fix487: enhancement info takes the guidance line when
+        // a crystal pair is on the anvil.
+        if (menu.enhanceState()
+                == LisbethAnvilMenu.EnhanceState.READY) {
+            g.drawString(font, Component.literal(
+                    "+" + menu.enhanceLevel() + " → 成功率"
+                            + menu.enhanceChancePercent() + "%"
+                            + (menu.smithingRank() > 0
+                                    ? "（鍛冶+" + menu.smithingRank()
+                                            * 2 + "%込み）"
+                                    : "")),
+                    20, 134, WARN, true);
+        } else if (menu.hasRecipe() && !menu.isForging()) {
+            g.drawString(font, Component.literal(
+                    "必要：" + menu.requiredStageName()
+                            + "（現在：" + menu.currentStageName() + "）"),
+                    20, 134, menu.canForge() ? DIM : WARN, true);
+        } else {
+            g.drawString(font,
+                    Component.literal("スニーク+右クリックで回収"),
+                    20, 134, DIM, true);
+        }
         Component status;
         if (menu.isForging()) {
             status = Component.literal("作成中…");
+        } else if (menu.enhanceState()
+                == LisbethAnvilMenu.EnhanceState.READY) {
+            status = Component.literal(menu.hasHammer()
+                    ? "失敗でも結晶は消える"
+                    : "ハンマーを持って強化");
+        } else if (menu.enhanceState()
+                == LisbethAnvilMenu.EnhanceState.FORBIDDEN) {
+            status = Component.literal("神器／銃は強化できない");
+        } else if (menu.enhanceState()
+                == LisbethAnvilMenu.EnhanceState.MAXED) {
+            status = Component.literal("すでに+100（上限）");
+        } else if (menu.enhanceState()
+                == LisbethAnvilMenu.EnhanceState.INELIGIBLE) {
+            status = Component.literal("このアイテムは強化できない");
         } else if (menu.hasRecipe() && !menu.canForge()) {
             // fix372: 鍛冶（制作）スキル不足。結果プレビューは
             // 見えるが、叩いても加工できない。
@@ -76,16 +156,10 @@ public class LisbethAnvilScreen extends AbstractContainerScreen<LisbethAnvilMenu
         } else {
             status = Component.literal("アイテムと素材を置く");
         }
-        g.drawString(font, status, 20, 154,
-                menu.hasRecipe() && !menu.isForging() ? WARN : DIM, true);
-        if (menu.hasRecipe() && !menu.isForging()) {
-            // fix372: 必要段階と現在の段階（マスタースミスは
-            // すべて使用可能なので現在表示がそのまま出る）。
-            g.drawString(font, Component.literal(
-                    "必要：" + menu.requiredStageName()
-                            + "（現在：" + menu.currentStageName() + "）"),
-                    20, 166, menu.canForge() ? DIM : WARN, true);
-        }
+        g.drawString(font, status, 20, 166,
+                (menu.hasRecipe() || menu.enhanceState()
+                        == LisbethAnvilMenu.EnhanceState.READY)
+                        && !menu.isForging() ? WARN : DIM, true);
         g.drawString(font, playerInventoryTitle,
                 inventoryLabelX, inventoryLabelY, DIM, true);
     }

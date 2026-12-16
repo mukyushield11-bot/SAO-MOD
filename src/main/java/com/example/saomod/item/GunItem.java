@@ -604,10 +604,11 @@ public class GunItem extends Item implements ChargeAbilityItem {
         return damage;
     }
 
-    /** fix171: damage with attachments + enhancement level. */
+    /** Damage with attachments. fix487: guns take no plus
+     *  enhancement (light blades are melee: their plus level
+     *  applies in ModEvents, not here). */
     public float gunDamage(ItemStack stack) {
-        float result = damage
-                * (1.0F + 0.05F * EquipmentData.enhanceLevel(stack));
+        float result = damage;
         if (EquipmentData.hasAttachment(stack, "suppressor")) {
             result *= 0.97F;
         }
@@ -679,10 +680,10 @@ public class GunItem extends Item implements ChargeAbilityItem {
         };
     }
 
-    /** fix171: reload duration with attachments + enhancement. */
+    /** Reload duration with attachments (fix487: no plus
+     *  enhancement on guns). */
     public int reloadTicks(ItemStack stack) {
-        float factor = 1.0F
-                - 0.015F * EquipmentData.enhanceLevel(stack);
+        float factor = 1.0F;
         if (EquipmentData.hasAttachment(stack, "quickdraw_magazine")) {
             factor *= 0.70F;
         }
@@ -711,10 +712,10 @@ public class GunItem extends Item implements ChargeAbilityItem {
         };
     }
 
-    /** fix171: recoil with attachments + enhancement (client kick). */
+    /** Recoil with attachments (client kick; fix487: no plus
+     *  enhancement on guns). */
     public float recoilDeg(ItemStack stack) {
-        float factor = (float) Math.pow(0.98,
-                EquipmentData.enhanceLevel(stack));
+        float factor = 1.0F;
         if (EquipmentData.hasAttachment(stack, "compensator")) {
             factor *= 0.70F;
         }
@@ -742,6 +743,13 @@ public class GunItem extends Item implements ChargeAbilityItem {
 
     private static void setMagazine(ItemStack stack, int rounds) {
         stack.getOrCreateTag().putInt("Magazine", Math.max(0, rounds));
+    }
+
+    /** fix487: light blades show the plus suffix in their
+     *  name; guns never do (plus reads 0 for them). */
+    @Override
+    public Component getName(ItemStack stack) {
+        return EquipmentData.withPlusName(stack, super.getName(stack));
     }
 
     @Override
@@ -801,12 +809,8 @@ public class GunItem extends Item implements ChargeAbilityItem {
                                 + "／光剣+オフハンドでX特殊モーション")
                         .withStyle(ChatFormatting.GOLD));
             }
-            int enhanceLevel = EquipmentData.enhanceLevel(stack);
-            if (enhanceLevel > 0) {
-                tooltip.add(Component.literal("強化 +" + enhanceLevel
-                        + "（威力 " + String.format("%.1f", gunDamage(stack))
-                        + "）"));
-            }
+            // fix487: guns show no plus value (old values are
+            // invalid); only light blades carry one, below.
             var attachments = EquipmentData.attachments(stack);
             if (!attachments.isEmpty()) {
                 StringBuilder line = new StringBuilder("アタッチメント: ");
@@ -820,6 +824,12 @@ public class GunItem extends Item implements ChargeAbilityItem {
                 tooltip.add(Component.literal(line.toString()));
             }
         } else {
+            // fix487: light blades are melee weapons and take a
+            // plus level like swords.
+            Component plus = EquipmentData.plusTooltipLine(stack);
+            if (plus != null) {
+                tooltip.add(plus);
+            }
             // fix331: solo light blade right-click = spin dive;
             // with an offhand pistol X runs the special motion.
             tooltip.add(Component.literal(
@@ -1345,9 +1355,7 @@ public class GunItem extends Item implements ChargeAbilityItem {
                     || sgPosture == ShotgunPosture.PRONE
                     ? 0.5F : 0.85F;
         }
-        // fix171 attachments + enhancement.
-        factor *= (float) Math.pow(0.98,
-                EquipmentData.enhanceLevel(stack));
+        // fix171 attachments (fix487: no plus enhancement).
         if (EquipmentData.hasAttachment(stack, "suppressor")) {
             factor *= 0.92F;
         }
@@ -1956,6 +1964,11 @@ public class GunItem extends Item implements ChargeAbilityItem {
      *  damage must go through a body part (head = full damage). */
     private static void hurtTarget(ServerPlayer player, LivingEntity target, float amount) {
         var source = player.serverLevel().damageSources().playerAttack(player);
+        // fix487: gun damage never takes a plus multiplier
+        // (a light blade in the main hand must not boost the
+        // offhand pistol in the 光剣+ピストル combo).
+        EquipmentData.suppressPlus(player.getUUID(), true);
+        try {
         if (target instanceof EnderDragon dragon) {
             boolean wasAlive = dragon.getHealth() > 0.0F;
             dragon.hurt(dragon.head, source, amount);
@@ -1967,6 +1980,9 @@ public class GunItem extends Item implements ChargeAbilityItem {
             }
         } else {
             target.hurt(source, amount);
+        }
+        } finally {
+            EquipmentData.suppressPlus(player.getUUID(), false);
         }
     }
 

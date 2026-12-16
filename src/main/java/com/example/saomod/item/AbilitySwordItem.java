@@ -1,6 +1,7 @@
 package com.example.saomod.item;
 
 import com.example.saomod.WeaponCategories;
+import com.example.saomod.equipment.EquipmentData;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.network.chat.Component;
@@ -51,10 +52,21 @@ public class AbilitySwordItem extends SwordItem implements ChargeAbilityItem {
         return chargeUseAnimation();
     }
 
+    /** fix487: "エリュシデータ +37" -- plus suffix in the name
+     *  (神器 read plus 0, so their names never change). */
+    @Override
+    public Component getName(ItemStack stack) {
+        return EquipmentData.withPlusName(stack, super.getName(stack));
+    }
+
     @Override
     public void appendHoverText(ItemStack stack, @Nullable Level level,
                                 List<Component> tooltip, TooltipFlag flag) {
         super.appendHoverText(stack, level, tooltip, flag);
+        Component plus = EquipmentData.plusTooltipLine(stack);
+        if (plus != null) {
+            tooltip.add(plus);
+        }
         // fix95: ユニークアイテム category line (gold).
         if (WeaponCategories.isUniqueItem(stack)) {
             tooltip.add(WeaponCategories.uniqueItemLine());

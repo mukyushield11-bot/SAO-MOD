@@ -5,12 +5,14 @@ import com.example.saomod.ModItems;
 import com.example.saomod.ModMenus;
 import com.example.saomod.ability.SkillTree;
 import com.example.saomod.block.LisbethAnvilBlockEntity;
+import com.example.saomod.equipment.EquipmentData;
 import com.example.saomod.item.HammerItem;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
@@ -132,6 +134,81 @@ public class LisbethAnvilMenu extends AbstractContainerMenu {
                 || SkillTree.craftStage(player) >= required.getAsInt();
     }
 
+    // ------------------------------------------------ fix487 enhance
+
+    /** What the two slots currently mean for plus enhancement. */
+    public enum EnhanceState {
+        /** No 強化結晶 + other-item pair on the anvil. */
+        NONE,
+        /** Weapon + crystal, ready to roll. */
+        READY,
+        /** Crystal pair, but the weapon is 神器 or a gun. */
+        FORBIDDEN,
+        /** Crystal pair, but this item cannot be enhanced. */
+        INELIGIBLE,
+        /** Weapon already at +100. */
+        MAXED
+    }
+
+    /** Slot holding the 強化結晶, or -1. */
+    public static int crystalSlot(ItemStack left, ItemStack right) {
+        if (left.is(ModItems.ENHANCE_CRYSTAL.get())) {
+            return LisbethAnvilBlockEntity.SLOT_LEFT;
+        }
+        if (right.is(ModItems.ENHANCE_CRYSTAL.get())) {
+            return LisbethAnvilBlockEntity.SLOT_RIGHT;
+        }
+        return -1;
+    }
+
+    public static EnhanceState enhanceState(ItemStack left,
+                                            ItemStack right) {
+        int crystal = crystalSlot(left, right);
+        if (crystal < 0) {
+            return EnhanceState.NONE;
+        }
+        ItemStack weapon = crystal
+                == LisbethAnvilBlockEntity.SLOT_LEFT ? right : left;
+        if (weapon.isEmpty()
+                || weapon.is(ModItems.ENHANCE_CRYSTAL.get())) {
+            return EnhanceState.NONE;
+        }
+        if (com.example.saomod.WeaponCategories.isShinki(weapon)
+                || (weapon.getItem()
+                        instanceof com.example.saomod.item.GunItem gun
+                        && gun.gunClass()
+                                != com.example.saomod.item.GunItem
+                                        .GunClass.LIGHTBLADE)) {
+            return EnhanceState.FORBIDDEN;
+        }
+        if (!EquipmentData.canEnhance(weapon)
+                || weapon.getCount() > 1) {
+            return EnhanceState.INELIGIBLE;
+        }
+        if (EquipmentData.enhanceLevel(weapon)
+                >= EquipmentData.MAX_ENHANCE) {
+            return EnhanceState.MAXED;
+        }
+        return EnhanceState.READY;
+    }
+
+    /** Success chance (%) for the pair on the anvil, for
+     *  {@code player} (鍛冶 rank included); -1 when not ready. */
+    public static int enhanceChancePercent(Player player,
+                                           ItemStack left,
+                                           ItemStack right) {
+        if (enhanceState(left, right) != EnhanceState.READY) {
+            return -1;
+        }
+        int crystal = crystalSlot(left, right);
+        ItemStack weapon = crystal
+                == LisbethAnvilBlockEntity.SLOT_LEFT ? right : left;
+        return EquipmentData.successChancePercent(
+                EquipmentData.enhanceLevel(weapon),
+                SkillTree.normalSkillRank(player,
+                        SkillTree.NormalSkill.SMITHING));
+    }
+
     private final LisbethAnvilBlockEntity anvil;
     private final Player player;
     private final SimpleContainer result = new SimpleContainer(1);
@@ -221,6 +298,23 @@ public class LisbethAnvilMenu extends AbstractContainerMenu {
                 anvil.getItem(LisbethAnvilBlockEntity.SLOT_LEFT),
                 anvil.getItem(LisbethAnvilBlockEntity.SLOT_RIGHT))
                 .orElse(ItemStack.EMPTY);
+        if (preview.isEmpty()
+                && enhanceState(
+                        anvil.getItem(
+                                LisbethAnvilBlockEntity.SLOT_LEFT),
+                        anvil.getItem(
+                                LisbethAnvilBlockEntity.SLOT_RIGHT))
+                        == EnhanceState.READY) {
+            // fix487: enhancement preview = the weapon itself
+            // (its name already carries the current + value).
+            int crystal = crystalSlot(
+                    anvil.getItem(LisbethAnvilBlockEntity.SLOT_LEFT),
+                    anvil.getItem(LisbethAnvilBlockEntity.SLOT_RIGHT));
+            preview = anvil.getItem(crystal
+                    == LisbethAnvilBlockEntity.SLOT_LEFT
+                    ? LisbethAnvilBlockEntity.SLOT_RIGHT
+                    : LisbethAnvilBlockEntity.SLOT_LEFT).copy();
+        }
         if (!ItemStack.matches(result.getItem(0), preview)) {
             result.setItem(0, preview);
         }
@@ -254,6 +348,61 @@ public class LisbethAnvilMenu extends AbstractContainerMenu {
 
     public boolean isForging() {
         return anvil.isForging() || anvil.forgeStage() > 0;
+    }
+
+    // fix487: screen-side enhancement state.
+    public EnhanceState enhanceState() {
+        return enhanceState(
+                anvil.getItem(LisbethAnvilBlockEntity.SLOT_LEFT),
+                anvil.getItem(LisbethAnvilBlockEntity.SLOT_RIGHT));
+    }
+
+    public int enhanceChancePercent() {
+        return enhanceChancePercent(player,
+                anvil.getItem(LisbethAnvilBlockEntity.SLOT_LEFT),
+                anvil.getItem(LisbethAnvilBlockEntity.SLOT_RIGHT));
+    }
+
+    /** Current plus level of the weapon on the anvil (-1 none). */
+    public int enhanceLevel() {
+        int crystal = crystalSlot(
+                anvil.getItem(LisbethAnvilBlockEntity.SLOT_LEFT),
+                anvil.getItem(LisbethAnvilBlockEntity.SLOT_RIGHT));
+        if (crystal < 0) {
+            return -1;
+        }
+        ItemStack weapon = anvil.getItem(crystal
+                == LisbethAnvilBlockEntity.SLOT_LEFT
+                ? LisbethAnvilBlockEntity.SLOT_RIGHT
+                : LisbethAnvilBlockEntity.SLOT_LEFT);
+        return weapon.isEmpty() ? -1
+                : EquipmentData.enhanceLevel(weapon);
+    }
+
+    /** 鍛冶 rank of the viewing player (success +2%/rank). */
+    public int smithingRank() {
+        return SkillTree.normalSkillRank(player,
+                SkillTree.NormalSkill.SMITHING);
+    }
+
+    public boolean hasHammer() {
+        return player.getMainHandItem().getItem()
+                        instanceof HammerItem
+                || player.getOffhandItem().getItem()
+                        instanceof HammerItem;
+    }
+
+    /** fix487: 強化×1 (id 0) / 強化×10 (id 1) buttons.
+     *  Server-validated: pair, hammer in hand, not forging. */
+    @Override
+    public boolean clickMenuButton(Player player, int id) {
+        if (!(player instanceof ServerPlayer serverPlayer)
+                || (id != 0 && id != 1)
+                || anvil.isForging()
+                || enhanceState() != EnhanceState.READY) {
+            return false;
+        }
+        return anvil.enhanceBatch(serverPlayer, id == 0 ? 1 : 10);
     }
 
     @Override

@@ -127,6 +127,23 @@ public class LisbethAnvilBlock extends AnvilBlock implements EntityBlock {
                                 + "）"), true);
             } else if (anvil.hasRecipe()) {
                 anvil.startForging(serverPlayer, hammerHand);
+            } else if (anvil.hasEnhancePair()) {
+                // fix487: weapon + 強化結晶 -- 3 strikes, then
+                // the success roll (crystal consumed either way).
+                anvil.startForging(serverPlayer, hammerHand,
+                        LisbethAnvilBlockEntity.ForgeMode.ENHANCE);
+            } else if (anvil.enhanceState()
+                    != LisbethAnvilMenu.EnhanceState.NONE) {
+                level.playSound(null, pos, SoundEvents.ANVIL_USE,
+                        SoundSource.BLOCKS, 0.4F, 0.6F);
+                player.displayClientMessage(Component.literal(
+                        switch (anvil.enhanceState()) {
+                            case FORBIDDEN ->
+                                    "神器／銃は強化できない";
+                            case MAXED -> "すでに+100（上限）";
+                            default ->
+                                    "このアイテムは強化できない";
+                        }), true);
             } else {
                 level.playSound(null, pos, SoundEvents.ANVIL_USE,
                         SoundSource.BLOCKS, 0.4F, 0.6F);
@@ -170,7 +187,25 @@ public class LisbethAnvilBlock extends AnvilBlock implements EntityBlock {
             level.playSound(null, pos, SoundEvents.ANVIL_PLACE,
                     SoundSource.BLOCKS, 0.35F, 1.5F);
             String placedMessage;
-            if (anvil.hasRecipe()) {
+            if (anvil.hasEnhancePair()) {
+                placedMessage = "ハンマーで右クリックして強化（成功率"
+                        + LisbethAnvilMenu.enhanceChancePercent(
+                                serverPlayer,
+                                anvil.getItem(
+                                        LisbethAnvilBlockEntity
+                                                .SLOT_LEFT),
+                                anvil.getItem(
+                                        LisbethAnvilBlockEntity
+                                                .SLOT_RIGHT))
+                        + "%、失敗でも結晶は消える）";
+            } else if (anvil.enhanceState()
+                    != LisbethAnvilMenu.EnhanceState.NONE) {
+                placedMessage = switch (anvil.enhanceState()) {
+                    case FORBIDDEN -> "神器／銃は強化できない";
+                    case MAXED -> "すでに+100（上限）";
+                    default -> "このアイテムは強化できない";
+                };
+            } else if (anvil.hasRecipe()) {
                 // fix372: 置いた時点で必要段階と可否を知らせる。
                 int required = LisbethAnvilMenu.requiredStage(
                         anvil.getItem(LisbethAnvilBlockEntity.SLOT_LEFT),

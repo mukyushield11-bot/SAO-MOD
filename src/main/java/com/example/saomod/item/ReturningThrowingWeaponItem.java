@@ -1,6 +1,7 @@
 package com.example.saomod.item;
 
 import com.example.saomod.WeaponCategories;
+import com.example.saomod.equipment.EquipmentData;
 import com.example.saomod.ability.DualWield;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -95,10 +96,21 @@ public class ReturningThrowingWeaponItem extends SwordItem
         return throwUseAnimation();
     }
 
+    /** fix487: plus suffix in the name (雙翼刃 is 神器 and
+     *  reads plus 0, so its name never changes). */
+    @Override
+    public Component getName(ItemStack stack) {
+        return EquipmentData.withPlusName(stack, super.getName(stack));
+    }
+
     @Override
     public void appendHoverText(ItemStack stack, @Nullable Level level,
                                 List<Component> tooltip, TooltipFlag flag) {
         super.appendHoverText(stack, level, tooltip, flag);
+        Component plus = EquipmentData.plusTooltipLine(stack);
+        if (plus != null) {
+            tooltip.add(plus);
+        }
         // fix134: gold ユニークアイテム line (ヴァリアブル・シックル).
         if (WeaponCategories.isUniqueItem(stack)) {
             tooltip.add(WeaponCategories.uniqueItemLine());

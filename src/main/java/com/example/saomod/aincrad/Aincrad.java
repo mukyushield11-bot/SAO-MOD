@@ -11596,6 +11596,10 @@ public class Aincrad {
         if (floor >= 50 && random.nextFloat() < 0.2F) {
             loot.add(new ItemStack(ModItems.SA_CORE.get()));
         }
+        // fix487: 強化結晶 (plus enhancement material, rate
+        // provisional): 1-3 per dungeon chest.
+        loot.add(new ItemStack(ModItems.ENHANCE_CRYSTAL.get(),
+                1 + random.nextInt(3)));
         java.util.Collections.shuffle(loot, random);
         for (ItemStack stack : loot) {
             int slot = random.nextInt(27);

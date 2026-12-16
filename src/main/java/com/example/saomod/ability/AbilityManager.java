@@ -15,6 +15,7 @@ import com.example.saomod.item.ReturningThrowingWeaponItem;
 import com.example.saomod.item.SilvaryEternityItem;
 import com.example.saomod.ModSaopItems;
 import com.example.saomod.WeaponCategories;
+import com.example.saomod.equipment.EquipmentData;
 import com.example.saomod.entity.ThrownWeaponEntity;
 import com.example.saomod.network.ModNetwork;
 import com.example.saomod.SaoMod;
@@ -1356,10 +1357,20 @@ public class AbilityManager {
         player.swing(hand, true);
         player.resetAttackStrengthTicker();
         var source = player.serverLevel().damageSources().playerAttack(player);
-        boolean hurt = part != null
-                ? target instanceof EnderDragon dragon
-                        && dragon.hurt(part, source, damage)
-                : target.hurt(source, damage);
+        // fix487: dual-wield hits alternate hands, so apply the
+        // striking hand's plus multiplier here and suppress the
+        // main-hand multiplier in ModEvents for this hurt.
+        damage *= EquipmentData.damageMultiplier(stack);
+        EquipmentData.suppressPlus(player.getUUID(), true);
+        boolean hurt;
+        try {
+            hurt = part != null
+                    ? target instanceof EnderDragon dragon
+                            && dragon.hurt(part, source, damage)
+                    : target.hurt(source, damage);
+        } finally {
+            EquipmentData.suppressPlus(player.getUUID(), false);
+        }
         if (!hurt) {
             sound(player, SoundEvents.PLAYER_ATTACK_NODAMAGE, 1.0F, 1.0F);
             return;

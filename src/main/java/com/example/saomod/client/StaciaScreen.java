@@ -398,7 +398,9 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
             return 0;
         }
         return classValue(stack) + stack.getEnchantmentTags().size() * 2
-                + EquipmentData.enhanceLevel(stack);
+                // fix487: plus level counts at most +10 here so
+                // +100 does not swamp the object level.
+                + Math.min(10, EquipmentData.enhanceLevel(stack));
     }
 
     /** Deterministic pseudo unit id from the registry name. */
@@ -1157,7 +1159,8 @@ public class StaciaScreen extends AbstractContainerScreen<StaciaMenu> {
         if (enhanceLevel > 0) {
             lines.add(Component.literal("強化 +" + enhanceLevel
                     + " / +" + EquipmentData.MAX_ENHANCE
-                    + "（総督府の強化施設で強化）"));
+                    + "（攻撃力 +" + enhanceLevel
+                    + "%、リズベットの鍛冶台で強化）"));
         }
         if (EquipmentData.isAttachableGun(stack)) {
             var installed = EquipmentData.attachments(stack);

@@ -4,6 +4,7 @@ import com.example.saomod.item.AbilityBowItem;
 import com.example.saomod.item.AbilitySwordItem;
 import com.example.saomod.item.BlueRoseSwordItem;
 import com.example.saomod.item.CrystalItem;
+import com.example.saomod.item.EnhanceCrystalItem;
 import com.example.saomod.item.FamiliarHeartItem;
 import com.example.saomod.item.PneumaFlowerItem;
 import com.example.saomod.item.FlameBowItem;
@@ -148,6 +149,12 @@ public class ModItems {
                     () -> new CrystalItem(new Item.Properties()
                             .stacksTo(16).rarity(Rarity.UNCOMMON),
                             CrystalItem.Kind.ANTIDOTE));
+    // fix487: 強化結晶 (weapon plus enhancement material, one
+    // per attempt at リズベットの鍛冶台, success or failure).
+    public static final RegistryObject<Item> ENHANCE_CRYSTAL =
+            ITEMS.register("enhance_crystal",
+                    () -> new EnhanceCrystalItem(new Item.Properties()
+                            .rarity(Rarity.UNCOMMON)));
     // fix435: プネウマの花 (47層思い出の丘の石碑、1日1個) と
     // ○○の心 (死んだ使い魔。フローラ使用後1分以内に使うと蘇生)。
     public static final RegistryObject<Item> PNEUMA_FLOWER =

@@ -151,6 +151,8 @@ public class ModCreativeTabs {
                         output.accept(ModItems.TRANSFER_CRYSTAL.get());
                         output.accept(ModItems.HEALING_CRYSTAL.get());
                         output.accept(ModItems.ANTIDOTE_CRYSTAL.get());
+                        // fix487: 強化結晶 (プラス値強化の素材).
+                        output.accept(ModItems.ENHANCE_CRYSTAL.get());
                         output.accept(ModItems.PNEUMA_FLOWER.get());
                         output.accept(ModItems.FAMILIAR_HEART.get());
                         output.accept(ModBossItems.TRANSFER_CRYSTAL_100.get());

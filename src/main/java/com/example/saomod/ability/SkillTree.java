@@ -293,6 +293,7 @@ public final class SkillTree {
                 "効率強化"),
         SMITHING("smithing", "鍛冶", "制作",
                 "リズベットの鍛冶台でハンマーが減らないことがある"
+                        + "／武器強化の成功率+2%/ランク（常時）"
                         + "／Bキー: 耐久力バフ（両手の道具）",
                 "耐久力"),
         ACROBATICS("acrobatics", "軽業", "戦闘",

@@ -1,7 +1,9 @@
 package com.example.saomod.block;
 
 import com.example.saomod.ModBlockEntities;
+import com.example.saomod.ModItems;
 import com.example.saomod.ability.SkillTree;
+import com.example.saomod.equipment.EquipmentData;
 import com.example.saomod.item.HammerItem;
 import com.example.saomod.menu.LisbethAnvilMenu;
 import java.util.UUID;
@@ -55,6 +57,11 @@ public class LisbethAnvilBlockEntity extends BlockEntity implements Container {
     private final NonNullList<ItemStack> items =
             NonNullList.withSize(2, ItemStack.EMPTY);
 
+    /** fix487: what the 3-strike motion is doing. */
+    public enum ForgeMode { CRAFT, ENHANCE }
+
+    private ForgeMode forgeMode = ForgeMode.CRAFT;
+
     /** -1 = idle; otherwise ticks since the forging motion began. */
     private int forgeTicks = -1;
     /** Strikes already landed (0-3); synced for the renderer. */
@@ -81,6 +88,31 @@ public class LisbethAnvilBlockEntity extends BlockEntity implements Container {
                 items.get(SLOT_LEFT), items.get(SLOT_RIGHT)).isPresent();
     }
 
+    /** fix487: weapon + 強化結晶 ready to roll. */
+    public boolean hasEnhancePair() {
+        return LisbethAnvilMenu.enhanceState(
+                items.get(SLOT_LEFT), items.get(SLOT_RIGHT))
+                == LisbethAnvilMenu.EnhanceState.READY;
+    }
+
+    public LisbethAnvilMenu.EnhanceState enhanceState() {
+        return LisbethAnvilMenu.enhanceState(
+                items.get(SLOT_LEFT), items.get(SLOT_RIGHT));
+    }
+
+    private ItemStack enhanceWeapon() {
+        int crystal = LisbethAnvilMenu.crystalSlot(
+                items.get(SLOT_LEFT), items.get(SLOT_RIGHT));
+        return crystal < 0 ? ItemStack.EMPTY : items.get(
+                crystal == SLOT_LEFT ? SLOT_RIGHT : SLOT_LEFT);
+    }
+
+    private ItemStack enhanceCrystal() {
+        int crystal = LisbethAnvilMenu.crystalSlot(
+                items.get(SLOT_LEFT), items.get(SLOT_RIGHT));
+        return crystal < 0 ? ItemStack.EMPTY : items.get(crystal);
+    }
+
     /** First empty material slot, or -1 when both are filled. */
     public int emptySlot() {
         if (items.get(SLOT_LEFT).isEmpty()) {
@@ -97,8 +129,14 @@ public class LisbethAnvilBlockEntity extends BlockEntity implements Container {
      * already checked the recipe and the hammer in hand.
      */
     public void startForging(ServerPlayer striker, InteractionHand hand) {
+        startForging(striker, hand, ForgeMode.CRAFT);
+    }
+
+    public void startForging(ServerPlayer striker,
+                             InteractionHand hand, ForgeMode mode) {
         forgeTicks = 0;
         forgeStage = 0;
+        forgeMode = mode;
         strikerId = striker.getUUID();
         strikerHand = hand;
         setChanged();
@@ -123,7 +161,8 @@ public class LisbethAnvilBlockEntity extends BlockEntity implements Container {
         if (!anvil.isForging()) {
             // Idle sparkle over a valid pair, so a ready-to-forge
             // anvil reads at a glance.
-            if (anvil.hasRecipe() && level.getGameTime() % 16 == 0) {
+            if ((anvil.hasRecipe() || anvil.hasEnhancePair())
+                    && level.getGameTime() % 16 == 0) {
                 serverLevel.sendParticles(ParticleTypes.ENCHANT,
                         pos.getX() + 0.5, pos.getY() + 1.25, pos.getZ() + 0.5,
                         3, 0.3, 0.1, 0.3, 0.02);
@@ -141,10 +180,13 @@ public class LisbethAnvilBlockEntity extends BlockEntity implements Container {
                         instanceof HammerItem;
         // fix372: 加工可否（制作段階／マスタースミス）も
         // 毎tick再検証する。途中で条件を失えば消費なしで中断。
-        if (!strikerOk || !anvil.hasRecipe()
-                || !LisbethAnvilMenu.canForge(striker,
-                        anvil.items.get(SLOT_LEFT),
-                        anvil.items.get(SLOT_RIGHT))) {
+        boolean pairOk = anvil.forgeMode == ForgeMode.ENHANCE
+                ? anvil.hasEnhancePair()
+                : anvil.hasRecipe()
+                        && LisbethAnvilMenu.canForge(striker,
+                                anvil.items.get(SLOT_LEFT),
+                                anvil.items.get(SLOT_RIGHT));
+        if (!strikerOk || !pairOk) {
             anvil.cancelForging(striker);
             return;
         }
@@ -154,7 +196,11 @@ public class LisbethAnvilBlockEntity extends BlockEntity implements Container {
         }
         anvil.forgeTicks++;
         if (anvil.forgeTicks > FORGE_TICKS) {
-            anvil.finishForging(serverLevel, pos, striker);
+            if (anvil.forgeMode == ForgeMode.ENHANCE) {
+                anvil.finishEnhancing(serverLevel, pos, striker);
+            } else {
+                anvil.finishForging(serverLevel, pos, striker);
+            }
         }
     }
 
@@ -196,20 +242,7 @@ public class LisbethAnvilBlockEntity extends BlockEntity implements Container {
         if (items.get(SLOT_RIGHT).isEmpty()) {
             items.set(SLOT_RIGHT, ItemStack.EMPTY);
         }
-        // Hammer wear: 1 durability per craft, creative exempt,
-        // 鍛冶 skill sometimes spares it (same rule as fix131/201).
-        ItemStack hammer = striker.getItemInHand(strikerHand);
-        if (!striker.isCreative()
-                && hammer.getItem() instanceof HammerItem
-                && !(SkillTree.normalSkillRank(striker,
-                        SkillTree.NormalSkill.SMITHING) > 0
-                        && striker.getRandom().nextFloat()
-                                < SkillTree.normalSkillRank(striker,
-                                        SkillTree.NormalSkill.SMITHING)
-                                        * 0.08F)) {
-            hammer.hurtAndBreak(1, striker,
-                    p -> p.broadcastBreakEvent(strikerHand));
-        }
+        wearHammer(striker, strikerHand);
         ItemEntity drop = new ItemEntity(level,
                 pos.getX() + 0.5, pos.getY() + 1.15, pos.getZ() + 0.5,
                 result.copy());
@@ -231,6 +264,164 @@ public class LisbethAnvilBlockEntity extends BlockEntity implements Container {
         striker.displayClientMessage(Component.literal("作成成功！ ")
                 .append(result.getHoverName()), true);
         setChanged();
+    }
+
+    /** Hammer wear: 1 durability, creative exempt, 鍛冶 skill
+     *  sometimes spares it (same rule as fix131/201). */
+    private static void wearHammer(ServerPlayer striker,
+                                   InteractionHand hand) {
+        ItemStack hammer = striker.getItemInHand(hand);
+        int rank = SkillTree.normalSkillRank(striker,
+                SkillTree.NormalSkill.SMITHING);
+        if (!striker.isCreative()
+                && hammer.getItem() instanceof HammerItem
+                && !(rank > 0
+                        && striker.getRandom().nextFloat()
+                                < rank * 0.08F)) {
+            hammer.hurtAndBreak(1, striker,
+                    p -> p.broadcastBreakEvent(hand));
+        }
+    }
+
+    /** fix487: 3 strikes done on a weapon + 強化結晶 pair. */
+    private void finishEnhancing(ServerLevel level, BlockPos pos,
+                                 ServerPlayer striker) {
+        forgeTicks = -1;
+        forgeStage = 0;
+        strikerId = null;
+        if (!hasEnhancePair()) {
+            setChanged();
+            return;
+        }
+        wearHammer(striker, strikerHand);
+        rollEnhance(level, pos, striker, false);
+        setChanged();
+    }
+
+    /**
+     * fix487: 強化×1 / ×10 from the UI buttons. Hammer must be
+     * in either hand (wears once per button press); each attempt
+     * consumes one 強化結晶 from the anvil, success or failure,
+     * until the count, the crystals or +100 runs out.
+     */
+    public boolean enhanceBatch(ServerPlayer player, int count) {
+        if (!(level instanceof ServerLevel serverLevel)
+                || isForging() || !hasEnhancePair()) {
+            return false;
+        }
+        InteractionHand hammerHand =
+                player.getMainHandItem().getItem()
+                                instanceof HammerItem
+                        ? InteractionHand.MAIN_HAND
+                        : player.getOffhandItem().getItem()
+                                        instanceof HammerItem
+                                ? InteractionHand.OFF_HAND : null;
+        if (hammerHand == null) {
+            player.displayClientMessage(Component.literal(
+                    "ハンマーを持って強化する"), true);
+            return false;
+        }
+        int before = EquipmentData.enhanceLevel(enhanceWeapon());
+        int successes = 0;
+        int attempts = 0;
+        while (attempts < count && hasEnhancePair()) {
+            attempts++;
+            if (rollEnhance(serverLevel, worldPosition, player,
+                    count > 1)) {
+                successes++;
+            }
+        }
+        if (attempts == 0) {
+            return false;
+        }
+        wearHammer(player, hammerHand);
+        int after = EquipmentData.enhanceLevel(enhanceWeapon());
+        if (count > 1) {
+            player.displayClientMessage(Component.literal(
+                    "強化×" + attempts + "：成功" + successes
+                            + " 失敗" + (attempts - successes)
+                            + "（+" + before + " → +" + after + "）"),
+                    true);
+        }
+        setChanged();
+        return true;
+    }
+
+    /**
+     * One enhancement roll (server). Consumes one crystal
+     * (creative exempt, like item placement), then success
+     * raises the plus level with a glowing burst over the
+     * weapon, failure leaves the level untouched under black
+     * smoke. No pity bonus either way.
+     *
+     * @return true on success
+     */
+    private boolean rollEnhance(ServerLevel level, BlockPos pos,
+                                ServerPlayer player, boolean batch) {
+        ItemStack weapon = enhanceWeapon();
+        ItemStack crystal = enhanceCrystal();
+        int level0 = EquipmentData.enhanceLevel(weapon);
+        int chance = EquipmentData.successChancePercent(level0,
+                SkillTree.normalSkillRank(player,
+                        SkillTree.NormalSkill.SMITHING));
+        if (!player.isCreative()) {
+            crystal.shrink(1);
+            if (crystal.isEmpty()) {
+                int slot = LisbethAnvilMenu.crystalSlot(
+                        items.get(SLOT_LEFT), items.get(SLOT_RIGHT));
+                if (slot >= 0) {
+                    items.set(slot, ItemStack.EMPTY);
+                }
+            }
+        }
+        boolean success = player.getRandom().nextInt(100) < chance;
+        double x = pos.getX() + 0.5;
+        double y = pos.getY() + 1.2;
+        double z = pos.getZ() + 0.5;
+        if (success) {
+            EquipmentData.setEnhanceLevel(weapon, level0 + 1);
+            // The weapon itself glows: light motes + enchant
+            // glyphs bursting off the blade on the anvil.
+            level.sendParticles(ParticleTypes.END_ROD, x, y, z,
+                    batch ? 10 : 26, 0.35, 0.25, 0.35, 0.06);
+            level.sendParticles(ParticleTypes.ENCHANT, x, y, z,
+                    batch ? 8 : 18, 0.4, 0.3, 0.4, 0.05);
+            level.sendParticles(ParticleTypes.HAPPY_VILLAGER,
+                    x, y + 0.15, z, batch ? 4 : 10,
+                    0.35, 0.2, 0.35, 0.02);
+            level.playSound(null, pos, SoundEvents.ANVIL_USE,
+                    SoundSource.BLOCKS, 0.9F, 1.45F);
+            level.playSound(null, pos,
+                    SoundEvents.EXPERIENCE_ORB_PICKUP,
+                    SoundSource.BLOCKS, 0.7F, 1.3F);
+            if (!batch) {
+                player.displayClientMessage(Component.literal(
+                        "強化成功！ ").append(weapon.getHoverName())
+                        .append(Component.literal(
+                                "（成功率" + chance + "%）")), true);
+            }
+        } else {
+            // Failure: black smoke, dull clang, crystal gone,
+            // plus level unchanged.
+            level.sendParticles(ParticleTypes.LARGE_SMOKE, x, y, z,
+                    batch ? 8 : 20, 0.3, 0.2, 0.3, 0.02);
+            level.sendParticles(ParticleTypes.SMOKE, x, y, z,
+                    batch ? 6 : 14, 0.35, 0.25, 0.35, 0.01);
+            level.sendParticles(ParticleTypes.ASH, x, y + 0.1, z,
+                    batch ? 6 : 12, 0.35, 0.2, 0.35, 0.01);
+            level.playSound(null, pos, SoundEvents.ANVIL_LAND,
+                    SoundSource.BLOCKS, 0.7F, 0.55F);
+            level.playSound(null, pos,
+                    SoundEvents.FIRE_EXTINGUISH,
+                    SoundSource.BLOCKS, 0.5F, 0.8F);
+            if (!batch) {
+                player.displayClientMessage(Component.literal(
+                        "強化失敗… 強化結晶が消えた（+"
+                                + level0 + "のまま、成功率"
+                                + chance + "%）"), true);
+            }
+        }
+        return success;
     }
 
     // --- Container (the menu's two material slots) ---

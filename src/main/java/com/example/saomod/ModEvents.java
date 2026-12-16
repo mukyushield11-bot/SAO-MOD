@@ -1,14 +1,21 @@
 package com.example.saomod;
 
+import com.example.saomod.entity.ThrownWeaponEntity;
 import com.example.saomod.item.BlueRoseSwordItem;
 import com.example.saomod.equipment.EquipmentData;
 import com.example.saomod.item.GunItem;
 import com.example.saomod.item.RedRoseSwordItem;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraftforge.event.entity.living.LivingDropsEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -74,30 +81,32 @@ public class ModEvents {
         if (event.getEntity().level().isClientSide) {
             return;
         }
-        // fix171: enhancement level of non-gun equipment. Guns apply
-        // their own bonus in GunItem (hitscan), so they are excluded
-        // here to avoid double-counting.
+        // fix487: weapon plus level, attack +1% per level
+        // (+100 = x2.0). The weapon is the thrown stack for a
+        // returning throwing weapon, otherwise the main hand
+        // (melee / sword skills / light-blade spin dive). Guns
+        // and 神器 read plus 0 in EquipmentData, armour/shield
+        // plus values are invalidated, and GunItem suppresses
+        // the multiplier for its own shots so a light blade in
+        // the main hand never boosts the offhand pistol.
         float amount = event.getAmount();
+        // Only direct weapon hits count: melee / sword skills
+        // (direct entity = the player) and returning throwing
+        // weapons (direct entity = the thrown stack). Arrows,
+        // explosions and other player-attributed damage never
+        // inherit the held weapon's plus level (Codex review).
         if (event.getSource().getEntity() instanceof Player attacker
-                && !(attacker.getMainHandItem().getItem()
-                        instanceof GunItem)) {
-            int level = EquipmentData.enhanceLevel(
-                    attacker.getMainHandItem());
-            if (level > 0) {
-                amount *= 1.0F + 0.04F * level;
-            }
-        }
-        if (event.getEntity() instanceof Player victim) {
-            int armorLevels = 0;
-            for (EquipmentSlot slot : new EquipmentSlot[] {
-                    EquipmentSlot.HEAD, EquipmentSlot.CHEST,
-                    EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
-                armorLevels += EquipmentData.enhanceLevel(
-                        victim.getItemBySlot(slot));
-            }
-            if (armorLevels > 0) {
-                amount *= Math.max(0.60F, 1.0F - 0.01F * armorLevels);
-            }
+                && !EquipmentData.isPlusSuppressed(
+                        attacker.getUUID())
+                && (event.getSource().getDirectEntity() == attacker
+                        || event.getSource().getDirectEntity()
+                                instanceof ThrownWeaponEntity)) {
+            ItemStack weapon =
+                    event.getSource().getDirectEntity()
+                                    instanceof ThrownWeaponEntity thrown
+                            ? thrown.getItemStack()
+                            : attacker.getMainHandItem();
+            amount *= EquipmentData.damageMultiplier(weapon);
         }
         event.setAmount(amount);
         if (amount <= 0) {
@@ -111,6 +120,46 @@ public class ModEvents {
         if (event.getEntity() instanceof Player victim) {
             addCounter(victim, amount);
         }
+    }
+
+    /**
+     * fix487: 強化結晶 drops (rates provisional). SAO monsters
+     * killed by a player drop 1 at 10% (+2% per Looting level);
+     * boss-class (max HP 500+) always drop 3-5. Dungeon chests
+     * also carry them (Aincrad.fillDungeonChest).
+     */
+    @SubscribeEvent
+    public static void onLivingDrops(LivingDropsEvent event) {
+        if (event.getEntity().level().isClientSide
+                || !(event.getSource().getEntity()
+                        instanceof Player killer)) {
+            return;
+        }
+        ResourceLocation id = ForgeRegistries.ENTITY_TYPES.getKey(
+                event.getEntity().getType());
+        if (id == null || !SaoMod.MOD_ID.equals(id.getNamespace())
+                || event.getEntity().getType().getCategory()
+                        != MobCategory.MONSTER) {
+            return;
+        }
+        int count;
+        if (event.getEntity().getMaxHealth() >= 500.0F) {
+            count = 3 + event.getEntity().getRandom().nextInt(3);
+        } else {
+            int looting = EnchantmentHelper.getItemEnchantmentLevel(
+                    Enchantments.MOB_LOOTING,
+                    killer.getMainHandItem());
+            float chance = 0.10F + 0.02F * looting;
+            if (event.getEntity().getRandom().nextFloat() >= chance) {
+                return;
+            }
+            count = 1;
+        }
+        event.getDrops().add(new ItemEntity(
+                event.getEntity().level(),
+                event.getEntity().getX(), event.getEntity().getY(),
+                event.getEntity().getZ(),
+                new ItemStack(ModItems.ENHANCE_CRYSTAL.get(), count)));
     }
 
     private static void addCounter(Player player, float amount) {
