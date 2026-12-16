@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "saomod:two_tier_weapon_rack"
+        }
+      ],
+      "conditions": [
+        {
+          "type": "minecraft:survives_explosion"
+        }
+      ]
+    }
+  ]
+}

@@ -4,6 +4,11 @@
     "saomod:lisbeth_furnace",
     "saomod:lisbeth_anvil",
     "saomod:lisbeth_forge_table",
-    "saomod:lisbeth_forge_furnace"
+    "saomod:lisbeth_forge_furnace",
+    "saomod:weapon_pedestal",
+    "saomod:rotating_weapon_pedestal",
+    "saomod:vertical_weapon_stand",
+    "saomod:glass_showcase_vertical",
+    "saomod:glass_showcase_cube"
   ]
 }

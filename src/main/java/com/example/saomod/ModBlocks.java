@@ -6,10 +6,12 @@ import com.example.saomod.block.FlagOfValorBlock;
 import com.example.saomod.block.GgoWorkbenchBlock;
 import com.example.saomod.block.LisbethAnvilBlock;
 import com.example.saomod.block.LisbethFurnaceBlock;
+import com.example.saomod.block.WeaponDisplayBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.PushReaction;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
@@ -168,6 +170,75 @@ public class ModBlocks {
                             .copy(Blocks.SNOW_BLOCK)
                             .strength(0.6F, 0.6F)
                             .sound(SoundType.SNOW)));
+
+    // fix491: weapon displays (all adopted previews + tabletop).
+    // One block class, twelve fixtures + the multi-block
+    // extension. Vanilla textures only, so no PNG upload.
+    private static Block displayBlock(WeaponDisplayBlock.Kind kind,
+                                      SoundType sound, int light) {
+        return new WeaponDisplayBlock(BlockBehaviour.Properties.copy(
+                        Blocks.OAK_PLANKS)
+                .strength(1.5F, 6.0F)
+                .sound(sound)
+                .noOcclusion()
+                .lightLevel(state -> light)
+                .pushReaction(PushReaction.BLOCK), kind);
+    }
+
+    public static final RegistryObject<Block> WEAPON_PEDESTAL =
+            BLOCKS.register("weapon_pedestal", () -> displayBlock(
+                    WeaponDisplayBlock.Kind.PEDESTAL,
+                    SoundType.STONE, 3));
+    public static final RegistryObject<Block> ROTATING_WEAPON_PEDESTAL =
+            BLOCKS.register("rotating_weapon_pedestal",
+                    () -> displayBlock(
+                            WeaponDisplayBlock.Kind.ROTATING_PEDESTAL,
+                            SoundType.STONE, 3));
+    public static final RegistryObject<Block> WEAPON_RACK =
+            BLOCKS.register("weapon_rack", () -> displayBlock(
+                    WeaponDisplayBlock.Kind.RACK, SoundType.METAL, 0));
+    public static final RegistryObject<Block> TWO_TIER_WEAPON_RACK =
+            BLOCKS.register("two_tier_weapon_rack", () -> displayBlock(
+                    WeaponDisplayBlock.Kind.TWO_TIER_RACK,
+                    SoundType.METAL, 0));
+    public static final RegistryObject<Block> VERTICAL_WEAPON_STAND =
+            BLOCKS.register("vertical_weapon_stand", () -> displayBlock(
+                    WeaponDisplayBlock.Kind.VERTICAL_STAND,
+                    SoundType.METAL, 0));
+    public static final RegistryObject<Block> TABLETOP_WEAPON_STAND =
+            BLOCKS.register("tabletop_weapon_stand", () -> displayBlock(
+                    WeaponDisplayBlock.Kind.TABLETOP_STAND,
+                    SoundType.WOOD, 0));
+    public static final RegistryObject<Block> WALL_WEAPON_MOUNT =
+            BLOCKS.register("wall_weapon_mount", () -> displayBlock(
+                    WeaponDisplayBlock.Kind.WALL_MOUNT,
+                    SoundType.WOOD, 0));
+    public static final RegistryObject<Block> WALL_WEAPON_RAIL =
+            BLOCKS.register("wall_weapon_rail", () -> displayBlock(
+                    WeaponDisplayBlock.Kind.WALL_RAIL,
+                    SoundType.WOOD, 0));
+    public static final RegistryObject<Block> WALL_WEAPON_HOOK =
+            BLOCKS.register("wall_weapon_hook", () -> displayBlock(
+                    WeaponDisplayBlock.Kind.WALL_HOOK,
+                    SoundType.METAL, 0));
+    public static final RegistryObject<Block> GLASS_SHOWCASE_COUNTER =
+            BLOCKS.register("glass_showcase_counter", () -> displayBlock(
+                    WeaponDisplayBlock.Kind.SHOWCASE_COUNTER,
+                    SoundType.WOOD, 2));
+    public static final RegistryObject<Block> GLASS_SHOWCASE_VERTICAL =
+            BLOCKS.register("glass_showcase_vertical", () -> displayBlock(
+                    WeaponDisplayBlock.Kind.SHOWCASE_VERTICAL,
+                    SoundType.GLASS, 2));
+    public static final RegistryObject<Block> GLASS_SHOWCASE_CUBE =
+            BLOCKS.register("glass_showcase_cube", () -> displayBlock(
+                    WeaponDisplayBlock.Kind.SHOWCASE_CUBE,
+                    SoundType.GLASS, 2));
+    // fix491: invisible filler for wide / tall fixtures.
+    public static final RegistryObject<Block> WEAPON_DISPLAY_EXTENSION =
+            BLOCKS.register("weapon_display_extension",
+                    () -> displayBlock(
+                            WeaponDisplayBlock.Kind.EXTENSION,
+                            SoundType.WOOD, 0));
 
     // fix132: フラグ・オブ・バラー -- placeable guild banner.
     public static final RegistryObject<Block> FLAG_OF_VALOR = BLOCKS.register("flag_of_valor",

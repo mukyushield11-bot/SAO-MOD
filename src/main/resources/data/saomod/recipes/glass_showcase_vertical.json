@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "GQG",
+    "GKG",
+    "GQG"
+  ],
+  "key": {
+    "G": {
+      "item": "minecraft:glass"
+    },
+    "Q": {
+      "item": "minecraft:quartz_block"
+    },
+    "K": {
+      "item": "minecraft:pink_concrete"
+    }
+  },
+  "result": {
+    "item": "saomod:glass_showcase_vertical",
+    "count": 1
+  }
+}

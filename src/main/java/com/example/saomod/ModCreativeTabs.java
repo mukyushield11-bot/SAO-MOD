@@ -135,6 +135,19 @@ public class ModCreativeTabs {
                                 .ColBagItem.create(10_000L));
                         output.accept(ModItems.COL_EXCHANGE_MACHINE
                                 .get());
+                        // fix491: weapon displays x12.
+                        output.accept(ModItems.WEAPON_PEDESTAL.get());
+                        output.accept(ModItems.ROTATING_WEAPON_PEDESTAL.get());
+                        output.accept(ModItems.WEAPON_RACK.get());
+                        output.accept(ModItems.TWO_TIER_WEAPON_RACK.get());
+                        output.accept(ModItems.VERTICAL_WEAPON_STAND.get());
+                        output.accept(ModItems.TABLETOP_WEAPON_STAND.get());
+                        output.accept(ModItems.WALL_WEAPON_MOUNT.get());
+                        output.accept(ModItems.WALL_WEAPON_RAIL.get());
+                        output.accept(ModItems.WALL_WEAPON_HOOK.get());
+                        output.accept(ModItems.GLASS_SHOWCASE_COUNTER.get());
+                        output.accept(ModItems.GLASS_SHOWCASE_VERTICAL.get());
+                        output.accept(ModItems.GLASS_SHOWCASE_CUBE.get());
                         // fix359: 銃スキン ticket (武装集団 drop).
                         output.accept(com.example.saomod.item
                                 .GunSkinTicketItem.create(

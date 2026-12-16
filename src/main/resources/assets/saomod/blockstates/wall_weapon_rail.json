@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "saomod:block/wall_weapon_rail"
+    },
+    "facing=east": {
+      "model": "saomod:block/wall_weapon_rail",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "saomod:block/wall_weapon_rail",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "saomod:block/wall_weapon_rail",
+      "y": 270
+    }
+  }
+}

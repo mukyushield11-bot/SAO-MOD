@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "GGG",
+    "PPP",
+    "PKP"
+  ],
+  "key": {
+    "G": {
+      "item": "minecraft:glass"
+    },
+    "P": {
+      "tag": "minecraft:planks"
+    },
+    "K": {
+      "item": "minecraft:pink_concrete"
+    }
+  },
+  "result": {
+    "item": "saomod:glass_showcase_counter",
+    "count": 1
+  }
+}

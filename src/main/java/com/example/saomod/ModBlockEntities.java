@@ -2,6 +2,7 @@ package com.example.saomod;
 
 import com.example.saomod.block.FlagOfValorBlockEntity;
 import com.example.saomod.block.LisbethAnvilBlockEntity;
+import com.example.saomod.block.WeaponDisplayBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -23,4 +24,24 @@ public class ModBlockEntities {
                     .of(LisbethAnvilBlockEntity::new, ModBlocks.LISBETH_ANVIL.get(),
                             ModBlocks.LISBETH_FORGE_TABLE.get())
                     .build(null));
+
+    // fix491: weapon displays (anchor + extension blocks).
+    public static final RegistryObject<BlockEntityType<WeaponDisplayBlockEntity>> WEAPON_DISPLAY =
+            BLOCK_ENTITIES.register("weapon_display",
+                    () -> BlockEntityType.Builder.of(
+                            WeaponDisplayBlockEntity::new,
+                            ModBlocks.WEAPON_PEDESTAL.get(),
+                            ModBlocks.ROTATING_WEAPON_PEDESTAL.get(),
+                            ModBlocks.WEAPON_RACK.get(),
+                            ModBlocks.TWO_TIER_WEAPON_RACK.get(),
+                            ModBlocks.VERTICAL_WEAPON_STAND.get(),
+                            ModBlocks.TABLETOP_WEAPON_STAND.get(),
+                            ModBlocks.WALL_WEAPON_MOUNT.get(),
+                            ModBlocks.WALL_WEAPON_RAIL.get(),
+                            ModBlocks.WALL_WEAPON_HOOK.get(),
+                            ModBlocks.GLASS_SHOWCASE_COUNTER.get(),
+                            ModBlocks.GLASS_SHOWCASE_VERTICAL.get(),
+                            ModBlocks.GLASS_SHOWCASE_CUBE.get(),
+                            ModBlocks.WEAPON_DISPLAY_EXTENSION.get())
+                            .build(null));
 }

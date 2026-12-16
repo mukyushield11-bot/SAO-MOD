@@ -17,6 +17,7 @@ import com.example.saomod.item.RedRoseSwordItem;
 import com.example.saomod.item.SilvaryEternityItem;
 import com.example.saomod.item.ReturningThrowingWeaponItem;
 import com.example.saomod.item.ThrowingWeaponItem;
+import com.example.saomod.item.WeaponDisplayBlockItem;
 import java.util.List;
 import net.minecraft.network.chat.Component;
 import net.minecraft.tags.BlockTags;
@@ -236,6 +237,45 @@ public class ModItems {
                     () -> new BlockItem(
                             ModBlocks.COL_EXCHANGE_MACHINE.get(),
                             new Item.Properties()));
+    // fix491: weapon displays (pedestal / rack / wall /
+    // showcase / tabletop; see WeaponDisplayBlock).
+    public static final RegistryObject<Item> WEAPON_PEDESTAL =
+            ITEMS.register("weapon_pedestal", () -> new WeaponDisplayBlockItem(
+                    ModBlocks.WEAPON_PEDESTAL.get(), new Item.Properties()));
+    public static final RegistryObject<Item> ROTATING_WEAPON_PEDESTAL =
+            ITEMS.register("rotating_weapon_pedestal", () -> new WeaponDisplayBlockItem(
+                    ModBlocks.ROTATING_WEAPON_PEDESTAL.get(), new Item.Properties()));
+    public static final RegistryObject<Item> WEAPON_RACK =
+            ITEMS.register("weapon_rack", () -> new WeaponDisplayBlockItem(
+                    ModBlocks.WEAPON_RACK.get(), new Item.Properties()));
+    public static final RegistryObject<Item> TWO_TIER_WEAPON_RACK =
+            ITEMS.register("two_tier_weapon_rack", () -> new WeaponDisplayBlockItem(
+                    ModBlocks.TWO_TIER_WEAPON_RACK.get(), new Item.Properties()));
+    public static final RegistryObject<Item> VERTICAL_WEAPON_STAND =
+            ITEMS.register("vertical_weapon_stand", () -> new WeaponDisplayBlockItem(
+                    ModBlocks.VERTICAL_WEAPON_STAND.get(), new Item.Properties()));
+    public static final RegistryObject<Item> TABLETOP_WEAPON_STAND =
+            ITEMS.register("tabletop_weapon_stand", () -> new WeaponDisplayBlockItem(
+                    ModBlocks.TABLETOP_WEAPON_STAND.get(), new Item.Properties()));
+    public static final RegistryObject<Item> WALL_WEAPON_MOUNT =
+            ITEMS.register("wall_weapon_mount", () -> new WeaponDisplayBlockItem(
+                    ModBlocks.WALL_WEAPON_MOUNT.get(), new Item.Properties()));
+    public static final RegistryObject<Item> WALL_WEAPON_RAIL =
+            ITEMS.register("wall_weapon_rail", () -> new WeaponDisplayBlockItem(
+                    ModBlocks.WALL_WEAPON_RAIL.get(), new Item.Properties()));
+    public static final RegistryObject<Item> WALL_WEAPON_HOOK =
+            ITEMS.register("wall_weapon_hook", () -> new WeaponDisplayBlockItem(
+                    ModBlocks.WALL_WEAPON_HOOK.get(), new Item.Properties()));
+    public static final RegistryObject<Item> GLASS_SHOWCASE_COUNTER =
+            ITEMS.register("glass_showcase_counter", () -> new WeaponDisplayBlockItem(
+                    ModBlocks.GLASS_SHOWCASE_COUNTER.get(), new Item.Properties()));
+    public static final RegistryObject<Item> GLASS_SHOWCASE_VERTICAL =
+            ITEMS.register("glass_showcase_vertical", () -> new WeaponDisplayBlockItem(
+                    ModBlocks.GLASS_SHOWCASE_VERTICAL.get(), new Item.Properties()));
+    public static final RegistryObject<Item> GLASS_SHOWCASE_CUBE =
+            ITEMS.register("glass_showcase_cube", () -> new WeaponDisplayBlockItem(
+                    ModBlocks.GLASS_SHOWCASE_CUBE.get(), new Item.Properties()));
+
     // fix174: アインクラッド転移門 / 迷宮区の門.
     public static final RegistryObject<Item> AINCRAD_GATE = ITEMS.register("aincrad_gate",
             () -> new BlockItem(ModBlocks.AINCRAD_GATE.get(), new Item.Properties()));

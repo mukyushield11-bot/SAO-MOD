@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "saomod:block/glass_showcase_cube"
+    },
+    "facing=east": {
+      "model": "saomod:block/glass_showcase_cube",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "saomod:block/glass_showcase_cube",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "saomod:block/glass_showcase_cube",
+      "y": 270
+    }
+  }
+}

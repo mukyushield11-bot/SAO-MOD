@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "saomod:block/wall_weapon_hook"
+    },
+    "facing=east": {
+      "model": "saomod:block/wall_weapon_hook",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "saomod:block/wall_weapon_hook",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "saomod:block/wall_weapon_hook",
+      "y": 270
+    }
+  }
+}

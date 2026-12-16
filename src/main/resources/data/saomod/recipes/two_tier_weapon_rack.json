@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "PIP",
+    "IRI",
+    "PIP"
+  ],
+  "key": {
+    "P": {
+      "tag": "minecraft:planks"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "R": {
+      "item": "saomod:weapon_rack"
+    }
+  },
+  "result": {
+    "item": "saomod:two_tier_weapon_rack",
+    "count": 1
+  }
+}

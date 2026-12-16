@@ -1,0 +1,15 @@
+{
+  "textures": {
+    "particle": "minecraft:block/oak_planks",
+    "stone": "minecraft:block/stone_bricks",
+    "black": "minecraft:block/polished_blackstone",
+    "iron": "minecraft:block/iron_block",
+    "pink": "minecraft:block/pink_concrete",
+    "wood": "minecraft:block/oak_planks",
+    "log": "minecraft:block/oak_log",
+    "quartz": "minecraft:block/quartz_block",
+    "cyan": "minecraft:block/cyan_concrete",
+    "glass": "minecraft:block/glass"
+  },
+  "elements": []
+}

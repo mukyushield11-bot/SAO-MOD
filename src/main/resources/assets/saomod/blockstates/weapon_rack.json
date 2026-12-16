@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "saomod:block/weapon_rack"
+    },
+    "facing=east": {
+      "model": "saomod:block/weapon_rack",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "saomod:block/weapon_rack",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "saomod:block/weapon_rack",
+      "y": 270
+    }
+  }
+}

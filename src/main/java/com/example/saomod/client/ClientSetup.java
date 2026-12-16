@@ -1212,9 +1212,25 @@ public class ClientSetup {
      *  shows the same 3D held model as third person. */
     private static boolean renderingGui;
 
+    /** fix491: >0 while WeaponDisplayRenderer resolves a
+     *  displayed stack, so saomod:held reads 1 and the fixture
+     *  shows the held model instead of the inventory icon. */
+    private static int displayRenderDepth;
+
+    public static void beginDisplayRender() {
+        displayRenderDepth++;
+    }
+
+    public static void endDisplayRender() {
+        displayRenderDepth = Math.max(0, displayRenderDepth - 1);
+    }
+
     private static float heldPredicate(ItemStack stack,
                                        net.minecraft.client.multiplayer.ClientLevel level,
                                        LivingEntity entity, int seed) {
+        if (displayRenderDepth > 0) {
+            return 1.0F;
+        }
         if (renderingGui) {
             return 0.0F;
         }
@@ -1336,6 +1352,10 @@ public class ClientSetup {
         // drawn on top of it (hammer forging motion).
         event.registerBlockEntityRenderer(ModBlockEntities.LISBETH_ANVIL.get(),
                 LisbethAnvilRenderer::new);
+        // fix491: weapon displays (held model + nameplate).
+        event.registerBlockEntityRenderer(
+                ModBlockEntities.WEAPON_DISPLAY.get(),
+                WeaponDisplayRenderer::new);
         // One renderer (and custom model) per boss kind.
         // fix85: ゼーファン back to the fix83 rig look (fix84 reverted).
         event.registerEntityRenderer(ModEntities.XRPHAN_WHITE_WYRM.get(),
