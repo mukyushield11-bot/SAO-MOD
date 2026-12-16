@@ -71,10 +71,6 @@ public final class ColManager {
             new ConcurrentHashMap<>();
     private static final Map<UUID, Long> CONTRIBUTOR_SEEN =
             new ConcurrentHashMap<>();
-    /** Merchant UUID -> known 両替機 position, so the wide
-     *  retrofit scan runs once per merchant, not every check. */
-    private static final Map<UUID, BlockPos> KNOWN_MACHINES =
-            new ConcurrentHashMap<>();
 
     private ColManager() {}
 
@@ -540,15 +536,17 @@ public final class ColManager {
         sync(player, 0);
     }
 
-    // ------------------------------------------------- Glocken retrofit
+    // ------------------------------------------- Glocken exchange machine
 
     /**
-     * Keep one 総督府・両替機 beside the Glocken merchants, the
-     * same retrofit pattern as シノン (GgoCustomize): checked
-     * every 5 seconds per player, placed only into open air on a
-     * solid floor near a counter merchant, so already-generated
-     * cities get one without regenerating. If it is removed, a
-     * replacement appears on a later visit.
+     * Place one 総督府・両替機 beside the Glocken merchants,
+     * checked every 5 seconds per player, placed only into
+     * open air on a solid floor near a counter merchant.
+     * fix495: exactly once per merchant, recorded in
+     * {@link ColExchangeData}. If the machine is later removed
+     * (by a player or anything else) it is never replaced --
+     * generated/placed facilities are not revived over
+     * whatever the player did with the spot.
      */
     @SubscribeEvent
     public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
@@ -579,26 +577,24 @@ public final class ColManager {
         }
         GgoMerchantEntity merchant = merchants.get(0);
         BlockPos center = merchant.blockPosition();
-        BlockPos known = KNOWN_MACHINES.get(merchant.getUUID());
-        if (known != null && level.isLoaded(known)
-                && level.getBlockState(known).is(
-                        ModBlocks.COL_EXCHANGE_MACHINE.get())) {
-            return;
+        ColExchangeData data = ColExchangeData.get(level);
+        if (data.hasPlaced(merchant.getUUID())) {
+            return; // fix495: placed once; never replaced
         }
         BlockPos found = findMachineNear(level, center, 48);
         if (found != null) {
-            KNOWN_MACHINES.put(merchant.getUUID(), found);
+            data.markPlaced(merchant.getUUID());
             return;
         }
         BlockPos spot = machineSpot(level, center);
         if (spot != null) {
             level.setBlock(spot, ModBlocks.COL_EXCHANGE_MACHINE.get()
                     .defaultBlockState(), 3);
-            KNOWN_MACHINES.put(merchant.getUUID(), spot);
+            data.markPlaced(merchant.getUUID());
         }
     }
 
-    /** Scan loaded chunks only, so the retrofit check never
+    /** Scan loaded chunks only, so the placement check never
      *  forces far chunks to load. */
     private static BlockPos findMachineNear(ServerLevel level,
                                             BlockPos center,

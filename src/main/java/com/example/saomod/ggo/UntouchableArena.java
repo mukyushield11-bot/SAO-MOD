@@ -29,9 +29,13 @@ import net.minecraft.world.phys.AABB;
  * <p>Like the helper robots (fix347) this is ensured on visit, so
  * the course appears in already-generated 総督府 too. A flat, mostly
  * clear 29x7 strip is searched around the merchant cluster
- * (streets / the desert edge of the city); the lane is only built
- * where it overwrites almost nothing, and only once -- the gunman
- * himself is the marker, so revisits never rebuild or duplicate.
+ * (streets / the desert edge of the city).
+ * fix495: the lane is built only on a strip that is pristine
+ * natural ground with nothing above it (score
+ * must be 0 -- no obstacle is ever overwritten), and only
+ * once ever, recorded in {@link UntouchableData}. If the
+ * gunman is gone afterwards only the gunman respawns; the
+ * lane blocks are never rebuilt over player edits.
  * If no spot qualifies the search retries on a later visit.
  */
 public final class UntouchableArena {
@@ -59,6 +63,14 @@ public final class UntouchableArena {
         if (!gunmen.isEmpty()) {
             return;
         }
+        // fix495: already built once -- respawn only the
+        // gunman (an entity), never the lane blocks.
+        UntouchableData data = UntouchableData.get(level);
+        Candidate recorded = data.arenaNear(center);
+        if (recorded != null) {
+            spawnGunman(level, recorded);
+            return;
+        }
         long now = level.getGameTime();
         if (now < RETRY_AT.getOrDefault(center, 0L)) {
             return;
@@ -69,6 +81,21 @@ public final class UntouchableArena {
             return;
         }
         build(level, best);
+        data.markBuilt(best.start(), best.dir());
+        spawnGunman(level, best);
+        player.displayClientMessage(Component.literal(
+                "総督府にミニゲーム「Untouchable!」のコースを設置した（"
+                        + best.start.getX() + ", " + best.start.getZ()
+                        + "）。スタート地点でスニークすると開始、"
+                        + "弾を避けて奥のNPCにタッチで賞金"
+                        + UntouchableGunmanEntity.INITIAL_POOL
+                        + "クレジット！"), false);
+    }
+
+    record Candidate(BlockPos start, Direction dir, int score) {}
+
+    /** Spawn (or respawn) the gunman; never touches blocks. */
+    private static void spawnGunman(ServerLevel level, Candidate best) {
         UntouchableGunmanEntity gunman =
                 ModEntities.UNTOUCHABLE_GUNMAN.get().create(level);
         if (gunman == null) {
@@ -83,16 +110,7 @@ public final class UntouchableArena {
         gunman.setCustomNameVisible(true);
         gunman.setPersistenceRequired();
         level.addFreshEntity(gunman);
-        player.displayClientMessage(Component.literal(
-                "総督府にミニゲーム「Untouchable!」のコースを設置した（"
-                        + best.start.getX() + ", " + best.start.getZ()
-                        + "）。スタート地点でスニークすると開始、"
-                        + "弾を避けて奥のNPCにタッチで賞金"
-                        + UntouchableGunmanEntity.INITIAL_POOL
-                        + "クレジット！"), false);
     }
-
-    private record Candidate(BlockPos start, Direction dir, int score) {}
 
     /** Local lane coordinates to world: along the lane, across it,
      *  and up from the lane floor level. */
@@ -134,11 +152,13 @@ public final class UntouchableArena {
             }
             // A decent spot near the shops beats a perfect one far
             // out in the desert.
-            if (best != null && best.score() <= 12) {
+            if (best != null && best.score() == 0) {
                 return best;
             }
         }
-        return best != null && best.score() <= 40 ? best : null;
+        // fix495: pristine strips only (score 0). A lane is
+        // never laid over obstacles, however few.
+        return best != null && best.score() == 0 ? best : null;
     }
 
     /** Obstacle count in the lane volume, or -1 if unusable
@@ -160,6 +180,16 @@ public final class UntouchableArena {
                 maxGround = Math.max(maxGround, ground);
                 if (maxGround - minGround > 3) {
                     return -1;
+                }
+                // fix495: the lane floor replaces the ground
+                // block, so the ground must be natural terrain
+                // -- never a player
+                // floor. Anything else is an obstacle, and
+                // score 0 is required, so it is never touched.
+                BlockState groundState = level.getBlockState(floor);
+                if (!isNaturalOrStreet(groundState)
+                        || level.getBlockEntity(floor) != null) {
+                    obstacles++;
                 }
                 for (int up = 0; up <= 3; up++) {
                     BlockPos pos = local(c, along, across, up);
@@ -186,6 +216,23 @@ public final class UntouchableArena {
             }
         }
         return obstacles;
+    }
+
+    /** fix495: natural terrain only. Street/floor materials
+     *  are excluded: a player floor made of them must never
+     *  qualify as a pristine strip. */
+    private static boolean isNaturalOrStreet(BlockState state) {
+        return state.is(Blocks.GRASS_BLOCK)
+                || state.is(Blocks.DIRT)
+                || state.is(Blocks.COARSE_DIRT)
+                || state.is(Blocks.SAND)
+                || state.is(Blocks.RED_SAND)
+                || state.is(Blocks.GRAVEL)
+                || state.is(Blocks.STONE)
+                || state.is(Blocks.ANDESITE)
+                || state.is(Blocks.DIORITE)
+                || state.is(Blocks.GRANITE)
+;
     }
 
     private static void build(ServerLevel level, Candidate c) {

@@ -53,8 +53,10 @@ import net.minecraftforge.fml.common.Mod;
  *
  * <p>Built once, on visit: the first time a player is in the
  * fairy forest, a flat spot 56-104 blocks away inside the biome
- * is searched (never inside the fairy village, never over block
- * entities / water) and the tree is raised there, with a chat
+ * is searched (never inside the fairy village; fix495: the
+ * whole footprint must be pristine natural ground with only
+ * air/leaves/logs above it, so a player build is never a
+ * candidate) and the tree is raised there, with a chat
  * notice giving the coordinates. The record lives in
  * {@link WorldTreeData}, so it is never rebuilt over player
  * edits. Geometry was path-checked offline (entrance to boss
@@ -255,14 +257,61 @@ public final class WorldTree {
                 }
             }
         }
+        // fix495: the whole footprint (plus the entrance path
+        // to the south) must be pristine natural ground --
+        // every surface block natural, nothing above it but
+        // air / leaves / logs, no block entities, no fluid.
+        // A player build, however flat and chest-free, fails
+        // this and the tree simply is not placed there; when
+        // in doubt, do not build.
         for (int dx = -22; dx <= 22; dx++) {
-            for (int dz = -22; dz <= 22; dz++) {
-                if (dx * dx + dz * dz > 22 * 22) {
+            for (int dz = -22; dz <= 32; dz++) {
+                boolean path = dz > 22 && Math.abs(dx) <= 2;
+                if (!path && dx * dx + dz * dz > 22 * 22) {
                     continue;
                 }
-                for (int dy = -2; dy <= 6; dy++) {
-                    if (level.getBlockEntity(new BlockPos(
-                            cx + dx, baseY + dy, cz + dz)) != null) {
+                int gy = level.getHeight(
+                        Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                        cx + dx, cz + dz) - 1;
+                if (Math.abs(gy - baseY) > 4) {
+                    return null;
+                }
+                BlockPos ground = new BlockPos(cx + dx, gy, cz + dz);
+                if (!isNaturalGround(
+                        level.getBlockState(ground))) {
+                    return null;
+                }
+                for (int dy = -2; dy <= 12; dy++) {
+                    BlockPos pos = new BlockPos(
+                            cx + dx, baseY + dy, cz + dz);
+                    if (level.getBlockEntity(pos) != null
+                            || !level.getFluidState(pos).isEmpty()) {
+                        return null;
+                    }
+                    if (dy >= 1) {
+                        BlockState above = level.getBlockState(pos);
+                        if (!above.isAir()
+                                && !above.is(BlockTags.LEAVES)
+                                && !above.is(BlockTags.LOGS)
+                                && !above.canBeReplaced()) {
+                            return null;
+                        }
+                    }
+                }
+                // fix495: nothing but leaves/logs above the
+                // checked band either (the trunk cylinder
+                // clears/overwrites up to the canopy).
+                int top = level.getHeight(
+                        Heightmap.Types.MOTION_BLOCKING,
+                        cx + dx, cz + dz);
+                for (int y = Math.max(top - 1, baseY + 13);
+                        y >= baseY + 13; y--) {
+                    BlockState above = level.getBlockState(
+                            new BlockPos(cx + dx, y, cz + dz));
+                    if (!above.isAir()
+                            && !above.is(BlockTags.LEAVES)
+                            && !above.is(BlockTags.LOGS)
+                            && !above.canBeReplaced()) {
                         return null;
                     }
                 }
@@ -283,6 +332,23 @@ public final class WorldTree {
             }
         }
         return new BlockPos(cx, baseY, cz);
+    }
+
+    /** fix495: untouched fairy-forest surface blocks only. */
+    private static boolean isNaturalGround(BlockState state) {
+        return state.is(Blocks.GRASS_BLOCK)
+                || state.is(Blocks.DIRT)
+                || state.is(Blocks.PODZOL)
+                || state.is(Blocks.MYCELIUM)
+                || state.is(Blocks.MOSS_BLOCK)
+                || state.is(Blocks.COARSE_DIRT)
+                || state.is(Blocks.ROOTED_DIRT)
+                || state.is(Blocks.STONE)
+                || state.is(Blocks.ANDESITE)
+                || state.is(Blocks.DIORITE)
+                || state.is(Blocks.GRANITE)
+                || state.is(Blocks.SAND)
+                || state.is(Blocks.GRAVEL);
     }
 
     private static void build(ServerLevel level, BlockPos c) {

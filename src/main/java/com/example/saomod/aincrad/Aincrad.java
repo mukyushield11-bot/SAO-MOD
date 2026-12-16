@@ -1115,7 +1115,15 @@ public class Aincrad {
         int x = g.ax() + g.signX() * 17;
         for (int dz = -2; dz <= 2; dz++) {
             for (int y = 1; y <= 6; y++) {
-                set(level, x, SURFACE_Y + y, g.az() + dz, Blocks.AIR);
+                // fix495: open only the generated immortal
+                // wall; anything a player placed stays.
+                BlockPos pos = new BlockPos(x, SURFACE_Y + y,
+                        g.az() + dz);
+                if (com.example.saomod.ImmortalObject.isImmortal(
+                        level, pos, level.getBlockState(pos))) {
+                    set(level, x, SURFACE_Y + y, g.az() + dz,
+                            Blocks.AIR);
+                }
             }
         }
         level.sendParticles(
@@ -1727,92 +1735,58 @@ public class Aincrad {
         // floor is never rebuilt/reloaded again. The record is
         // checked before touching any block, so a return trip
         // does not even load the centre chunk for a marker test.
+        // fix495: that rule is now absolute (fresh-world policy,
+        // user 2026-12-16: after first generation, never
+        // overwrite player builds). The old one-time
+        // regeneration for layout changes (fix427/432/434/436/
+        // 438/439/440/441) and every retrofit pass onto an
+        // already-generated floor (peripheral gate, nest,
+        // Lindarth, canonical overlay, decor, valley scenery,
+        // small props) are gone: a generated floor is frozen
+        // exactly as it stands, whatever a newer MOD version
+        // would build. New generation content only ever lands
+        // on floors that have not been generated yet.
         AincradFloorData data = AincradFloorData.get(level);
-        // fix427: floors generated at the old size/centre
-        // regenerate once at the doubled size on the 1024 grid.
-        // fix432: same one-time regeneration for the unified
-        // theme / whole-dungeon layout. Player progression
-        // (unlocked/cleared/visited) lives on the player, not
-        // here, so it is kept.
-        boolean regenerate427 = data.isGenerated(floor)
-                && ((floor == 22 && !data.hasLayout441(floor))
-                        || (floor == 35 && !data.hasLayout440(floor))
-                        || (namedLayout436Floor(floor)
-                                && !data.hasLayout436(floor))
-                        || !data.hasLayout432(floor)
-                        || (wideFieldFloor(floor)
-                                && !data.hasLayout434(floor))
-                        // fix439: floor 28 wolf plain.
-                        || (floor == 28
-                                && !data.hasLayout439(floor))
-                        // fix438: 50 アルゲード main town.
-                        || (floor == 50
-                                && !data.hasLayout438(floor)));
-        if (regenerate427) {
-            data.clearRetrofitsForLayout427(floor);
-            SaoMod.LOGGER.info(
-                    "Aincrad floor {} regenerating for unified "
-                            + "theme / whole-dungeon / wide-field "
-                            + "layout (fix432/fix434/fix436)", floor);
-        }
-        if (data.isGenerated(floor) && !regenerate427) {
-            // fix307: one-time peripheral-gate retrofit.
-            retrofitPeripheralLayout(level, floor, data);
-            // fix332: floor-55 ice dragon nest (one-time build).
-            ensureWhiteWyrmNest(level, floor, data);
-            // fix437: floor-48 リンダース town (one-time build).
-            ensureLindarth(level, floor, data);
-            // fix442: canonical theme/town overlay (once).
-            ensureCanonical442(level, floor, data);
-            // fix334: small buildings + labyrinth dressing (once).
-            ensureFloorDecor(level, floor, data);
-            ensureValley444(level, floor, data);
-            // fix335: small item props (once).
-            ensureSmallProps(level, floor, data);
+        if (data.isGenerated(floor)) {
             keepGateChunksLoaded(level, data, floor);
             return;
         }
-        // Floors generated before fix223 have no record yet, but
-        // they do have a generation marker under the gate (the
-        // block changed several times: lodestone / target / sea
-        // lantern / froglights / dungeon-wall variants). Adopt
-        // any of them as "already generated" instead of the old
-        // behaviour of rebuilding the whole floor once whenever
-        // the marker version changed.
-        if (!regenerate427 && floor != 22 && floor != 35
-                && floor != 50 && !wideFieldFloor(floor)
-                && !namedLayout436Floor(floor)
-                && hasGenerationMarker(level, cx, cz)) {
-            data.markGenerated(floor);
-            data.markLayout427(floor);
-            data.markLayout432(floor);
-            data.markLayout434(floor);
-            data.markLayout436(floor);
-            data.markLayout441(floor);
-            data.markLayout438(floor);
-            retrofitPeripheralLayout(level, floor, data);
-            ensureWhiteWyrmNest(level, floor, data);
-            ensureMemoryHill(level, floor, data);
-            ensureLindarth(level, floor, data);
-            ensureCanonical442(level, floor, data);
-            ensureFloorDecor(level, floor, data);
-            ensureValley444(level, floor, data);
-            // fix335: small item props (once).
-            ensureSmallProps(level, floor, data);
+        // Floors generated before the record existed have no
+        // record yet, but they do have a generation marker
+        // under the centre. Adopt them as "already generated"
+        // (and seal every one-time pass) instead of rebuilding
+        // or retrofitting over whatever stands there.
+        if (hasGenerationMarker(level, cx, cz)) {
+            data.sealGenerated(floor);
             keepGateChunksLoaded(level, data, floor);
             SaoMod.LOGGER.info(
-                    "Aincrad floor {} already generated; not reloading it",
-                    floor);
+                    "Aincrad floor {} already generated; "
+                            + "frozen as-is (fix495)", floor);
+            return;
+        }
+        // fix495: an ungenerated floor in a fresh world is
+        // void. Blocks without a marker mean either a build
+        // that was interrupted mid-generation (island surface
+        // across the disc: finish it, nobody has entered yet)
+        // or something a player placed there first (freeze it
+        // as-is rather than generate over it).
+        if (floorOccupied(level, floor, cx, cz)
+                && !looksLikePartialIsland(level, floor, cx, cz)) {
+            data.sealGenerated(floor);
+            keepGateChunksLoaded(level, data, floor);
+            SaoMod.LOGGER.warn(
+                    "Aincrad floor {} has blocks but no generation "
+                            + "marker; leaving it untouched and "
+                            + "marking it generated (fix495)", floor);
             return;
         }
         Style s = styleFor(floor);
         Random random = new Random(0xA11C4ADL + floor * 7919L);
 
-        // fix427: a new centre can overlap an old-layout island
-        // (512 grid); clear its structures/mobs before building
-        // so nothing floats over the doubled floor.
-        if (regenerate427 || !level.getBlockState(
-                new BlockPos(cx, SURFACE_Y, cz)).isAir()) {
+        // fix495: only an interrupted first build is cleared
+        // and finished; a fresh void floor needs no clearing,
+        // and player-placed blocks were frozen above.
+        if (looksLikePartialIsland(level, floor, cx, cz)) {
             clearOldFloor(level, floor, cx, cz);
         }
         // fix432: whole-dungeon floors are maze rim to rim --
@@ -1964,7 +1938,11 @@ public class Aincrad {
         // fix444: valley scenery last, on clear plots only.
         ensureValley444(level, floor, data);
         // fix223: record it so no later teleport rebuilds it.
+        // fix495: also stamp the generation version; from here
+        // the floor is frozen (see ensureFloor head).
         data.markGenerated(floor);
+        data.markGenerationVersion(floor,
+                AincradFloorData.GENERATION_VERSION);
         data.markLayout427(floor);
         data.markLayout432(floor);
         data.markLayout434(floor);
@@ -2005,105 +1983,6 @@ public class Aincrad {
         return s.surface;
     }
 
-    /** Clear one small gate plaza back to open ground. */
-    private static void clearGatePlot(ServerLevel level, int floor,
-                                      Style s, int cx, int cz,
-                                      int gx, int gz) {
-        discardGateCrystals(level, gx, gz, 4);
-        for (int dx = -6; dx <= 6; dx++) {
-            for (int dz = -6; dz <= 6; dz++) {
-                if (Math.hypot(dx, dz) > 6.5) {
-                    continue;
-                }
-                for (int y = 1; y <= 9; y++) {
-                    set(level, gx + dx, SURFACE_Y + y, gz + dz,
-                            Blocks.AIR);
-                }
-                set(level, gx + dx, SURFACE_Y, gz + dz,
-                        restoredSurface(floor, s,
-                                gx + dx - cx, gz + dz - cz));
-            }
-        }
-    }
-
-    /**
-     * fix307: one-time retrofit of an already-generated floor
-     * 2-100 to the peripheral-gate layout: build the one
-     * peripheral gate, remove the other quadrant gates
-     * (floors 2-20) and clear the centre transfer plaza
-     * (paving / monument / clock tower / colonnade, radius 18)
-     * back to open ground. Town houses, settlements, outer
-     * districts and landmarks outside that radius stay; floor
-     * 100 keeps the Ruby Palace and only loses its centre gate
-     * block / crystal. Recorded in AincradFloorData so it runs
-     * exactly once and never touches later player builds.
-     */
-    private static void retrofitPeripheralLayout(ServerLevel level,
-                                                 int floor,
-                                                 AincradFloorData data) {
-        if (mainTownFloor(floor) || data.hasPeripheralLayout(floor)) {
-            return;
-        }
-        BlockPos c = center(floor);
-        int cx = c.getX();
-        int cz = c.getZ();
-        Style s = styleFor(floor);
-        int chosen = peripheralGateQuadrant(floor);
-        int[] gate = peripheralGateCenter(floor, cx, cz);
-        buildGateAt(level, floor, chosen, gate[0], gate[1]);
-        // fix330: only floors 2-20 ever had four quadrant gates
-        // to clear; floors 21+ gained quadrant themes only, so
-        // never clear plots there (player builds).
-        if (floor <= 20) {
-            for (int q = 0; q < 4; q++) {
-                if (q == chosen) {
-                    continue;
-                }
-                int[] off = quadrantGateOffset(floor, q);
-                clearGatePlot(level, floor, s, cx, cz,
-                        cx + off[0], cz + off[1]);
-            }
-        }
-        discardGateCrystals(level, cx, cz, 6);
-        if (floor == 100) {
-            // Ruby Palace stays; only the centre gate goes.
-            if (level.getBlockState(new BlockPos(cx, SURFACE_Y + 1, cz))
-                    .is(ModBlocks.AINCRAD_GATE.get())) {
-                set(level, cx, SURFACE_Y + 1, cz, Blocks.AIR);
-            }
-        } else {
-            for (int dx = -18; dx <= 18; dx++) {
-                for (int dz = -18; dz <= 18; dz++) {
-                    if (Math.hypot(dx, dz) > 18.5) {
-                        continue;
-                    }
-                    for (int y = 1; y <= 25; y++) {
-                        set(level, cx + dx, SURFACE_Y + y, cz + dz,
-                                Blocks.AIR);
-                    }
-                    set(level, cx + dx, SURFACE_Y, cz + dz,
-                            restoredSurface(floor, s, dx, dz));
-                }
-            }
-            // Centre-town ambient villagers go with the plaza.
-            for (Mob mob : level.getEntitiesOfClass(Mob.class,
-                    new AABB(cx - 28, SURFACE_Y - 2, cz - 28,
-                            cx + 28, SURFACE_Y + 16, cz + 28),
-                    e -> e.getType() == EntityType.VILLAGER
-                            && e.getPersistentData()
-                                    .getBoolean(TAG_AMBIENT)
-                            && e.getPersistentData()
-                                    .getInt(TAG_FLOOR) == floor)) {
-                mob.discard();
-            }
-        }
-        data.markPeripheralLayout(floor);
-        SaoMod.LOGGER.info(
-                "Aincrad floor {} retrofitted to peripheral gate "
-                        + "at {},{} (fix307)",
-                floor, gate[0], gate[1]);
-    }
-
     /** Any historical generation marker under the transfer gate. */
     private static boolean hasGenerationMarker(ServerLevel level,
                                                int cx, int cz) {
@@ -2115,6 +1994,63 @@ public class Aincrad {
                         .is(Blocks.AMETHYST_BLOCK)
                 && level.getBlockState(new BlockPos(cx, SURFACE_Y - 1, cz))
                         .is(Blocks.CHISELED_DEEPSLATE);
+    }
+
+    /**
+     * fix495: any block on an ungenerated floor? Scans the
+     * whole disc by heightmap; a fresh floor is void, so
+     * anything here is a partial build or a player placement.
+     */
+    private static boolean floorOccupied(ServerLevel level,
+                                         int floor, int cx, int cz) {
+        int radius = radiusFor(floor);
+        int step = radius > 200 ? 2 : 1;
+        for (int dx = -radius; dx <= radius; dx += step) {
+            for (int dz = -radius; dz <= radius; dz += step) {
+                if (dx * dx + dz * dz > radius * radius) {
+                    continue;
+                }
+                // Anything at/above the island surface level
+                // (heightmap top is one above the highest
+                // motion-blocking block).
+                if (level.getHeight(
+                        net.minecraft.world.level.levelgen.Heightmap
+                                .Types.MOTION_BLOCKING,
+                        cx + dx, cz + dz) > SURFACE_Y - 3) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
+     * fix495: island surface across the disc means a first
+     * build was interrupted before the marker/record landed;
+     * finishing it overwrites only our own partial work.
+     */
+    private static boolean looksLikePartialIsland(ServerLevel level,
+                                                  int floor,
+                                                  int cx, int cz) {
+        int radius = radiusFor(floor);
+        int sampled = 0;
+        int surface = 0;
+        for (int dx = -radius + 8; dx <= radius - 8; dx += 16) {
+            for (int dz = -radius + 8; dz <= radius - 8; dz += 16) {
+                if (dx * dx + dz * dz
+                        > (radius - 8) * (radius - 8)) {
+                    continue;
+                }
+                sampled++;
+                if (!level.getBlockState(new BlockPos(
+                        cx + dx, SURFACE_Y, cz + dz)).isAir()) {
+                    surface++;
+                }
+            }
+        }
+        // Our interrupted build lays the island surface over
+        // the whole disc first; a player build does not.
+        return sampled > 0 && surface >= sampled * 9 / 10;
     }
 
     /**
@@ -5102,7 +5038,8 @@ public class Aincrad {
     /** Build 思い出の丘 once (fresh floor or retrofit). */
     private static void ensureMemoryHill(ServerLevel level, int floor,
                                          AincradFloorData data) {
-        if (floor != 47 || data.hasMemoryHill()) {
+        if (floor != 47 || data.hasMemoryHill()
+                || data.isGenerated(floor)) { // fix495
             return;
         }
         BlockPos c = center(47);
@@ -6136,14 +6073,31 @@ public class Aincrad {
             int x = cx + edgeX + (dir <= 1 ? w : 0);
             int z = cz + edgeZ + (dir <= 1 ? 0 : w);
             for (int y = 1; y <= 5; y++) {
-                set(level, x, SURFACE_Y + y, z,
-                        open ? Blocks.AIR : Blocks.SPRUCE_LEAVES);
+                // fix495: the hedge mechanism only ever swaps
+                // its own spruce leaves with air; a player
+                // block in the opening is left alone.
+                BlockPos pos = new BlockPos(x, SURFACE_Y + y, z);
+                BlockState cur = level.getBlockState(pos);
+                if (open ? cur.is(Blocks.SPRUCE_LEAVES)
+                        : cur.isAir()) {
+                    set(level, x, SURFACE_Y + y, z,
+                            open ? Blocks.AIR
+                                    : Blocks.SPRUCE_LEAVES);
+                }
             }
-            // Arch lintel stays either way.
-            set(level, x, SURFACE_Y + 6, z, Blocks.SPRUCE_LEAVES);
-            set(level, x, SURFACE_Y + 7, z, Blocks.SPRUCE_LEAVES);
+            // Arch lintel stays either way (air/leaves only).
+            for (int y = 6; y <= 7; y++) {
+                BlockPos pos = new BlockPos(x, SURFACE_Y + y, z);
+                if (level.getBlockState(pos).isAir()) {
+                    set(level, x, SURFACE_Y + y, z,
+                            Blocks.SPRUCE_LEAVES);
+                }
+            }
         }
-        if (open) {
+        if (open && level.getBlockState(new BlockPos(
+                cx + edgeX, SURFACE_Y, cz + edgeZ))
+                .is(Blocks.GRASS_BLOCK)) {
+            // fix495: path only over the generated grass.
             set(level, cx + edgeX, SURFACE_Y, cz + edgeZ,
                     Blocks.DIRT_PATH);
         }
@@ -6357,7 +6311,8 @@ public class Aincrad {
     private static void ensureCanonical442(ServerLevel level,
                                            int floor,
                                            AincradFloorData data) {
-        if (!canonical442Floor(floor) || data.hasLayout442(floor)) {
+        if (!canonical442Floor(floor) || data.hasLayout442(floor)
+                || data.isGenerated(floor)) { // fix495
             return;
         }
         BlockPos c = center(floor);
@@ -6668,7 +6623,8 @@ public class Aincrad {
 
     private static void ensureLindarth(ServerLevel level, int floor,
                                        AincradFloorData data) {
-        if (floor != 48 || data.hasLindarth()) {
+        if (floor != 48 || data.hasLindarth()
+                || data.isGenerated(floor)) { // fix495
             return;
         }
         BlockPos c = center(48);
@@ -7990,7 +7946,8 @@ public class Aincrad {
      */
     private static void ensureFloorDecor(ServerLevel level, int floor,
                                          AincradFloorData data) {
-        if (data.hasDecor334(floor)) {
+        if (data.hasDecor334(floor)
+                || data.isGenerated(floor)) { // fix495
             return;
         }
         BlockPos c = center(floor);
@@ -8688,7 +8645,8 @@ public class Aincrad {
      */
     private static void ensureSmallProps(ServerLevel level, int floor,
                                          AincradFloorData data) {
-        if (data.hasDecor335(floor)) {
+        if (data.hasDecor335(floor)
+                || data.isGenerated(floor)) { // fix495
             return;
         }
         BlockPos c = center(floor);
@@ -9347,7 +9305,8 @@ public class Aincrad {
 
     private static void ensureValley444(ServerLevel level, int floor,
                                         AincradFloorData data) {
-        if (data.hasDecor444(floor)) {
+        if (data.hasDecor444(floor)
+                || data.isGenerated(floor)) { // fix495
             return;
         }
         BlockPos c = center(floor);
@@ -11912,9 +11871,13 @@ public class Aincrad {
                 for (int y = 1; y <= 10; y++) {
                     BlockPos pos = new BlockPos(c.getX() + dx,
                             SURFACE_Y + y, c.getZ() + 116);
+                    // fix495: seal into air only; a player
+                    // block in the doorway is never replaced.
                     if (seal) {
-                        set(level, pos.getX(), pos.getY(),
-                                pos.getZ(), sealBlock);
+                        if (level.getBlockState(pos).isAir()) {
+                            set(level, pos.getX(), pos.getY(),
+                                    pos.getZ(), sealBlock);
+                        }
                     } else if (level.getBlockState(pos)
                             .is(sealBlock)) {
                         set(level, pos.getX(), pos.getY(),
@@ -11950,9 +11913,12 @@ public class Aincrad {
                 for (int y = 1; y <= 15; y++) {
                     BlockPos pos = new BlockPos(g.ax() + dx,
                             SURFACE_Y + y, g.az() + dz);
+                    // fix495: seal into air only (see above).
                     if (seal) {
-                        set(level, pos.getX(), pos.getY(), pos.getZ(),
-                                sealBlock);
+                        if (level.getBlockState(pos).isAir()) {
+                            set(level, pos.getX(), pos.getY(),
+                                    pos.getZ(), sealBlock);
+                        }
                     } else if (level.getBlockState(pos).is(sealBlock)) {
                         set(level, pos.getX(), pos.getY(), pos.getZ(),
                                 Blocks.AIR);
@@ -12268,6 +12234,9 @@ public class Aincrad {
         BlockPos c = center(floor);
         int[] nest = whiteWyrmNestCenter(c.getX(), c.getZ());
         if (!data.hasWhiteWyrmNest()) {
+            if (data.isGenerated(floor)) {
+                return; // fix495: never build onto a generated floor
+            }
             buildWhiteWyrmNest(level, c.getX(), c.getZ());
             data.markWhiteWyrmNest();
             // -1 = never spawned yet: spawn on the first near check.
@@ -12748,72 +12717,6 @@ public class Aincrad {
 
     private static int tickCounter;
 
-    /** fix295: floors whose dungeon entrance was repaired. */
-    private static final java.util.Set<Integer> ENTRANCE_REPAIRED =
-            java.util.concurrent.ConcurrentHashMap.newKeySet();
-
-    /**
-     * fix295: floors generated before the corner-tower fix have
-     * their maze entrance sealed by the entrance-corner tower
-     * (and are never regenerated, fix223). Carve the two outer
-     * -wall openings beside the entry cell, the entry cell
-     * interior and the diagonal approach once per session, so
-     * existing floors become enterable again.
-     */
-    private static void ensureDungeonEntrance(ServerLevel level,
-                                              int floor) {
-        if (wholeDungeonFloor(floor) || wideFieldFloor(floor)
-                || floor == 100) {
-            return; // no maze entrance to repair (fix436: 紅玉宮)
-        }
-        BlockPos c = center(floor);
-        DungeonGeom g = dungeonGeom(floor, c.getX(), c.getZ());
-        MazeLayout layout = mazeLayout(floor, g);
-        int x0 = g.x0();
-        int z0 = g.z0();
-        int x1 = x0 + g.n() * DUNGEON_CELL;
-        int z1 = z0 + g.n() * DUNGEON_CELL;
-        int entryI = layout.entryI();
-        int entryJ = layout.entryJ();
-        // Entry cell interior (tower walls stood here).
-        for (int x = x0 + entryI * DUNGEON_CELL + 1;
-                x <= x0 + entryI * DUNGEON_CELL + 7; x++) {
-            for (int z = z0 + entryJ * DUNGEON_CELL + 1;
-                    z <= z0 + entryJ * DUNGEON_CELL + 7; z++) {
-                for (int y = 1; y <= 8; y++) {
-                    set(level, x, SURFACE_Y + y, z,
-                            Blocks.AIR);
-                }
-            }
-        }
-        // Openings in both town-facing outer walls.
-        int wallX = g.signX() > 0 ? x0 : x1;
-        int wallZ = g.signZ() > 0 ? z0 : z1;
-        for (int t = 2; t <= 5; t++) {
-            for (int y = 1; y <= 8; y++) {
-                set(level, wallX, SURFACE_Y + y,
-                        z0 + entryJ * DUNGEON_CELL + t,
-                        Blocks.AIR);
-                set(level, x0 + entryI * DUNGEON_CELL + t,
-                        SURFACE_Y + y, wallZ, Blocks.AIR);
-            }
-        }
-        // Diagonal approach outside the corner (porch pillars at
-        // offset 3 stay).
-        int cornerX = wallX;
-        int cornerZ = wallZ;
-        for (int d = 1; d <= 6; d++) {
-            for (int side = -3; side <= 3; side++) {
-                int x = cornerX - g.signX() * d + side * g.signZ();
-                int z = cornerZ - g.signZ() * d - side * g.signX();
-                for (int y = 1; y <= 8; y++) {
-                    set(level, x, SURFACE_Y + y, z,
-                            Blocks.AIR);
-                }
-            }
-        }
-    }
-
     @SubscribeEvent
     public static void onServerTick(TickEvent.ServerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || ++tickCounter % 20 != 0) {
@@ -12829,27 +12732,17 @@ public class Aincrad {
             if (!isAincrad(player.level())) {
                 continue;
             }
-            // fix295: repair a sealed dungeon entrance on
-            // already-generated floors, once per floor/session.
             int tickFloor = floorAt(player.blockPosition());
-            if (ENTRANCE_REPAIRED.add(tickFloor)) {
-                ensureDungeonEntrance(
-                        (ServerLevel) player.level(), tickFloor);
-            }
-            // fix307: peripheral-gate retrofit also runs for a
-            // player who logged in on an old-layout floor (the
-            // SavedData record makes it one-time).
             ServerLevel tickLevel = (ServerLevel) player.level();
-            retrofitPeripheralLayout(tickLevel, tickFloor,
-                    AincradFloorData.get(tickLevel));
-            // fix332: floor-55 nest build / ゼーファン guaranteed
-            // spawn / dung refill, checked once a second while a
-            // player is on the floor (proximity-guarded inside).
+            // fix495: no entrance repair, no peripheral-gate
+            // retrofit, no memory-hill build on a generated
+            // floor -- generated terrain/builds are frozen.
+            // fix332: floor-55 ゼーファン guaranteed spawn /
+            // dung refill (air spots only) still run; the nest
+            // itself is only built during first generation.
             ensureWhiteWyrmNest(tickLevel, tickFloor,
                     AincradFloorData.get(tickLevel));
-            // fix435: memory-hill retrofit + stele touch check.
-            ensureMemoryHill(tickLevel, tickFloor,
-                    AincradFloorData.get(tickLevel));
+            // fix435: stele touch check (entity/item only).
             checkMemoryHillTouch(player);
             // fix440: giant-fir ニコラス fixed spawn +
             // 迷いの森 connection shuffle (1 minute in an area).
