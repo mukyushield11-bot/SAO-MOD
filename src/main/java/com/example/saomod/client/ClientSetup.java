@@ -2716,7 +2716,15 @@ public class ClientSetup {
             ModNetwork.CHANNEL.sendToServer(new ModNetwork.SwitchPacket());
         }
         while (STACIA_KEY.consumeClick()) {
-            ModNetwork.CHANNEL.sendToServer(new ModNetwork.OpenStaciaPacket());
+            // fix507: in the Underworld the V key opens the floating
+            // air Stacia window instead of the menu window.
+            if (com.example.saomod.world.WorldKind.of(mc.player)
+                    == com.example.saomod.world.WorldKind.UNDERWORLD) {
+                UwStaciaAirWindow.toggleFromLook(mc);
+            } else {
+                ModNetwork.CHANNEL.sendToServer(
+                        new ModNetwork.OpenStaciaPacket());
+            }
         }
         while (FORM_KEY.consumeClick()) {
             if (mc.player.getMainHandItem().getItem()
