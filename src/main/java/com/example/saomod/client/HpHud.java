@@ -1,6 +1,7 @@
 package com.example.saomod.client;
 
 import com.example.saomod.SaoMod;
+import com.example.saomod.item.GunItem;
 import com.example.saomod.world.WorldKind;
 import com.mojang.blaze3d.systems.RenderSystem;
 import java.time.LocalDateTime;
@@ -34,9 +35,14 @@ import net.minecraftforge.fml.common.Mod;
  * texture (aincrad_hp_bar.png, used unmodified, UV per the
  * supplied UV_MAP.txt) with a date/time line above it. The bar
  * skin is chosen by the dimension the player is in (WorldKind),
- * never by floor or progression. ALO / GGO / Underworld skins
- * are not implemented yet, so those dimensions (and OTHER) keep
- * the fix271 drawing below unchanged.
+ * never by floor or progression.
+ * fix506: in GGO the HUD is the user's FPS UI texture atlas
+ * (ggo_fps_hud.png, unmodified, UV per the supplied UV_MAP.txt,
+ * drawn at 0.4x): own HP top-left, party below, sprint-only BPM
+ * window sliding in at upper right, ammo/weapon bottom-right
+ * when a gun is held. ALO / Underworld skins are not implemented
+ * yet, so those dimensions (and OTHER) keep the fix271 drawing
+ * below unchanged.
  */
 @Mod.EventBusSubscriber(modid = SaoMod.MOD_ID, value = Dist.CLIENT,
         bus = Mod.EventBusSubscriber.Bus.MOD)
@@ -71,6 +77,12 @@ public final class HpHud {
     private static final int AINCRAD_TEXT = 0xFF2D3C50;
     private static final DateTimeFormatter DATE_FMT =
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
+    // fix506: GGO FPS HUD atlas (user-supplied, unmodified).
+    private static final ResourceLocation GGO_TEX =
+            new ResourceLocation(SaoMod.MOD_ID,
+                    "textures/gui/ggo_fps_hud.png");
+    private static final float GGO_SCALE = 0.4F;
+    private static float bpmOpen = 0.0F;
     private static List<Member> members = List.of();
     private static float shownFrac = -1.0F;
 
@@ -95,12 +107,13 @@ public final class HpHud {
      *  indicator can sit below instead of overlapping. */
     public static int height() {
         Minecraft mc = Minecraft.getInstance();
-        boolean aincrad = mc.player != null
-                && WorldKind.of(mc.player) == WorldKind.AINCRAD;
-        int h = aincrad ? AINCRAD_DATE_H + AINCRAD_H + 3
-                : FRAME_H + 10;
+        WorldKind kind = mc.player == null ? WorldKind.OTHER
+                : WorldKind.of(mc.player);
+        int h = kind == WorldKind.AINCRAD
+                ? AINCRAD_DATE_H + AINCRAD_H + 3
+                : kind == WorldKind.GGO ? 50 : FRAME_H + 10;
         int shown = Math.min(members.size(), MAX_MEMBERS);
-        h += shown * 12;
+        h += shown * (kind == WorldKind.GGO ? 30 : 12);
         if (members.size() > MAX_MEMBERS) {
             h += 10;
         }
@@ -111,10 +124,10 @@ public final class HpHud {
     public static void onRegisterOverlays(RegisterGuiOverlaysEvent event) {
         event.registerAboveAll("hp_bar",
                 (gui, guiGraphics, partialTick, screenWidth, screenHeight) ->
-                        draw(guiGraphics));
+                        draw(guiGraphics, screenWidth, screenHeight));
     }
 
-    private static void draw(GuiGraphics g) {
+    private static void draw(GuiGraphics g, int screenW, int screenH) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null
                 || mc.options.hideGui || mc.screen != null
@@ -136,6 +149,10 @@ public final class HpHud {
 
         if (WorldKind.of(mc.player) == WorldKind.AINCRAD) {
             drawAincrad(g, mc, x, y, hp, max, frac);
+            return;
+        }
+        if (WorldKind.of(mc.player) == WorldKind.GGO) {
+            drawGgo(g, mc, screenW, screenH, hp, max, frac);
             return;
         }
         frame(g, x, y, BAR_W, FRAME_H);
@@ -199,6 +216,124 @@ public final class HpHud {
                 x + 216 - mc.font.width(level) / 2, fy + 27,
                 AINCRAD_TEXT, false);
         drawMembers(g, mc, x, fy + AINCRAD_H + 3);
+    }
+
+
+    /** Scaled blit from the 1024x512 GGO atlas (fix506). */
+    private static void ggoBlit(GuiGraphics g, int x, int y,
+                                int u, int v, int w, int h) {
+        g.blit(GGO_TEX, x, y, Math.round(w * GGO_SCALE),
+                Math.round(h * GGO_SCALE), (float) u, (float) v,
+                w, h, 1024, 512);
+    }
+
+    /**
+     * fix506: GGO FPS HUD from the user's atlas, unmodified,
+     * 0.4x scale. Own HP top-left (white >=50% / yellow 20-50% /
+     * red <20% fill), party frames below (down avatar at 0 HP),
+     * sprint-only BPM window sliding in from the right above
+     * vertical centre with a scrolling wave tile (BPM value is a
+     * placeholder derived from horizontal speed), and the
+     * ammo/weapon frame bottom-right while a gun is held.
+     */
+    private static void drawGgo(GuiGraphics g, Minecraft mc,
+                                int screenW, int screenH,
+                                float hp, float max, float frac) {
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        int x = 6;
+        int y = 6;
+        // Own HP: frame 560x114 -> 224x46, avatar, LV badge, fill.
+        ggoBlit(g, x, y, 16, 16, 560, 114);
+        ggoBlit(g, x + 8, y + 7, 608, 16, 80, 80);
+        ggoBlit(g, x + 176, y + 5, 16, 420, 104, 32);
+        int fillV = frac >= 0.5F ? 340 : frac >= 0.2F ? 364 : 388;
+        int fillW = Math.round(404 * frac);
+        if (fillW > 0) {
+            ggoBlit(g, x + 46, y + 22, 16, fillV, fillW, 12);
+        }
+        drawFit(g, mc, mc.player.getGameProfile().getName(),
+                x + 46, y + 7, 120, 0xFFFFFFFF);
+        String lv = "LV. " + mc.player.experienceLevel;
+        g.drawString(mc.font, lv, x + 197 - mc.font.width(lv) / 2,
+                y + 7, 0xFFFFFFFF, false);
+        g.drawString(mc.font, "HP", x + 46, y + 33, 0xFF9FB3C8,
+                false);
+        String numbers = (int) Math.ceil(hp) + " / " + (int) max;
+        g.drawString(mc.font, numbers,
+                x + 218 - mc.font.width(numbers), y + 33,
+                0xFFFFFFFF, false);
+        // Party: frame 368x68 -> 147x27 each.
+        int py = y + 50;
+        int shown = Math.min(members.size(), MAX_MEMBERS);
+        for (int i = 0; i < shown; i++) {
+            Member m = members.get(i);
+            float mMax = Math.max(1.0F, m.maxHealth());
+            float mFrac = Math.max(0.0F,
+                    Math.min(1.0F, m.health() / mMax));
+            ggoBlit(g, x, py, 16, 148, 368, 68);
+            ggoBlit(g, x + 5, py + 5,
+                    m.health() <= 0.0F ? 704 : 608, 16, 80, 80);
+            int mFillV = mFrac >= 0.5F ? 340
+                    : mFrac >= 0.2F ? 364 : 388;
+            int mFillW = Math.round(404 * mFrac * 0.62F);
+            if (mFillW > 0) {
+                ggoBlit(g, x + 42, py + 17, 16, mFillV, mFillW, 12);
+            }
+            drawFit(g, mc, m.name(), x + 42, py + 5, 96,
+                    m.health() <= 0.0F ? 0xFF8A8A8A : 0xFFFFFFFF);
+            py += 30;
+        }
+        if (members.size() > MAX_MEMBERS) {
+            g.drawString(mc.font, "+" + (members.size() - MAX_MEMBERS),
+                    x + 8, py, 0xFFFFFFFF, true);
+        }
+        // BPM window: sprint only, slides in from the right.
+        float target = mc.player.isSprinting() ? 1.0F : 0.0F;
+        bpmOpen += (target - bpmOpen) * 0.18F;
+        if (bpmOpen >= 0.01F) {
+            int winW = 112;
+            int targetX = screenW - 10 - winW;
+            int drawX = (int) (screenW + 16
+                    + (targetX - (screenW + 16)) * bpmOpen);
+            int drawY = (int) (screenH * 0.22F);
+            ggoBlit(g, drawX, drawY, 608, 128, 280, 104);
+            ggoBlit(g, drawX - 17, drawY, 800, 16, 40, 40);
+            int waveU = 608 + (int) ((System.currentTimeMillis() / 16)
+                    % 128);
+            g.blit(GGO_TEX, drawX + 5, drawY + 17, 102, 22,
+                    (float) waveU, 256.0F, 128, 56, 1024, 512);
+            double speed = mc.player.getDeltaMovement()
+                    .horizontalDistance() * 20.0;
+            // Placeholder BPM from sprint speed.
+            int bpm = (int) Math.max(90.0,
+                    Math.min(190.0, 90.0 + speed * 12.0));
+            g.drawString(mc.font, Integer.toString(bpm),
+                    drawX + 6, drawY + 5, 0xFFFFFFFF, false);
+            g.drawString(mc.font, "bpm", drawX + 30, drawY + 5,
+                    0xFFFFB3B3, false);
+        }
+        // Ammo / weapon bottom-right, gun in main hand only.
+        if (mc.player.getMainHandItem().getItem()
+                instanceof GunItem gun
+                && gun.magazineSize(mc.player.getMainHandItem()) > 0) {
+            int ax = screenW - 6 - 168;
+            int ay = screenH - 6 - 34;
+            ggoBlit(g, ax, ay, 16, 234, 420, 84);
+            g.drawString(mc.font, "AMMO", ax + 8, ay + 5,
+                    0xFF9FB3C8, false);
+            String ammo = GunItem.magazineOf(
+                    mc.player.getMainHandItem()) + " / "
+                    + gun.magazineSize(mc.player.getMainHandItem());
+            g.drawString(mc.font, ammo, ax + 8, ay + 17,
+                    0xFFFFFFFF, false);
+            g.drawString(mc.font, "WEAPON", ax + 92, ay + 5,
+                    0xFF9FB3C8, false);
+            drawFit(g, mc, mc.player.getMainHandItem()
+                    .getHoverName().getString(), ax + 92, ay + 17,
+                    70, 0xFF4DA3FF);
+        }
+        // Leave blending enabled (vanilla HUD state, fix505).
     }
 
     /** Guild member mini bars (existing drawing, unchanged). */
