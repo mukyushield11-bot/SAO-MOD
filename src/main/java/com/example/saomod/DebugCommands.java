@@ -88,6 +88,10 @@ public class DebugCommands {
                 // ignores gate unlocks; same destination as tp).
                 .then(Commands.literal("to")
                         .executes(DebugCommands::help)
+                        // fix508: /saomod to ggo (GGO dimension,
+                        // Soutokufu + city + desert structures)
+                        .then(Commands.literal("ggo")
+                                .executes(ctx -> tpGgo(ctx)))
                         .then(Commands.literal("aincrad")
                                 .executes(ctx -> tpAincrad(ctx, 1))
                                 .then(Commands.argument("floor",
@@ -113,6 +117,13 @@ public class DebugCommands {
     private static int fail(CommandContext<CommandSourceStack> ctx, String message) {
         ctx.getSource().sendFailure(Component.literal(message));
         return 0;
+    }
+
+    private static int tpGgo(CommandContext<CommandSourceStack> ctx)
+            throws CommandSyntaxException {
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
+        return com.example.saomod.ggo.GgoDimension.teleport(player)
+                ? 1 : 0;
     }
 
     private static int tpAincrad(CommandContext<CommandSourceStack> ctx, int floor)
