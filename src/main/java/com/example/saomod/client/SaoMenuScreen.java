@@ -1522,6 +1522,17 @@ public class SaoMenuScreen extends Screen {
             case PROFILE -> {
                 rows.add(new Row("Equipment", 1,
                         InvMoveClient::openVanillaInventory));
+                // fix490: Col wallet (balance / コル袋 / transfer).
+                rows.add(new Row("Col", 5,
+                        () -> {
+                            if (minecraft != null) {
+                                minecraft.setScreen(
+                                        ColScreen.wallet());
+                            }
+                        },
+                        ColClientState.format(
+                                ColClientState.balance()),
+                        List.of()));
                 // fix269: Items -> Customize. GGOカスタマイズ is
                 // locked (grey + padlock) until シノン at the
                 // 総督府 unlocks it; creative bypasses.
@@ -2067,6 +2078,10 @@ public class SaoMenuScreen extends Screen {
                     argb(0x555555, p));
             ty += 7;
         }
+        // fix490: Col balance pinned to the panel bottom.
+        smallText(g, "Col: " + ColClientState.format(
+                        ColClientState.balance()),
+                x + 6, y + h - 10, argb(0xB4780A, p));
         if (!hoveredStack.isEmpty()) {
             g.renderTooltip(font, hoveredStack, mouseX, mouseY);
         }

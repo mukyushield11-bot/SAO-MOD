@@ -130,6 +130,11 @@ public class ModCreativeTabs {
                         output.accept(ModItems.SA_CORE.get());
                         output.accept(ModItems.CRYSTALLITE_INGOT.get());
                         output.accept(ModItems.CREDIT.get());
+                        // fix490: コル袋 (10,000コル入り) + 両替機.
+                        output.accept(com.example.saomod.item
+                                .ColBagItem.create(10_000L));
+                        output.accept(ModItems.COL_EXCHANGE_MACHINE
+                                .get());
                         // fix359: 銃スキン ticket (武装集団 drop).
                         output.accept(com.example.saomod.item
                                 .GunSkinTicketItem.create(

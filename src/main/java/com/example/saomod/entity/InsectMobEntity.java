@@ -343,9 +343,11 @@ public class InsectMobEntity extends Monster {
                     1 + random.nextInt(1 + looting)));
         }
         if (random.nextFloat() < 0.5F || kind.isLord()) {
-            spawnAtLocation(new ItemStack(ModItems.CREDIT.get(),
-                    (kind.isLord() ? 10 : 1 + kind.tier())
-                            + random.nextInt(3 + looting)));
+            com.example.saomod.currency.ColManager
+                    .rewardFromCredits(this, source,
+                            (kind.isLord() ? 10 : 1 + kind.tier())
+                                    + random.nextInt(3 + looting),
+                            false);
         }
         if (kind.isLord()) {
             spawnAtLocation(new ItemStack(Items.GOLD_NUGGET,

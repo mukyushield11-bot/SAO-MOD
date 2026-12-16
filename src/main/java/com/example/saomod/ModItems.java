@@ -3,6 +3,7 @@ package com.example.saomod;
 import com.example.saomod.item.AbilityBowItem;
 import com.example.saomod.item.AbilitySwordItem;
 import com.example.saomod.item.BlueRoseSwordItem;
+import com.example.saomod.item.ColBagItem;
 import com.example.saomod.item.CrystalItem;
 import com.example.saomod.item.EnhanceCrystalItem;
 import com.example.saomod.item.FamiliarHeartItem;
@@ -126,6 +127,12 @@ public class ModItems {
     public static final RegistryObject<Item> CRYSTALLITE_INGOT = simple("crystallite_ingot");
     // fix166: GGO currency spent at the 総督府 shops (GgoMerchantEntity).
     public static final RegistryObject<Item> CREDIT = simple("credit");
+    // fix490: コル袋 (itemised Col; amount in NBT, 1 bag = 1 slot).
+    public static final RegistryObject<Item> COL_BAG =
+            ITEMS.register("col_bag",
+                    () -> new ColBagItem(new Item.Properties()
+                            .stacksTo(1)
+                            .rarity(Rarity.UNCOMMON)));
     // fix359: 銃スキン ticket dropped by the 武装集団 camp gunmen;
     // right-click with a gun in the offhand to apply its skin.
     public static final RegistryObject<Item> GUN_SKIN_TICKET =
@@ -222,6 +229,13 @@ public class ModItems {
     // fix171: 総督府 equipment workbench （装備強化施設）.
     public static final RegistryObject<Item> GGO_WORKBENCH = ITEMS.register("ggo_workbench",
             () -> new BlockItem(ModBlocks.GGO_WORKBENCH.get(), new Item.Properties()));
+    // fix490: 総督府・両替機 (fixed installation, no recipe;
+    // item exists for creative placement).
+    public static final RegistryObject<Item> COL_EXCHANGE_MACHINE =
+            ITEMS.register("col_exchange_machine",
+                    () -> new BlockItem(
+                            ModBlocks.COL_EXCHANGE_MACHINE.get(),
+                            new Item.Properties()));
     // fix174: アインクラッド転移門 / 迷宮区の門.
     public static final RegistryObject<Item> AINCRAD_GATE = ITEMS.register("aincrad_gate",
             () -> new BlockItem(ModBlocks.AINCRAD_GATE.get(), new Item.Properties()));

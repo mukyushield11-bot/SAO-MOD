@@ -780,12 +780,10 @@ public class RadiusBossEntity extends Monster {
     protected void dropCustomDeathLoot(DamageSource source, int looting,
                                        boolean recentlyHit) {
         super.dropCustomDeathLoot(source, looting, recentlyHit);
-        // Reward is undecided (spec); credits only for the test
-        // build, in legal 64-stacks (oversized counts do not
-        // survive entity save/load).
-        for (int i = 0; i < 8; i++) {
-            spawnAtLocation(new ItemStack(ModItems.CREDIT.get(), 64));
-        }
+        // Reward is undecided (spec); fix490: the test-build
+        // 512 credits now pay as Col split between contributors.
+        com.example.saomod.currency.ColManager.rewardFromCredits(
+                this, source, 512, true);
     }
 
     @Override

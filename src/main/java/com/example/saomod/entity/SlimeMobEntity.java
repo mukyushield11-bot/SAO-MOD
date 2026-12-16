@@ -397,9 +397,11 @@ public class SlimeMobEntity extends Monster {
         }
         if (kind.isLord() || kind == Kind.METAL_SLIME
                 || random.nextFloat() < 0.3F) {
-            spawnAtLocation(new ItemStack(ModItems.CREDIT.get(),
-                    (kind.isLord() ? 8 : 1)
-                            + random.nextInt(3 + looting)));
+            com.example.saomod.currency.ColManager
+                    .rewardFromCredits(this, source,
+                            (kind.isLord() ? 8 : 1)
+                                    + random.nextInt(3 + looting),
+                            false);
         }
     }
 

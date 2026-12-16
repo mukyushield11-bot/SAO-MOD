@@ -1448,8 +1448,13 @@ public final class KitMobs {
             int floor = s.floor();
             int variant = s.variant();
             if (s.isBoss()) {
-                spawnAtLocation(new ItemStack(ModItems.CREDIT.get(),
-                        100 + floor * 5 + random.nextInt(50 + floor)));
+                // fix490: floor-boss Col, split between
+                // contributors (was credit items).
+                com.example.saomod.currency.ColManager
+                        .rewardFromCredits(this, source,
+                                100 + floor * 5
+                                        + random.nextInt(50 + floor),
+                                true);
                 spawnAtLocation(new ItemStack(Items.DIAMOND,
                         1 + random.nextInt(2 + looting)));
                 if (floor >= 60 && random.nextFloat() < 0.35F) {
@@ -1463,7 +1468,9 @@ public final class KitMobs {
             int credits = Math.max(1, (int) Math.round(
                     (2 + floor / 5.0) * mult))
                     + random.nextInt(2 + looting);
-            spawnAtLocation(new ItemStack(ModItems.CREDIT.get(), credits));
+            // fix490: normal-monster Col to the killer.
+            com.example.saomod.currency.ColManager
+                    .rewardFromCredits(this, source, credits, false);
             int n = 1 + random.nextInt(2 + looting)
                     + (variant == 3 ? 2 : variant == 2 ? 1 : 0);
             switch (s.category()) {

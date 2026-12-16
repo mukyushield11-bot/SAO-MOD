@@ -46,7 +46,11 @@ public class ModEvents {
                 // fix182: skill tree (learned / sets / unique progress).
                 com.example.saomod.ability.SkillTree.TAG,
                 // fix269: GGOカスタマイズ unlock survives death.
-                com.example.saomod.ggo.GgoCustomize.TAG}) {
+                com.example.saomod.ggo.GgoCustomize.TAG,
+                // fix490: Col balance + history survive death.
+                com.example.saomod.currency.ColManager.TAG,
+                com.example.saomod.currency.ColManager
+                        .HISTORY_TAG}) {
             if (original.contains(key)) {
                 event.getEntity().getPersistentData().put(key,
                         original.get(key).copy());

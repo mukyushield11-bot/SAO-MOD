@@ -529,8 +529,10 @@ public class MammalMobEntity extends Monster {
                     1 + random.nextInt(3 + looting)));
         }
         if (kind.isLord()) {
-            spawnAtLocation(new ItemStack(ModItems.CREDIT.get(),
-                    8 + random.nextInt(9 + looting * 2)));
+            com.example.saomod.currency.ColManager
+                    .rewardFromCredits(this, source,
+                            8 + random.nextInt(9 + looting * 2),
+                            false);
             spawnAtLocation(new ItemStack(Items.GOLD_NUGGET,
                     2 + random.nextInt(3 + looting)));
         }

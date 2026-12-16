@@ -327,9 +327,11 @@ public class DemihumanWarriorEntity extends Monster
                                        boolean recentlyHit) {
         super.dropCustomDeathLoot(source, looting, recentlyHit);
         if (random.nextFloat() < 0.6F || kind.isLord()) {
-            spawnAtLocation(new ItemStack(ModItems.CREDIT.get(),
-                    (kind.isLord() ? 10 : 1 + kind.tier())
-                            + random.nextInt(3 + looting)));
+            com.example.saomod.currency.ColManager
+                    .rewardFromCredits(this, source,
+                            (kind.isLord() ? 10 : 1 + kind.tier())
+                                    + random.nextInt(3 + looting),
+                            false);
         }
         if (random.nextFloat() < 0.25F + kind.tier() * 0.1F) {
             spawnAtLocation(new ItemStack(Items.IRON_NUGGET,

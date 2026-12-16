@@ -96,8 +96,12 @@ public class ModNetwork {
     // fix488: ShotgunPelletLinesPacket appended last (server ->
     // shooter, actual pellet end points for the six prediction
     // lines); protocol bumped, same jar for all.
+    // fix490: ColSyncPacket + ColActionPacket +
+    // OpenColExchangePacket appended last (コル balance sync,
+    // wallet/exchange actions, exchange screen); protocol
+    // bumped, same jar for all.
     private static final String PROTOCOL_VERSION =
-            "42-shotgun-a1";
+            "43-col1";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(SaoMod.MOD_ID, "main"),
             () -> PROTOCOL_VERSION,
@@ -264,6 +268,24 @@ public class ModNetwork {
                 ShotgunPelletLinesPacket::encode,
                 ShotgunPelletLinesPacket::decode,
                 ShotgunPelletLinesPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        // fix490: コル balance/history sync + gain popup delta.
+        CHANNEL.registerMessage(nextId++, ColSyncPacket.class,
+                ColSyncPacket::encode, ColSyncPacket::decode,
+                ColSyncPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        // fix490: wallet / exchange actions (server re-validates
+        // balance, target range and machine position).
+        CHANNEL.registerMessage(nextId++, ColActionPacket.class,
+                ColActionPacket::encode, ColActionPacket::decode,
+                ColActionPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        // fix490: open the 総督府・両替機 screen.
+        CHANNEL.registerMessage(nextId++,
+                OpenColExchangePacket.class,
+                OpenColExchangePacket::encode,
+                OpenColExchangePacket::decode,
+                OpenColExchangePacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     }
 
@@ -1678,6 +1700,147 @@ public class ModNetwork {
                     Dist.CLIENT,
                     () -> () -> com.example.saomod.client.ClientSetup
                             .onShotgunPelletLines(packet.ends)));
+            ctx.setPacketHandled(true);
+        }
+    }
+
+    /** fix490: server -> player, Col balance + history; a
+     *  positive gainDelta shows the bottom-right "+N コル"
+     *  popup (aggregated client-side over 2 seconds). */
+    public static class ColSyncPacket {
+        private final long balance;
+        private final long gainDelta;
+        private final String[] history;
+
+        public ColSyncPacket(long balance, long gainDelta,
+                             String[] history) {
+            this.balance = balance;
+            this.gainDelta = gainDelta;
+            this.history = history;
+        }
+
+        public static void encode(ColSyncPacket packet,
+                                  FriendlyByteBuf buf) {
+            buf.writeLong(packet.balance);
+            buf.writeLong(packet.gainDelta);
+            buf.writeVarInt(packet.history.length);
+            for (String line : packet.history) {
+                buf.writeUtf(line, 128);
+            }
+        }
+
+        public static ColSyncPacket decode(FriendlyByteBuf buf) {
+            long balance = buf.readLong();
+            long gain = buf.readLong();
+            int count = Math.max(0, Math.min(30, buf.readVarInt()));
+            String[] history = new String[count];
+            for (int i = 0; i < count; i++) {
+                history[i] = buf.readUtf(128);
+            }
+            return new ColSyncPacket(balance, gain, history);
+        }
+
+        public static void handle(ColSyncPacket packet,
+                Supplier<NetworkEvent.Context> ctxSupplier) {
+            NetworkEvent.Context ctx = ctxSupplier.get();
+            ctx.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(
+                    Dist.CLIENT,
+                    () -> () -> com.example.saomod.client
+                            .ColClientState.apply(packet.balance,
+                                    packet.gainDelta,
+                                    packet.history)));
+            ctx.setPacketHandled(true);
+        }
+    }
+
+    /** fix490: client -> server, Col wallet / exchange action.
+     *  action is a ColManager.Action ordinal; amount is Col for
+     *  itemise/transfer and credits for exchange; targetId is
+     *  the transfer recipient; machinePos is the exchange
+     *  machine (null for wallet actions). */
+    public static class ColActionPacket {
+        private final int action;
+        private final long amount;
+        private final java.util.UUID targetId;
+        private final net.minecraft.core.BlockPos machinePos;
+
+        public ColActionPacket(int action, long amount,
+                java.util.UUID targetId,
+                net.minecraft.core.BlockPos machinePos) {
+            this.action = action;
+            this.amount = amount;
+            this.targetId = targetId;
+            this.machinePos = machinePos;
+        }
+
+        public static void encode(ColActionPacket packet,
+                                  FriendlyByteBuf buf) {
+            buf.writeVarInt(packet.action);
+            buf.writeLong(packet.amount);
+            buf.writeBoolean(packet.targetId != null);
+            if (packet.targetId != null) {
+                buf.writeUUID(packet.targetId);
+            }
+            buf.writeBoolean(packet.machinePos != null);
+            if (packet.machinePos != null) {
+                buf.writeBlockPos(packet.machinePos);
+            }
+        }
+
+        public static ColActionPacket decode(FriendlyByteBuf buf) {
+            int action = buf.readVarInt();
+            long amount = buf.readLong();
+            java.util.UUID target = buf.readBoolean()
+                    ? buf.readUUID() : null;
+            net.minecraft.core.BlockPos pos = buf.readBoolean()
+                    ? buf.readBlockPos() : null;
+            return new ColActionPacket(action, amount, target, pos);
+        }
+
+        public static void handle(ColActionPacket packet,
+                Supplier<NetworkEvent.Context> ctxSupplier) {
+            NetworkEvent.Context ctx = ctxSupplier.get();
+            ctx.enqueueWork(() -> {
+                ServerPlayer player = ctx.getSender();
+                if (player != null) {
+                    com.example.saomod.currency.ColManager
+                            .handleAction(player, packet.action,
+                                    packet.amount, packet.targetId,
+                                    packet.machinePos);
+                }
+            });
+            ctx.setPacketHandled(true);
+        }
+    }
+
+    /** fix490: server -> player, open the exchange screen for
+     *  the machine at this position. */
+    public static class OpenColExchangePacket {
+        private final net.minecraft.core.BlockPos pos;
+
+        public OpenColExchangePacket(
+                net.minecraft.core.BlockPos pos) {
+            this.pos = pos;
+        }
+
+        public static void encode(OpenColExchangePacket packet,
+                                  FriendlyByteBuf buf) {
+            buf.writeBlockPos(packet.pos);
+        }
+
+        public static OpenColExchangePacket decode(
+                FriendlyByteBuf buf) {
+            return new OpenColExchangePacket(buf.readBlockPos());
+        }
+
+        public static void handle(OpenColExchangePacket packet,
+                Supplier<NetworkEvent.Context> ctxSupplier) {
+            NetworkEvent.Context ctx = ctxSupplier.get();
+            ctx.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(
+                    Dist.CLIENT,
+                    () -> () -> com.example.saomod.client
+                            .ClientPacketHandlers
+                            .openColExchange(packet.pos)));
             ctx.setPacketHandled(true);
         }
     }

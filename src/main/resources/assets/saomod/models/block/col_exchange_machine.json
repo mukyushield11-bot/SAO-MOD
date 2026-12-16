@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "saomod:block/col_exchange_side",
+    "down": "saomod:block/col_exchange_top",
+    "up": "saomod:block/col_exchange_top",
+    "north": "saomod:block/col_exchange_front",
+    "south": "saomod:block/col_exchange_side",
+    "west": "saomod:block/col_exchange_side",
+    "east": "saomod:block/col_exchange_side"
+  }
+}

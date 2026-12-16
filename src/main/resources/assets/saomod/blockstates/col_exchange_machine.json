@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "saomod:block/col_exchange_machine"
+    }
+  }
+}

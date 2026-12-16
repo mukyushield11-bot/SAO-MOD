@@ -618,9 +618,11 @@ public class BossEntity extends Monster {
         if (!drop.isEmpty()) {
             this.spawnAtLocation(drop);
         }
-        // fix330: bosses also pay out credits like kit bosses.
-        this.spawnAtLocation(new ItemStack(ModItems.CREDIT.get(),
-                100 + random.nextInt(100 + looting * 20)));
+        // fix490: boss Col payout, split between contributors
+        // (was 100+ credits dropped as items).
+        com.example.saomod.currency.ColManager.rewardFromCredits(
+                this, source,
+                100 + random.nextInt(100 + looting * 20), true);
     }
 
     @Override

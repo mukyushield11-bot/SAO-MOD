@@ -11577,7 +11577,8 @@ public class Aincrad {
         }
         chest.setCustomName(Component.literal("ダンジョンの宝箱"));
         List<ItemStack> loot = new ArrayList<>();
-        loot.add(new ItemStack(ModItems.CREDIT.get(),
+        // fix490: dungeon-chest Col as a コル袋 (was credits).
+        loot.add(com.example.saomod.currency.ColManager.chestBag(
                 4 + floor / 4 + random.nextInt(6)));
         loot.add(new ItemStack(Items.IRON_INGOT, 2 + random.nextInt(4)));
         if (random.nextFloat() < 0.7F) {

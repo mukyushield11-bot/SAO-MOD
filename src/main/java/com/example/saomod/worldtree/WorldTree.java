@@ -653,7 +653,8 @@ public final class WorldTree {
         }
         chest.setCustomName(Component.literal("世界樹の宝箱"));
         java.util.List<ItemStack> loot = new java.util.ArrayList<>();
-        loot.add(new ItemStack(ModItems.CREDIT.get(),
+        // fix490: chest Col as a コル袋 (was credit items).
+        loot.add(com.example.saomod.currency.ColManager.chestBag(
                 40 + tier * 60 + random.nextInt(40)));
         loot.add(new ItemStack(ModItems.HEALING_CRYSTAL.get(),
                 1 + tier));

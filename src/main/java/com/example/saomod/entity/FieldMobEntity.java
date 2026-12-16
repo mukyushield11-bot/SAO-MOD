@@ -303,8 +303,10 @@ public class FieldMobEntity extends Monster implements RangedAttackMob {
             case KOBOLD_WARRIOR, KOBOLD_ARCHER, KOBOLD_GUARD,
                     KOBOLD_CHIEF -> {
                 int base = kind == Kind.KOBOLD_CHIEF ? 8 : 2;
-                spawnAtLocation(new ItemStack(ModItems.CREDIT.get(),
-                        base + random.nextInt(3 + looting)));
+                com.example.saomod.currency.ColManager
+                        .rewardFromCredits(this, source,
+                                base + random.nextInt(3 + looting),
+                                false);
                 if (kind == Kind.KOBOLD_ARCHER) {
                     spawnAtLocation(new ItemStack(Items.ARROW,
                             1 + random.nextInt(3 + looting)));
@@ -327,8 +329,11 @@ public class FieldMobEntity extends Monster implements RangedAttackMob {
                             1 + random.nextInt(1 + looting)));
                 }
                 if (kind == Kind.RED_FANG_RUGUL) {
-                    spawnAtLocation(new ItemStack(ModItems.CREDIT.get(),
-                            8 + random.nextInt(9 + looting * 2)));
+                    com.example.saomod.currency.ColManager
+                            .rewardFromCredits(this, source,
+                                    8 + random.nextInt(
+                                            9 + looting * 2),
+                                    false);
                 }
             }
             case FRENZY_BOAR, FLAME_BOAR, ARMORED_BOAR,
@@ -336,8 +341,11 @@ public class FieldMobEntity extends Monster implements RangedAttackMob {
                 spawnAtLocation(new ItemStack(Items.PORKCHOP,
                         1 + random.nextInt(2 + looting)));
                 if (kind == Kind.GRADO_FOREST_TYRANT) {
-                    spawnAtLocation(new ItemStack(ModItems.CREDIT.get(),
-                            10 + random.nextInt(11 + looting * 2)));
+                    com.example.saomod.currency.ColManager
+                            .rewardFromCredits(this, source,
+                                    10 + random.nextInt(
+                                            11 + looting * 2),
+                                    false);
                 }
             }
             case HORN_RABBIT, SNOW_RABBIT, BLADE_RABBIT,

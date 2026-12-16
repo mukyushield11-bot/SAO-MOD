@@ -1,6 +1,7 @@
 package com.example.saomod;
 
 import com.example.saomod.block.AincradGateBlock;
+import com.example.saomod.block.ColExchangeBlock;
 import com.example.saomod.block.FlagOfValorBlock;
 import com.example.saomod.block.GgoWorkbenchBlock;
 import com.example.saomod.block.LisbethAnvilBlock;
@@ -60,6 +61,18 @@ public class ModBlocks {
                     .sound(SoundType.METAL)
                     .lightLevel(state -> 5)
                     .requiresCorrectToolForDrops()));
+
+    // fix490: 総督府・両替機 (100コル = 1クレジット, both ways).
+    // Fixed installation beside the Glocken merchants
+    // (ColManager retrofit); unbreakable in survival, no recipe.
+    public static final RegistryObject<Block> COL_EXCHANGE_MACHINE =
+            BLOCKS.register("col_exchange_machine",
+                    () -> new ColExchangeBlock(
+                            BlockBehaviour.Properties
+                                    .copy(Blocks.IRON_BLOCK)
+                                    .strength(-1.0F, 3600000.0F)
+                                    .sound(SoundType.METAL)
+                                    .lightLevel(state -> 7)));
 
     // fix174: アインクラッド転移門 / 迷宮区の門 (boss gate).
     public static final RegistryObject<Block> AINCRAD_GATE = BLOCKS.register("aincrad_gate",
