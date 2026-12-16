@@ -113,9 +113,13 @@ public class RaceManager {
     }
 
     /** fix165: race selection happens by talking to ユイ (creative
-     *  players may select anywhere, for debugging). */
+     *  players may select anywhere, for debugging).
+     *  fix511: also selectable anywhere in Alfheim itself --
+     *  the first ALO dive opens the race select screen. */
     public static boolean canSelect(ServerPlayer player) {
-        if (player.isCreative()) {
+        if (player.isCreative()
+                || com.example.saomod.alo.AloDimension
+                        .isAlo(player.level())) {
             return true;
         }
         return !player.level().getEntitiesOfClass(

@@ -92,6 +92,10 @@ public class DebugCommands {
                         // Soutokufu + city + desert structures)
                         .then(Commands.literal("ggo")
                                 .executes(ctx -> tpGgo(ctx)))
+                        // fix511: /saomod to alo (Alfheim
+                        // dimension, arrival plaza)
+                        .then(Commands.literal("alo")
+                                .executes(ctx -> tpAlo(ctx)))
                         .then(Commands.literal("aincrad")
                                 .executes(ctx -> tpAincrad(ctx, 1))
                                 .then(Commands.argument("floor",
@@ -102,7 +106,7 @@ public class DebugCommands {
 
     private static int help(CommandContext<CommandSourceStack> ctx) {
         ctx.getSource().sendSuccess(() -> Component.literal(
-                "デバッグ: /saomod to aincrad [1-100]（アインクラッド全層） / tp fairy_forest（妖精の森） / glocken（総督府） / "
+                "デバッグ: /saomod to aincrad [1-100]（アインクラッド全層） / to alo（アルヴヘイム） / to ggo（GGO） / tp fairy_forest（妖精の森） / glocken（総督府） / "
                         + "/saomod tp fairy_village（妖精の村） / tp world_tree（世界樹） / incarnation（心意100%）"), false);
         return 1;
     }
@@ -117,6 +121,13 @@ public class DebugCommands {
     private static int fail(CommandContext<CommandSourceStack> ctx, String message) {
         ctx.getSource().sendFailure(Component.literal(message));
         return 0;
+    }
+
+    private static int tpAlo(CommandContext<CommandSourceStack> ctx)
+            throws CommandSyntaxException {
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
+        return com.example.saomod.alo.AloDimension.teleport(player)
+                ? 1 : 0;
     }
 
     private static int tpGgo(CommandContext<CommandSourceStack> ctx)

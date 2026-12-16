@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "saomod:nerve_gear"
+    },
+    {
+      "item": "saomod:the_seed"
+    }
+  ],
+  "result": {
+    "item": "saomod:amu_sphere",
+    "count": 1
+  }
+}

@@ -110,8 +110,11 @@ public class ModNetwork {
     // VehicleRentalPacket appended last (GGO rental vehicles:
     // driver input, terminal screen, rent / return); protocol
     // bumped, same jar for all.
+    // fix511: OpenDiveSelectPacket + DiveSelectPacket appended
+    // last (アミュスフィア / メディキュボイド dive select);
+    // protocol bumped, same jar for all.
     private static final String PROTOCOL_VERSION =
-            "46-vehicle1";
+            "47-alo1";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(SaoMod.MOD_ID, "main"),
             () -> PROTOCOL_VERSION,
@@ -346,6 +349,19 @@ public class ModNetwork {
                 VehicleRentalPacket::encode,
                 VehicleRentalPacket::decode,
                 VehicleRentalPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        // fix511: dive select (アミュスフィア / メディキュボイド).
+        CHANNEL.registerMessage(nextId++,
+                OpenDiveSelectPacket.class,
+                OpenDiveSelectPacket::encode,
+                OpenDiveSelectPacket::decode,
+                OpenDiveSelectPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(nextId++,
+                DiveSelectPacket.class,
+                DiveSelectPacket::encode,
+                DiveSelectPacket::decode,
+                DiveSelectPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_SERVER));
     }
 
@@ -2348,6 +2364,84 @@ public class ModNetwork {
                             .handleAction(player, packet.action,
                                     packet.pos,
                                     packet.kindOrdinal);
+                }
+            });
+            ctx.setPacketHandled(true);
+        }
+    }
+
+    /** fix511: server -> client, open the dive select screen.
+     *  mode 0 = アミュスフィア (held), 1 = メディキュボイド
+     *  (placed block at pos). */
+    public static class OpenDiveSelectPacket {
+        private final int mode;
+        private final net.minecraft.core.BlockPos pos;
+
+        public OpenDiveSelectPacket(int mode,
+                net.minecraft.core.BlockPos pos) {
+            this.mode = mode;
+            this.pos = pos;
+        }
+
+        public static void encode(OpenDiveSelectPacket packet,
+                                  FriendlyByteBuf buf) {
+            buf.writeVarInt(packet.mode);
+            buf.writeBlockPos(packet.pos);
+        }
+
+        public static OpenDiveSelectPacket decode(
+                FriendlyByteBuf buf) {
+            return new OpenDiveSelectPacket(buf.readVarInt(),
+                    buf.readBlockPos());
+        }
+
+        public static void handle(OpenDiveSelectPacket packet,
+                Supplier<NetworkEvent.Context> ctxSupplier) {
+            NetworkEvent.Context ctx = ctxSupplier.get();
+            ctx.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(
+                    Dist.CLIENT,
+                    () -> () -> com.example.saomod.client
+                            .ClientPacketHandlers
+                            .openDiveSelect(packet.mode, packet.pos)));
+            ctx.setPacketHandled(true);
+        }
+    }
+
+    /** fix511: client -> server dive choice; the server
+     *  re-validates the device in DiveManager. */
+    public static class DiveSelectPacket {
+        private final int mode;
+        private final net.minecraft.core.BlockPos pos;
+        private final int choice;
+
+        public DiveSelectPacket(int mode,
+                net.minecraft.core.BlockPos pos, int choice) {
+            this.mode = mode;
+            this.pos = pos;
+            this.choice = choice;
+        }
+
+        public static void encode(DiveSelectPacket packet,
+                                  FriendlyByteBuf buf) {
+            buf.writeVarInt(packet.mode);
+            buf.writeBlockPos(packet.pos);
+            buf.writeVarInt(packet.choice);
+        }
+
+        public static DiveSelectPacket decode(FriendlyByteBuf buf) {
+            return new DiveSelectPacket(buf.readVarInt(),
+                    buf.readBlockPos(), buf.readVarInt());
+        }
+
+        public static void handle(DiveSelectPacket packet,
+                Supplier<NetworkEvent.Context> ctxSupplier) {
+            NetworkEvent.Context ctx = ctxSupplier.get();
+            ctx.enqueueWork(() -> {
+                ServerPlayer player = ctx.getSender();
+                if (player != null) {
+                    com.example.saomod.progression.DiveManager
+                            .handleChoice(player, packet.mode,
+                                    packet.pos, packet.choice);
                 }
             });
             ctx.setPacketHandled(true);

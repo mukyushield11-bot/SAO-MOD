@@ -12,7 +12,9 @@ import com.example.saomod.item.FlameBowItem;
 import com.example.saomod.item.OliveSwordItem;
 import com.example.saomod.item.GunItem;
 import com.example.saomod.item.GunSkinTicketItem;
+import com.example.saomod.item.AmuSphereItem;
 import com.example.saomod.item.NerveGearItem;
+import com.example.saomod.item.TheSeedItem;
 import com.example.saomod.item.RedRoseSwordItem;
 import com.example.saomod.item.SilvaryEternityItem;
 import com.example.saomod.item.ReturningThrowingWeaponItem;
@@ -352,4 +354,16 @@ public class ModItems {
     // fix177: ナーヴギア (right-click to dive into Aincrad).
     public static final RegistryObject<Item> NERVE_GEAR = ITEMS.register("nerve_gear",
             () -> new NerveGearItem(new Item.Properties().stacksTo(1).fireResistant()));
+    // fix511: progression -- ザ・シード (Heathcliff drop),
+    // アミュスフィア (nerve gear + seed, ALO/GGO select),
+    // メディキュボイド (placed, all dimensions + UW).
+    // None of the devices lose durability on use.
+    public static final RegistryObject<Item> THE_SEED = ITEMS.register("the_seed",
+            () -> new TheSeedItem(new Item.Properties().stacksTo(1).fireResistant()
+                    .rarity(Rarity.EPIC)));
+    public static final RegistryObject<Item> AMU_SPHERE = ITEMS.register("amu_sphere",
+            () -> new AmuSphereItem(new Item.Properties().stacksTo(1).fireResistant()));
+    public static final RegistryObject<Item> MEDICUBOID = ITEMS.register("medicuboid",
+            () -> new BlockItem(ModBlocks.MEDICUBOID.get(),
+                    new Item.Properties().stacksTo(1).fireResistant()));
 }

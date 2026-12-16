@@ -7,8 +7,9 @@ import net.minecraft.world.level.Level;
 
 /**
  * fix504: one shared world classification for progression UI and
- * ALO-magic availability. ALO / GGO / Underworld dimensions do not
- * exist yet; their future dimension ids are recognised here so the
+ * ALO-magic availability. GGO exists since fix508 and ALO
+ * (saomod:alo) since fix511; the Underworld dimension does not
+ * exist yet, but its future id is recognised here so the
  * UI and magic gates connect without another rewrite. Everything
  * else (overworld, nether, end, other mods) is OTHER and keeps the
  * current SAO-main behaviour.

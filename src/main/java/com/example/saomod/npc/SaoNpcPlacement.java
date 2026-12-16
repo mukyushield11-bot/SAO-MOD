@@ -36,8 +36,13 @@ import net.minecraftforge.fml.common.Mod;
  *       transfer gate -- centre main town on floor 1, the one
  *       peripheral gate on floors 2+, fix307 -- each at a fixed
  *       offset).</li>
- *   <li>シノン(ALO) / リーファ(ALO): inside the fairy village
- *       structure.</li>
+ *   <li>fix511: ユウキ / シノン(ALO) / リーファ(ALO): fixed
+ *       at the Alfheim arrival plaza (saomod:alo), home-
+ *       restricted so they do not wander off. The old fairy-
+ *       village placement and ユウキ's natural spawn are
+ *       abolished; copies left in old worlds stay where they
+ *       are. Duel behaviour is a later stage -- placement
+ *       only here.</li>
  *   <li>デスガン (neutral): beside the 総督府 merchants.</li>
  *   <li>fix347: お手伝いロボット x3 wandering around each 総督府
  *       merchant cluster; talking to one sells weapons.</li>
@@ -60,6 +65,8 @@ public final class SaoNpcPlacement {
         }
         if (Aincrad.isAincrad(level)) {
             placeAincradNpcs(level, player);
+        } else if (com.example.saomod.alo.AloDimension.isAlo(level)) {
+            placeAloNpcs(level, player);
         } else {
             placeFairyVillageNpcs(level, player);
             placeGlockenDeathGun(level, player);
@@ -104,18 +111,80 @@ public final class SaoNpcPlacement {
         }
     }
 
-    /** シノン(ALO) / リーファ(ALO) inside the fairy village. */
+    /** fix511: the fairy village no longer hosts シノン(ALO) /
+     *  リーファ(ALO) -- they moved to Alfheim (placeAloNpcs).
+     *  Kept as a no-op hook so old-world copies are simply
+     *  left alone instead of duplicated. */
     private static void placeFairyVillageNpcs(ServerLevel level,
                                               ServerPlayer player) {
-        if (!insideStructure(level, player.blockPosition(),
-                "fairy_village")) {
+    }
+
+    /** fix511: ユウキ / シノン(ALO) / リーファ(ALO) fixed at
+     *  the Alfheim arrival plaza. Only checked near the plaza,
+     *  spawned once, migrated back if they stray, and home-
+     *  restricted so they stay put (ユウキ does not wander). */
+    private static void placeAloNpcs(ServerLevel level,
+                                     ServerPlayer player) {
+        BlockPos center = com.example.saomod.alo.AloDimension
+                .plazaCenter(level);
+        if (center == null
+                || player.blockPosition().distSqr(center) > 96 * 96) {
             return;
         }
-        BlockPos base = player.blockPosition();
+        // Plaza floor top is center.getY() + 1.
+        BlockPos yuukiHome = center.offset(0, 1, -6);
+        ensureYuuki(level, yuukiHome);
         ensureNpc(level, SaoNpcEntity.Kind.SINON_ALO,
-                ground(level, base.offset(3, 0, 2)));
+                center.offset(5, 1, 4), true, 10);
         ensureNpc(level, SaoNpcEntity.Kind.LEAFA_ALO,
-                ground(level, base.offset(-3, 0, 2)));
+                center.offset(-5, 1, 4), true, 10);
+        restrictAloNpc(level, SaoNpcEntity.Kind.SINON_ALO,
+                center.offset(5, 1, 4));
+        restrictAloNpc(level, SaoNpcEntity.Kind.LEAFA_ALO,
+                center.offset(-5, 1, 4));
+    }
+
+    private static void restrictAloNpc(ServerLevel level,
+                                       SaoNpcEntity.Kind kind,
+                                       BlockPos home) {
+        for (SaoNpcEntity npc : level.getEntitiesOfClass(
+                SaoNpcEntity.class, new AABB(home).inflate(32.0),
+                e -> e.isAlive() && e.kind() == kind)) {
+            npc.restrictTo(home, 12);
+        }
+    }
+
+    /** ユウキ: one fixed, named, persistent copy at the plaza. */
+    private static void ensureYuuki(ServerLevel level, BlockPos home) {
+        var existing = level.getEntitiesOfClass(
+                com.example.saomod.entity.SaoCharacterEntity.class,
+                new AABB(home).inflate(192.0),
+                e -> e.isAlive() && e.kind()
+                        == com.example.saomod.entity
+                                .SaoCharacterEntity.Kind.YUUKI);
+        if (!existing.isEmpty()) {
+            var yuuki = existing.get(0);
+            if (yuuki.blockPosition().distSqr(home) > 24 * 24) {
+                yuuki.moveTo(home.getX() + 0.5, home.getY(),
+                        home.getZ() + 0.5, 0.0F, 0.0F);
+            }
+            yuuki.restrictTo(home, 12);
+            yuuki.setCustomName(Component.literal("ユウキ"));
+            yuuki.setCustomNameVisible(true);
+            yuuki.setPersistenceRequired();
+            return;
+        }
+        var yuuki = ModEntities.YUUKI.get().create(level);
+        if (yuuki == null) {
+            return;
+        }
+        yuuki.moveTo(home.getX() + 0.5, home.getY(),
+                home.getZ() + 0.5, 0.0F, 0.0F);
+        yuuki.restrictTo(home, 12);
+        yuuki.setCustomName(Component.literal("ユウキ"));
+        yuuki.setCustomNameVisible(true);
+        yuuki.setPersistenceRequired();
+        level.addFreshEntity(yuuki);
     }
 
     /** Neutral デスガン beside the 総督府 merchants (opposite side

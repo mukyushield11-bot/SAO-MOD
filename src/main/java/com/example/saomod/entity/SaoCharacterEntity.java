@@ -56,7 +56,9 @@ import org.joml.Vector3f;
  * ユウキ = マクアフィテル.
  *
  * <p>Drops are guaranteed and exact: on death ヒースクリフ drops
- * one リベレイターの剣 and one リベレイターの盾, ユウキ drops one
+ * one ザ・シード (fix511; リベレイター sword/shield do NOT drop,
+ * user-confirmed 2026-12-16 -- their acquisition route is still
+ * undecided), ユウキ drops one
  * マクアフィテル — always 100%, regardless of who/what killed them,
  * and ドロップ増加 (Looting) never adds more (the looting level
  * passed to {@link #dropCustomDeathLoot} is deliberately ignored and
@@ -237,14 +239,17 @@ public class SaoCharacterEntity extends PathfinderMob implements NeutralMob {
         return result;
     }
 
-    /** ユウキ natural spawn: ground, daylight-level brightness
-     *  (biome restriction to 妖精の森 is data-driven). */
+    /** fix511: ユウキ has no natural spawn any more. She is
+     *  fixed at the Alfheim arrival plaza (SaoNpcPlacement);
+     *  the old 妖精の森 natural spawn is abolished
+     *  (user-confirmed: she does not wander the world). The
+     *  biome-modifier data file stays but this predicate
+     *  refuses every natural spawn. */
     public static boolean checkYuukiSpawn(EntityType<SaoCharacterEntity> type,
                                           ServerLevelAccessor level,
                                           MobSpawnType spawnType, BlockPos pos,
                                           RandomSource random) {
-        return Mob.checkMobSpawnRules(type, level, spawnType, pos, random)
-                && level.getRawBrightness(pos, 0) > 8;
+        return false;
     }
 
     @Override
@@ -594,8 +599,11 @@ public class SaoCharacterEntity extends PathfinderMob implements NeutralMob {
         // has no effect, and recentlyHit is ignored so the drop happens
         // even when killed by the environment / another mob.
         if (kind == Kind.HEATHCLIFF) {
-            spawnAtLocation(new ItemStack(ModSaopItems.LIBERATOR_SWORD.get()));
-            spawnAtLocation(new ItemStack(ModSaopItems.LIBERATOR_SHIELD.get()));
+            // fix511: ザ・シード only. The final duel is a
+            // later stage; until then any ヒースクリフ kill
+            // is the drop hook (placeholder access).
+            spawnAtLocation(new ItemStack(
+                    com.example.saomod.ModItems.THE_SEED.get()));
         } else if (kind == Kind.YUUKI) {
             spawnAtLocation(new ItemStack(ModSaopItems.MACUAHUITL.get()));
         } else {
@@ -607,9 +615,10 @@ public class SaoCharacterEntity extends PathfinderMob implements NeutralMob {
 
     @Override
     public boolean removeWhenFarAway(double distanceToClosestPlayer) {
-        // ヒースクリフ never despawns; ユウキ (natural spawn in the
-        // fairy forest) despawns like a normal creature so she cannot
-        // accumulate / be farmed from a pile of persistent copies.
+        // ヒースクリフ never despawns; fix511: ユウキ is the
+        // fixed Alfheim plaza NPC (named + persistent there),
+        // so she never despawns either. An unnamed summoned
+        // copy still despawns like a normal creature.
         return kind == Kind.YUUKI && !hasCustomName();
     }
 

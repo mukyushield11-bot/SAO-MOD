@@ -166,6 +166,10 @@ public class ModCreativeTabs {
                         output.accept(ModItems.BOSS_GATE.get());
                         output.accept(ModItems.DUNGEON_WALL.get());
                         output.accept(ModItems.NERVE_GEAR.get());
+                        // fix511: progression devices.
+                        output.accept(ModItems.THE_SEED.get());
+                        output.accept(ModItems.AMU_SPHERE.get());
+                        output.accept(ModItems.MEDICUBOID.get());
                         // fix333: SAO防具11種 (コート/ベルト/ブーツ).
                         ModArmorItems.ALL.forEach(obj -> output.accept(obj.get()));
                         ModAttachmentItems.ALL.forEach(obj -> output.accept(obj.get()));

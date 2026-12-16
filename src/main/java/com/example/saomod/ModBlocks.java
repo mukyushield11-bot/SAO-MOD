@@ -6,6 +6,7 @@ import com.example.saomod.block.FlagOfValorBlock;
 import com.example.saomod.block.GgoWorkbenchBlock;
 import com.example.saomod.block.LisbethAnvilBlock;
 import com.example.saomod.block.LisbethFurnaceBlock;
+import com.example.saomod.block.MedicuboidBlock;
 import com.example.saomod.block.ShopFlagBlock;
 import com.example.saomod.block.VehicleRentalTerminalBlock;
 import com.example.saomod.block.WeaponDisplayBlock;
@@ -262,6 +263,20 @@ public class ModBlocks {
             VEHICLE_RENTAL_TERMINAL = BLOCKS.register(
                     "vehicle_rental_terminal",
                     () -> new VehicleRentalTerminalBlock(
+                            BlockBehaviour.Properties
+                                    .copy(Blocks.IRON_BLOCK)
+                                    .strength(3.5F, 6.0F)
+                                    .sound(SoundType.METAL)
+                                    .lightLevel(state -> 7)
+                                    .noOcclusion()
+                                    .requiresCorrectToolForDrops()));
+
+    // fix511: メディキュボイド -- placed full-dive device
+    // (all dimensions + Underworld; UW itself is stage 2).
+    // Vanilla textures only.
+    public static final RegistryObject<Block> MEDICUBOID =
+            BLOCKS.register("medicuboid",
+                    () -> new MedicuboidBlock(
                             BlockBehaviour.Properties
                                     .copy(Blocks.IRON_BLOCK)
                                     .strength(3.5F, 6.0F)

@@ -43,6 +43,12 @@ import net.minecraftforge.fml.common.Mod;
  * when a gun is held. ALO / Underworld skins are not implemented
  * yet, so those dimensions (and OTHER) keep the fix271 drawing
  * below unchanged.
+ * fix511: in Alfheim (saomod:alo) the HP bar is the pale-green
+ * + gold design from preview_dimension_hp_20261216_1649.png,
+ * code-drawn as a placeholder until a supplied texture exists
+ * (long thin bar, name inside the left, HP/max + LV at the
+ * right end, lime fill, gold frame). Underworld / OTHER keep
+ * the fix271 drawing.
  */
 @Mod.EventBusSubscriber(modid = SaoMod.MOD_ID, value = Dist.CLIENT,
         bus = Mod.EventBusSubscriber.Bus.MOD)
@@ -82,6 +88,9 @@ public final class HpHud {
             new ResourceLocation(SaoMod.MOD_ID,
                     "textures/gui/ggo_fps_hud.png");
     private static final float GGO_SCALE = 0.4F;
+    // fix511: ALO bar geometry (code-drawn placeholder).
+    private static final int ALO_W = 236;
+    private static final int ALO_H = 16;
     private static float bpmOpen = 0.0F;
     private static List<Member> members = List.of();
     private static float shownFrac = -1.0F;
@@ -111,7 +120,8 @@ public final class HpHud {
                 : WorldKind.of(mc.player);
         int h = kind == WorldKind.AINCRAD
                 ? AINCRAD_DATE_H + AINCRAD_H + 3
-                : kind == WorldKind.GGO ? 50 : FRAME_H + 10;
+                : kind == WorldKind.GGO ? 50
+                : kind == WorldKind.ALO ? ALO_H + 8 : FRAME_H + 10;
         int shown = Math.min(members.size(), MAX_MEMBERS);
         h += shown * (kind == WorldKind.GGO ? 30 : 12);
         if (members.size() > MAX_MEMBERS) {
@@ -153,6 +163,10 @@ public final class HpHud {
         }
         if (WorldKind.of(mc.player) == WorldKind.GGO) {
             drawGgo(g, mc, screenW, screenH, hp, max, frac);
+            return;
+        }
+        if (WorldKind.of(mc.player) == WorldKind.ALO) {
+            drawAlo(g, mc, x, y, hp, max, frac);
             return;
         }
         frame(g, x, y, BAR_W, FRAME_H);
@@ -218,6 +232,42 @@ public final class HpHud {
         drawMembers(g, mc, x, fy + AINCRAD_H + 3);
     }
 
+
+    /**
+     * fix511: Alfheim HP bar, pale green + gold per
+     * preview_dimension_hp_20261216_1649.png. Code-drawn
+     * placeholder (no supplied texture yet): gold frame, dark
+     * green track, lime fill (yellow/red at low HP like the
+     * other bars), name inside the left, "hp/max LV.n" at the
+     * right end. Guild mini bars below keep existing drawing.
+     */
+    private static void drawAlo(GuiGraphics g, Minecraft mc,
+                                int x, int y, float hp,
+                                float max, float frac) {
+        int gold = 0xFFC9A227;
+        int goldDark = 0xFF8A6D14;
+        g.fill(x, y, x + ALO_W, y + ALO_H, goldDark);
+        g.fill(x + 1, y + 1, x + ALO_W - 1, y + ALO_H - 1, gold);
+        g.fill(x + 2, y + 2, x + ALO_W - 2, y + ALO_H - 2,
+                0xE61E3325);
+        int fillW = Math.round((ALO_W - 4) * frac);
+        if (fillW > 0) {
+            int color = frac >= 0.5F ? 0xFF7ED321
+                    : frac >= 0.2F ? 0xFFF5C518 : 0xFFFF3030;
+            g.fill(x + 2, y + 2, x + 2 + fillW, y + ALO_H - 2,
+                    color);
+            g.fill(x + 2, y + 2, x + 2 + fillW, y + 5,
+                    0x55FFFFFF);
+        }
+        drawFit(g, mc, mc.player.getGameProfile().getName(),
+                x + 7, y + 4, 90, 0xFFFFFFFF);
+        String right = (int) Math.ceil(hp) + "/" + (int) max
+                + " LV." + mc.player.experienceLevel;
+        g.drawString(mc.font, right,
+                x + ALO_W - 7 - mc.font.width(right), y + 4,
+                0xFFFFFFFF, true);
+        drawMembers(g, mc, x, y + ALO_H + 4);
+    }
 
     /** Scaled blit from the 1024x512 GGO atlas (fix506). */
     private static void ggoBlit(GuiGraphics g, int x, int y,
