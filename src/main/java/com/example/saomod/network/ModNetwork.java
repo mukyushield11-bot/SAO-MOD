@@ -103,8 +103,11 @@ public class ModNetwork {
     // fix492: OpenShopFlagPacket + OpenShopPricePacket +
     // ShopActionPacket appended last (player shop flag range
     // setting / pricing / buying); protocol bumped.
+    // fix493: BulletHolePacket appended last (bullet-hole
+    // decals: add / remove / full sync, server -> dimension);
+    // protocol bumped, same jar for all.
     private static final String PROTOCOL_VERSION =
-            "44-shopflag1";
+            "45-bullethole1";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(SaoMod.MOD_ID, "main"),
             () -> PROTOCOL_VERSION,
@@ -312,6 +315,14 @@ public class ModNetwork {
                 ShopActionPacket::decode,
                 ShopActionPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        // fix493: bullet-hole decals (server -> dimension /
+        // joining player).
+        CHANNEL.registerMessage(nextId++,
+                BulletHolePacket.class,
+                BulletHolePacket::encode,
+                BulletHolePacket::decode,
+                BulletHolePacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     }
 
     /** Sent when the player presses the ability key (default X = 記憶解放術
@@ -2065,6 +2076,110 @@ public class ModNetwork {
                             packet.open);
                 }
             });
+            ctx.setPacketHandled(true);
+        }
+    }
+
+    /** fix493: bullet-hole decals (server -> clients).
+     *  MODE_ADD carries the holes one shot just stuck (age 0)
+     *  plus any cap evictions; MODE_REMOVE carries only ids
+     *  (expiry / block gone); MODE_SYNC replaces the client's
+     *  whole set on login / dimension change, ages included so
+     *  the five-minute fade stays in step for late joiners. */
+    public static class BulletHolePacket {
+        public static final int MODE_ADD = 0;
+        public static final int MODE_REMOVE = 1;
+        public static final int MODE_SYNC = 2;
+
+        private final int mode;
+        private final java.util.List<
+                com.example.saomod.fx.BulletHoles.Entry> entries;
+        private final java.util.List<Long> removeIds;
+
+        public BulletHolePacket(int mode,
+                java.util.List<
+                        com.example.saomod.fx.BulletHoles.Entry>
+                        entries,
+                java.util.List<Long> removeIds) {
+            this.mode = mode;
+            this.entries = entries;
+            this.removeIds = removeIds;
+        }
+
+        public static void encode(BulletHolePacket packet,
+                                  FriendlyByteBuf buf) {
+            buf.writeVarInt(packet.mode);
+            buf.writeVarInt(packet.entries.size());
+            for (var entry : packet.entries) {
+                var hole = entry.hole();
+                buf.writeVarLong(hole.id());
+                buf.writeBlockPos(hole.pos());
+                buf.writeByte(hole.face().ordinal());
+                buf.writeFloat(hole.lx());
+                buf.writeFloat(hole.ly());
+                buf.writeFloat(hole.lz());
+                buf.writeFloat(hole.radius());
+                buf.writeByte(hole.style());
+                buf.writeInt(hole.seed());
+                buf.writeVarInt(entry.ageTicks());
+            }
+            buf.writeVarInt(packet.removeIds.size());
+            for (long id : packet.removeIds) {
+                buf.writeVarLong(id);
+            }
+        }
+
+        public static BulletHolePacket decode(FriendlyByteBuf buf) {
+            int mode = buf.readVarInt();
+            int count = Math.max(0, Math.min(
+                    com.example.saomod.fx.BulletHoles.CAP,
+                    buf.readVarInt()));
+            java.util.List<com.example.saomod.fx.BulletHoles.Entry>
+                    entries = new java.util.ArrayList<>(count);
+            for (int i = 0; i < count; i++) {
+                long id = buf.readVarLong();
+                net.minecraft.core.BlockPos pos =
+                        buf.readBlockPos();
+                int face = buf.readByte();
+                float lx = buf.readFloat();
+                float ly = buf.readFloat();
+                float lz = buf.readFloat();
+                float radius = buf.readFloat();
+                int style = buf.readByte();
+                int seed = buf.readInt();
+                int age = buf.readVarInt();
+                if (face < 0 || face >= net.minecraft.core
+                        .Direction.values().length) {
+                    continue;
+                }
+                entries.add(new com.example.saomod.fx.BulletHoles
+                        .Entry(new com.example.saomod.fx
+                                .BulletHoles.Hole(id, pos,
+                                net.minecraft.core.Direction
+                                        .values()[face],
+                                lx, ly, lz, radius, style, seed,
+                                0L, ""), age));
+            }
+            int removals = Math.max(0, Math.min(
+                    com.example.saomod.fx.BulletHoles.CAP,
+                    buf.readVarInt()));
+            java.util.List<Long> removeIds =
+                    new java.util.ArrayList<>(removals);
+            for (int i = 0; i < removals; i++) {
+                removeIds.add(buf.readVarLong());
+            }
+            return new BulletHolePacket(mode, entries, removeIds);
+        }
+
+        public static void handle(BulletHolePacket packet,
+                Supplier<NetworkEvent.Context> ctxSupplier) {
+            NetworkEvent.Context ctx = ctxSupplier.get();
+            ctx.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(
+                    Dist.CLIENT,
+                    () -> () -> com.example.saomod.client
+                            .BulletHoleRenderer.apply(packet.mode,
+                                    packet.entries,
+                                    packet.removeIds)));
             ctx.setPacketHandled(true);
         }
     }

@@ -34,6 +34,7 @@ import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.network.PacketDistributor;
@@ -124,18 +125,23 @@ public class GunItem extends Item implements ChargeAbilityItem {
      *  (and the per-shot cocking cycle) in ClientSetup:
      *  BOLT = lift/pull/push/lock the bolt, LEVER = swing the
      *  lever down and back up, PUMP = slide the forend back and
-     *  forth, SEMI_AUTO = magazine swap + charging-handle/slide
-     *  rack. Default by class (shotguns pump, snipers/anti-
-     *  materiel bolt, everything else semi-auto); individual
-     *  semi-auto snipers (MSG90 / VSS / M107A1) override it in
-     *  ModGunItems. No lever-action gun is in the current
-     *  lineup, but the motion is implemented for when one is
-     *  added. */
+     *  forth, SEMI_AUTO / FULL_AUTO = magazine swap +
+     *  charging-handle/slide rack. Default by class (shotguns
+     *  pump, snipers/anti-materiel bolt, SMG/AR/BR/LMG full-auto,
+     *  handguns/grenade launcher semi-auto); individual semi-auto
+     *  snipers (MSG90 / VSS / M107A1) override it in ModGunItems.
+     *  fix493: the auto classes were labelled SEMI_AUTO, which
+     *  read as "needs an attachment to rapid-fire" in game; they
+     *  are FULL_AUTO and holding left click fires continuously
+     *  at the gun's interval, no attachment involved. No
+     *  lever-action gun is in the current lineup, but the motion
+     *  is implemented for when one is added. */
     public enum ActionType {
         BOLT("ボルトアクション"),
         LEVER("レバーアクション"),
         PUMP("ポンプアクション"),
-        SEMI_AUTO("セミオート");
+        SEMI_AUTO("セミオート"),
+        FULL_AUTO("フルオート");
 
         private final String label;
 
@@ -581,8 +587,17 @@ public class GunItem extends Item implements ChargeAbilityItem {
         return switch (gunClass) {
             case SHOTGUN -> ActionType.PUMP;
             case SNIPER, ANTIMATERIEL -> ActionType.BOLT;
+            // fix493: auto classes are full-auto (hold to fire).
+            case SMG, ASSAULT_RIFLE, BATTLE_RIFLE, LMG ->
+                    ActionType.FULL_AUTO;
             default -> ActionType.SEMI_AUTO;
         };
+    }
+
+    /** fix493: true for full-auto guns (SMG/AR/BR/LMG): holding
+     *  left click fires continuously at intervalTicks. */
+    public boolean isFullAuto() {
+        return actionType == ActionType.FULL_AUTO;
     }
 
     public GunClass gunClass() {
@@ -774,6 +789,12 @@ public class GunItem extends Item implements ChargeAbilityItem {
             // pistol 0.5 s base; attachments modify it).
             tooltip.add(Component.literal(
                     "作動方式: " + actionType.label()
+                            + (isFullAuto()
+                                    ? "（左長押し連射・約"
+                                            + String.format("%.1f",
+                                                    20.0F / intervalTicks)
+                                            + "発/秒）"
+                                    : "")
                             + "（リロード "
                             + String.format("%.1f",
                                     reloadTicks(stack) / 20.0F)
@@ -937,8 +958,21 @@ public class GunItem extends Item implements ChargeAbilityItem {
         return stack.hasTag() && stack.getTag().getBoolean(SOLUS_TAG);
     }
 
+    /** fix493: shot-interval gate. A missing entry is ready, and
+     *  a timestamp in the future (level clock moved backwards:
+     *  world/server change while LAST_SHOT survived) is ready
+     *  too -- the old getOrDefault(-1000) subtraction stayed
+     *  negative there and blocked fire until the clock caught
+     *  up. */
+    private static boolean shotCooldownReady(UUID playerId, long now,
+                                             int interval) {
+        Long last = LAST_SHOT.get(playerId);
+        return last == null || now < last || now - last >= interval;
+    }
+
     public void tryFire(ServerPlayer player, boolean breathHeld) {
         if (gunClass == GunClass.LIGHTBLADE
+                || !player.isAlive() || player.isSpectator()
                 || player.getMainHandItem().getItem() != this) {
             return;
         }
@@ -954,8 +988,8 @@ public class GunItem extends Item implements ChargeAbilityItem {
         long now = player.serverLevel().getGameTime();
         // Solus: no cooldown per spec, but a 2-tick server floor stops
         // packet-spam from firing many 50-damage shots in one tick.
-        if (now - LAST_SHOT.getOrDefault(player.getUUID(), -1000L)
-                < (solus ? 2 : intervalTicks)) {
+        if (!shotCooldownReady(player.getUUID(), now,
+                solus ? 2 : intervalTicks)) {
             return;
         }
         if (!solus && isReloading(player)) {
@@ -1150,8 +1184,8 @@ public class GunItem extends Item implements ChargeAbilityItem {
         }
         int loaded = magazineOf(main) + magazineOf(off);
         if (loaded <= 0 && !player.isCreative()) {
-            if (now - LAST_SHOT.getOrDefault(player.getUUID(), -1000L)
-                    >= DUAL_PISTOL_INTERVAL_TICKS) {
+            if (shotCooldownReady(player.getUUID(), now,
+                    DUAL_PISTOL_INTERVAL_TICKS)) {
                 LAST_SHOT.put(player.getUUID(), now);
                 player.serverLevel().playSound(null, player.blockPosition(),
                         SoundEvents.DISPENSER_FAIL, SoundSource.PLAYERS,
@@ -1810,6 +1844,10 @@ public class GunItem extends Item implements ChargeAbilityItem {
         // draws one red line per pellet fired.
         List<Vec3> pelletEnds = gunClass == GunClass.SHOTGUN
                 ? new ArrayList<>() : null;
+        // fix493: pellets that end on a block face leave a
+        // bullet hole (one per pellet, GL = one scorch mark).
+        List<com.example.saomod.fx.BulletHoles.ShotHit> holes =
+                new ArrayList<>();
         Vec3 baseDir;
         if (target != null && target.isAlive()) {
             // fix329: combo shots are aimed at the opponent the
@@ -1834,6 +1872,14 @@ public class GunItem extends Item implements ChargeAbilityItem {
             if (pelletEnds != null && hit != null) {
                 pelletEnds.add(hit.point());
             }
+            if (hit != null && hit.blockHit() != null) {
+                holes.add(new com.example.saomod.fx.BulletHoles
+                        .ShotHit(hit.blockHit(),
+                                bulletHoleRadius(),
+                                gunClass
+                                        == GunClass
+                                                .GRENADE_LAUNCHER));
+            }
             if (hit != null && hit.target() != null) {
                 float dmg = isSolus(stack) ? 50.0F
                         : gunDamage(stack) + damageBonus;
@@ -1847,6 +1893,7 @@ public class GunItem extends Item implements ChargeAbilityItem {
         for (Map.Entry<LivingEntity, Float> entry : pelletDamage.entrySet()) {
             hurtTarget(player, entry.getKey(), entry.getValue());
         }
+        com.example.saomod.fx.BulletHoles.addShot(level, holes);
         if (pelletEnds != null && !pelletEnds.isEmpty()) {
             ModNetwork.CHANNEL.send(
                     PacketDistributor.PLAYER.with(() -> player),
@@ -1899,7 +1946,22 @@ public class GunItem extends Item implements ChargeAbilityItem {
      *  to the hit point + the hit point itself (fix488: the
      *  shotgun prediction line ends exactly there). */
     private record PelletHit(LivingEntity target, double distance,
-                             Vec3 point) {
+                             Vec3 point, BlockHitResult blockHit) {
+    }
+
+    /** fix493: bullet-hole decal half-size by calibre class
+     *  (HG/SMG small, AR/BR/LMG medium, SR/AMR large, shotgun
+     *  pellets small, GL one big scorch). Placeholder sizes. */
+    private float bulletHoleRadius() {
+        return switch (gunClass) {
+            case HANDGUN, SMG -> 0.13F;
+            case SHOTGUN -> 0.10F;
+            case ASSAULT_RIFLE, BATTLE_RIFLE, LMG -> 0.16F;
+            case SNIPER -> 0.22F;
+            case ANTIMATERIEL -> 0.30F;
+            case GRENADE_LAUNCHER -> 0.42F;
+            case LIGHTBLADE -> 0.0F;
+        };
     }
 
     /** fix255: shotgun pellet damage falloff: full damage up to
@@ -1955,9 +2017,21 @@ public class GunItem extends Item implements ChargeAbilityItem {
             // fix204: no smoke-like explosion puffs.
             level.playSound(null, hitPoint.x, hitPoint.y, hitPoint.z,
                     SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 1.0F, 0.8F);
-            return null;
+            // fix493: scorch mark only when the blast point is
+            // the block face itself, not an entity in front.
+            return new PelletHit(null, bestDist, hitPoint,
+                    best == null
+                            && blockHit instanceof BlockHitResult bhr
+                            && bhr.getType() == HitResult.Type.BLOCK
+                            ? bhr : null);
         }
-        return new PelletHit(best, bestDist, hitPoint);
+        // fix493: a pellet that reaches an entity leaves no
+        // hole on the wall behind it.
+        return new PelletHit(best, bestDist, hitPoint,
+                best == null
+                        && blockHit instanceof BlockHitResult bhr
+                        && bhr.getType() == HitResult.Type.BLOCK
+                        ? bhr : null);
     }
 
     /** fix12: EnderDragon.hurt(source, amount) always returns false; the
