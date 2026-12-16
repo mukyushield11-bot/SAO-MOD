@@ -2823,5 +2823,7 @@
   "entity.saomod.ggo_mech_horse": "Mechanical Horse",
   "item.saomod.ggo_buggy_spawn_egg": "Two-Seat Buggy Spawn Egg",
   "item.saomod.ggo_bike_spawn_egg": "Motorbike Spawn Egg",
-  "item.saomod.ggo_mech_horse_spawn_egg": "Mechanical Horse Spawn Egg"
+  "item.saomod.ggo_mech_horse_spawn_egg": "Mechanical Horse Spawn Egg",
+  "block.saomod.system_console": "System Console",
+  "item.saomod.system_console": "System Console"
 }

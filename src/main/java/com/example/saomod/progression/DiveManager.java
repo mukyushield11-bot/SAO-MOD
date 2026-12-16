@@ -67,7 +67,12 @@ public final class DiveManager {
 
     public static void handleChoice(ServerPlayer player, int mode,
                                     BlockPos pos, int choice) {
-        if (!validate(player, mode, pos)) {
+        // fix512: logout from inside UW (sheet screen button);
+        // the device is outside UW, so no device validation.
+        boolean uwLogout = choice == CHOICE_LOGOUT
+                && com.example.saomod.underworld.UwDimension
+                        .isUw(player.level());
+        if (!uwLogout && !validate(player, mode, pos)) {
             return;
         }
         boolean ok = switch (choice) {
@@ -78,12 +83,15 @@ public final class DiveManager {
                     () -> AloDimension.teleport(player));
             case CHOICE_GGO -> dive(player,
                     () -> GgoDimension.teleport(player));
-            case CHOICE_UNDERWORLD -> {
-                player.sendSystemMessage(Component.literal(
-                        "§7アンダーワールドは未実装（第2段階で実装予定）"));
-                yield false;
-            }
+            case CHOICE_UNDERWORLD -> mode == MODE_MEDICUBOID
+                    && dive(player, () -> com.example.saomod.underworld
+                            .UwManager.enter(player, pos));
             case CHOICE_LOGOUT -> {
+                if (com.example.saomod.underworld.UwDimension
+                        .isUw(player.level())) {
+                    yield com.example.saomod.underworld.UwManager
+                            .exit(player, false);
+                }
                 Aincrad.returnToOverworld(player);
                 yield true;
             }

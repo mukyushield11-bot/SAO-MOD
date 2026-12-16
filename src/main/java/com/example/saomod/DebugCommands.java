@@ -96,6 +96,14 @@ public class DebugCommands {
                         // dimension, arrival plaza)
                         .then(Commands.literal("alo")
                                 .executes(ctx -> tpAlo(ctx)))
+                        // fix512: /saomod to underworld (creative
+                        // entry bypassing medicuboid deposit rules
+                        // is NOT done here; this uses UwManager
+                        // with the current position as medicuboid)
+                        .then(Commands.literal("underworld")
+                                .executes(ctx -> tpUw(ctx)))
+                        .then(Commands.literal("uw_finalbattle")
+                                .executes(ctx -> uwFinal(ctx)))
                         .then(Commands.literal("aincrad")
                                 .executes(ctx -> tpAincrad(ctx, 1))
                                 .then(Commands.argument("floor",
@@ -128,6 +136,25 @@ public class DebugCommands {
         ServerPlayer player = ctx.getSource().getPlayerOrException();
         return com.example.saomod.alo.AloDimension.teleport(player)
                 ? 1 : 0;
+    }
+
+    private static int tpUw(CommandContext<CommandSourceStack> ctx)
+            throws CommandSyntaxException {
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
+        if (com.example.saomod.underworld.UwDimension
+                .isUw(player.level())) {
+            return com.example.saomod.underworld.UwManager
+                    .exit(player, false) ? 1 : 0;
+        }
+        return com.example.saomod.underworld.UwManager
+                .enter(player, player.blockPosition()) ? 1 : 0;
+    }
+
+    private static int uwFinal(CommandContext<CommandSourceStack> ctx)
+            throws CommandSyntaxException {
+        com.example.saomod.underworld.UwManager.finalBattle(
+                ctx.getSource().getPlayerOrException());
+        return 1;
     }
 
     private static int tpGgo(CommandContext<CommandSourceStack> ctx)

@@ -285,6 +285,18 @@ public class ModBlocks {
                                     .noOcclusion()
                                     .requiresCorrectToolForDrops()));
 
+    // fix512: システム・コンソール (Central Cathedral top,
+    // UW item export only). Indestructible per spec.
+    public static final RegistryObject<Block> SYSTEM_CONSOLE =
+            BLOCKS.register("system_console",
+                    () -> new com.example.saomod.block.SystemConsoleBlock(
+                            BlockBehaviour.Properties
+                                    .copy(Blocks.OBSIDIAN)
+                                    .strength(-1.0F, 3600000.0F)
+                                    .sound(SoundType.METAL)
+                                    .lightLevel(state -> 10)
+                                    .noOcclusion()));
+
     // fix132: フラグ・オブ・バラー -- placeable guild banner.
     public static final RegistryObject<Block> FLAG_OF_VALOR = BLOCKS.register("flag_of_valor",
             () -> new FlagOfValorBlock(BlockBehaviour.Properties.copy(Blocks.OAK_PLANKS)

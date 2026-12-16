@@ -55,8 +55,8 @@ public class DiveSelectScreen extends Screen {
                 true, 0xFF4DA3FF));
         if (mode == DiveManager.MODE_MEDICUBOID) {
             entries.add(new Entry(DiveManager.CHOICE_UNDERWORLD,
-                    "アンダーワールド", "未実装（第2段階で実装予定）",
-                    false, 0xFF9A6BC8));
+                    "アンダーワールド", "禁忌目録の世界・持ち込み不可",
+                    true, 0xFF9A6BC8));
         }
         entries.add(new Entry(DiveManager.CHOICE_LOGOUT,
                 "ログアウト", "現実世界へ帰還",

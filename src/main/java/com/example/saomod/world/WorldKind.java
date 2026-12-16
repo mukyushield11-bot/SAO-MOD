@@ -21,9 +21,6 @@ public enum WorldKind {
     UNDERWORLD,
     OTHER;
 
-    /** Persistent-data hook: UW magic unlocks only at the final stage. */
-    public static final String TAG_UW_MAGIC_UNLOCKED =
-            "saomod_uw_magic_unlocked";
 
     public static WorldKind of(Level level) {
         return level == null ? OTHER
@@ -61,8 +58,10 @@ public enum WorldKind {
         return switch (of(player)) {
             case GGO -> false;
             case AINCRAD -> Aincrad.floorAt(player.blockPosition()) >= 76;
-            case UNDERWORLD -> player.getPersistentData()
-                    .getBoolean(TAG_UW_MAGIC_UNLOCKED);
+            // fix512: UW magic is impossible even at the final
+            // battle (user-confirmed); the fix504 unlock hook
+            // is removed.
+            case UNDERWORLD -> false;
             case ALO, OTHER -> true;
         };
     }
@@ -75,7 +74,7 @@ public enum WorldKind {
         return switch (of(player)) {
             case GGO -> "GGOではALO魔法は使えない";
             case AINCRAD -> "アインクラッドでは76層以降でALO魔法が使える";
-            case UNDERWORLD -> "アンダーワールドではまだALO魔法は使えない";
+            case UNDERWORLD -> "アンダーワールドではALO魔法は使えない";
             case ALO, OTHER -> null;
         };
     }

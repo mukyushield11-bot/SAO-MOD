@@ -114,7 +114,7 @@ public class ModNetwork {
     // last (アミュスフィア / メディキュボイド dive select);
     // protocol bumped, same jar for all.
     private static final String PROTOCOL_VERSION =
-            "47-alo1";
+            "48-uw1";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(SaoMod.MOD_ID, "main"),
             () -> PROTOCOL_VERSION,
@@ -363,6 +363,35 @@ public class ModNetwork {
                 DiveSelectPacket::decode,
                 DiveSelectPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        // fix512: Taboo Index violation white-face window.
+        CHANNEL.registerMessage(nextId++,
+                OpenTabooPacket.class,
+                OpenTabooPacket::encode,
+                OpenTabooPacket::decode,
+                OpenTabooPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+    }
+
+    /** fix512: server -> client, open the Taboo white-face window. */
+    public static class OpenTabooPacket {
+        private final int count;
+        public OpenTabooPacket(int count) { this.count = count; }
+        public static void encode(OpenTabooPacket p, FriendlyByteBuf buf) {
+            buf.writeVarInt(p.count);
+        }
+        public static OpenTabooPacket decode(FriendlyByteBuf buf) {
+            return new OpenTabooPacket(buf.readVarInt());
+        }
+        public static void handle(OpenTabooPacket p,
+                Supplier<NetworkEvent.Context> ctxSupplier) {
+            NetworkEvent.Context ctx = ctxSupplier.get();
+            ctx.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(
+                    Dist.CLIENT, () -> () -> net.minecraft.client
+                            .Minecraft.getInstance()
+                            .setScreen(new com.example.saomod.client
+                                    .TabooScreen(p.count))));
+            ctx.setPacketHandled(true);
+        }
     }
 
     /** Sent when the player presses the ability key (default X = 記憶解放術

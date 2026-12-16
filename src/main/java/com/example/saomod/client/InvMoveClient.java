@@ -93,7 +93,12 @@ public final class InvMoveClient {
         // opens from buttons/other mods stay vanilla.
         if (mc.player != null && mc.level != null
                 && physicallyDown(mc, mc.options.keyInventory)) {
-            event.setNewScreen(new SaoMenuScreen());
+            // fix512: UW has no inventory/menu concept; E opens
+            // the belongings sheet instead.
+            event.setNewScreen(com.example.saomod.world.WorldKind
+                    .of(mc.player) == com.example.saomod.world
+                    .WorldKind.UNDERWORLD
+                    ? new UwSheetScreen() : new SaoMenuScreen());
         }
     }
 

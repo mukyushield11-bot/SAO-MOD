@@ -366,4 +366,7 @@ public class ModItems {
     public static final RegistryObject<Item> MEDICUBOID = ITEMS.register("medicuboid",
             () -> new BlockItem(ModBlocks.MEDICUBOID.get(),
                     new Item.Properties().stacksTo(1).fireResistant()));
+    public static final RegistryObject<Item> SYSTEM_CONSOLE = ITEMS.register("system_console",
+            () -> new BlockItem(ModBlocks.SYSTEM_CONSOLE.get(),
+                    new Item.Properties().stacksTo(1).fireResistant()));
 }

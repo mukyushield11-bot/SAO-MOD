@@ -169,6 +169,10 @@ public final class HpHud {
             drawAlo(g, mc, x, y, hp, max, frac);
             return;
         }
+        if (WorldKind.of(mc.player) == WorldKind.UNDERWORLD) {
+            drawUw(g, mc, x, y, hp, max, frac);
+            return;
+        }
         frame(g, x, y, BAR_W, FRAME_H);
         drawFit(g, mc, mc.player.getGameProfile().getName(),
                 x + 14, y + 5, 42, TEXT);
@@ -241,6 +245,28 @@ public final class HpHud {
      * other bars), name inside the left, "hp/max LV.n" at the
      * right end. Guild mini bars below keep existing drawing.
      */
+    /** fix512: UW HP bar, Stacia purple code-drawn placeholder
+     *  (no texture supplied yet). 天命 = HP. */
+    private static void drawUw(GuiGraphics g, Minecraft mc,
+                               int x, int y, float hp,
+                               float max, float frac) {
+        int purple = 0xFF7A4FA3;
+        int dark = 0xFF3D2654;
+        g.fill(x, y, x + ALO_W, y + ALO_H, dark);
+        g.fill(x + 1, y + 1, x + ALO_W - 1, y + ALO_H - 1, purple);
+        g.fill(x + 2, y + 2, x + ALO_W - 2, y + ALO_H - 2, 0xFF1E1430);
+        int fillW = (int) ((ALO_W - 64) * frac);
+        int color = frac >= 0.5F ? 0xFFB388E6
+                : frac >= 0.2F ? 0xFFE6C84D : 0xFFE64D4D;
+        g.fill(x + 60, y + 4, x + 60 + fillW, y + ALO_H - 4, color);
+        drawFit(g, mc, mc.player.getGameProfile().getName(),
+                x + 6, y + 4, 50, 0xFFFFFFFF);
+        String numbers = (int) Math.ceil(hp) + "/" + (int) max;
+        g.drawString(mc.font, numbers,
+                x + ALO_W - mc.font.width(numbers) - 6, y + 4,
+                0xFFFFFFFF, false);
+    }
+
     private static void drawAlo(GuiGraphics g, Minecraft mc,
                                 int x, int y, float hp,
                                 float max, float frac) {

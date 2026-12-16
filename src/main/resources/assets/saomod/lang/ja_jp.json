@@ -2823,5 +2823,7 @@
   "entity.saomod.ggo_mech_horse": "機械型の馬",
   "item.saomod.ggo_buggy_spawn_egg": "二人乗りバギー スポーンエッグ",
   "item.saomod.ggo_bike_spawn_egg": "バイク スポーンエッグ",
-  "item.saomod.ggo_mech_horse_spawn_egg": "機械型の馬 スポーンエッグ"
+  "item.saomod.ggo_mech_horse_spawn_egg": "機械型の馬 スポーンエッグ",
+  "block.saomod.system_console": "システム・コンソール",
+  "item.saomod.system_console": "システム・コンソール"
 }
