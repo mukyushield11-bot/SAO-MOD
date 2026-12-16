@@ -401,7 +401,7 @@ public class Aincrad {
     /** fix427: labyrinth cell pitch (was 5; 7x7 interior). */
     static final int DUNGEON_CELL = 8;
     /** fix427: boss-room radius (was 13). */
-    static final int ARENA_R = 22;
+    static final int ARENA_R = 28; // fix510: building boss hall inner radius
 
     /** fix427: floors 1-20 radius 320, floors 21-100 radius 160
      *  (both double the pre-fix427 diameter). */
@@ -928,13 +928,20 @@ public class Aincrad {
     private static int[] arenaCenter(int floor, int cx, int cz) {
         // fix436: 紅玉宮's boss room is the whole floor, so
         // the arena centre is the island centre.
-        if (floor == 100) {
+        if (floor == 100 || floor == 70) {
+            // fix510: floor 70's boss arena is the summit of
+            // the dragon-spiral template, island centre.
             return new int[]{cx, cz};
         }
         int[] sign = QUADRANT_SIGNS[dungeonQuadrant(floor)];
         int offset = ARENA_OFFSET * scaleFor(floor);
         return new int[]{cx + sign[0] * offset, cz + sign[1] * offset};
     }
+    /** Package-visible arena centre for AincradStructures. */
+    static int[] arenaCenterFor(int floor, int cx, int cz) {
+        return arenaCenter(floor, cx, cz);
+    }
+
     static final int SURFACE_Y = 64;
 
     /** Fixed floor-name list (index 1-100). Edit here only. */
@@ -1748,6 +1755,10 @@ public class Aincrad {
         // on floors that have not been generated yet.
         AincradFloorData data = AincradFloorData.get(level);
         if (data.isGenerated(floor)) {
+            // fix510: retry structure sites whose templates
+            // were missing at generation; recorded sites and
+            // built-on plots are never touched (fix495).
+            AincradStructures.placeFloorStructures(level, floor, cx, cz);
             keepGateChunksLoaded(level, data, floor);
             return;
         }
@@ -1797,7 +1808,11 @@ public class Aincrad {
         boolean wide = wideFieldFloor(floor);
         // fix436: 100 is one boss room; 75's Roman builder
         // lays its own streets. Neither gets generic dressing.
-        boolean ruby = floor == 100;
+        // fix510: floor 70 with its template present also
+        // skips generic dressing (the template is the floor).
+        boolean ruby = floor == 100
+                || (floor == 70 && AincradStructures
+                        .hasSpecialTemplate(level, 70));
         boolean roman = floor == 75;
         // fix440: 35 ミーシェ + 迷いの森 are dedicated builders
         // (buildMisheFloor35 last); no generic dressing.
@@ -1937,6 +1952,8 @@ public class Aincrad {
         }
         // fix444: valley scenery last, on clear plots only.
         ensureValley444(level, floor, data);
+        // fix510: building-team structures on the fresh floor.
+        AincradStructures.placeFloorStructures(level, floor, cx, cz);
         // fix223: record it so no later teleport rebuilds it.
         // fix495: also stamp the generation version; from here
         // the floor is frozen (see ensureFloor head).
@@ -10559,7 +10576,19 @@ public class Aincrad {
         // fix436: 紅玉宮 -- the whole floor is the boss room,
         // no maze / ascension stair / separate arena.
         if (floor == 100) {
-            buildRubyPalaceFloor(level, cx, cz, s);
+            // fix510: the building-team palace template replaces
+            // the procedural palace when the NBT bundle is in;
+            // AincradStructures places it. Procedural fallback
+            // stays for worlds without the bundle.
+            if (!AincradStructures.hasSpecialTemplate(level, 100)) {
+                buildRubyPalaceFloor(level, cx, cz, s);
+            }
+            return;
+        }
+        if (floor == 70
+                && AincradStructures.hasSpecialTemplate(level, 70)) {
+            // fix510: dragon-spiral template is the whole
+            // floor; no procedural maze / arena on top of it.
             return;
         }
         DungeonGeom g = dungeonGeom(floor, cx, cz);
@@ -11815,6 +11844,13 @@ public class Aincrad {
                     && player.getY() >= SURFACE_Y - 4
                     && player.getY() <= SURFACE_Y + 30;
         }
+        if (floor == 70) {
+            // fix510: summit arena of the dragon-spiral
+            // template: radius 32 clear, floor at surface+140.
+            return Math.hypot(dx, dz) <= 32
+                    && player.getY() >= SURFACE_Y + 130
+                    && player.getY() <= SURFACE_Y + 165;
+        }
         double radius = wide ? ARENA_R + 0.5 : BOSS_ROOM_RADIUS;
         double yMax = wide ? SURFACE_Y + 20 : SURFACE_Y + 13;
         return Math.hypot(dx, dz) <= radius
@@ -12033,7 +12069,9 @@ public class Aincrad {
         ServerLevel level = (ServerLevel) player.level();
         BlockPos c = center(floor);
         int[] arenaPos = arenaCenter(floor, c.getX(), c.getZ());
-        BlockPos arena = new BlockPos(arenaPos[0], SURFACE_Y + 1, arenaPos[1]);
+        BlockPos arena = new BlockPos(arenaPos[0],
+                floor == 70 ? SURFACE_Y + 141 : SURFACE_Y + 1,
+                arenaPos[1]);
         boolean alive = !level.getEntitiesOfClass(Mob.class,
                 new AABB(arena).inflate(floor == 100 ? 180 : 40),
                 e -> isFloorBossMob(e, floor)).isEmpty();

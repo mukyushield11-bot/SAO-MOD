@@ -59,8 +59,10 @@ import net.minecraftforge.network.PacketDistributor;
  * Without Arc, RollClient tilts the body as a fallback.
  *
  * <p>Numbers are placeholders, quality-first pass: slide
- * {@value #SLIDE_DURATION_TICKS} ticks travelling about 9 blocks
- * decelerating, blink grace {@value #BLINK_GRACE_TICKS} ticks.
+ * {@value #SLIDE_DURATION_TICKS} ticks travelling about 18 blocks
+ * decelerating (fix509, user request for a bigger slide; Arc
+ * Strike matches its slide演出 to the same 32 ticks), blink
+ * grace {@value #BLINK_GRACE_TICKS} ticks.
  */
 @Mod.EventBusSubscriber(modid = SaoMod.MOD_ID)
 public final class MovementManager {
@@ -78,10 +80,10 @@ public final class MovementManager {
     }
 
     // ---- sliding ----
-    public static final int SLIDE_DURATION_TICKS = 20;
-    public static final int SLIDE_COOLDOWN_TICKS = 26;
-    public static final double SLIDE_START_SPEED = 0.66;
-    public static final double SLIDE_END_SPEED = 0.14;
+    public static final int SLIDE_DURATION_TICKS = 32;
+    public static final int SLIDE_COOLDOWN_TICKS = 38;
+    public static final double SLIDE_START_SPEED = 0.76;
+    public static final double SLIDE_END_SPEED = 0.17;
     /** Weak steering while sliding (rad/tick, ~half the roll). */
     public static final double SLIDE_STEER_RAD_PER_TICK = 0.045;
 
@@ -399,6 +401,10 @@ public final class MovementManager {
         State state = state(player);
         if (stance != Stance.NONE
                 && (invalid(player) || !player.onGround())) {
+            return;
+        }
+        // 1.6.91 (#5): Restrict prone stance to gun-equipped players only.
+        if (stance == Stance.PRONE && !gunHeld(player)) {
             return;
         }
         if (state.stance == stance) {

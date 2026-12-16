@@ -268,7 +268,12 @@ public final class RollClient {
                             MovementManager.Stance.NONE);
                 }
             } else if (stance == MovementManager.Stance.CROUCH) {
-                setStance(mc, player, MovementManager.Stance.PRONE);
+                // 1.6.91 (#5): Prone is only allowed when holding a gun; swords stand back up.
+                if (MovementManager.gunHeld(player)) {
+                    setStance(mc, player, MovementManager.Stance.PRONE);
+                } else if (canStand(player)) {
+                    setStance(mc, player, MovementManager.Stance.NONE);
+                }
             } else if (!sprinting && !prevSprinting && speed < 0.06) {
                 // Standing still: Shift fixes the crouch (release
                 // keeps it; crouch-walk with WASD).
