@@ -211,6 +211,8 @@ public class LisbethAnvilMenu extends AbstractContainerMenu {
 
     private final LisbethAnvilBlockEntity anvil;
     private final Player player;
+    // fix489: リズベット variant (pink-line UI) or not.
+    private final boolean lisbethVariant;
     private final SimpleContainer result = new SimpleContainer(1);
     private final ContainerLevelAccess access;
 
@@ -226,9 +228,17 @@ public class LisbethAnvilMenu extends AbstractContainerMenu {
             return be;
         }
         // Block entity not loaded on the client yet: a detached
-        // stand-in, filled by slot sync.
+        // stand-in, filled by slot sync. Keep the real block
+        // state so the リズベット variant (pink UI) still shows.
+        net.minecraft.world.level.block.state.BlockState state =
+                inventory.player.level().getBlockState(pos);
         return new LisbethAnvilBlockEntity(pos,
-                ModBlocks.LISBETH_ANVIL.get().defaultBlockState());
+                state.getBlock()
+                        instanceof com.example.saomod.block
+                                .LisbethAnvilBlock
+                        ? state
+                        : ModBlocks.LISBETH_ANVIL.get()
+                                .defaultBlockState());
     }
 
     /** Server constructor (the anvil's own slots). */
@@ -237,6 +247,9 @@ public class LisbethAnvilMenu extends AbstractContainerMenu {
         super(ModMenus.LISBETH_ANVIL.get(), windowId);
         this.anvil = anvil;
         this.player = inventory.player;
+        this.lisbethVariant = anvil.getBlockState().getBlock()
+                instanceof com.example.saomod.block.LisbethAnvilBlock b
+                && b.isLisbethVariant();
         this.access = anvil.getLevel() == null
                 ? ContainerLevelAccess.NULL
                 : ContainerLevelAccess.create(
@@ -318,6 +331,11 @@ public class LisbethAnvilMenu extends AbstractContainerMenu {
         if (!ItemStack.matches(result.getItem(0), preview)) {
             result.setItem(0, preview);
         }
+    }
+
+    /** fix489: true for リズベットの鍛冶台 (pink-line UI). */
+    public boolean isLisbethVariant() {
+        return lisbethVariant;
     }
 
     public boolean hasRecipe() {
@@ -417,7 +435,9 @@ public class LisbethAnvilMenu extends AbstractContainerMenu {
     @Override
     public boolean stillValid(Player player) {
         return access.evaluate((level, pos) ->
-                level.getBlockState(pos).is(ModBlocks.LISBETH_ANVIL.get())
+                (level.getBlockState(pos).is(ModBlocks.LISBETH_ANVIL.get())
+                        || level.getBlockState(pos)
+                                .is(ModBlocks.LISBETH_FORGE_TABLE.get()))
                         && player.distanceToSqr(pos.getX() + 0.5,
                                 pos.getY() + 0.5, pos.getZ() + 0.5) <= 64.0,
                 true);

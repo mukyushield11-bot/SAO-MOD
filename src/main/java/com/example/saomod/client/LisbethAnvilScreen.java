@@ -22,10 +22,11 @@ import net.minecraft.world.entity.player.Inventory;
  */
 public class LisbethAnvilScreen extends AbstractContainerScreen<LisbethAnvilMenu> {
 
-    private static final int ACCENT = 0xFF2EE6C8;
-    private static final int TEXT = 0xFFE8F4F2;
-    private static final int WARN = 0xFFFFC46B;
-    private static final int DIM = 0xFFBFEFE6;
+    // fix489: vanilla grey panel, dark text; pink only for
+    // the リズベット variant.
+    private static final int TEXT = 0xFF404040;
+    private static final int WARN = 0xFF9A5A00;
+    private static final int DIM = 0xFF606060;
 
     public LisbethAnvilScreen(LisbethAnvilMenu menu, Inventory inventory,
                               Component title) {
@@ -43,16 +44,15 @@ public class LisbethAnvilScreen extends AbstractContainerScreen<LisbethAnvilMenu
     @Override
     protected void init() {
         super.init();
-        enhanceOnce = addRenderableWidget(Button.builder(
-                        Component.literal("強化×1"),
-                        button -> clickEnhance(0))
-                .bounds(leftPos + 20, topPos + 144, 62, 16)
-                .build());
-        enhanceTen = addRenderableWidget(Button.builder(
-                        Component.literal("強化×10"),
-                        button -> clickEnhance(1))
-                .bounds(leftPos + 88, topPos + 144, 62, 16)
-                .build());
+        boolean pink = menu.isLisbethVariant();
+        enhanceOnce = addRenderableWidget(new LisbethUi.ForgeButton(
+                leftPos + 20, topPos + 144, 62, 16,
+                Component.literal("強化×1"),
+                button -> clickEnhance(0), pink));
+        enhanceTen = addRenderableWidget(new LisbethUi.ForgeButton(
+                leftPos + 88, topPos + 144, 62, 16,
+                Component.literal("強化×10"),
+                button -> clickEnhance(1), pink));
         updateEnhanceButtons();
     }
 
@@ -86,28 +86,31 @@ public class LisbethAnvilScreen extends AbstractContainerScreen<LisbethAnvilMenu
                             int mouseX, int mouseY) {
         int x = leftPos;
         int y = topPos;
-        LisbethUi.drawBackground(g, x, y, ACCENT);
+        boolean pink = menu.isLisbethVariant();
+        LisbethUi.drawBackground(g, x, y, pink);
         LisbethUi.panel(g, x + 12, y + 82, 144, 96);
         LisbethUi.inventoryPanel(g, x, y);
         for (var slot : menu.slots) {
             LisbethUi.slot(g, x + slot.x, y + slot.y);
         }
-        LisbethUi.slotFrame(g, x + LisbethAnvilMenu.RESULT_X,
-                y + LisbethAnvilMenu.TOP_Y, ACCENT);
-        LisbethUi.drawBanner(g, font, x, y, title, ACCENT);
+        if (pink) {
+            LisbethUi.slotFrame(g, x + LisbethAnvilMenu.RESULT_X,
+                    y + LisbethAnvilMenu.TOP_Y, LisbethUi.PINK);
+        }
+        LisbethUi.drawTitle(g, font, x, y, title, pink);
     }
 
     @Override
     protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
         // Sketch operators: left + right = result.
         g.drawString(font, "+", LisbethAnvilMenu.LEFT_X + 22,
-                LisbethAnvilMenu.TOP_Y + 4, TEXT, true);
+                LisbethAnvilMenu.TOP_Y + 4, TEXT, false);
         g.drawString(font, "=", LisbethAnvilMenu.RIGHT_X + 22,
-                LisbethAnvilMenu.TOP_Y + 4, TEXT, true);
+                LisbethAnvilMenu.TOP_Y + 4, TEXT, false);
         // fix342: no hammer slot -- guidance for the in-world
         // forging motion instead.
         g.drawString(font, Component.literal("SAO武器クラフトはこの鍛冶台で"),
-                20, 122, DIM, true);
+                20, 122, DIM, false);
         // fix487: enhancement info takes the guidance line when
         // a crystal pair is on the anvil.
         if (menu.enhanceState()
@@ -119,16 +122,16 @@ public class LisbethAnvilScreen extends AbstractContainerScreen<LisbethAnvilMenu
                                     ? "（鍛冶+" + menu.smithingRank()
                                             * 2 + "%込み）"
                                     : "")),
-                    20, 134, WARN, true);
+                    20, 134, WARN, false);
         } else if (menu.hasRecipe() && !menu.isForging()) {
             g.drawString(font, Component.literal(
                     "必要：" + menu.requiredStageName()
                             + "（現在：" + menu.currentStageName() + "）"),
-                    20, 134, menu.canForge() ? DIM : WARN, true);
+                    20, 134, menu.canForge() ? DIM : WARN, false);
         } else {
             g.drawString(font,
                     Component.literal("スニーク+右クリックで回収"),
-                    20, 134, DIM, true);
+                    20, 134, DIM, false);
         }
         Component status;
         if (menu.isForging()) {
@@ -159,9 +162,9 @@ public class LisbethAnvilScreen extends AbstractContainerScreen<LisbethAnvilMenu
         g.drawString(font, status, 20, 166,
                 (menu.hasRecipe() || menu.enhanceState()
                         == LisbethAnvilMenu.EnhanceState.READY)
-                        && !menu.isForging() ? WARN : DIM, true);
+                        && !menu.isForging() ? WARN : DIM, false);
         g.drawString(font, playerInventoryTitle,
-                inventoryLabelX, inventoryLabelY, DIM, true);
+                inventoryLabelX, inventoryLabelY, DIM, false);
     }
 
     @Override

@@ -1,24 +1,25 @@
 package com.example.saomod.client;
 
-import com.example.saomod.SaoMod;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 
 /**
- * fix135 リズベットの鍛冶屋 UI background, shared by the anvil
- * and furnace screens. The background is the user's workshop
- * image (image-b995a86f.png, downscaled to 1024x576); the second
- * image (image-ab79de28.png) was the layout reference only --
- * banner, frame, panels, slots and buttons are real UI drawn
- * over it in code, nothing is baked into the texture.
+ * fix489 forge-table / furnace UI, vanilla style. The workshop
+ * background image, metal frame, corner plates and the
+ * リズベットの鍛冶屋 banner are gone (user instruction); the
+ * panel is the vanilla container grey (#C6C6C6) with bevelled
+ * edges, sunken slots and dark grey text, like the vanilla
+ * anvil / furnace screens. Layout stays 340x224 with the craft
+ * slots lower left and the player inventory lower right, so no
+ * menu change was needed.
  *
- * <p>Panel is 340x224 (same size as StaciaScreen). The image is
- * side-cropped via UV (u 75..949 of 1024) so it fills the panel
- * without stretching. Craft slots sit on a translucent panel at
- * the lower left, the player inventory at the lower right, like
- * the reference mock.
+ * <p>The リズベット variants (separate items, same function)
+ * get a pink line across the top and under the title, a pink
+ * frame on the special slot and pink-tinted buttons; the
+ * アインクラッド variants are plain vanilla grey.
  */
 public final class LisbethUi {
 
@@ -28,67 +29,59 @@ public final class LisbethUi {
     public static final int INV_X = 168;
     public static final int INV_Y = 138;
 
-    private static final ResourceLocation BACKGROUND =
-            new ResourceLocation(SaoMod.MOD_ID,
-                    "textures/gui/lisbeth_blacksmith.png");
-    private static final int TEX_W = 1024;
-    private static final int TEX_H = 576;
-    private static final int CROP_U = 75;
-    private static final int CROP_W = 874;
-
-    private static final int PANEL = 0xA50A1420;
-    private static final int PANEL_EDGE = 0xC8788C96;
-    private static final int SLOT_BG = 0xBE333F4A;
-    private static final int SLOT_EDGE = 0xFF141A20;
-    private static final int METAL = 0xFF3A4148;
-    private static final int METAL_LIGHT = 0xFF5A626A;
-    private static final int METAL_DARK = 0xFF282E34;
+    /** Vanilla container panel grey. */
+    private static final int PANEL = 0xFFC6C6C6;
+    private static final int PANEL_LIGHT = 0xFFFFFFFF;
+    private static final int PANEL_DARK = 0xFF555555;
+    private static final int SLOT_BG = 0xFF8B8B8B;
+    private static final int SLOT_LIGHT = 0xFFFFFFFF;
+    private static final int SLOT_DARK = 0xFF373737;
+    /** リズベット pink (preview line colour). */
+    public static final int PINK = 0xFFF25CA2;
+    private static final int PINK_BUTTON = 0xFFB9789B;
+    private static final int PINK_BUTTON_HOVER = 0xFFCB8CAF;
+    private static final int PINK_BUTTON_OFF = 0xFF9A8B93;
 
     private LisbethUi() {
     }
 
-    /** Background image + metal frame with corner plates. */
+    /** Vanilla grey panel; pink top line for リズベット. */
     public static void drawBackground(GuiGraphics g, int x, int y,
-                                      int accent) {
-        g.blit(BACKGROUND, x, y, WIDTH, HEIGHT,
-                CROP_U, 0, CROP_W, TEX_H, TEX_W, TEX_H);
-        // Slight dark wash so translucent panels/text stay readable.
-        g.fill(x, y, x + WIDTH, y + HEIGHT, 0x30000000);
-        // Metal frame (reference mock): 3px outer, accent inner line.
-        frame(g, x, y, WIDTH, HEIGHT, METAL, 3);
-        frame(g, x + 3, y + 3, WIDTH - 6, HEIGHT - 6, accent, 1);
-        corner(g, x, y);
-        corner(g, x + WIDTH - 16, y);
-        corner(g, x, y + HEIGHT - 16);
-        corner(g, x + WIDTH - 16, y + HEIGHT - 16);
+                                      boolean lisbeth) {
+        g.fill(x, y, x + WIDTH, y + HEIGHT, PANEL);
+        // Vanilla bevel: light top/left, dark bottom/right.
+        g.fill(x, y, x + WIDTH, y + 1, PANEL_LIGHT);
+        g.fill(x, y, x + 1, y + HEIGHT, PANEL_LIGHT);
+        g.fill(x, y + HEIGHT - 1, x + WIDTH, y + HEIGHT, PANEL_DARK);
+        g.fill(x + WIDTH - 1, y, x + WIDTH, y + HEIGHT, PANEL_DARK);
+        g.fill(x + 1, y + HEIGHT - 2, x + WIDTH - 1, y + HEIGHT - 1,
+                0xFF8B8B8B);
+        g.fill(x + WIDTH - 2, y + 1, x + WIDTH - 1, y + HEIGHT - 1,
+                0xFF8B8B8B);
+        if (lisbeth) {
+            g.fill(x + 1, y + 1, x + WIDTH - 1, y + 4, PINK);
+        }
     }
 
-    private static void corner(GuiGraphics g, int x, int y) {
-        g.fill(x, y, x + 16, y + 16, METAL_LIGHT);
-        frame(g, x, y, 16, 16, METAL_DARK, 1);
-        g.fill(x + 6, y + 6, x + 10, y + 10, METAL_DARK);
+    /** Title top-left like vanilla; pink underline for リズベット. */
+    public static void drawTitle(GuiGraphics g, Font font, int x, int y,
+                                 Component title, boolean lisbeth) {
+        int tx = x + 12;
+        int ty = y + (lisbeth ? 10 : 8);
+        g.drawString(font, title, tx, ty, 0xFF404040, false);
+        if (lisbeth) {
+            g.fill(tx, ty + 11, tx + font.width(title) + 24, ty + 13,
+                    PINK);
+        }
     }
 
-    /** Title plaque at the top centre, like the reference mock. */
-    public static void drawBanner(GuiGraphics g, Font font, int x, int y,
-                                  Component subtitle, int accent) {
-        int bx = x + 95;
-        int by = y + 4;
-        g.fill(bx, by, bx + 150, by + 26, 0xEB343A40);
-        frame(g, bx, by, 150, 26, 0xFF8C969E, 1);
-        Component title = Component.literal("リズベットの鍛冶屋");
-        g.drawString(font, title,
-                bx + (150 - font.width(title)) / 2, by + 3,
-                0xFFFFFFFF, true);
-        g.drawString(font, subtitle,
-                bx + (150 - font.width(subtitle)) / 2, by + 15,
-                accent, true);
-    }
-
-    /** Translucent panel behind a slot group. */
+    /** Sunken inset panel behind a slot group. */
     public static void panel(GuiGraphics g, int x, int y, int w, int h) {
-        g.fill(x, y, x + w, y + h, PANEL);
-        frame(g, x, y, w, h, PANEL_EDGE, 1);
+        g.fill(x, y, x + w, y + h, 0xFFBDBDBD);
+        g.fill(x, y, x + w, y + 1, SLOT_DARK);
+        g.fill(x, y, x + 1, y + h, SLOT_DARK);
+        g.fill(x, y + h - 1, x + w, y + h, PANEL_LIGHT);
+        g.fill(x + w - 1, y, x + w, y + h, PANEL_LIGHT);
     }
 
     /** Inventory panel (lower right), same for both screens. */
@@ -96,13 +89,16 @@ public final class LisbethUi {
         panel(g, x + 160, y + 122, 172, 96);
     }
 
-    /** Slot backdrop; call for every menu slot. */
+    /** Vanilla sunken slot backdrop; call for every menu slot. */
     public static void slot(GuiGraphics g, int sx, int sy) {
         g.fill(sx - 1, sy - 1, sx + 17, sy + 17, SLOT_BG);
-        frame(g, sx - 1, sy - 1, 18, 18, SLOT_EDGE, 1);
+        g.fill(sx - 1, sy - 1, sx + 17, sy, SLOT_DARK);
+        g.fill(sx - 1, sy - 1, sx, sy + 17, SLOT_DARK);
+        g.fill(sx - 1, sy + 16, sx + 17, sy + 17, SLOT_LIGHT);
+        g.fill(sx + 16, sy - 1, sx + 17, sy + 17, SLOT_LIGHT);
     }
 
-    /** Coloured frame around a special slot (result/hammer/...). */
+    /** Coloured frame around a special slot (result/input/...). */
     public static void slotFrame(GuiGraphics g, int sx, int sy, int color) {
         frame(g, sx - 2, sy - 2, 20, 20, color, 1);
     }
@@ -113,5 +109,47 @@ public final class LisbethUi {
         g.fill(x, y + h - t, x + w, y + h, color);
         g.fill(x, y, x + t, y + h, color);
         g.fill(x + w - t, y, x + w, y + h, color);
+    }
+
+    /**
+     * Button that stays vanilla grey for アインクラッド and
+     * turns pink-tinted for the リズベット variants (preview).
+     */
+    public static final class ForgeButton extends Button {
+        private final boolean pink;
+
+        public ForgeButton(int x, int y, int width, int height,
+                           Component message, OnPress onPress,
+                           boolean pink) {
+            super(x, y, width, height, message, onPress,
+                    DEFAULT_NARRATION);
+            this.pink = pink;
+        }
+
+        @Override
+        protected void renderWidget(GuiGraphics g, int mouseX,
+                                    int mouseY, float partialTick) {
+            if (!pink) {
+                super.renderWidget(g, mouseX, mouseY, partialTick);
+                return;
+            }
+            int bg = !active ? PINK_BUTTON_OFF
+                    : isHoveredOrFocused() ? PINK_BUTTON_HOVER
+                            : PINK_BUTTON;
+            g.fill(getX(), getY(), getX() + width, getY() + height, bg);
+            g.fill(getX(), getY(), getX() + width, getY() + 1,
+                    PANEL_LIGHT);
+            g.fill(getX(), getY(), getX() + 1, getY() + height,
+                    PANEL_LIGHT);
+            g.fill(getX(), getY() + height - 1, getX() + width,
+                    getY() + height, 0xFF000000);
+            g.fill(getX() + width - 1, getY(), getX() + width,
+                    getY() + height, 0xFF000000);
+            Font font = Minecraft.getInstance().font;
+            int textColor = active ? 0xFFFFFFFF : 0xFFD8D0D4;
+            g.drawCenteredString(font, getMessage(),
+                    getX() + width / 2,
+                    getY() + (height - 8) / 2, textColor);
+        }
     }
 }

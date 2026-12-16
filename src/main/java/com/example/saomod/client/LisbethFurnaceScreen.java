@@ -20,10 +20,11 @@ import net.minecraft.world.item.ItemStack;
 public class LisbethFurnaceScreen
         extends AbstractContainerScreen<LisbethFurnaceMenu> {
 
-    private static final int ACCENT = 0xFFFF9A3C;
-    private static final int TEXT = 0xFFE8F4F2;
-    private static final int WARN = 0xFFFFC46B;
-    private static final int DIM = 0xFFBFEFE6;
+    // fix489: vanilla grey panel, dark text; pink only for
+    // the リズベット variant.
+    private static final int TEXT = 0xFF404040;
+    private static final int WARN = 0xFF9A5A00;
+    private static final int DIM = 0xFF606060;
 
     private Button meltOne;
     private Button meltAll;
@@ -40,14 +41,17 @@ public class LisbethFurnaceScreen
     @Override
     protected void init() {
         super.init();
-        meltOne = addRenderableWidget(Button.builder(
-                        Component.literal("溶かす"),
-                        b -> sendButton(LisbethFurnaceMenu.BUTTON_MELT_ONE))
-                .bounds(leftPos + 46, topPos + 92, 42, 18).build());
-        meltAll = addRenderableWidget(Button.builder(
-                        Component.literal("全部"),
-                        b -> sendButton(LisbethFurnaceMenu.BUTTON_MELT_ALL))
-                .bounds(leftPos + 46, topPos + 116, 42, 18).build());
+        boolean pink = menu.isLisbethVariant();
+        meltOne = addRenderableWidget(new LisbethUi.ForgeButton(
+                leftPos + 46, topPos + 92, 42, 18,
+                Component.literal("溶かす"),
+                b -> sendButton(LisbethFurnaceMenu.BUTTON_MELT_ONE),
+                pink));
+        meltAll = addRenderableWidget(new LisbethUi.ForgeButton(
+                leftPos + 46, topPos + 116, 42, 18,
+                Component.literal("全部"),
+                b -> sendButton(LisbethFurnaceMenu.BUTTON_MELT_ALL),
+                pink));
     }
 
     private void sendButton(int id) {
@@ -61,18 +65,24 @@ public class LisbethFurnaceScreen
                             int mouseX, int mouseY) {
         int x = leftPos;
         int y = topPos;
-        LisbethUi.drawBackground(g, x, y, ACCENT);
+        boolean pink = menu.isLisbethVariant();
+        LisbethUi.drawBackground(g, x, y, pink);
         LisbethUi.panel(g, x + 12, y + 82, 148, 96);
         LisbethUi.inventoryPanel(g, x, y);
         for (var slot : menu.slots) {
             LisbethUi.slot(g, x + slot.x, y + slot.y);
         }
-        // Input slot orange frame, fuel slot dark red frame.
-        LisbethUi.slotFrame(g, x + LisbethFurnaceMenu.INPUT_X,
-                y + LisbethFurnaceMenu.INPUT_Y, ACCENT);
-        LisbethUi.slotFrame(g, x + LisbethFurnaceMenu.FUEL_X,
-                y + LisbethFurnaceMenu.FUEL_Y, 0xFFB0402A);
-        LisbethUi.drawBanner(g, font, x, y, title, ACCENT);
+        if (pink) {
+            LisbethUi.slotFrame(g, x + LisbethFurnaceMenu.INPUT_X,
+                    y + LisbethFurnaceMenu.INPUT_Y, LisbethUi.PINK);
+        }
+        // Vanilla furnace flame between input and fuel slots.
+        int fx = x + LisbethFurnaceMenu.INPUT_X + 4;
+        int fy = y + LisbethFurnaceMenu.INPUT_Y + 18;
+        g.fill(fx + 3, fy, fx + 6, fy + 3, 0xFFFFC83C);
+        g.fill(fx + 1, fy + 3, fx + 8, fy + 6, 0xFFFF8A1E);
+        g.fill(fx, fy + 6, fx + 9, fy + 8, 0xFFE85A10);
+        LisbethUi.drawTitle(g, font, x, y, title, pink);
         boolean active = minecraft != null && minecraft.player != null
                 && menu.canMelt(minecraft.player);
         if (meltOne != null) {
@@ -86,23 +96,24 @@ public class LisbethFurnaceScreen
 
     @Override
     protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
+        // Below the fuel slot: above it is the flame (fix489).
         g.drawString(font, Component.literal("燃料"),
                 LisbethFurnaceMenu.FUEL_X,
-                LisbethFurnaceMenu.FUEL_Y - 11, WARN, true);
+                LisbethFurnaceMenu.FUEL_Y + 19, WARN, false);
         g.drawString(font, Component.literal("素材"),
                 LisbethFurnaceMenu.OUTPUT_X,
-                LisbethFurnaceMenu.OUTPUT_Y - 11, TEXT, true);
+                LisbethFurnaceMenu.OUTPUT_Y - 11, TEXT, false);
         // Preview of what the input melts into.
         int textY = 156;
         if (menu.inputStack().isEmpty()) {
             g.drawString(font, Component.literal("溶かすアイテムを入れる"),
-                    20, textY, DIM, true);
+                    20, textY, DIM, false);
         } else {
             List<ItemStack> yields = menu.yields(1);
             if (yields.isEmpty()) {
                 g.drawString(font,
                         Component.literal("これは溶かせない"),
-                        20, textY, WARN, true);
+                        20, textY, WARN, false);
             } else {
                 StringBuilder line = new StringBuilder("→ ");
                 for (int i = 0; i < yields.size(); i++) {
@@ -117,18 +128,18 @@ public class LisbethFurnaceScreen
                 if (font.width(text) > 132) {
                     text = font.plainSubstrByWidth(text, 120) + "…";
                 }
-                g.drawString(font, text, 20, textY, TEXT, true);
+                g.drawString(font, text, 20, textY, TEXT, false);
                 boolean needsFuel = minecraft != null
                         && minecraft.player != null
                         && !menu.hasFuel(minecraft.player);
                 g.drawString(font, Component.literal(needsFuel
                                 ? "石炭・木炭を燃料に入れる"
                                 : "耐久が減ってると還元も減る"),
-                        20, textY + 11, needsFuel ? WARN : DIM, true);
+                        20, textY + 11, needsFuel ? WARN : DIM, false);
             }
         }
         g.drawString(font, playerInventoryTitle,
-                inventoryLabelX, inventoryLabelY, DIM, true);
+                inventoryLabelX, inventoryLabelY, DIM, false);
     }
 
     @Override

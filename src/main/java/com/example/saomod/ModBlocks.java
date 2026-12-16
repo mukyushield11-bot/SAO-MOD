@@ -17,19 +17,41 @@ public class ModBlocks {
     public static final DeferredRegister<Block> BLOCKS =
             DeferredRegister.create(ForgeRegistries.BLOCKS, SaoMod.MOD_ID);
 
+    // fix489: the existing ids are now the アインクラッド variants
+    // (display rename only, save compatible); the リズベット
+    // variants are separate blocks below with pink-line UI.
+    // Function is identical for now.
     public static final RegistryObject<Block> LISBETH_ANVIL = BLOCKS.register("lisbeth_anvil",
             () -> new LisbethAnvilBlock(BlockBehaviour.Properties.copy(Blocks.ANVIL)
                     .strength(5.0F, 1200.0F)
                     .sound(SoundType.ANVIL)
-                    .requiresCorrectToolForDrops()));
+                    .requiresCorrectToolForDrops(), false));
 
-    // fix133: リズベットの炉 -- melt items back into materials.
+    public static final RegistryObject<Block> LISBETH_FORGE_TABLE =
+            BLOCKS.register("lisbeth_forge_table",
+                    () -> new LisbethAnvilBlock(
+                            BlockBehaviour.Properties.copy(Blocks.ANVIL)
+                                    .strength(5.0F, 1200.0F)
+                                    .sound(SoundType.ANVIL)
+                                    .requiresCorrectToolForDrops(), true));
+
+    // fix133: melt items back into materials. fix489: existing
+    // id = アインクラッドの炉, new id = リズベットの炉.
     public static final RegistryObject<Block> LISBETH_FURNACE = BLOCKS.register("lisbeth_furnace",
             () -> new LisbethFurnaceBlock(BlockBehaviour.Properties.copy(Blocks.BLAST_FURNACE)
                     .strength(3.5F, 6.0F)
                     .sound(SoundType.STONE)
                     .lightLevel(state -> 7)
-                    .requiresCorrectToolForDrops()));
+                    .requiresCorrectToolForDrops(), false));
+
+    public static final RegistryObject<Block> LISBETH_FORGE_FURNACE =
+            BLOCKS.register("lisbeth_forge_furnace",
+                    () -> new LisbethFurnaceBlock(
+                            BlockBehaviour.Properties.copy(Blocks.BLAST_FURNACE)
+                                    .strength(3.5F, 6.0F)
+                                    .sound(SoundType.STONE)
+                                    .lightLevel(state -> 7)
+                                    .requiresCorrectToolForDrops(), true));
 
     // fix171: 総督府 equipment workbench （装備強化施設）.
     public static final RegistryObject<Block> GGO_WORKBENCH = BLOCKS.register("ggo_workbench",

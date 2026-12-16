@@ -116,7 +116,9 @@ public class ModCreativeTabs {
                     .icon(() -> new ItemStack(ModItems.CREDIT.get()))
                     .displayItems((params, output) -> {
                         output.accept(ModItems.LISBETH_ANVIL.get());
+                        output.accept(ModItems.LISBETH_FORGE_TABLE.get());
                         output.accept(ModItems.LISBETH_FURNACE.get());
+                        output.accept(ModItems.LISBETH_FORGE_FURNACE.get());
                         output.accept(ModItems.GIGAS_CEDAR_LOG.get());
                         output.accept(ModItems.GIGAS_CEDAR_INGOT.get());
                         output.accept(ModItems.FRAGRANT_OLIVE_LOG.get());

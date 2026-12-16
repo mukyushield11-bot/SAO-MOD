@@ -43,10 +43,24 @@ import net.minecraftforge.network.NetworkHooks;
  * straight out of the UI is gone; the UI result is a preview.
  */
 public class LisbethAnvilBlock extends AnvilBlock implements EntityBlock {
-    private static final Component TITLE = Component.translatable("container.saomod.lisbeth_anvil");
+    // fix489: false = アインクラッドの鍛冶台 (existing id),
+    // true = リズベットの鍛冶台 (separate item, pink-line UI).
+    private final boolean lisbethVariant;
 
-    public LisbethAnvilBlock(Properties properties) {
+    public LisbethAnvilBlock(Properties properties,
+                             boolean lisbethVariant) {
         super(properties);
+        this.lisbethVariant = lisbethVariant;
+    }
+
+    public boolean isLisbethVariant() {
+        return lisbethVariant;
+    }
+
+    private Component title() {
+        return Component.translatable(lisbethVariant
+                ? "container.saomod.lisbeth_forge_table"
+                : "container.saomod.lisbeth_anvil");
     }
 
     @Nullable
@@ -231,7 +245,7 @@ public class LisbethAnvilBlock extends AnvilBlock implements EntityBlock {
         MenuProvider provider = new SimpleMenuProvider(
                 (containerId, inventory, p) -> new LisbethAnvilMenu(
                         containerId, inventory, anvil),
-                TITLE);
+                title());
         NetworkHooks.openScreen(serverPlayer, provider, pos);
         return InteractionResult.CONSUME;
     }

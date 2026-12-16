@@ -20,6 +20,7 @@ public class ModBlockEntities {
     // top, hammer right-click = 3-strike forging motion).
     public static final RegistryObject<BlockEntityType<LisbethAnvilBlockEntity>> LISBETH_ANVIL =
             BLOCK_ENTITIES.register("lisbeth_anvil", () -> BlockEntityType.Builder
-                    .of(LisbethAnvilBlockEntity::new, ModBlocks.LISBETH_ANVIL.get())
+                    .of(LisbethAnvilBlockEntity::new, ModBlocks.LISBETH_ANVIL.get(),
+                            ModBlocks.LISBETH_FORGE_TABLE.get())
                     .build(null));
 }

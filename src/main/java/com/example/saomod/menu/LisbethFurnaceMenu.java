@@ -74,21 +74,34 @@ public class LisbethFurnaceMenu extends AbstractContainerMenu {
     private final SimpleContainer outputs = new SimpleContainer(OUTPUT_COUNT);
     private final ContainerLevelAccess access;
     private final Level level;
+    // fix489: リズベット variant (pink-line UI) or not.
+    private final boolean lisbethVariant;
 
     /** Client constructor (menu type factory, pos sent by server). */
     public LisbethFurnaceMenu(int windowId, Inventory inventory,
                               FriendlyByteBuf data) {
+        this(windowId, inventory, data.readBlockPos());
+    }
+
+    private LisbethFurnaceMenu(int windowId, Inventory inventory,
+                               BlockPos pos) {
         this(windowId, inventory,
                 ContainerLevelAccess.create(inventory.player.level(),
-                        data.readBlockPos()));
+                        pos),
+                inventory.player.level().getBlockState(pos).getBlock()
+                        instanceof com.example.saomod.block
+                                .LisbethFurnaceBlock b
+                        && b.isLisbethVariant());
     }
 
     /** Server constructor. */
     public LisbethFurnaceMenu(int windowId, Inventory inventory,
-                              ContainerLevelAccess access) {
+                              ContainerLevelAccess access,
+                              boolean lisbethVariant) {
         super(ModMenus.LISBETH_FURNACE.get(), windowId);
         this.access = access;
         this.level = inventory.player.level();
+        this.lisbethVariant = lisbethVariant;
         addSlot(new Slot(inputs, 0, INPUT_X, INPUT_Y));
         addSlot(new Slot(inputs, 1, FUEL_X, FUEL_Y) {
             @Override
@@ -115,6 +128,11 @@ public class LisbethFurnaceMenu extends AbstractContainerMenu {
             addSlot(new Slot(inventory, col,
                     INV_X + col * 18, INV_Y + 58));
         }
+    }
+
+    /** fix489: true for リズベットの炉 (pink-line UI). */
+    public boolean isLisbethVariant() {
+        return lisbethVariant;
     }
 
     public static boolean isFuel(ItemStack stack) {
@@ -378,7 +396,9 @@ public class LisbethFurnaceMenu extends AbstractContainerMenu {
     @Override
     public boolean stillValid(Player player) {
         return access.evaluate((level, pos) ->
-                level.getBlockState(pos).is(ModBlocks.LISBETH_FURNACE.get())
+                (level.getBlockState(pos).is(ModBlocks.LISBETH_FURNACE.get())
+                        || level.getBlockState(pos)
+                                .is(ModBlocks.LISBETH_FORGE_FURNACE.get()))
                         && player.distanceToSqr(pos.getX() + 0.5,
                                 pos.getY() + 0.5, pos.getZ() + 0.5) <= 64.0,
                 true);

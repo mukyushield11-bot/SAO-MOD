@@ -2,6 +2,8 @@
   "replace": false,
   "values": [
     "saomod:lisbeth_furnace",
-    "saomod:lisbeth_anvil"
+    "saomod:lisbeth_anvil",
+    "saomod:lisbeth_forge_table",
+    "saomod:lisbeth_forge_furnace"
   ]
 }

@@ -150,7 +150,7 @@ public class ModItems {
                             .stacksTo(16).rarity(Rarity.UNCOMMON),
                             CrystalItem.Kind.ANTIDOTE));
     // fix487: 強化結晶 (weapon plus enhancement material, one
-    // per attempt at リズベットの鍛冶台, success or failure).
+    // per attempt at アインクラッドの鍛冶台, success or failure).
     public static final RegistryObject<Item> ENHANCE_CRYSTAL =
             ITEMS.register("enhance_crystal",
                     () -> new EnhanceCrystalItem(new Item.Properties()
@@ -173,8 +173,10 @@ public class ModItems {
             simple("white_wyrm_dung");
 
     // ---- Block items ----
-    // fix459: display name リズベットの鍛冶台 (id kept for save
-    // compatibility). SAO weapon crafting is done at this table.
+    // fix459/fix489: display name アインクラッドの鍛冶台 (id
+    // kept for save compatibility). SAO weapon crafting is done
+    // at this table. リズベットの鍛冶台 is a separate item below
+    // (same function for now, pink-line UI, creative only).
     public static final RegistryObject<Item> LISBETH_ANVIL = ITEMS.register("lisbeth_anvil",
             () -> new BlockItem(ModBlocks.LISBETH_ANVIL.get(), new Item.Properties()) {
                 @Override
@@ -184,8 +186,39 @@ public class ModItems {
                             .withStyle(net.minecraft.ChatFormatting.GRAY));
                 }
             });
+    public static final RegistryObject<Item> LISBETH_FORGE_TABLE =
+            ITEMS.register("lisbeth_forge_table",
+                    () -> new BlockItem(ModBlocks.LISBETH_FORGE_TABLE.get(),
+                            new Item.Properties()) {
+                        @Override
+                        public void appendHoverText(ItemStack stack,
+                                @Nullable Level level,
+                                List<Component> tooltip,
+                                TooltipFlag flag) {
+                            tooltip.add(Component.literal(
+                                    "リズベット専用の鍛冶台")
+                                    .withStyle(net.minecraft.ChatFormatting
+                                            .LIGHT_PURPLE));
+                        }
+                    });
     public static final RegistryObject<Item> LISBETH_FURNACE = ITEMS.register("lisbeth_furnace",
             () -> new BlockItem(ModBlocks.LISBETH_FURNACE.get(), new Item.Properties()));
+    public static final RegistryObject<Item> LISBETH_FORGE_FURNACE =
+            ITEMS.register("lisbeth_forge_furnace",
+                    () -> new BlockItem(
+                            ModBlocks.LISBETH_FORGE_FURNACE.get(),
+                            new Item.Properties()) {
+                        @Override
+                        public void appendHoverText(ItemStack stack,
+                                @Nullable Level level,
+                                List<Component> tooltip,
+                                TooltipFlag flag) {
+                            tooltip.add(Component.literal(
+                                    "リズベット専用の炉")
+                                    .withStyle(net.minecraft.ChatFormatting
+                                            .LIGHT_PURPLE));
+                        }
+                    });
     // fix171: 総督府 equipment workbench （装備強化施設）.
     public static final RegistryObject<Item> GGO_WORKBENCH = ITEMS.register("ggo_workbench",
             () -> new BlockItem(ModBlocks.GGO_WORKBENCH.get(), new Item.Properties()));

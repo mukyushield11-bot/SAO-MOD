@@ -6931,11 +6931,12 @@ public class Aincrad {
         }
         // リズベットの金床 + リズベットの炉 against the north
         // wall, furnace facing into the shop.
+        // fix489: her own リズベット variants in the shop.
         set(level, sx - 4, SURFACE_Y + 1, sz - halfD + 1,
-                ModBlocks.LISBETH_ANVIL.get());
+                ModBlocks.LISBETH_FORGE_TABLE.get());
         level.setBlock(new BlockPos(sx + 4, SURFACE_Y + 1,
                 sz - halfD + 1),
-                ModBlocks.LISBETH_FURNACE.get().defaultBlockState()
+                ModBlocks.LISBETH_FORGE_FURNACE.get().defaultBlockState()
                         .setValue(
                                 net.minecraft.world.level.block
                                         .HorizontalDirectionalBlock.FACING,

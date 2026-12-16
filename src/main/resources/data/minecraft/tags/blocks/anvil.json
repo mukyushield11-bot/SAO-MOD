@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "saomod:lisbeth_anvil"
+    "saomod:lisbeth_anvil",
+    "saomod:lisbeth_forge_table"
   ]
 }

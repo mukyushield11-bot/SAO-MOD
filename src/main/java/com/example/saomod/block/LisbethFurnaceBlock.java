@@ -27,13 +27,20 @@ import net.minecraftforge.network.NetworkHooks;
  * distance/block, same as Lisbeth's anvil (fix131).
  */
 public class LisbethFurnaceBlock extends HorizontalDirectionalBlock {
-    private static final Component TITLE =
-            Component.translatable("container.saomod.lisbeth_furnace");
+    // fix489: false = アインクラッドの炉 (existing id),
+    // true = リズベットの炉 (separate item, pink-line UI).
+    private final boolean lisbethVariant;
 
-    public LisbethFurnaceBlock(Properties properties) {
+    public LisbethFurnaceBlock(Properties properties,
+                               boolean lisbethVariant) {
         super(properties);
+        this.lisbethVariant = lisbethVariant;
         registerDefaultState(stateDefinition.any()
                 .setValue(FACING, Direction.NORTH));
+    }
+
+    public boolean isLisbethVariant() {
+        return lisbethVariant;
     }
 
     @Override
@@ -58,8 +65,11 @@ public class LisbethFurnaceBlock extends HorizontalDirectionalBlock {
         MenuProvider provider = new SimpleMenuProvider(
                 (containerId, inventory, p) -> new LisbethFurnaceMenu(
                         containerId, inventory,
-                        ContainerLevelAccess.create(level, pos)),
-                TITLE);
+                        ContainerLevelAccess.create(level, pos),
+                        lisbethVariant),
+                Component.translatable(lisbethVariant
+                        ? "container.saomod.lisbeth_forge_furnace"
+                        : "container.saomod.lisbeth_furnace"));
         if (player instanceof ServerPlayer serverPlayer) {
             NetworkHooks.openScreen(serverPlayer, provider, pos);
         } else {
