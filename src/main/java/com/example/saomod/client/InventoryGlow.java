@@ -4,6 +4,7 @@ import com.example.saomod.ModItems;
 import com.example.saomod.ModSaopItems;
 import com.example.saomod.SaoMod;
 import com.example.saomod.WeaponCategories;
+import com.example.saomod.item.SilvaryEternityItem;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -47,6 +48,9 @@ import org.lwjgl.opengl.GL11;
  * 弓身に小さい炎と舞い上がる火の粉、弦は燃やさない。
  * fix500: 赤薔薇の剣は青薔薇の氷結反応を赤くした版。
  * 配置・周期・結晶は青と完全同一で、色だけ赤。
+ * fix501: シルヴァリー・エタニティは白いシステムウィンドウ
+ * （A案）。スロット内完結、形態バー実データ連動、
+ * 杖形態も赤くせず白・銀・灰だけ、白グリッチ時々。
  */
 @Mod.EventBusSubscriber(modid = SaoMod.MOD_ID, value = Dist.CLIENT)
 public final class InventoryGlow {
@@ -112,6 +116,13 @@ public final class InventoryGlow {
         int left = screen.getGuiLeft();
         int top = screen.getGuiTop();
         boolean saCore = false;
+        boolean tooltipOpen = screen.getMenu().getCarried().isEmpty()
+                && screen.getMenu().slots.stream().anyMatch(slot ->
+                        slot.isActive() && !slot.getItem().isEmpty()
+                                && event.getMouseX() >= left + slot.x
+                                && event.getMouseX() < left + slot.x + 16
+                                && event.getMouseY() >= top + slot.y
+                                && event.getMouseY() < top + slot.y + 16);
         for (Slot slot : screen.getMenu().slots) {
             if (!slot.isActive()) {
                 continue;
@@ -128,7 +139,12 @@ public final class InventoryGlow {
                         || (event.getMouseX() >= sx
                         && event.getMouseX() < sx + 16
                         && event.getMouseY() >= sy
-                        && event.getMouseY() < sy + 16);
+                        && event.getMouseY() < sy + 16)
+                        // fix501: a tooltip extends over
+                        // neighbouring slots, so dim every slot
+                        // while any item tooltip is open or the
+                        // opaque panels would cover it.
+                        || tooltipOpen;
                 drawGlow(g, stack, sx, sy, hovered);
             }
             if (isSaCore(stack)) {
@@ -382,6 +398,12 @@ public final class InventoryGlow {
         if (!stack.isEmpty()
                 && stack.is(ModItems.SCORCHING_FLAME_BOW.get())) {
             drawScorchingFlameBow(g, stack, x, y, hovered);
+            return;
+        }
+        // fix501: シルヴァリーは白いシステムウィンドウ（A案）.
+        if (!stack.isEmpty()
+                && stack.is(ModItems.SILVARY_ETERNITY.get())) {
+            drawSilvary(g, stack, x, y, hovered);
             return;
         }
         int rgb = materialColor(stack);
@@ -849,5 +871,210 @@ public final class InventoryGlow {
         // Count / durability decorations back on top.
         g.renderItemDecorations(Minecraft.getInstance().font,
                 stack, x, y);
+    }
+
+    // ---- fix501: シルヴァリー・エタニティ「白いシステムウィンドウ」 ----
+
+    private static int silvaryAlpha(int rgb, double alpha) {
+        int a = Math.max(0, Math.min(255, (int) Math.round(alpha)));
+        return (a << 24) | rgb;
+    }
+
+    private static void silvaryPx(GuiGraphics g, int x, int y,
+                                  int px, int py, int color) {
+        if (px >= 0 && px < 16 && py >= 0 && py < 16) {
+            g.fill(x + px, y + py, x + px + 1, y + py + 1, color);
+        }
+    }
+
+    /** White system window for one シルヴァリー・エタニティ slot
+     *  at (x, y), option A from the approved white preview: the
+     *  slot itself becomes a white panel with dark-grey header,
+     *  ticked circle, a rotating dashed ring, a
+     *  waveform, a data column and corner brackets. The four
+     *  form segments at the bottom read the stack's real form
+     *  (剣/刀/レイピア/杖); staff form switches the header to
+     *  the memory-release marker but stays white/grey -- no red
+     *  accent. An occasional white/grey glitch (ghost copies and
+     *  a scan line, no RGB split) keeps the SAコア instability.
+     *  Everything is scissored to the 16x16 slot so nothing
+     *  leaks into neighbouring slots. The icon itself is
+     *  unchanged and redrawn on the panel; while hovered the
+     *  opaque panel and icon redraw are skipped so the tooltip
+     *  underneath stays readable. */
+    private static void drawSilvary(GuiGraphics g, ItemStack stack,
+                                    int x, int y, boolean hovered) {
+        long now = System.currentTimeMillis();
+        double t = now / 1000.0;
+        double dim = hovered ? 0.38 : 1.0;
+        SilvaryEternityItem.Form form = SilvaryEternityItem.formOf(stack);
+        boolean staff = form == SilvaryEternityItem.Form.STAFF;
+        // ~2.4s cycle, phase-offset per slot; the glitch only
+        // fires for a short slice of it.
+        long cycle = Math.floorMod(now + x * 977L + y * 613L, 2400L);
+        boolean glitch = cycle < 110L;
+        int ink = 0x26282D;
+        int sub = 0x848A92;
+        int grid = 0xD6D8DB;
+        RenderSystem.enableBlend();
+        g.enableScissor(x, y, x + 16, y + 16);
+        try {
+            if (!hovered) {
+                // White panel + header band + faint grid.
+                g.fill(x, y, x + 16, y + 16,
+                        silvaryAlpha(0xF8F8F6, 242));
+                g.fill(x, y, x + 16, y + 2,
+                        silvaryAlpha(0xE8E9EB, 255));
+                for (int i = 3; i < 16; i += 3) {
+                    g.fill(x + i, y + 2, x + i + 1, y + 16,
+                            silvaryAlpha(grid, 25));
+                    g.fill(x, y + i, x + 16, y + i + 1,
+                            silvaryAlpha(grid, 35));
+                }
+            }
+            // Ticked outer circle (the arts/memory-release ring,
+            // shrunk into the slot) plus two dashed rings turning
+            // against each other.
+            double phase = t * (Math.PI * 2.0 / 2.4);
+            // Each ring pixel is drawn once: at 16px the angular
+            // steps revisit pixels, and re-blending them would
+            // turn the thin rings into dark blotches.
+            int prevOuter = -1;
+            int prevDash = -1;
+            for (int i = 0; i < 72; i++) {
+                double a = Math.PI * 2.0 * i / 72.0;
+                int px = (int) Math.round(7.5 + Math.cos(a) * 5.4);
+                int py = (int) Math.round(7.5 + Math.sin(a) * 5.4);
+                if (py * 16 + px != prevOuter) {
+                    prevOuter = py * 16 + px;
+                    silvaryPx(g, x, y, px, py,
+                            silvaryAlpha(sub, 90 * dim));
+                }
+                if (i % 6 == 0) {
+                    int tx = (int) Math.round(
+                            7.5 + Math.cos(a) * 6.2);
+                    int ty = (int) Math.round(
+                            7.5 + Math.sin(a) * 6.2);
+                    silvaryPx(g, x, y, tx, ty,
+                            silvaryAlpha(sub, 110 * dim));
+                }
+                double dash1 = (a + phase) % (Math.PI / 4.0);
+                if (dash1 < Math.PI / 7.0) {
+                    int rx = (int) Math.round(
+                            7.5 + Math.cos(a) * 4.3);
+                    int ry = (int) Math.round(
+                            7.5 + Math.sin(a) * 4.3);
+                    if (ry * 16 + rx != prevDash) {
+                        prevDash = ry * 16 + rx;
+                        silvaryPx(g, x, y, rx, ry,
+                                silvaryAlpha(ink, 135 * dim));
+                    }
+                }
+            }
+            // Waveform, top-left under the header.
+            for (int i = 0; i < 6; i++) {
+                double v = Math.sin(i * 1.7 + phase * 2.0) * 0.5
+                        + Math.sin(i * 3.1) * 0.3;
+                int py = 4 + (int) Math.round(v);
+                silvaryPx(g, x, y, 1 + i, py,
+                        silvaryAlpha(ink, 110 * dim));
+            }
+            // Data column down the right edge.
+            for (int i = 0; i < 5; i++) {
+                int py = 3 + i * 2;
+                int w = 1 + (int) Math.round(
+                        Math.abs(Math.sin(i * 1.7 + phase)) * 1.6);
+                g.fill(x + 16 - w, y + py, x + 16, y + py + 1,
+                        silvaryAlpha(i == 3 ? ink : sub, 110 * dim));
+            }
+            if (!hovered) {
+                if (glitch) {
+                    // White/grey ghost copies only; the scissor
+                    // keeps the offset inside the slot.
+                    RenderSystem.setShaderColor(
+                            1.0F, 1.0F, 1.0F, 0.34F);
+                    g.renderItem(stack, x + 1, y);
+                    RenderSystem.setShaderColor(
+                            0.42F, 0.44F, 0.48F, 0.34F);
+                    g.renderItem(stack, x - 1, y);
+                    RenderSystem.setShaderColor(
+                            1.0F, 1.0F, 1.0F, 1.0F);
+                }
+                // Icon itself unchanged, on the white panel.
+                g.renderItem(stack, x, y);
+            }
+            // Header text as dark segments (at slot size the
+            // letters themselves would only be lines). Staff
+            // form gets the memory-release marker, still grey.
+            int hx = 1;
+            if (staff) {
+                silvaryPx(g, x, y, hx, 1,
+                        silvaryAlpha(ink, 255 * dim));
+                hx += 2;
+            }
+            int[] segs = staff
+                    ? new int[]{3, 1, 2, 1, 2, 1}
+                    : new int[]{3, 1, 2, 2, 1};
+            for (int seg : segs) {
+                if (hx + seg > 15) {
+                    break;
+                }
+                g.fill(x + hx, y + 1, x + hx + seg, y + 2,
+                        silvaryAlpha(ink, 115 * dim));
+                hx += seg + 1;
+            }
+            g.fill(x, y + 2, x + 16, y + 3,
+                    silvaryAlpha(ink, 115 * dim));
+            if (glitch) {
+                int scanY = 5 + (int) (cycle * 8L / 110L);
+                g.fill(x, y + scanY, x + 16, y + scanY + 1,
+                        silvaryAlpha(sub, 120 * dim));
+                int barY = 10 - (int) (cycle * 5L / 110L);
+                g.fill(x, y + barY, x + 16, y + barY + 1,
+                        silvaryAlpha(ink, 90 * dim));
+            }
+            // Form segments: current form dark, the rest pale.
+            for (int i = 0; i < 4; i++) {
+                int sx = 1 + i * 4;
+                if (i == form.ordinal()) {
+                    g.fill(x + sx, y + 13, x + sx + 3, y + 15,
+                            silvaryAlpha(ink, 245 * dim));
+                    silvaryPx(g, x, y, sx + 1, 13,
+                            silvaryAlpha(0xFFFFFF, 235 * dim));
+                } else {
+                    g.fill(x + sx, y + 13, x + sx + 3, y + 15,
+                            silvaryAlpha(0xE1E2E5, 225 * dim));
+                    g.fill(x + sx, y + 13, x + sx + 3, y + 14,
+                            silvaryAlpha(sub, 150 * dim));
+                }
+            }
+            // Window frame and corner brackets, all inside.
+            int frame = silvaryAlpha(sub, 135 * dim);
+            g.fill(x, y, x + 16, y + 1, frame);
+            g.fill(x, y + 15, x + 16, y + 16, frame);
+            g.fill(x, y, x + 1, y + 16, frame);
+            g.fill(x + 15, y, x + 16, y + 16, frame);
+            int bracket = silvaryAlpha(ink, 175 * dim);
+            int[][] corners = {{0, 0, 1, 1}, {15, 0, -1, 1},
+                    {0, 15, 1, -1}, {15, 15, -1, -1}};
+            for (int[] c : corners) {
+                g.fill(x + Math.min(c[0], c[0] + c[2] * 2),
+                        y + c[1],
+                        x + Math.max(c[0], c[0] + c[2] * 2) + 1,
+                        y + c[1] + 1, bracket);
+                g.fill(x + c[0],
+                        y + Math.min(c[1], c[1] + c[3] * 2),
+                        x + c[0] + 1,
+                        y + Math.max(c[1], c[1] + c[3] * 2) + 1,
+                        bracket);
+            }
+            // Count / durability decorations back on top.
+            g.renderItemDecorations(Minecraft.getInstance().font,
+                    stack, x, y);
+        } finally {
+            g.disableScissor();
+            RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+            RenderSystem.defaultBlendFunc();
+        }
     }
 }
