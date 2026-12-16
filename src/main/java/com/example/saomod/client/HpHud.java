@@ -1,9 +1,14 @@
 package com.example.saomod.client;
 
 import com.example.saomod.SaoMod;
+import com.example.saomod.world.WorldKind;
+import com.mojang.blaze3d.systems.RenderSystem;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -23,10 +28,15 @@ import net.minecraftforge.fml.common.Mod;
  * Online guild members are listed below in smaller bars of the
  * same style (synced by the server, GuildHpSync / GuildHpPacket).
  * fix504: always ON (the empty-hand right-click toggle is gone;
- * that input now opens the ALO rune ring). The per-world HP-bar
- * skins (SAO / GGO compact / Stacia) are preview-first; until
- * approved this SAO skin is used everywhere. No date line, no
- * Welcome banner.
+ * that input now opens the ALO rune ring).
+ * fix505: in Aincrad (every floor, and again on returning from
+ * ALO) the HP bar is the user's redrawn translucent silver-frame
+ * texture (aincrad_hp_bar.png, used unmodified, UV per the
+ * supplied UV_MAP.txt) with a date/time line above it. The bar
+ * skin is chosen by the dimension the player is in (WorldKind),
+ * never by floor or progression. ALO / GGO / Underworld skins
+ * are not implemented yet, so those dimensions (and OTHER) keep
+ * the fix271 drawing below unchanged.
  */
 @Mod.EventBusSubscriber(modid = SaoMod.MOD_ID, value = Dist.CLIENT,
         bus = Mod.EventBusSubscriber.Bus.MOD)
@@ -50,6 +60,17 @@ public final class HpHud {
     private static final int TEXT = 0xFF888888;
     private static final int PLATE = 0xE6BDBDBD;
     private static final int PLATE_TEXT = 0xFF4A4A4A;
+    // fix505: Aincrad texture bar (user-supplied, unmodified).
+    private static final ResourceLocation AINCRAD_TEX =
+            new ResourceLocation(SaoMod.MOD_ID,
+                    "textures/gui/aincrad_hp_bar.png");
+    private static final int AINCRAD_W = 236;
+    private static final int AINCRAD_H = 38;
+    /** Date line above the frame (frame top sits at y=6+13). */
+    private static final int AINCRAD_DATE_H = 13;
+    private static final int AINCRAD_TEXT = 0xFF2D3C50;
+    private static final DateTimeFormatter DATE_FMT =
+            DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
     private static List<Member> members = List.of();
     private static float shownFrac = -1.0F;
 
@@ -73,7 +94,11 @@ public final class HpHud {
     /** Pixels occupied from y=6, so the gauge and the target
      *  indicator can sit below instead of overlapping. */
     public static int height() {
-        int h = FRAME_H + 10;
+        Minecraft mc = Minecraft.getInstance();
+        boolean aincrad = mc.player != null
+                && WorldKind.of(mc.player) == WorldKind.AINCRAD;
+        int h = aincrad ? AINCRAD_DATE_H + AINCRAD_H + 3
+                : FRAME_H + 10;
         int shown = Math.min(members.size(), MAX_MEMBERS);
         h += shown * 12;
         if (members.size() > MAX_MEMBERS) {
@@ -109,6 +134,10 @@ public final class HpHud {
             shownFrac = frac;
         }
 
+        if (WorldKind.of(mc.player) == WorldKind.AINCRAD) {
+            drawAincrad(g, mc, x, y, hp, max, frac);
+            return;
+        }
         frame(g, x, y, BAR_W, FRAME_H);
         drawFit(g, mc, mc.player.getGameProfile().getName(),
                 x + 14, y + 5, 42, TEXT);
@@ -127,7 +156,54 @@ public final class HpHud {
                 x + BAR_W - lvW - 9 - numW + 6, py + 2,
                 PLATE_TEXT, false);
 
-        int my = py + 15;
+        drawMembers(g, mc, x, py + 15);
+    }
+
+    /**
+     * fix505: Aincrad HP bar from the user's texture, unmodified.
+     * Frame u0 v0 236x38 (left C-notch tab + HP/LV plates), fill
+     * at frameX+58, frameY+7 clipped to (int)(164 * hpFrac):
+     * green >=50% (u58 v44), yellow 20-50% (u58 v64), red <20%
+     * (u58 v84), each 164x12. Date/time above the frame, name in
+     * x20..54, HP numbers centred on the x150..196 plate, LV on
+     * the x205..228 plate. Guild mini bars below keep the
+     * existing drawing (no texture supplied for them).
+     */
+    private static void drawAincrad(GuiGraphics g, Minecraft mc,
+                                    int x, int y, float hp,
+                                    float max, float frac) {
+        g.drawString(mc.font,
+                LocalDateTime.now().format(DATE_FMT),
+                x + 2, y, 0xFFFFFFFF, true);
+        int fy = y + AINCRAD_DATE_H;
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        g.blit(AINCRAD_TEX, x, fy, 0.0F, 0.0F,
+                AINCRAD_W, AINCRAD_H, 256, 128);
+        int fillW = (int) (164 * frac);
+        if (fillW > 0) {
+            int v = frac >= 0.5F ? 44 : frac >= 0.2F ? 64 : 84;
+            g.blit(AINCRAD_TEX, x + 58, fy + 7, 58.0F, (float) v,
+                    fillW, 12, 256, 128);
+        }
+        // Leave blending enabled: that is the vanilla HUD state
+        // other overlays expect (Codex review, fix505).
+        drawFit(g, mc, mc.player.getGameProfile().getName(),
+                x + 20, fy + 9, 36, AINCRAD_TEXT);
+        String numbers = (int) Math.ceil(hp) + " / " + (int) max;
+        g.drawString(mc.font, numbers,
+                x + 173 - mc.font.width(numbers) / 2, fy + 27,
+                AINCRAD_TEXT, false);
+        String level = "Lv." + mc.player.experienceLevel;
+        g.drawString(mc.font, level,
+                x + 216 - mc.font.width(level) / 2, fy + 27,
+                AINCRAD_TEXT, false);
+        drawMembers(g, mc, x, fy + AINCRAD_H + 3);
+    }
+
+    /** Guild member mini bars (existing drawing, unchanged). */
+    private static void drawMembers(GuiGraphics g, Minecraft mc,
+                                    int x, int my) {
         int shown = Math.min(members.size(), MAX_MEMBERS);
         for (int i = 0; i < shown; i++) {
             Member m = members.get(i);
