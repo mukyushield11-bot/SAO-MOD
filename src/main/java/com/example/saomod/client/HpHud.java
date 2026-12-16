@@ -4,7 +4,6 @@ import com.example.saomod.SaoMod;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.network.chat.Component;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -23,8 +22,11 @@ import net.minecraftforge.fml.common.Mod;
  * slot-grey bar outline. HP fill keeps green/yellow/red states.
  * Online guild members are listed below in smaller bars of the
  * same style (synced by the server, GuildHpSync / GuildHpPacket).
- * Empty-hand right-click on air toggles this indicator ON/OFF
- * (StaciaGestureClient). No date line, no Welcome banner.
+ * fix504: always ON (the empty-hand right-click toggle is gone;
+ * that input now opens the ALO rune ring). The per-world HP-bar
+ * skins (SAO / GGO compact / Stacia) are preview-first; until
+ * approved this SAO skin is used everywhere. No date line, no
+ * Welcome banner.
  */
 @Mod.EventBusSubscriber(modid = SaoMod.MOD_ID, value = Dist.CLIENT,
         bus = Mod.EventBusSubscriber.Bus.MOD)
@@ -48,26 +50,15 @@ public final class HpHud {
     private static final int TEXT = 0xFF888888;
     private static final int PLATE = 0xE6BDBDBD;
     private static final int PLATE_TEXT = 0xFF4A4A4A;
-    private static boolean enabled = true;
     private static List<Member> members = List.of();
     private static float shownFrac = -1.0F;
 
     private HpHud() {
     }
 
-    /** Air right-click toggle; returns the new state. */
-    public static boolean toggle() {
-        enabled = !enabled;
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.player != null) {
-            mc.player.displayClientMessage(Component.literal(
-                    "HPインジケーター " + (enabled ? "ON" : "OFF")), true);
-        }
-        return enabled;
-    }
-
+    /** fix504: HP bar is always on. */
     public static boolean isEnabled() {
-        return enabled;
+        return true;
     }
 
     /** fix189: guild panel in the SAO menu. */
@@ -82,9 +73,6 @@ public final class HpHud {
     /** Pixels occupied from y=6, so the gauge and the target
      *  indicator can sit below instead of overlapping. */
     public static int height() {
-        if (!enabled) {
-            return 0;
-        }
         int h = FRAME_H + 10;
         int shown = Math.min(members.size(), MAX_MEMBERS);
         h += shown * 12;
@@ -103,7 +91,7 @@ public final class HpHud {
 
     private static void draw(GuiGraphics g) {
         Minecraft mc = Minecraft.getInstance();
-        if (!enabled || mc.player == null || mc.level == null
+        if (mc.player == null || mc.level == null
                 || mc.options.hideGui || mc.screen != null
                 || !mc.player.isAlive() || mc.player.isSpectator()) {
             return;

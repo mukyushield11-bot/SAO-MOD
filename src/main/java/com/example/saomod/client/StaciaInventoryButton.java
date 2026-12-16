@@ -17,8 +17,12 @@ import net.minecraftforge.fml.common.Mod;
 /**
  * fix155: purple "S" tab attached to the right edge of the player
  * inventory screen. Clicking it opens ステイシアの窓 through the
- * existing {@link ModNetwork.OpenStaciaPacket} (same as the V key
- * and the empty-hand right-click gesture). No protocol change.
+ * existing {@link ModNetwork.OpenStaciaPacket}. No protocol change.
+ *
+ * fix504: the S mark is Underworld-only (in UW, E opens the
+ * inventory/Stacia window with the S-tracing gesture). Outside UW
+ * the tab is hidden; the window's functions stay reachable via
+ * the V key / SAO menu until they move to each world's UI.
  */
 @Mod.EventBusSubscriber(modid = SaoMod.MOD_ID, value = Dist.CLIENT)
 public final class StaciaInventoryButton extends AbstractButton {
@@ -34,6 +38,13 @@ public final class StaciaInventoryButton extends AbstractButton {
         if (!(event.getScreen() instanceof InventoryScreen)
                 && !(event.getScreen()
                         instanceof CreativeModeInventoryScreen)) {
+            return;
+        }
+        net.minecraft.client.Minecraft mc =
+                net.minecraft.client.Minecraft.getInstance();
+        if (mc.player == null
+                || !com.example.saomod.world.WorldKind
+                        .staciaVisible(mc.player)) {
             return;
         }
         AbstractContainerScreen<?> screen =

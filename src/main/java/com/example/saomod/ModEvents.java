@@ -50,7 +50,9 @@ public class ModEvents {
                 // fix490: Col balance + history survive death.
                 com.example.saomod.currency.ColManager.TAG,
                 com.example.saomod.currency.ColManager
-                        .HISTORY_TAG}) {
+                        .HISTORY_TAG,
+                // ALO magic system (MP / mastery / learned / spell slots) survives death.
+                com.example.saomod.magic.AloMagicManager.TAG}) {
             if (original.contains(key)) {
                 event.getEntity().getPersistentData().put(key,
                         original.get(key).copy());

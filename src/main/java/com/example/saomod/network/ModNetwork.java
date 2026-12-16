@@ -566,10 +566,16 @@ public class ModNetwork {
                 if (player != null && player.isAlive()
                         && !(player.containerMenu
                                 instanceof com.example.saomod.menu.StaciaMenu)) {
-                    // fix445: write the S in the air first; the
-                    // menu opens when the stroke completes.
-                    com.example.saomod.fx.StaciaGesture.begin(player,
-                            () -> openStacia(player));
+                    // fix504: the S-tracing gesture is UW-only.
+                    // Elsewhere the window opens immediately (its
+                    // functions move to each world's UI later).
+                    if (com.example.saomod.world.WorldKind
+                            .staciaVisible(player)) {
+                        com.example.saomod.fx.StaciaGesture.begin(player,
+                                () -> openStacia(player));
+                    } else {
+                        openStacia(player);
+                    }
                 }
             });
             ctx.setPacketHandled(true);

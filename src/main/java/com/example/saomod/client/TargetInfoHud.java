@@ -6,6 +6,7 @@ import com.example.saomod.SaoMod;
 import com.example.saomod.WeaponCategories;
 import com.example.saomod.entity.BossEntity;
 import com.example.saomod.item.GunItem;
+import com.example.saomod.world.WorldKind;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.AbstractClientPlayer;
@@ -61,6 +62,11 @@ import net.minecraftforge.registries.ForgeRegistries;
  * 199x70) with translucent panels (about 60% alpha) so it stops
  * covering the view; text and the icon stay opaque and text gets a
  * shadow so it remains readable over bright scenery.
+ *
+ * fix504: the ステイシア indicator is Underworld-only. Other
+ * worlds get their own UI (SAO main / GGO compact, preview-first);
+ * the Stacia window's functions are not deleted, they move to
+ * each world's UI.
  */
 @Mod.EventBusSubscriber(modid = SaoMod.MOD_ID, value = Dist.CLIENT,
         bus = Mod.EventBusSubscriber.Bus.MOD)
@@ -130,7 +136,8 @@ public final class TargetInfoHud {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null || mc.options.hideGui
                 || mc.screen != null || !mc.player.isAlive()
-                || ClientSetup.isAdsActive()) {
+                || ClientSetup.isAdsActive()
+                || !WorldKind.staciaVisible(mc.player)) {
             return;
         }
         Info info = resolve(mc);

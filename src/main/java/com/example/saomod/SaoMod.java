@@ -47,6 +47,7 @@ public class SaoMod {
                 () -> NoEnchantedBooksModifier.CODEC);
         LOOT_MODIFIERS.register(modEventBus);
         ModNetwork.register();
+        com.example.saomod.magic.AloMagicNetwork.register();
         LOGGER.info("SAO MOD phase 1 loaded");
     }
 }
