@@ -145,6 +145,18 @@ public class VehicleEntity extends Entity {
     @Nullable
     private UUID inputDriverId;
 
+    // fix525: driver-client copy of the input, used for the
+    // client-side driving physics. Only ever set on the
+    // driver's own client (VehicleClient); stays inactive on
+    // the server and on every other client.
+    private boolean clientInputActive;
+    private boolean cForward;
+    private boolean cBack;
+    private boolean cLeft;
+    private boolean cRight;
+    private boolean cJump;
+    private boolean cJumpPressed;
+
     /** Signed forward speed, blocks per tick. */
     private double speed;
     private double lean;
@@ -290,6 +302,54 @@ public class VehicleEntity extends Entity {
         Entity first = getFirstPassenger();
         return first instanceof net.minecraft.world.entity
                 .LivingEntity living ? living : null;
+    }
+
+    @Override
+    public boolean shouldRiderSit() {
+        return true;
+    }
+
+    /**
+     * fix525: driver-client input for the client driving
+     * physics (see clientDriveTick). Called only on the
+     * driver's own client by VehicleClient.
+     */
+    public void setClientInput(boolean active, boolean forward,
+                               boolean back, boolean left,
+                               boolean right, boolean jump,
+                               boolean jumpPressed) {
+        clientInputActive = active;
+        cForward = forward;
+        cBack = back;
+        cLeft = left;
+        cRight = right;
+        cJump = jump;
+        if (jumpPressed) {
+            cJumpPressed = true;
+        }
+    }
+
+    @Override
+    protected void removePassenger(Entity passenger) {
+        super.removePassenger(passenger);
+        // fix525: nobody keeps driving a vehicle they left.
+        // The stored input is dropped here and tick() brakes
+        // hard while there is no driver, so the vehicle stops
+        // instead of running away with the speed it had built
+        // up (the old coast-down drag took ~50 blocks).
+        inForward = false;
+        inBack = false;
+        inLeft = false;
+        inRight = false;
+        inJump = false;
+        inputDriverId = null;
+        clientInputActive = false;
+        cForward = false;
+        cBack = false;
+        cLeft = false;
+        cRight = false;
+        cJump = false;
+        cJumpPressed = false;
     }
 
     @Override
@@ -462,6 +522,7 @@ public class VehicleEntity extends Entity {
         renderPhase += (float) (travelled
                 * (forwardDot < -0.01 ? -1.0 : 1.0) * 2.2);
         if (level().isClientSide) {
+            clientDriveTick();
             return;
         }
         long now = level().getGameTime();
@@ -499,7 +560,23 @@ public class VehicleEntity extends Entity {
         };
         boolean wheelie = kind == Kind.BIKE && jump && onGround()
                 && speed > 0.25;
-        if (forward) {
+        if (currentDriver == null) {
+            // fix525: no driver, no runaway. Brake to a stop
+            // within a few blocks instead of coasting on the
+            // gentle drag (which carried a full-speed vehicle
+            // ~50 blocks after dismounting).
+            double brake = 0.07;
+            if (speed > brake) {
+                speed -= brake;
+            } else if (speed < -brake) {
+                speed += brake;
+            } else {
+                speed = 0.0;
+            }
+            combo = 0;
+            stride = 0;
+            strideArmed = false;
+        } else if (forward) {
             double boost = wheelie ? 1.45 : 1.0;
             if (speed < top) {
                 speed = Math.min(top,
@@ -699,6 +776,106 @@ public class VehicleEntity extends Entity {
         entityData.set(DATA_FLAGS, flags);
     }
 
+    /**
+     * fix525: driving physics on the driver's own client.
+     *
+     * Root cause of "does not move while riding, runs away
+     * after dismounting": getControllingPassenger() makes the
+     * vehicle client-controlled (vanilla boat/horse style), so
+     * the client ignores the server position and reports its
+     * own vehicle position back every tick -- but the client
+     * copy never moved, so every report reset the server
+     * vehicle to the spot where the player got on, while the
+     * server-side speed quietly built up to full. Dismounting
+     * stopped the resets and the stored speed launched the
+     * vehicle.
+     *
+     * The server still simulates speed / heat / combo / damage
+     * from the input packet and syncs the speed; the driver's
+     * client now actually moves the vehicle at that synced
+     * speed with the same steering formula, and vanilla
+     * move-vehicle packets carry the result to the server
+     * (passengers and onlookers lerp to the broadcast copy).
+     */
+    private void clientDriveTick() {
+        if (!clientInputActive || driver() == null) {
+            cJumpPressed = false;
+            return;
+        }
+        double clientSpeed = speedPerSecond() / 20.0;
+        boolean jumpPressed = cJumpPressed;
+        cJumpPressed = false;
+
+        // Steering, same formula as the server copy.
+        boolean drift = kind == Kind.BUGGY && cJump
+                && onGround() && Math.abs(clientSpeed) > 0.2;
+        boolean wheelie = kind == Kind.BIKE && cJump
+                && onGround() && clientSpeed > 0.25;
+        double steerInput = (cLeft ? 1.0 : 0.0)
+                - (cRight ? 1.0 : 0.0);
+        if (Math.abs(clientSpeed) > 0.01 && steerInput != 0.0) {
+            double speedFactor = Math.min(1.0,
+                    Math.abs(clientSpeed) / 0.35);
+            double turn = switch (kind) {
+                case BUGGY -> drift ? 4.6 : 2.6;
+                case BIKE -> wheelie ? 1.1 : 2.9;
+                case MECH_HORSE -> 2.2;
+            };
+            turn *= speedFactor
+                    / (1.0 + Math.abs(clientSpeed)
+                            * (drift ? 0.4 : 1.1));
+            if (flag(FLAG_STUMBLE)) {
+                turn *= 0.4;
+            }
+            setYRot(getYRot() - (float) (steerInput * turn
+                    * Math.signum(clientSpeed)));
+        }
+
+        Vec3 motion = getDeltaMovement();
+        double vy = motion.y;
+        // Mech-horse hop / stride leap, mirroring the server
+        // check so the client copy leaves the ground too.
+        if (kind == Kind.MECH_HORSE && jumpPressed
+                && onGround()) {
+            int strideNow = stridePhase();
+            if (strideNow < 0) {
+                if (Math.abs(clientSpeed) * 20.0 < 6.0) {
+                    vy = 0.42;
+                }
+            } else {
+                int off = Math.abs(strideNow - STRIDE_CENTRE);
+                if (off <= 3) {
+                    vy = 0.62;
+                } else if (off <= 7) {
+                    vy = 0.52;
+                }
+            }
+        }
+        boolean inWater = isInWater();
+        if (onGround() && vy < 0.0) {
+            vy = 0.0;
+        }
+        vy -= inWater ? 0.012 : 0.055;
+        if (inWater) {
+            vy = Math.max(vy, -0.08);
+        }
+        vy = Math.max(vy, -1.6);
+        float yawRad = getYRot() * Mth.DEG_TO_RAD;
+        setDeltaMovement(-Math.sin(yawRad) * clientSpeed, vy,
+                Math.cos(yawRad) * clientSpeed);
+        move(MoverType.SELF, getDeltaMovement());
+        if (verticalCollision && vy > 0.0) {
+            Vec3 after = getDeltaMovement();
+            setDeltaMovement(after.x, 0.0, after.z);
+        }
+        // super.tick() seated the passengers at the pre-move
+        // position; seat them again so the driver camera does
+        // not lag a tick behind the vehicle.
+        for (Entity passenger : getPassengers()) {
+            positionRider(passenger, Entity::setPos);
+        }
+    }
+
     private double topSpeedNow() {
         if (kind != Kind.MECH_HORSE) {
             return kind.topSpeed();
@@ -722,17 +899,28 @@ public class VehicleEntity extends Entity {
         double forward;
         double up;
         double side = 0.0;
+        // fix525: seat positions matched to the renderer
+        // models. A sitting rider's hips render ~0.35 above
+        // the passenger origin (vanilla horse/boat offset), so
+        // up = seat-top height - 0.35; the old buggy/bike
+        // values floated the rider a third of a block above
+        // the seat, and the forward offsets sat the driver on
+        // the tank instead of the seat.
         switch (kind) {
             case BUGGY -> {
-                forward = seat == 0 ? 0.15 : -0.75;
-                up = 1.02;
+                // Driver seat top y1.04 at z-0.28, rear seat
+                // top y1.13 at z-0.86 (VehicleRenderer).
+                forward = seat == 0 ? -0.28 : -0.86;
+                up = seat == 0 ? 0.69 : 0.78;
             }
             case BIKE -> {
-                forward = -0.10;
-                up = 1.05;
+                // Seat top y1.07 at z-0.42.
+                forward = -0.38;
+                up = 0.72;
             }
             default -> {
-                forward = 0.05;
+                // Saddle top y1.97 at z0.02 (already correct).
+                forward = 0.02;
                 up = 1.62;
             }
         }

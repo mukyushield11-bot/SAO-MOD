@@ -14,28 +14,40 @@ import net.minecraftforge.fml.common.Mod;
 /**
  * fix496: driver input report + vehicle HUD. While riding as
  * driver, WASD / Space state is sent every tick (the server
- * runs the physics); Space press edges are flagged for the
- * mech-horse timing check. The HUD shows speed, vehicle
- * health, and for the horse the stride timing bar (press
- * Space when the marker crosses the centre), combo and heat.
+ * simulates speed / heat / combo / damage); Space press
+ * edges are flagged for the mech-horse timing check. The HUD
+ * shows speed, vehicle health, and for the horse the stride
+ * timing bar (press Space when the marker crosses the
+ * centre), combo and heat.
+ *
+ * fix525: the same input is also handed to the client copy
+ * of the vehicle, which runs the actual driving movement on
+ * the driver's client (the vehicle is client-controlled via
+ * getControllingPassenger, vanilla boat/horse style; before
+ * this the client copy never moved and its position reports
+ * pinned the server vehicle in place while riding).
  */
 @Mod.EventBusSubscriber(modid = SaoMod.MOD_ID, value = Dist.CLIENT)
 public final class VehicleClient {
 
     private static boolean jumpWasDown;
     private static boolean wasDriving;
+    private static VehicleEntity lastVehicle;
 
     private VehicleClient() {
     }
 
     @SubscribeEvent
     public static void onClientTick(TickEvent.ClientTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) {
+        // START so the input is in place before the vehicle
+        // entity ticks and moves this tick.
+        if (event.phase != TickEvent.Phase.START) {
             return;
         }
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) {
             wasDriving = false;
+            lastVehicle = null;
             return;
         }
         boolean driving = mc.player.getVehicle()
@@ -43,28 +55,44 @@ public final class VehicleClient {
                 && vehicle.isDriver(mc.player);
         if (!driving) {
             if (wasDriving) {
-                // One neutral report so the vehicle coasts to a
-                // stop instead of keeping the last input.
+                // One neutral report so the vehicle does not
+                // keep the last input (the server also brakes
+                // hard once there is no driver).
                 ModNetwork.CHANNEL.sendToServer(
                         new ModNetwork.VehicleInputPacket(
                                 false, false, false, false,
                                 false, false));
             }
+            if (lastVehicle != null) {
+                lastVehicle.setClientInput(false, false, false,
+                        false, false, false, false);
+                lastVehicle = null;
+            }
             wasDriving = false;
             jumpWasDown = false;
             return;
         }
+        VehicleEntity vehicle =
+                (VehicleEntity) mc.player.getVehicle();
         wasDriving = true;
+        lastVehicle = vehicle;
         boolean screenOpen = mc.screen != null;
+        boolean forward = !screenOpen
+                && mc.options.keyUp.isDown();
+        boolean back = !screenOpen
+                && mc.options.keyDown.isDown();
+        boolean left = !screenOpen
+                && mc.options.keyLeft.isDown();
+        boolean right = !screenOpen
+                && mc.options.keyRight.isDown();
         boolean jump = !screenOpen && mc.options.keyJump.isDown();
         boolean jumpPressed = jump && !jumpWasDown;
         jumpWasDown = jump;
+        vehicle.setClientInput(true, forward, back, left, right,
+                jump, jumpPressed);
         ModNetwork.CHANNEL.sendToServer(
                 new ModNetwork.VehicleInputPacket(
-                        !screenOpen && mc.options.keyUp.isDown(),
-                        !screenOpen && mc.options.keyDown.isDown(),
-                        !screenOpen && mc.options.keyLeft.isDown(),
-                        !screenOpen && mc.options.keyRight.isDown(),
+                        forward, back, left, right,
                         jump, jumpPressed));
     }
 
