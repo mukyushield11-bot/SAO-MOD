@@ -136,15 +136,9 @@ public class BossModel extends EntityModel<BossEntity> {
             // fix526: Illfang model deleted (dedicated
             // GeckoLib rigs in IllfangRenderer).
             case ILLFANG -> { }
-            case FATAL_SCYTHE -> {
-                root.y = -1.0F + Mth.sin(age * 0.1F) * 1.6F;
-                rot("body", 0.08F, 0.0F, Mth.sin(age * 0.07F) * 0.06F);
-                rot("arm_r", -0.7F + 0.5F * swing, -1.1F * swing,
-                        0.35F);
-                rot("arm_l", -0.3F + Mth.sin(age * 0.09F) * 0.15F, 0.0F, -0.45F);
-                rot("head", headX + 0.2F * swing, headY, 0.0F);
-                rot("jaw", 0.15F + 0.55F * swing, 0.0F, 0.0F);
-            }
+            // fix534: Fatal Scythe model deleted (dedicated
+            // GeckoLib model in FatalScytheRenderer).
+            case FATAL_SCYTHE -> { }
             // fix523: Skull Reaper model deleted (dedicated
             // GeckoLib model in SkullReaperRenderer).
             case SKULL_REAPER -> { }
@@ -227,7 +221,7 @@ public class BossModel extends EntityModel<BossEntity> {
         switch (kind) {
             case XRPHAN -> { } // fix524: deleted, see above
             case ILLFANG -> { } // fix526: deleted, see above
-            case FATAL_SCYTHE -> buildFatalScythe(root);
+            case FATAL_SCYTHE -> { } // fix534: deleted, see above
             case SKULL_REAPER -> { } // fix523: deleted, see above
             case GLEAM_EYES -> { } // fix533: deleted, see above
             case NICHOLAS -> buildNicholas(root);
@@ -238,51 +232,6 @@ public class BossModel extends EntityModel<BossEntity> {
         return LayerDefinition.create(mesh, 512, 256);
     }
 
-    // フェイタルサイズ: legless hooded skeleton, robe cone, huge scythe.
-    private static void buildFatalScythe(PartDefinition root) {
-        part(root, "body", 0, 0, 0,
-                c(PRI, -6, -8, -4, 12, 10, 8),            // torso robe
-                c(SEC, -3, -7, -5, 6, 9, 1),              // red inner robe
-                c(PRI, -8, 2, -6, 16, 8, 12),             // robe skirt
-                c(PRI, -10, 10, -7, 20, 8, 14),
-                c(DARK, -10, 18, -7, 6, 6, 14),           // tattered hem
-                c(DARK, -3, 18, -7, 6, 4, 14),
-                c(DARK, 4, 18, -7, 6, 7, 14),
-                c(SEC, -2, 2, -7, 4, 16, 1),              // front red strip
-                c(LIGHT, -1, 16, -3, 3, 3, 3),            // spine tail
-                c(LIGHT, -1, 19, -3, 3, 3, 3),
-                c(LIGHT, -1, 22, -3, 2, 4, 2));
-        part(root, "head", 0, -8, 0,
-                c(DARK, -6, -9, -6, 12, 12, 12),          // hood
-                c(DARK, -4, -12, -4, 8, 4, 8),            // hood peak
-                c(LIGHT, -4, -6, -7, 8, 8, 2),            // skull face
-                c(ACC, -3, -4, -8, 2, 3, 1),              // bloodshot eyes
-                c(ACC, 1, -4, -8, 2, 3, 1),
-                c(DARK, -1, -1, -8, 2, 2, 1),            // nose cavity
-                c(DARK, -8, -14, -3, 3, 8, 3),           // hood horns (fix8)
-                c(DARK, 5, -14, -3, 3, 8, 3),
-                c(ACC, -1, -13, -6, 2, 3, 2));           // forehead gem
-        part(root, "jaw", 0, -1, -4,
-                c(LIGHT, -3, 0, -3, 6, 3, 4),
-                c(MET, -2, -1, -3, 1, 1, 1),
-                c(MET, 1, -1, -3, 1, 1, 1));
-        part(root, "arm_r", 8, -6, 0,
-                c(PRI, -3, 0, -3, 6, 9, 6),               // sleeve
-                c(LIGHT, -1, 9, -1, 3, 8, 3),             // bone arm
-                c(LIGHT, -2, 16, -2, 4, 3, 4),            // claw hand
-                c(SEC, 0, -16, 0, 2, 46, 2),              // scythe shaft (copper)
-                c(MET, 2, -18, -2, 16, 4, 1),             // curved blade segments
-                c(MET, 15, -16, -2, 6, 9, 1),
-                c(MET, 19, -9, -2, 4, 12, 1),
-                c(MET, 21, 1, -2, 3, 9, 1),
-                c(ACC, 0, -17, -1, 3, 3, 3));            // scythe gem
-        part(root, "arm_l", -8, -6, 0,
-                c(PRI, -3, 0, -3, 6, 9, 6),
-                c(LIGHT, -2, 9, -1, 3, 8, 3),
-                c(LIGHT, -2, 16, -2, 4, 3, 4),
-                c(MET, -3, 19, -3, 1, 4, 1),              // claws
-                c(MET, 0, 19, -3, 1, 4, 1));
-    }
 
     // グリーム・アイズ: blue demon, goat head, twisted horns, snake tail.
 

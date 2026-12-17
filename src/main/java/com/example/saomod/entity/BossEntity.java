@@ -465,12 +465,10 @@ public class BossEntity extends Monster {
             // GeckoLib axe/nodachi rigs + ruin sentinel guards);
             // it overrides specialAttack, so this never runs.
             case ILLFANG -> { }
-            case FATAL_SCYTHE -> { // shadow step behind target + heavy scythe
-                Vec3 behind = target.position().subtract(target.getLookAngle().scale(2.0));
-                this.teleportTo(behind.x, behind.y, behind.z);
-                areaEffect(target, 4.0, 22.0F, MobEffects.WEAKNESS, 60, 1);
-                particles(ParticleTypes.SQUID_INK, this.position(), 40);
-            }
+            // fix534: Fatal Scythe is FatalScytheEntity
+            // (dedicated GeckoLib model + countdown fight);
+            // it overrides specialAttack, so this never runs.
+            case FATAL_SCYTHE -> { }
             // fix523: Skull Reaper is SkullReaperEntity (dedicated
             // GeckoLib model + scythe-arc judgement); it overrides
             // specialAttack, so this case never runs.

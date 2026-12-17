@@ -29,7 +29,7 @@ public class ModBossItems {
     // fix526: ルイン・コボルト・センチネル egg (test placement).
     public static final RegistryObject<Item> RUIN_KOBOLD_SENTINEL_SPAWN_EGG =
             sentinelEgg("ruin_kobold_sentinel_spawn_egg");
-    public static final RegistryObject<Item> FATAL_SCYTHE_SPAWN_EGG = egg("fatal_scythe_spawn_egg", ModEntities.FATAL_SCYTHE);
+    public static final RegistryObject<Item> FATAL_SCYTHE_SPAWN_EGG = fatalScytheEgg("fatal_scythe_spawn_egg");
     public static final RegistryObject<Item> INCARNATE_OF_RADIUS_SPAWN_EGG = radiusEgg("incarnate_of_radius_spawn_egg");
     public static final RegistryObject<Item> SKULL_REAPER_SPAWN_EGG = skullReaperEgg("skull_reaper_spawn_egg");
     public static final RegistryObject<Item> GLEAM_EYES_SPAWN_EGG = gleamEyesEgg("gleam_eyes_spawn_egg");
@@ -453,6 +453,15 @@ public class ModBossItems {
                                 stack, level.isClientSide);
                     }
                 });
+        ALL.add(obj);
+        return obj;
+    }
+
+    // fix534: dedicated FatalScytheEntity type.
+    private static RegistryObject<Item> fatalScytheEgg(String id) {
+        RegistryObject<Item> obj = ITEMS.register(id, () ->
+                new ForgeSpawnEggItem(ModEntities.FATAL_SCYTHE,
+                        0x333333, 0xCC2222, new Item.Properties()));
         ALL.add(obj);
         return obj;
     }

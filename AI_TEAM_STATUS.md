@@ -17,7 +17,7 @@
 - モンスター: MobKit 1300種組み込み済み
 - 直近fix: 513槍4種EX / 514夜空差し替え / 515片手剣サイズ統一 / 516砂漠配置 / 517〜519紅玉宮湧き・入り口 / 518銃操作Ctrl・Shift / 520〜526ボス＋乗り物修正＋ダイブ演出
 - アップロード待ち: なし（2026-12-17 15:55確認: fix528/529のPNG3枚＋fix531 Kodra 5枚、計8枚すべてリモートとバイト一致で着弾済み）
-- プロトコル: fix533で 54-kagachi-gleam1。全員同じjar必須
+- プロトコル: fix534で 55-fatal1。全員同じjar必須
 
 ## fix528（2026-12-17 Claude Code、push済み 54ba40f＋削除 c0c71c3、Actions #714緑、実機未確認）
 - **71層ボス Gosilsa the Bull-Headed Tormentor**（entity `gosilsa_bull_headed_tormentor`、原作にいない創造ボス）を新規実装。旧2層案「Baran」ボクセルモデルの見た目をそのまま流用（名前・層・数値のみ変更）。**2層には置かない・Baran名は使わない**
@@ -48,6 +48,11 @@
 - カガチ: 2,314キューブ/34ボーン、二刀 sweep/cross/spin/flurry/rush/leap、刀軌跡判定、数値ZIP仮値。グリーム: 2,298キューブ/53ボーン、sweep/feint/cleave/delayed/punch/breath/miasma（瘴気は毒60tick）、数値ZIP仮値。hurt/deathクリップなし（死亡はバニラ倒れ）
 - 旧BossModel/BossSpriteDataの両ボス分削除、旧rig/sprite/テクスチャ削除。プロトコル 54-kagachi-gleam1
 - テクスチャ2枚はアップロード束（上げるまで紫黒。gleam_eyes.pngは同名上書き）
+
+## fix534（2026-12-17、フェイタルサイズ地下/90層差し替え）
+- 橋本ZIP FatalScythe-01 を専用エンティティ化（FatalScytheEntity、HPは仕様仮値1800に変更、旧600）。geo/animation/texture1024無改変、戦闘はZIP同梱ロジック（FatalScytheFight/ScythePaths）パッケージ変更のみ
+- 2,794キューブ/80ボーン、sweep/reap/spin/chop軌跡判定＋死のカウントダウン（半径14・3秒・最大HP10%ダメージで中断→怯み、失敗で範囲内即死）。数値ZIP仮値。hurt/deathクリップなし
+- 旧BossModel/BossSpriteData/rig/sprite削除。プロトコル 55-fatal1。テクスチャはfix533と合わせて3枚束
 
 ## 未実装・仮
 - NPCデュエル本体＋勝敗実績22個、ヒースクリフ最終デュエル（現状仮フック）。設計: `DUEL_NPC_AI_DESIGN.md`（Tier1-5 AI＋難易度選択: 進行度で解放、例シリカ低Lv=1-10層/中級=30層/上級=50層、難易度が上がると報酬増。Gemini案の解放層・報酬倍率・初回/再戦扱い追記済み、数値仮）

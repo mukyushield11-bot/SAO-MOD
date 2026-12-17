@@ -1409,8 +1409,9 @@ public class ClientSetup {
         event.registerEntityRenderer(ModEntities.KODRA_FROST.get(), KodraRenderer::new);
         event.registerEntityRenderer(ModEntities.KODRA_MOSS.get(), KodraRenderer::new);
         event.registerEntityRenderer(ModEntities.KODRA_STORM.get(), KodraRenderer::new);
+        // fix534: FatalScythe-01 GeckoLib model.
         event.registerEntityRenderer(ModEntities.FATAL_SCYTHE.get(),
-                ctx -> new BossRenderer(ctx, BossEntity.Kind.FATAL_SCYTHE));
+                FatalScytheRenderer::new);
         // fix523: SkullReaper-01 GeckoLib model + invisible parts.
         event.registerEntityRenderer(ModEntities.SKULL_REAPER.get(),
                 SkullReaperRenderer::new);

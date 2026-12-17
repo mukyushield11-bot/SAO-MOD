@@ -121,8 +121,9 @@ public class ModNetwork {
     // fix531: Kodra entity types; 53-kodra1.
     // fix533: Kagachi/Gleam Eyes dedicated entities with synced
     // move state; protocol bumped, same jar for all.
+    // fix534: Fatal Scythe dedicated entity; bumped again.
     private static final String PROTOCOL_VERSION =
-            "54-kagachi-gleam1";
+            "55-fatal1";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(SaoMod.MOD_ID, "main"),
             () -> PROTOCOL_VERSION,

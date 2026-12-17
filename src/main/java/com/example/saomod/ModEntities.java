@@ -28,6 +28,7 @@ import com.example.saomod.entity.GosilsaEntity;
 import com.example.saomod.entity.HrimgarEntity;
 import com.example.saomod.entity.KagachiEntity;
 import com.example.saomod.entity.GleamEyesEntity;
+import com.example.saomod.entity.FatalScytheEntity;
 import com.example.saomod.entity.KodraEntity;
 import com.example.saomod.entity.KodraVariant;
 import com.example.saomod.entity.RuinSentinelEntity;
@@ -161,8 +162,19 @@ public class ModEntities {
                         .updateInterval(3)
                         .build(v.id));
     }
-    public static final RegistryObject<EntityType<BossEntity>> FATAL_SCYTHE = register(
-            "fatal_scythe", BossEntity.Kind.FATAL_SCYTHE, 3.4F, 10.2F);
+    /** fix534: FatalScythe-01 GeckoLib model, underground /
+     *  floor-90 boss. Dedicated entity (extends BossEntity);
+     *  hitbox kept 3.4x10.2 under the ~11.1-block model. */
+    public static final RegistryObject<EntityType<FatalScytheEntity>>
+            FATAL_SCYTHE = ENTITIES.register(
+                    "fatal_scythe", () ->
+                            EntityType.Builder.<FatalScytheEntity>of(
+                                            FatalScytheEntity::new,
+                                            MobCategory.MONSTER)
+                                    .sized(3.4F, 10.2F).fireImmune()
+                                    .clientTrackingRange(12)
+                                    .updateInterval(2)
+                                    .build("fatal_scythe"));
     /** fix523: SkullReaper-01 GeckoLib model, floor-75 boss.
      *  Dedicated entity (extends BossEntity, so stats/drops/
      *  progression are unchanged); origin under the front legs,
@@ -690,7 +702,8 @@ public class ModEntities {
         event.put(KODRA_FROST.get(), KodraEntity.attributes().build());
         event.put(KODRA_MOSS.get(), KodraEntity.attributes().build());
         event.put(KODRA_STORM.get(), KodraEntity.attributes().build());
-        event.put(FATAL_SCYTHE.get(), BossEntity.attributes(600.0, 28.0, 0.28).build());
+        // fix534: HP 1800 per FatalScythe-01 spec (was 600).
+        event.put(FATAL_SCYTHE.get(), BossEntity.attributes(1800.0, 28.0, 0.28).build());
         event.put(SKULL_REAPER.get(), BossEntity.attributes(500.0, 26.0, 0.38).build());
         event.put(GLEAM_EYES.get(), BossEntity.attributes(450.0, 22.0, 0.32).build());
         event.put(NICHOLAS_RENEGADE.get(), BossEntity.attributes(350.0, 20.0, 0.3).build());
@@ -836,8 +849,15 @@ public class ModEntities {
                                 entityType, level, spawnType, pos,
                                 random),
                 SpawnPlacementRegisterEvent.Operation.REPLACE);
-        placement(event, FATAL_SCYTHE, BossEntity.Kind.FATAL_SCYTHE,
-                SpawnPlacements.Type.ON_GROUND);
+        event.register(FATAL_SCYTHE.get(),
+                SpawnPlacements.Type.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                (entityType, level, spawnType, pos, random) ->
+                        BossEntity.checkNaturalSpawn(
+                                BossEntity.Kind.FATAL_SCYTHE,
+                                entityType, level, spawnType, pos,
+                                random),
+                SpawnPlacementRegisterEvent.Operation.REPLACE);
         event.register(SKULL_REAPER.get(),
                 SpawnPlacements.Type.ON_GROUND,
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
