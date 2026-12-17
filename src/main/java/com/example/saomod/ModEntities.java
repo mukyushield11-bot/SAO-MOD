@@ -21,6 +21,8 @@ import com.example.saomod.entity.RadiusGreatTreeEntity;
 import com.example.saomod.entity.RadiusPartEntity;
 import com.example.saomod.entity.SkullReaperEntity;
 import com.example.saomod.entity.SkullReaperPartEntity;
+import com.example.saomod.entity.FrostWyrmEntity;
+import com.example.saomod.entity.FrostWyrmPartEntity;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
@@ -47,8 +49,32 @@ public class ModEntities {
             DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, SaoMod.MOD_ID);
     public static final List<RegistryObject<EntityType<BossEntity>>> ALL = new ArrayList<>();
 
-    public static final RegistryObject<EntityType<BossEntity>> XRPHAN_WHITE_WYRM = register(
-            "xrphan_white_wyrm", BossEntity.Kind.XRPHAN, 5.5F, 6.5F);
+    /** fix524: FrostWyrm-01 GeckoLib model, floor-55 boss and
+     *  nest guardian. Dedicated entity (extends BossEntity, so
+     *  stats/drops/progression are unchanged); main hitbox
+     *  5.0x8.0 with chest/neck and tail part hitboxes. */
+    public static final RegistryObject<EntityType<FrostWyrmEntity>>
+            XRPHAN_WHITE_WYRM = ENTITIES.register(
+                    "xrphan_white_wyrm", () ->
+                            EntityType.Builder.<FrostWyrmEntity>of(
+                                            FrostWyrmEntity::new,
+                                            MobCategory.MONSTER)
+                                    .sized(5.0F, 8.0F).fireImmune()
+                                    .clientTrackingRange(12)
+                                    .updateInterval(1)
+                                    .build("xrphan_white_wyrm"));
+    /** Invisible Frost Wyrm chest/neck and tail hitbox part. */
+    public static final RegistryObject<EntityType<FrostWyrmPartEntity>>
+            XRPHAN_PART = ENTITIES.register(
+                    "xrphan_part", () ->
+                            EntityType.Builder.<FrostWyrmPartEntity>of(
+                                            FrostWyrmPartEntity::new,
+                                            MobCategory.MISC)
+                                    .sized(4.0F, 6.0F).fireImmune()
+                                    .clientTrackingRange(12)
+                                    .updateInterval(1)
+                                    .noSave()
+                                    .build("xrphan_part"));
     public static final RegistryObject<EntityType<BossEntity>> ILLFANG_KOBOLD_LORD = register(
             "illfang_kobold_lord", BossEntity.Kind.ILLFANG, 2.4F, 6.0F);
     public static final RegistryObject<EntityType<BossEntity>> FATAL_SCYTHE = register(
@@ -643,8 +669,15 @@ public class ModEntities {
      */
     @SubscribeEvent
     public static void onSpawnPlacements(SpawnPlacementRegisterEvent event) {
-        placement(event, XRPHAN_WHITE_WYRM, BossEntity.Kind.XRPHAN,
-                SpawnPlacements.Type.ON_GROUND);
+        event.register(XRPHAN_WHITE_WYRM.get(),
+                SpawnPlacements.Type.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                (entityType, level, spawnType, pos, random) ->
+                        BossEntity.checkNaturalSpawn(
+                                BossEntity.Kind.XRPHAN,
+                                entityType, level, spawnType, pos,
+                                random),
+                SpawnPlacementRegisterEvent.Operation.REPLACE);
         placement(event, ILLFANG_KOBOLD_LORD, BossEntity.Kind.ILLFANG,
                 SpawnPlacements.Type.ON_GROUND);
         placement(event, FATAL_SCYTHE, BossEntity.Kind.FATAL_SCYTHE,

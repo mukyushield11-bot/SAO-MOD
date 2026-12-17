@@ -130,25 +130,9 @@ public class BossModel extends EntityModel<BossEntity> {
         float armSwing = Mth.cos(walk * 0.6662F + (float) Math.PI) * 1.4F * amt;
 
         switch (kind) {
-            case XRPHAN -> {
-                float flap = Mth.sin(age * 0.4F) * (0.55F + 0.45F * amt);
-                rot("wing_r", 0.0F, -0.5F * swing, -0.1F - flap);
-                rot("wing_l", 0.0F, 0.5F * swing, 0.1F + flap);
-                rot("neck", -0.3F + 0.45F * swing + Mth.sin(age * 0.1F) * 0.08F,
-                        headY * 0.5F + Mth.sin(age * 0.07F) * 0.1F, 0.0F);
-                rot("head", headX + 0.3F * swing, headY * 0.6F, 0.0F);
-                rot("jaw", 0.15F + 0.65F * swing, 0.0F, 0.0F);
-                for (int i = 1; i <= 3; i++) {
-                    rot("tail" + i, 0.05F * i,
-                            Mth.sin(age * 0.18F - i * 0.9F) * 0.35F, 0.0F);
-                }
-                rot("leg_fr", 0.6F + legSwing * 0.3F, 0.0F, 0.1F);
-                rot("leg_fl", 0.6F - legSwing * 0.3F, 0.0F, -0.1F);
-                rot("leg_br", 0.7F - legSwing * 0.3F, 0.0F, 0.1F);
-                rot("leg_bl", 0.7F + legSwing * 0.3F, 0.0F, -0.1F);
-                root.y = Mth.sin(age * 0.15F) * 1.2F;
-                root.xRot = 0.08F * amt - 0.1F * swing;
-            }
+            // fix524: Xrphan model deleted (dedicated
+            // GeckoLib model in FrostWyrmRenderer).
+            case XRPHAN -> { }
             case ILLFANG -> {
                 rot("leg_r", legSwing, 0.0F, 0.05F);
                 rot("leg_l", -legSwing, 0.0F, -0.05F);
@@ -270,7 +254,7 @@ public class BossModel extends EntityModel<BossEntity> {
         MeshDefinition mesh = new MeshDefinition();
         PartDefinition root = mesh.getRoot();
         switch (kind) {
-            case XRPHAN -> buildXrphan(root);
+            case XRPHAN -> { } // fix524: deleted, see above
             case ILLFANG -> buildIllfang(root);
             case FATAL_SCYTHE -> buildFatalScythe(root);
             case SKULL_REAPER -> { } // fix523: deleted, see above
@@ -281,82 +265,6 @@ public class BossModel extends EntityModel<BossEntity> {
             case SWORD_GOLEM -> buildSwordGolem(root);
         }
         return LayerDefinition.create(mesh, 512, 256);
-    }
-
-    // ゼーファン: white wyrm, serpentine body, big wings, ice crystals.
-    private static void buildXrphan(PartDefinition root) {
-        part(root, "body", 0, 6, 0,
-                c(PRI, -7, -5, -16, 14, 10, 32),          // torso
-                c(SEC, -5, 3, -14, 10, 3, 28),            // belly
-                c(LIGHT, -4, 4, -16, 8, 3, 4),            // chest plates
-                c(LIGHT, -4, 4, -11, 8, 3, 4),
-                c(LIGHT, -4, 4, -6, 8, 3, 4),
-                c(LIGHT, -2, -10, -12, 4, 6, 3),          // back crystals
-                c(LIGHT, -2, -12, -4, 4, 8, 3),
-                c(LIGHT, -2, -10, 4, 4, 6, 3),
-                c(LIGHT, -2, -8, 11, 4, 5, 3));
-        part(root, "neck", 0, 2, -18,
-                c(PRI, -4, -3, -9, 8, 8, 12),
-                c(SEC, -3, 4, -8, 6, 2, 10));
-        part(root, "head", 0, 0, -30,
-                c(PRI, -5, -4, -6, 10, 7, 12),            // skull
-                c(PRI, -4, -2, -14, 8, 4, 8),             // snout
-                c(LIGHT, -6, -9, 2, 3, 6, 3),             // horns
-                c(LIGHT, 3, -9, 2, 3, 6, 3),
-                c(LIGHT, -2, -8, -2, 4, 5, 3),            // crest crystal
-                c(ACC, -5, -2, -7, 1, 2, 2),              // eyes
-                c(ACC, 4, -2, -7, 1, 2, 2),
-                c(MET, -3, 2, -13, 1, 2, 1),              // fangs
-                c(MET, 2, 2, -13, 1, 2, 1));
-        part(root, "jaw", 0, 3, -32,
-                c(SEC, -4, 0, -11, 8, 2, 12),
-                c(MET, -3, -2, -10, 1, 2, 1),
-                c(MET, 2, -2, -10, 1, 2, 1));
-        part(root, "wing_r", 7, -2, -6,
-                c(PRI, 0, -2, -2, 34, 3, 4),              // wing arm
-                c(SEC, 2, 0, 1, 32, 1, 13),               // membrane
-                c(SEC, 18, 0, 10, 16, 1, 8),
-                c(LIGHT, 6, 1, 4, 10, 1, 8),              // pale membrane patch
-                c(DARK, 8, -1, 0, 2, 2, 12),              // finger struts
-                c(DARK, 18, -1, 0, 2, 2, 12),
-                c(LIGHT, 32, -4, -3, 3, 5, 3));           // wing claw
-        part(root, "wing_l", -7, -2, -6,
-                c(PRI, -34, -2, -2, 34, 3, 4),
-                c(SEC, -34, 0, 1, 32, 1, 13),
-                c(SEC, -34, 0, 10, 16, 1, 8),
-                c(LIGHT, -16, 1, 4, 10, 1, 8),
-                c(DARK, -10, -1, 0, 2, 2, 12),
-                c(DARK, -20, -1, 0, 2, 2, 12),
-                c(LIGHT, -35, -4, -3, 3, 5, 3));
-        part(root, "tail1", 0, 6, 18,
-                c(PRI, -5, -4, -2, 10, 8, 12),
-                c(LIGHT, -2, -8, 2, 4, 5, 3));
-        part(root, "tail2", 0, 7, 30,
-                c(PRI, -4, -3, -2, 8, 6, 12),
-                c(LIGHT, -1, -6, 3, 3, 4, 2));
-        part(root, "tail3", 0, 8, 42,
-                c(PRI, -3, -2, -2, 6, 4, 10),
-                c(SEC, -1, -6, 6, 2, 8, 6));              // tail fin
-        part(root, "leg_fr", 6, 10, -10,
-                c(PRI, -2, 0, -2, 5, 12, 5),
-                c(DARK, -2, 12, -4, 5, 2, 7),
-                c(MET, -2, 12, -7, 1, 2, 3),
-                c(MET, 1, 12, -7, 1, 2, 3));
-        part(root, "leg_fl", -6, 10, -10,
-                c(PRI, -3, 0, -2, 5, 12, 5),
-                c(DARK, -3, 12, -4, 5, 2, 7),
-                c(MET, -3, 12, -7, 1, 2, 3),
-                c(MET, 0, 12, -7, 1, 2, 3));
-        part(root, "leg_br", 6, 10, 12,
-                c(PRI, -2, 0, -2, 6, 12, 6),
-                c(DARK, -2, 12, -4, 6, 2, 7),
-                c(MET, -2, 12, -7, 1, 2, 3),
-                c(MET, 2, 12, -7, 1, 2, 3));
-        part(root, "leg_bl", -6, 10, 12,
-                c(PRI, -4, 0, -2, 6, 12, 6),
-                c(DARK, -4, 12, -4, 6, 2, 7),
-                c(MET, -4, 12, -7, 1, 2, 3),
-                c(MET, 0, 12, -7, 1, 2, 3));
     }
 
     // イルファング: bulky red kobold, bone axe + leather shield, nodachi.

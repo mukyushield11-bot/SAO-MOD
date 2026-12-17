@@ -116,7 +116,7 @@ public class ModNetwork {
     // fix521: DiveTransitionPacket appended last (dimension
     // change screen transition, UW excluded); protocol bumped.
     private static final String PROTOCOL_VERSION =
-            "49-divefx1";
+            "50-frostwyrm1";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(SaoMod.MOD_ID, "main"),
             () -> PROTOCOL_VERSION,

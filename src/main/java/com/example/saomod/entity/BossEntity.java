@@ -181,7 +181,10 @@ public class BossEntity extends Monster {
     }
 
     public boolean isFlying() {
-        return kind == Kind.XRPHAN || kind == Kind.FATAL_SCYTHE
+        // fix524: XRPHAN is FrostWyrmEntity (dedicated
+        // FrostWyrm-01 flight/grounded fight); the old
+        // hover-chase here must not fight its Step.move().
+        return kind == Kind.FATAL_SCYTHE
                 || kind == Kind.ABYSSAL_HORROR;
     }
 
@@ -447,10 +450,10 @@ public class BossEntity extends Monster {
         entityData.set(DATA_ATTACK_TICKS, ATTACK_TICKS);
         ServerLevel level = (ServerLevel) level();
         switch (kind) {
-            case XRPHAN -> { // freezing breath
-                areaEffect(target, 6.0, 10.0F, MobEffects.MOVEMENT_SLOWDOWN, 100, 2);
-                particles(ParticleTypes.SNOWFLAKE, target.position(), 40);
-            }
+            // fix524: Xrphan is FrostWyrmEntity (dedicated
+            // FrostWyrm-01 model + breath/claw/tail judgement);
+            // it overrides specialAttack, so this never runs.
+            case XRPHAN -> { }
             case ILLFANG -> { // kobold sentinels beside the boss
                 // fix228: コボルト・ウォーリア appear beside Illfang
                 // in the boss room (2 on first aggro, 2 more at each

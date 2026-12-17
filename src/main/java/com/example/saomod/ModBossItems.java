@@ -24,7 +24,7 @@ public class ModBossItems {
             DeferredRegister.create(ForgeRegistries.ITEMS, SaoMod.MOD_ID);
     public static final List<RegistryObject<Item>> ALL = new ArrayList<>();
 
-    public static final RegistryObject<Item> XRPHAN_WHITE_WYRM_SPAWN_EGG = egg("xrphan_white_wyrm_spawn_egg", ModEntities.XRPHAN_WHITE_WYRM);
+    public static final RegistryObject<Item> XRPHAN_WHITE_WYRM_SPAWN_EGG = frostWyrmEgg("xrphan_white_wyrm_spawn_egg");
     public static final RegistryObject<Item> ILLFANG_KOBOLD_LORD_SPAWN_EGG = egg("illfang_kobold_lord_spawn_egg", ModEntities.ILLFANG_KOBOLD_LORD);
     public static final RegistryObject<Item> FATAL_SCYTHE_SPAWN_EGG = egg("fatal_scythe_spawn_egg", ModEntities.FATAL_SCYTHE);
     public static final RegistryObject<Item> INCARNATE_OF_RADIUS_SPAWN_EGG = radiusEgg("incarnate_of_radius_spawn_egg");
@@ -342,6 +342,14 @@ public class ModBossItems {
     public static final RegistryObject<Item> REVIVAL_CRYSTAL = simple("revival_crystal");
 
     // fix523: dedicated SkullReaperEntity type.
+    private static RegistryObject<Item> frostWyrmEgg(String id) {
+        RegistryObject<Item> obj = ITEMS.register(id, () ->
+                new ForgeSpawnEggItem(ModEntities.XRPHAN_WHITE_WYRM,
+                        0x333333, 0xCC2222, new Item.Properties()));
+        ALL.add(obj);
+        return obj;
+    }
+
     private static RegistryObject<Item> skullReaperEgg(String id) {
         RegistryObject<Item> obj = ITEMS.register(id, () ->
                 new ForgeSpawnEggItem(ModEntities.SKULL_REAPER,

@@ -1383,9 +1383,12 @@ public class ClientSetup {
                 ModBlockEntities.SHOP_FLAG.get(),
                 ShopFlagRenderer::new);
         // One renderer (and custom model) per boss kind.
-        // fix85: ゼーファン back to the fix83 rig look (fix84 reverted).
+        // fix524: FrostWyrm-01 GeckoLib model + invisible parts.
         event.registerEntityRenderer(ModEntities.XRPHAN_WHITE_WYRM.get(),
-                ctx -> new BossRenderer(ctx, BossEntity.Kind.XRPHAN));
+                FrostWyrmRenderer::new);
+        event.registerEntityRenderer(
+                ModEntities.XRPHAN_PART.get(),
+                FrostWyrmRenderer.PartRenderer::new);
         event.registerEntityRenderer(ModEntities.ILLFANG_KOBOLD_LORD.get(),
                 ctx -> new BossRenderer(ctx, BossEntity.Kind.ILLFANG));
         event.registerEntityRenderer(ModEntities.FATAL_SCYTHE.get(),
