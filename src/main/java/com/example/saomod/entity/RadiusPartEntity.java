@@ -15,21 +15,22 @@ import net.minecraft.world.level.Level;
 import net.minecraftforge.network.NetworkHooks;
 
 /**
- * One body part of the multipart Radius boss (body / 4 wings /
- * 2 arms). The parent RadiusGeoEntity owns AI, HP and skills;
- * parts only follow it, carry a hitbox, forward damage to the
- * parent, and render their baked mesh group.
+ * fix520: one invisible hitbox part of the Radius boss (hair
+ * gems x4 + arms x2, per the Radius-08 specification; the body
+ * hitbox is the boss entity itself, 6.0x9.9). Parts only follow
+ * the parent and forward damage into its barrier, which counts
+ * one hit per attack per tick across all parts. The visible
+ * model is the single GeckoLib model on the parent.
  */
 public class RadiusPartEntity extends Entity {
 
-    public static final int PART_BODY = 0;
-    public static final int PART_WING_UPPER_RIGHT = 1;
-    public static final int PART_WING_UPPER_LEFT = 2;
-    public static final int PART_WING_LOWER_RIGHT = 3;
-    public static final int PART_WING_LOWER_LEFT = 4;
+    public static final int PART_HAIR_LEFT_HIGH = 0;
+    public static final int PART_HAIR_RIGHT_HIGH = 1;
+    public static final int PART_HAIR_LEFT_LOW = 2;
+    public static final int PART_HAIR_RIGHT_LOW = 3;
+    public static final int PART_ARM_LEFT = 4;
     public static final int PART_ARM_RIGHT = 5;
-    public static final int PART_ARM_LEFT = 6;
-    public static final int PART_COUNT = 7;
+    public static final int PART_COUNT = 6;
 
     private static final EntityDataAccessor<Integer> DATA_PART =
             SynchedEntityData.defineId(RadiusPartEntity.class,
@@ -58,18 +59,17 @@ public class RadiusPartEntity extends Entity {
         return entityData.get(DATA_OWNER);
     }
 
-    public RadiusGeoEntity getParentBoss() {
+    public RadiusBossEntity getParentBoss() {
         Entity e = level().getEntity(getOwnerId());
-        return e instanceof RadiusGeoEntity boss ? boss : null;
+        return e instanceof RadiusBossEntity boss ? boss : null;
     }
 
     @Override
     public EntityDimensions getDimensions(Pose pose) {
         return switch (getPart()) {
-            case PART_BODY -> EntityDimensions.scalable(6.0F, 9.9F);
-            case PART_ARM_RIGHT, PART_ARM_LEFT ->
-                    EntityDimensions.scalable(3.0F, 6.0F);
-            default -> EntityDimensions.scalable(4.5F, 3.0F);
+            case PART_ARM_LEFT, PART_ARM_RIGHT ->
+                    EntityDimensions.scalable(2.4F, 3.6F);
+            default -> EntityDimensions.scalable(2.4F, 2.4F);
         };
     }
 
@@ -83,11 +83,13 @@ public class RadiusPartEntity extends Entity {
     }
 
     private void updatePartBox() {
+        // Centres in boss-local space (+X viewer right, +Z
+        // front, Y from the boss origin 0.6 above the floor):
+        // hair gems follow the beam sockets, arms the hands.
         double[][] offsets = {
-                {0.0, 0.0, 0.0},
-                {3.8, 3.4, 1.6}, {-3.8, 3.4, 1.6},
-                {3.8, 1.6, 1.6}, {-3.8, 1.6, 1.6},
-                {2.6, 1.2, -1.2}, {-2.6, 1.2, -1.2}};
+                {-5.32, 10.15, -0.51}, {5.32, 9.97, -0.50},
+                {-4.93, 8.56, 1.39}, {4.93, 8.51, 1.37},
+                {3.66, 6.18, 2.96}, {-3.66, 6.18, 2.96}};
         double[] o = offsets[getPart()];
         double rad = Math.toRadians(getYRot());
         double sin = Math.sin(rad);
@@ -97,8 +99,8 @@ public class RadiusPartEntity extends Entity {
         EntityDimensions d = getDimensions(getPose());
         double hw = d.width / 2.0;
         setBoundingBox(new net.minecraft.world.phys.AABB(
-                cx - hw, getY() + o[1], cz - hw,
-                cx + hw, getY() + o[1] + d.height, cz + hw));
+                cx - hw, getY() + o[1] - d.height / 2.0, cz - hw,
+                cx + hw, getY() + o[1] + d.height / 2.0, cz + hw));
     }
 
     @Override
@@ -110,7 +112,7 @@ public class RadiusPartEntity extends Entity {
     @Override
     public void tick() {
         super.tick();
-        RadiusGeoEntity parent = getParentBoss();
+        RadiusBossEntity parent = getParentBoss();
         if (parent == null || !parent.isAlive()) {
             if (!level().isClientSide && tickCount > 5) {
                 discard();
@@ -127,7 +129,7 @@ public class RadiusPartEntity extends Entity {
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        RadiusGeoEntity parent = getParentBoss();
+        RadiusBossEntity parent = getParentBoss();
         if (parent != null && source.getEntity() != parent) {
             return parent.hurt(source, amount);
         }

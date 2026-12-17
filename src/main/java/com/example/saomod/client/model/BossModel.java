@@ -172,22 +172,6 @@ public class BossModel extends EntityModel<BossEntity> {
                 rot("head", headX + 0.2F * swing, headY, 0.0F);
                 rot("jaw", 0.15F + 0.55F * swing, 0.0F, 0.0F);
             }
-            case INCARNATE -> {
-                root.y = -0.5F + Mth.sin(age * 0.08F) * 1.0F;
-                rot("halo", 0.25F, age * 0.05F, 0.0F);
-                for (int i = 1; i <= 6; i++) {
-                    float side = (i % 2 == 0) ? 1.0F : -1.0F;
-                    rot("app" + i,
-                            Mth.sin(age * 0.14F + i * 1.1F) * 0.18F - 0.5F * swing,
-                            side * (0.35F + 0.3F * swing),
-                            side * (0.25F + Mth.sin(age * 0.11F + i) * 0.12F));
-                }
-                rot("arm_r", -0.7F - 1.6F * swing, 0.0F, 0.3F + 0.5F * swing);
-                rot("arm_l", -0.7F - 1.6F * swing, 0.0F, -0.3F - 0.5F * swing);
-                rot("head", headX, headY, 0.0F);
-                rot("skirt", 0.0F, 0.0F, Mth.sin(age * 0.09F) * 0.04F);
-                rot("body", 0.15F * swing, 0.0F, 0.0F);
-            }
             case SKULL_REAPER -> {
                 for (int i = 1; i <= 6; i++) {
                     rot("seg" + i, 0.0F,
@@ -306,7 +290,6 @@ public class BossModel extends EntityModel<BossEntity> {
             case XRPHAN -> buildXrphan(root);
             case ILLFANG -> buildIllfang(root);
             case FATAL_SCYTHE -> buildFatalScythe(root);
-            case INCARNATE -> buildIncarnate(root);
             case SKULL_REAPER -> buildSkullReaper(root);
             case GLEAM_EYES -> buildGleamEyes(root);
             case NICHOLAS -> buildNicholas(root);
@@ -496,65 +479,6 @@ public class BossModel extends EntityModel<BossEntity> {
     }
 
     // ラディウス: goddess knight, hakama skirt, 6 sword appendages, halo.
-    private static void buildIncarnate(PartDefinition root) {
-        part(root, "skirt", 0, 6, 0,
-                c(SEC, -7, 0, -5, 14, 6, 10),             // hakama top
-                c(PRI, -9, 6, -6, 18, 6, 12),
-                c(PRI, -11, 12, -7, 22, 6, 14),
-                c(MET, -11, 17, -7, 11, 1, 7),            // gold hem (quarters)
-                c(MET, 0, 17, -7, 11, 1, 7),
-                c(MET, -11, 17, 0, 11, 1, 7),
-                c(MET, 0, 17, 0, 11, 1, 7),
-                c(SEC, -3, 6, -7, 6, 11, 1));             // front panel
-        part(root, "body", 0, 6, 0,
-                c(SEC, -6, -12, -4, 12, 12, 8),           // torso
-                c(PRI, -6, -12, -5, 12, 4, 1),            // chest plate
-                c(ACC, -2, -9, -6, 4, 4, 1),              // chest gem
-                c(MET, -7, -3, -4, 14, 3, 8));            // gold sash
-        part(root, "head", 0, -6, 0,
-                c(LIGHT, -4, -8, -4, 8, 8, 8),            // face
-                c(SEC, -5, -9, -3, 2, 16, 6),             // long hair sides
-                c(SEC, 3, -9, -3, 2, 16, 6),
-                c(SEC, -4, -9, 3, 8, 18, 2),              // hair back
-                c(ACC, -3, -4, -5, 2, 2, 1),              // eyes
-                c(ACC, 1, -4, -5, 2, 2, 1),
-                c(MET, -4, -11, -2, 2, 3, 2),             // crown spikes
-                c(MET, -1, -13, -2, 2, 5, 2),
-                c(MET, 2, -11, -2, 2, 3, 2),
-                c(SEC, -11, -10, 1, 7, 3, 3),             // hair fan spikes
-                c(SEC, 4, -10, 1, 7, 3, 3),
-                c(SEC, -13, -6, 1, 8, 3, 3),
-                c(SEC, 5, -6, 1, 8, 3, 3),
-                c(ACC, -2, -15, -2, 4, 4, 4),             // top red orb
-                c(ACC, -6, -7, -5, 2, 2, 1),              // extra eyes
-                c(ACC, 4, -7, -5, 2, 2, 1));
-        part(root, "halo", 0, -22, 0,
-                c(MET, -6, 0, -1, 12, 1, 2),
-                c(MET, -1, 0, -6, 2, 1, 12),
-                c(ACC, -1, -1, -1, 2, 2, 2));
-        part(root, "arm_r", 8, -4, 0,
-                c(LIGHT, -3, 0, -3, 6, 12, 6),            // white sleeve
-                c(PRI, -3, 10, -3, 6, 3, 6),              // cuff
-                c(DARK, -1, 12, -1, 2, 5, 2),             // sword grip
-                c(MET, -3, 16, -2, 6, 2, 4),              // guard
-                c(PRI, -1, 18, -1, 3, 14, 1));            // crimson sword
-        part(root, "arm_l", -8, -4, 0,
-                c(LIGHT, -3, 0, -3, 6, 12, 6),
-                c(PRI, -3, 10, -3, 6, 3, 6),
-                c(DARK, -1, -16, -1, 2, 44, 2),           // spear shaft
-                c(PRI, -2, -22, -2, 4, 7, 4));            // red spearhead
-        // Six sword appendages fanning from the back, red orb on each.
-        for (int i = 1; i <= 6; i++) {
-            float side = (i % 2 == 0) ? 1.0F : -1.0F;
-            float y = -6.0F + (i - 1) / 2 * 6.0F;
-            part(root, "app" + i, side * 6.0F, y, 5,
-                    c(MET, side > 0 ? 0 : -18, -1, 0, 18, 2, 1),
-                    c(ACC, side > 0 ? 7 : -12, -3, -2, 5, 6, 5),
-                    c(PRI, side > 0 ? 16 : -19, -1, 0, 3, 2, 1));
-        }
-    }
-
-    // スカル・リーパー: skeletal centipede, ribcage segments, scythe arms.
     private static void buildSkullReaper(PartDefinition root) {
         part(root, "head", 0, 8, -24,
                 c(LIGHT, -4, -4, -8, 8, 8, 14),           // elongated skull

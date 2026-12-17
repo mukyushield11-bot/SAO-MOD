@@ -18,7 +18,6 @@ import com.example.saomod.entity.VehicleEntity;
 import com.example.saomod.entity.RadiusBossEntity;
 import com.example.saomod.entity.RadiusBranchEntity;
 import com.example.saomod.entity.RadiusGreatTreeEntity;
-import com.example.saomod.entity.RadiusGeoEntity;
 import com.example.saomod.entity.RadiusPartEntity;
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -52,8 +51,6 @@ public class ModEntities {
             "illfang_kobold_lord", BossEntity.Kind.ILLFANG, 2.4F, 6.0F);
     public static final RegistryObject<EntityType<BossEntity>> FATAL_SCYTHE = register(
             "fatal_scythe", BossEntity.Kind.FATAL_SCYTHE, 3.4F, 10.2F);
-    public static final RegistryObject<EntityType<BossEntity>> INCARNATE_OF_RADIUS = register(
-            "incarnate_of_radius", BossEntity.Kind.INCARNATE, 4.9F, 11.0F);
     public static final RegistryObject<EntityType<BossEntity>> SKULL_REAPER = register(
             "skull_reaper", BossEntity.Kind.SKULL_REAPER, 4.2F, 8.0F);
     public static final RegistryObject<EntityType<BossEntity>> GLEAM_EYES = register(
@@ -80,12 +77,13 @@ public class ModEntities {
             registerCharacter("oberon", SaoCharacterEntity.Kind.OBERON,
                     0.84F, 2.52F);
 
-    /** fix477: An Incarnate of the Radius, dedicated boss entity
-     *  (test implementation; the existing KitMobs Radius and the
-     *  canonical INCARNATE above stay, and floor 100 still spawns
-     *  the old boss until verification + OK). Hitbox 6.0x9.9 per
-     *  RADIUS_SPEC.md (wings/swords have no hitbox). The great
-     *  tree and branches are its heal/attack entities. */
+    /** fix520: An Incarnate of the Radius (Radius-08 GeckoLib
+     *  model), the floor-100 boss. The old baked-mesh,
+     *  multipart and BossEntity models are deleted; both ids
+     *  below are the same boss (an_incarnate_of_the_radius is
+     *  kept for existing spawn eggs / saves). Body hitbox
+     *  6.0x9.9 per the specification; hair/arm parts are
+     *  RadiusPartEntity hitboxes. */
     public static final RegistryObject<EntityType<RadiusBossEntity>>
             AN_INCARNATE_OF_THE_RADIUS = ENTITIES.register(
                     "an_incarnate_of_the_radius", () ->
@@ -96,20 +94,17 @@ public class ModEntities {
                                     .clientTrackingRange(12)
                                     .updateInterval(2)
                                     .build("an_incarnate_of_the_radius"));
-    /** GeckoLib-model Radius from the approved four-view build
-     *  (saomod:radius). Same AI/skills as the baked-mesh boss;
-     *  floor-100 spawn is not switched yet. */
-    public static final RegistryObject<EntityType<RadiusGeoEntity>>
+    public static final RegistryObject<EntityType<RadiusBossEntity>>
             RADIUS = ENTITIES.register(
                     "radius", () ->
-                            EntityType.Builder.<RadiusGeoEntity>of(
-                                            RadiusGeoEntity::new,
+                            EntityType.Builder.<RadiusBossEntity>of(
+                                            RadiusBossEntity::new,
                                             MobCategory.MONSTER)
                                     .sized(6.0F, 9.9F).fireImmune()
                                     .clientTrackingRange(12)
                                     .updateInterval(2)
                                     .build("radius"));
-    /** Multipart Radius body part (body/wings/arms). */
+    /** Invisible Radius hair/arm hitbox part. */
     public static final RegistryObject<EntityType<RadiusPartEntity>>
             RADIUS_PART = ENTITIES.register(
                     "radius_part", () ->
@@ -127,7 +122,7 @@ public class ModEntities {
                             EntityType.Builder.<RadiusGreatTreeEntity>of(
                                             RadiusGreatTreeEntity::new,
                                             MobCategory.MONSTER)
-                                    .sized(5.0F, 12.0F).fireImmune()
+                                    .sized(5.0F, 26.0F).fireImmune()
                                     .clientTrackingRange(12)
                                     .noSave()
                                     .build("radius_great_tree"));
@@ -515,7 +510,6 @@ public class ModEntities {
         event.put(XRPHAN_WHITE_WYRM.get(), BossEntity.attributes(400.0, 18.0, 0.32).build());
         event.put(ILLFANG_KOBOLD_LORD.get(), BossEntity.attributes(300.0, 16.0, 0.3).build());
         event.put(FATAL_SCYTHE.get(), BossEntity.attributes(600.0, 28.0, 0.28).build());
-        event.put(INCARNATE_OF_RADIUS.get(), BossEntity.attributes(800.0, 24.0, 0.26).build());
         event.put(SKULL_REAPER.get(), BossEntity.attributes(500.0, 26.0, 0.38).build());
         event.put(GLEAM_EYES.get(), BossEntity.attributes(450.0, 22.0, 0.32).build());
         event.put(NICHOLAS_RENEGADE.get(), BossEntity.attributes(350.0, 20.0, 0.3).build());
@@ -532,7 +526,7 @@ public class ModEntities {
         // fix402: オベイロン HP1600・攻撃28・防御18・速度0.24 (仮)。
         event.put(OBERON.get(),
                 SaoCharacterEntity.attributes(1600.0, 28.0, 0.24, 18.0, 8.0, 1.0).build());
-        // fix477: Radius dedicated boss + great-tree vision.
+        // fix520: Radius floor-100 boss + great tree.
         event.put(AN_INCARNATE_OF_THE_RADIUS.get(),
                 RadiusBossEntity.attributes().build());
         event.put(RADIUS.get(), RadiusBossEntity.attributes().build());
@@ -628,8 +622,6 @@ public class ModEntities {
         placement(event, ILLFANG_KOBOLD_LORD, BossEntity.Kind.ILLFANG,
                 SpawnPlacements.Type.ON_GROUND);
         placement(event, FATAL_SCYTHE, BossEntity.Kind.FATAL_SCYTHE,
-                SpawnPlacements.Type.ON_GROUND);
-        placement(event, INCARNATE_OF_RADIUS, BossEntity.Kind.INCARNATE,
                 SpawnPlacements.Type.ON_GROUND);
         placement(event, SKULL_REAPER, BossEntity.Kind.SKULL_REAPER,
                 SpawnPlacements.Type.ON_GROUND);

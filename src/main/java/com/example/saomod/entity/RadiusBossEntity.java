@@ -33,37 +33,42 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
+import software.bernie.geckolib.animatable.GeoEntity;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.core.animation.AnimatableManager;
+import software.bernie.geckolib.core.animation.AnimationController;
+import software.bernie.geckolib.core.animation.RawAnimation;
+import software.bernie.geckolib.core.object.PlayState;
+import software.bernie.geckolib.util.GeckoLibUtil;
 
 /**
- * fix477: An Incarnate of the Radius as a dedicated boss entity
- * (100th-floor boss test implementation). The existing KitMobs
- * Radius (mk_wolf_db5360c531) and the canonical BossEntity
- * INCARNATE are untouched, and the floor-100 spawn still uses the
- * old boss: switching over waits for in-game verification + OK.
- *
- * Model: baked voxel mesh (client/RadiusMeshData, generated from
- * the side_top master by tools/gen_fix477_radius.py), drawn by
- * client/RadiusBossRenderer with wing/arm group animation.
- *
- * Attacks (all judgement server-side, client only reproduces the
- * synced state; numbers are placeholders for 6-player tuning):
- *  - dual-sword combo: white slash -> black slash -> cross slash,
- *    frontal fan each hit
- *  - orb beams: 5 orbs, telegraph lines, staggered fixed-line shots
- *  - great-tree heal at 5/30/50/80% HP lost (remaining 95/70/50/20%,
- *    once each, crossing several consumes all and fires once):
- *    boss invulnerable + attack-stopped + immobile, tree vision
- *    behind it, drop falls for 12s, full heal unless the tree is
- *    destroyed first
- *  - barrier: negates one hit, 8s cooldown
- *  - hovering fast movement, no gravity, inertial steering
- *  - eye laser (second half): sweeping ground point, ignites
- *    players, temporary fire only on flammable floors, never
- *    spreads or destroys blocks, no fire on non-flammable floors
- *  - weapon stab -> branches (second half): telegraph circles,
- *    staggered branch eruptions, lingering branches are visual only
+ * fix520: An Incarnate of the Radius, floor-100 boss. The old
+ * baked-mesh / multipart / BossEntity models were deleted and
+ * replaced by the Radius-08 GeckoLib model (3,155 cubes,
+ * 14 bones, 8 animations) plus its great-tree model
+ * (radius_tree, 1,341 cubes, dew drop). The fight follows the
+ * Radius-08 specification where it differs from the previous
+ * implementation:
+ *  - barrier durability 300 x players absorbs every hit
+ *    (body / hair / arm parts aggregate, one count per attack
+ *    per tick); breaking it deals a fixed 300 to the boss,
+ *    excess damage is discarded, then a 16-tick stagger
+ *    (barrier_break) before the next barrier deploys
+ *  - crossing 95/70/50/20% HP on a barrier break (once each,
+ *    several at once fire once) summons the great tree 7
+ *    blocks behind on the same floor plane; only the tree can
+ *    be attacked (600 x players); the dew falls at 10-12s and
+ *    fully heals unless the tree is destroyed first
+ *  - every attack is available from full HP: combo at <=10.5,
+ *    otherwise branch (1/3 beyond 18, 1/6 inside), else eye
+ *    laser 1/3, else gem beams; beam/laser sockets follow the
+ *    new model (hair gems + crown, both eyes, laser damage
+ *    once per 10 ticks per victim, 60-tick fire)
+ * Movement, hover band, telegraphs and effect rendering keep
+ * the previous implementation. Numbers are the specification's
+ * provisional values (boss HP 3,000).
  */
-public class RadiusBossEntity extends Monster {
+public class RadiusBossEntity extends Monster implements GeoEntity {
 
     public static final int STATE_IDLE = 0;
     public static final int STATE_COMBO = 1;
@@ -71,6 +76,7 @@ public class RadiusBossEntity extends Monster {
     public static final int STATE_LASER = 3;
     public static final int STATE_BRANCH = 4;
     public static final int STATE_HEAL = 5;
+    public static final int STATE_BARRIER_BREAK = 6;
 
     // Attack timelines in ticks (renderer shares these).
     public static final int COMBO_TICKS = 58;
@@ -89,17 +95,27 @@ public class RadiusBossEntity extends Monster {
     public static final int BRANCH_TICKS =
             BRANCH_TELEGRAPH + BRANCH_INTERVAL * (BRANCH_COUNT - 1) + 16;
     public static final int HEAL_TICKS = 240; // 12s drop fall
-    public static final int BARRIER_COOLDOWN = 160;
-    public static final int BARRIER_VISUAL = 10;
+    /** Dew leaves the branch at 10s, falls for 2s (Radius-08). */
+    public static final int DEW_RELEASE_TICKS = 200;
+    public static final int BARRIER_BREAK_TICKS = 16;
+    /** Barrier durability / break damage / tree HP per player. */
+    public static final int BARRIER_PER_PLAYER = 300;
+    public static final float BARRIER_BREAK_DAMAGE = 300.0F;
+    public static final int TREE_PER_PLAYER = 600;
 
     /** Remaining-HP fractions that trigger the great-tree heal. */
     private static final float[] HEAL_THRESHOLDS = {0.95F, 0.70F, 0.50F, 0.20F};
-    /** Orb positions in model-local space (+Z is the front). */
+    /** Gem sockets in model-local space (+Z front, +X viewer
+     *  right), from the Radius-08 baked sockets minus the 0.6
+     *  hover offset (entity origin sits 0.6 above the floor):
+     *  hair left/right high, hair left/right low, crown. */
     public static final Vec3[] ORBS = {
-            new Vec3(-4.4, 6.7, 1.2), new Vec3(4.4, 6.7, 1.2),
-            new Vec3(-4.8, 5.0, 1.2), new Vec3(4.8, 5.0, 1.2),
-            new Vec3(0.0, 9.4, 0.8)};
-    public static final Vec3 EYE = new Vec3(0.0, 7.1, 1.9);
+            new Vec3(-5.32, 10.15, -0.51), new Vec3(5.32, 9.97, -0.50),
+            new Vec3(-4.93, 8.56, 1.39), new Vec3(4.93, 8.51, 1.37),
+            new Vec3(0.0, 14.02, 0.72)};
+    /** Both eyes (laser emitters), same convention. */
+    public static final Vec3[] EYES = {
+            new Vec3(-0.27, 12.40, 2.08), new Vec3(0.27, 12.40, 2.08)};
 
     private static final EntityDataAccessor<Integer> DATA_STATE =
             SynchedEntityData.defineId(RadiusBossEntity.class,
@@ -119,11 +135,30 @@ public class RadiusBossEntity extends Monster {
     private static final EntityDataAccessor<Integer> DATA_THRESHOLDS =
             SynchedEntityData.defineId(RadiusBossEntity.class,
                     EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Float> DATA_BARRIER =
+            SynchedEntityData.defineId(RadiusBossEntity.class,
+                    EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Integer> DATA_BARRIER_MAX =
+            SynchedEntityData.defineId(RadiusBossEntity.class,
+                    EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Long> DATA_BARRIER_HIT =
+            SynchedEntityData.defineId(RadiusBossEntity.class,
+                    EntityDataSerializers.LONG);
 
     private int stateTicks;
     private int attackCooldown = 60;
-    private int barrierCooldown;
     private int thresholdsUsed;
+    /** Direct-entity ids already counted against the barrier
+     *  this tick (one count per attack across all parts). */
+    private final java.util.Set<Integer> barrierHitSources =
+            new java.util.HashSet<>();
+    /** Per-victim laser damage cooldown (10 ticks, Radius-08). */
+    private final java.util.Map<java.util.UUID, Long> laserNextHit =
+            new java.util.HashMap<>();
+    private final int[] partIds =
+            new int[RadiusPartEntity.PART_COUNT];
+    private final AnimatableInstanceCache geoCache =
+            GeckoLibUtil.createInstanceCache(this);
     private int treeId = -1;
     private Vec3 beamEnd = Vec3.ZERO;
     private Vec3 laserPoint = Vec3.ZERO;
@@ -133,6 +168,7 @@ public class RadiusBossEntity extends Monster {
 
     public RadiusBossEntity(EntityType<? extends Monster> type, Level level) {
         super(type, level);
+        java.util.Arrays.fill(partIds, -1);
         this.setPersistenceRequired();
         this.setNoGravity(true);
         this.xpReward = 2000;
@@ -169,6 +205,9 @@ public class RadiusBossEntity extends Monster {
         entityData.define(DATA_BEAM_INDEX, -1);
         entityData.define(DATA_BARRIER_START, -1L);
         entityData.define(DATA_THRESHOLDS, 0);
+        entityData.define(DATA_BARRIER, 0.0F);
+        entityData.define(DATA_BARRIER_MAX, 0);
+        entityData.define(DATA_BARRIER_HIT, -1L);
     }
 
     public int getState() {
@@ -203,6 +242,70 @@ public class RadiusBossEntity extends Monster {
         return entityData.get(DATA_THRESHOLDS);
     }
 
+    /** Remaining barrier durability (0 while broken / healing). */
+    public float getBarrier() {
+        return entityData.get(DATA_BARRIER);
+    }
+
+    public int getBarrierMax() {
+        return entityData.get(DATA_BARRIER_MAX);
+    }
+
+    /** Ticks since the barrier last absorbed a hit, or -1. */
+    public float barrierHitAge(float partialTick) {
+        long hit = entityData.get(DATA_BARRIER_HIT);
+        if (hit < 0) {
+            return -1.0F;
+        }
+        return level().getGameTime() - hit + partialTick;
+    }
+
+    private static RawAnimation anim(String name, boolean loop) {
+        RawAnimation raw = RawAnimation.begin();
+        return loop ? raw.thenLoop("animation.radius." + name)
+                : raw.thenPlay("animation.radius." + name);
+    }
+
+    private static final RawAnimation ANIM_IDLE = anim("idle", true);
+    private static final RawAnimation ANIM_WALK = anim("walk", true);
+    private static final RawAnimation ANIM_COMBO = anim("combo", false);
+    private static final RawAnimation ANIM_BEAM = anim("beam", false);
+    private static final RawAnimation ANIM_LASER = anim("laser", false);
+    private static final RawAnimation ANIM_BRANCH = anim("branch", false);
+    private static final RawAnimation ANIM_HEAL = anim("heal", false);
+    private static final RawAnimation ANIM_BARRIER_BREAK =
+            anim("barrier_break", false);
+
+    @Override
+    public void registerControllers(
+            AnimatableManager.ControllerRegistrar controllers) {
+        // Transition 0: animation timing must match the synced
+        // judgement timeline (combo hits at 14/30/48, ...).
+        controllers.add(new AnimationController<RadiusBossEntity>(
+                this, "motion", 0, state -> {
+                    RawAnimation next = switch (getState()) {
+                        case STATE_COMBO -> ANIM_COMBO;
+                        case STATE_BEAM -> ANIM_BEAM;
+                        case STATE_LASER -> ANIM_LASER;
+                        case STATE_BRANCH -> ANIM_BRANCH;
+                        case STATE_HEAL -> ANIM_HEAL;
+                        case STATE_BARRIER_BREAK -> ANIM_BARRIER_BREAK;
+                        default -> {
+                            Vec3 vel = getDeltaMovement();
+                            yield vel.x * vel.x + vel.z * vel.z > 0.0016
+                                    ? ANIM_WALK : ANIM_IDLE;
+                        }
+                    };
+                    state.setAndContinue(next);
+                    return PlayState.CONTINUE;
+                }));
+    }
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return geoCache;
+    }
+
     public boolean isSecondHalf() {
         return getHealth() <= getMaxHealth() * 0.5F;
     }
@@ -211,7 +314,8 @@ public class RadiusBossEntity extends Monster {
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putInt("RadiusThresholds", thresholdsUsed);
-        tag.putInt("RadiusBarrierCd", barrierCooldown);
+        tag.putFloat("RadiusBarrier", getBarrier());
+        tag.putInt("RadiusBarrierMax", getBarrierMax());
     }
 
     @Override
@@ -219,38 +323,102 @@ public class RadiusBossEntity extends Monster {
         super.readAdditionalSaveData(tag);
         thresholdsUsed = tag.getInt("RadiusThresholds");
         entityData.set(DATA_THRESHOLDS, thresholdsUsed);
-        barrierCooldown = tag.getInt("RadiusBarrierCd");
+        entityData.set(DATA_BARRIER, tag.getFloat("RadiusBarrier"));
+        entityData.set(DATA_BARRIER_MAX, tag.getInt("RadiusBarrierMax"));
     }
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        if (!level().isClientSide && amount > 0 && isAlive()) {
-            if (getState() == STATE_HEAL
-                    && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
-                // Great-tree heal: invulnerable; the tree is the target.
-                if (level() instanceof ServerLevel server) {
-                    server.sendParticles(ParticleTypes.END_ROD,
-                            getX(), getY() + 4.5, getZ(), 6,
-                            2.5, 3.0, 2.5, 0.02);
-                }
-                return false;
+        if (level().isClientSide || amount <= 0 || !isAlive()) {
+            return super.hurt(source, amount);
+        }
+        if (source.is(net.minecraft.tags.DamageTypeTags
+                .BYPASSES_INVULNERABILITY)) {
+            return super.hurt(source, amount);
+        }
+        int state = getState();
+        if (state == STATE_HEAL || state == STATE_BARRIER_BREAK) {
+            // Healing: only the great tree can be attacked.
+            // Barrier-break stagger: no damage window (Radius-08).
+            if (level() instanceof ServerLevel server) {
+                server.sendParticles(ParticleTypes.END_ROD,
+                        getX(), getY() + 4.5, getZ(), 6,
+                        2.5, 3.0, 2.5, 0.02);
             }
-            // Barrier: negate one hit while the cooldown is ready.
-            // Only real attacks trigger it (not void/fall/fire ticks).
-            if (barrierCooldown <= 0 && source.getEntity() != null
-                    && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
-                barrierCooldown = BARRIER_COOLDOWN;
-                entityData.set(DATA_BARRIER_START, level().getGameTime());
-                playSound(SoundEvents.SHIELD_BLOCK, 1.2F, 0.7F);
-                if (level() instanceof ServerLevel server) {
-                    server.sendParticles(ParticleTypes.CRIT,
-                            getX(), getY() + 4.5, getZ(), 24,
-                            3.0, 3.5, 3.0, 0.15);
-                }
-                return false;
+            return false;
+        }
+        Entity attacker = source.getEntity();
+        Entity direct = source.getDirectEntity();
+        if (attacker == null || attacker == this
+                || attacker instanceof RadiusGreatTreeEntity
+                || attacker instanceof RadiusBranchEntity) {
+            // Only real attacks feed the barrier; the boss's own
+            // skills and environmental damage never break it.
+            return false;
+        }
+        if (getBarrierMax() <= 0) {
+            deployBarrier((ServerLevel) level());
+        }
+        // One count per attack per tick across body/hair/arms.
+        if (direct != null && !barrierHitSources.add(direct.getId())) {
+            return false;
+        }
+        float remaining = getBarrier() - amount;
+        entityData.set(DATA_BARRIER_HIT, level().getGameTime());
+        playSound(SoundEvents.SHIELD_BLOCK, 0.9F, 0.9F);
+        if (level() instanceof ServerLevel server) {
+            server.sendParticles(ParticleTypes.CRIT,
+                    getX(), getY() + 4.5, getZ(), 10,
+                    3.0, 3.5, 3.0, 0.15);
+        }
+        if (remaining > 0) {
+            entityData.set(DATA_BARRIER, remaining);
+            return true;
+        }
+        // Barrier broken: fixed damage, excess discarded.
+        entityData.set(DATA_BARRIER, 0.0F);
+        float before = getHealth();
+        float after = before - BARRIER_BREAK_DAMAGE;
+        playSound(SoundEvents.GLASS_BREAK, 1.6F, 0.6F);
+        if (level() instanceof ServerLevel server) {
+            server.sendParticles(ParticleTypes.CRIT,
+                    getX(), getY() + 4.5, getZ(), 48,
+                    3.5, 4.0, 3.5, 0.2);
+        }
+        if (after <= 0) {
+            setHealth(0.0F);
+            die(source);
+            return true;
+        }
+        setHealth(after);
+        int crossed = 0;
+        for (int i = 0; i < HEAL_THRESHOLDS.length; i++) {
+            float border = getMaxHealth() * HEAL_THRESHOLDS[i];
+            if ((thresholdsUsed & (1 << i)) == 0
+                    && before > border && after <= border) {
+                crossed |= 1 << i;
             }
         }
-        return super.hurt(source, amount);
+        if (crossed != 0 && level() instanceof ServerLevel server) {
+            thresholdsUsed |= crossed;
+            entityData.set(DATA_THRESHOLDS, thresholdsUsed);
+            startHeal(server);
+        } else {
+            setState(STATE_BARRIER_BREAK);
+            entityData.set(DATA_BEAM_INDEX, -1);
+        }
+        return true;
+    }
+
+    /** Deploy a fresh barrier sized by nearby player count. */
+    private void deployBarrier(ServerLevel server) {
+        int players = Math.max(1, server.getEntitiesOfClass(
+                Player.class, getBoundingBox().inflate(64.0),
+                pl -> pl.isAlive() && !pl.isSpectator()).size());
+        int max = BARRIER_PER_PLAYER * players;
+        entityData.set(DATA_BARRIER_MAX, max);
+        entityData.set(DATA_BARRIER, (float) max);
+        entityData.set(DATA_BARRIER_START, level().getGameTime());
     }
 
     @Override
@@ -276,9 +444,11 @@ public class RadiusBossEntity extends Monster {
             return;
         }
         ServerLevel server = (ServerLevel) level();
-        if (barrierCooldown > 0) {
-            barrierCooldown--;
+        barrierHitSources.clear();
+        if (getBarrierMax() <= 0 && getState() != STATE_HEAL) {
+            deployBarrier(server);
         }
+        maintainParts();
         if (attackCooldown > 0) {
             attackCooldown--;
         }
@@ -286,16 +456,13 @@ public class RadiusBossEntity extends Monster {
         pushPlayersOut();
 
         int state = getState();
-        if (state != STATE_HEAL) {
-            checkHealThreshold(server);
-            state = getState();
-        }
         switch (state) {
             case STATE_COMBO -> tickCombo(server);
             case STATE_BEAM -> tickBeam(server);
             case STATE_LASER -> tickLaser(server);
             case STATE_BRANCH -> tickBranch(server);
             case STATE_HEAL -> tickHeal(server);
+            case STATE_BARRIER_BREAK -> tickBarrierBreak(server);
             default -> tickIdle(server);
         }
         if (state != STATE_IDLE) {
@@ -313,6 +480,39 @@ public class RadiusBossEntity extends Monster {
         setState(STATE_IDLE);
         attackCooldown = cooldown;
         entityData.set(DATA_BEAM_INDEX, -1);
+    }
+
+    // ---- barrier-break stagger (16 ticks, then redeploy) ----
+    private void tickBarrierBreak(ServerLevel server) {
+        setDeltaMovement(getDeltaMovement().scale(0.87));
+        if (stateTicks >= BARRIER_BREAK_TICKS) {
+            deployBarrier(server);
+            endState(0);
+        }
+    }
+
+    /** Hair/arm part hitboxes follow the boss (invisible). */
+    private void maintainParts() {
+        if (tickCount % 10 != 1 || !isAlive()) {
+            return;
+        }
+        for (int part = 0; part < RadiusPartEntity.PART_COUNT; part++) {
+            Entity existing = partIds[part] >= 0
+                    ? level().getEntity(partIds[part]) : null;
+            if (existing instanceof RadiusPartEntity partEntity
+                    && partEntity.getOwnerId() == getId()
+                    && partEntity.getPart() == part) {
+                continue;
+            }
+            RadiusPartEntity partEntity = new RadiusPartEntity(
+                    ModEntities.RADIUS_PART.get(), level());
+            partEntity.setup(part, getId());
+            partEntity.setPos(getX(), getY(), getZ());
+            partEntity.setYRot(getYRot());
+            if (level().addFreshEntity(partEntity)) {
+                partIds[part] = partEntity.getId();
+            }
+        }
     }
 
     // ---- idle: hover movement + attack choice ----
@@ -350,15 +550,16 @@ public class RadiusBossEntity extends Monster {
         if (attackCooldown > 0) {
             return;
         }
-        boolean second = isSecondHalf();
+        // Radius-08: every attack from full HP. Branch is drawn
+        // first (1/3 beyond 18, 1/6 inside), then laser 1/3.
         if (dist <= 10.5) {
             setState(STATE_COMBO);
             playSound(SoundEvents.ENDER_DRAGON_GROWL, 1.0F, 1.3F);
-        } else if (second && dist > 18.0 && random.nextInt(3) == 0) {
+        } else if (random.nextInt(dist > 18.0 ? 3 : 6) == 0) {
             branchCenter = target.position();
             setAim(branchCenter);
             setState(STATE_BRANCH);
-        } else if (second && random.nextInt(3) == 0) {
+        } else if (random.nextInt(3) == 0) {
             laserPoint = groundPoint(server, target.position());
             setAim(laserPoint);
             setState(STATE_LASER);
@@ -474,8 +675,10 @@ public class RadiusBossEntity extends Monster {
             laserPoint = groundPoint(server, laserPoint);
             setAim(laserPoint);
             faceToward(laserPoint);
-            Vec3 eye = localToWorld(EYE);
-            segmentDamage(server, eye, laserPoint, 1.7, 16.0F, true);
+            for (Vec3 eyeLocal : EYES) {
+                segmentDamage(server, localToWorld(eyeLocal),
+                        laserPoint, 1.7, 16.0F, true);
+            }
             placeTempFire(server, BlockPos.containing(
                         laserPoint.add(0, -0.25, 0)));
             if (stateTicks % 2 == 0) {
@@ -579,7 +782,7 @@ public class RadiusBossEntity extends Monster {
         List<Vec3> out = new ArrayList<>();
         out.add(center);
         for (int i = 0; i < BRANCH_COUNT - 1; i++) {
-            double ang = i * Math.PI * 2.0 / (BRANCH_COUNT - 1) + 0.4;
+            double ang = i * Math.PI * 2.0 / (BRANCH_COUNT - 1);
             double r = 4.2;
             out.add(new Vec3(center.x + Math.cos(ang) * r,
                     center.y, center.z + Math.sin(ang) * r));
@@ -592,31 +795,15 @@ public class RadiusBossEntity extends Monster {
     }
 
     // ---- great-tree heal ----
-    private void checkHealThreshold(ServerLevel server) {
-        float frac = getHealth() / getMaxHealth();
-        int crossed = 0;
-        for (int i = 0; i < HEAL_THRESHOLDS.length; i++) {
-            if ((thresholdsUsed & (1 << i)) == 0
-                    && frac <= HEAL_THRESHOLDS[i]) {
-                crossed |= 1 << i;
-            }
-        }
-        if (crossed == 0 || !isAlive()) {
-            return;
-        }
-        // Crossing several thresholds at once fires one heal and
-        // consumes all of them (no chain heals, no infinite loop
-        // after a full heal).
-        thresholdsUsed |= crossed;
-        entityData.set(DATA_THRESHOLDS, thresholdsUsed);
-        startHeal(server);
-    }
-
     private void startHeal(ServerLevel server) {
         setState(STATE_HEAL);
         setDeltaMovement(Vec3.ZERO);
+        // Radius-08: 7 blocks directly behind, on the boss's
+        // floor plane (entity origin is 0.6 above it) even if
+        // the ground there is stepped; boss and tree stay fixed
+        // with the same facing for the whole heal.
         Vec3 behind = position().subtract(lookVec().scale(7.0));
-        Vec3 treePos = groundPoint(server, behind);
+        Vec3 treePos = new Vec3(behind.x, getY() - 0.6, behind.z);
         int players = Math.max(1, server.getEntitiesOfClass(Player.class,
                 getBoundingBox().inflate(64.0),
                 p -> p.isAlive() && !p.isSpectator()).size());
@@ -625,7 +812,7 @@ public class RadiusBossEntity extends Monster {
         if (tree != null) {
             tree.moveTo(treePos.x, treePos.y, treePos.z, getYRot(), 0.0F);
             tree.setOwnerId(getId());
-            double hp = 600.0 * players; // placeholder, 6-player tuning
+            double hp = (double) TREE_PER_PLAYER * players;
             tree.getAttribute(Attributes.MAX_HEALTH).setBaseValue(hp);
             tree.setHealth((float) hp);
             server.addFreshEntity(tree);
@@ -633,8 +820,8 @@ public class RadiusBossEntity extends Monster {
         }
         playSound(SoundEvents.BEACON_ACTIVATE, 1.6F, 0.8F);
         server.sendParticles(ParticleTypes.END_ROD,
-                treePos.x, treePos.y + 6.0, treePos.z, 80,
-                2.0, 4.0, 2.0, 0.05);
+                treePos.x, treePos.y + 13.0, treePos.z, 80,
+                2.0, 6.0, 2.0, 0.05);
     }
 
     private void tickHeal(ServerLevel server) {
@@ -643,14 +830,24 @@ public class RadiusBossEntity extends Monster {
         setDeltaMovement(Vec3.ZERO);
         Entity tree = treeId >= 0 ? server.getEntity(treeId) : null;
         if (tree == null || !tree.isAlive()) {
-            // Tree destroyed (or lost): heal prevented.
+            // Tree destroyed (or lost): heal prevented, the next
+            // barrier deploys immediately (Radius-08).
             treeId = -1;
-            endState(40);
+            deployBarrier(server);
+            endState(0);
             playSound(SoundEvents.ENDER_DRAGON_GROWL, 1.2F, 0.9F);
             return;
         }
+        if (stateTicks == DEW_RELEASE_TICKS) {
+            // The dew leaves the branch and falls to the crown.
+            playSound(SoundEvents.BEACON_ACTIVATE, 1.2F, 1.8F);
+            Vec3 bud = tree.position()
+                    .add(lookVec().scale(7.95)).add(0, 20.56, 0);
+            server.sendParticles(ParticleTypes.GLOW,
+                    bud.x, bud.y, bud.z, 30, 0.4, 0.4, 0.4, 0.02);
+        }
         if (stateTicks % 10 == 0) {
-            Vec3 top = tree.position().add(0, 10.5, 0);
+            Vec3 top = tree.position().add(0, 20.5, 0);
             server.sendParticles(ParticleTypes.GLOW,
                     top.x, top.y, top.z, 4, 1.5, 0.5, 1.5, 0.01);
         }
@@ -659,7 +856,8 @@ public class RadiusBossEntity extends Monster {
             setHealth(getMaxHealth());
             tree.discard();
             treeId = -1;
-            endState(40);
+            deployBarrier(server);
+            endState(0);
             playSound(SoundEvents.BEACON_POWER_SELECT, 1.6F, 1.0F);
             server.sendParticles(ParticleTypes.END_ROD,
                     getX(), getY() + 5.0, getZ(), 120,
@@ -743,9 +941,19 @@ public class RadiusBossEntity extends Monster {
                     : clamp(center.subtract(from).dot(seg) / len2, 0.0, 1.0);
             Vec3 closest = from.add(seg.scale(t));
             if (center.distanceTo(closest) <= radius + 0.4) {
+                if (ignite) {
+                    // Eye laser: one damage tick per victim per
+                    // 10 ticks, shared by both eyes (Radius-08).
+                    long now = level().getGameTime();
+                    if (laserNextHit.getOrDefault(player.getUUID(), 0L)
+                            > now) {
+                        continue;
+                    }
+                    laserNextHit.put(player.getUUID(), now + 10);
+                }
                 if (player.hurt(damageSources().mobAttack(this), damage)
                         && ignite) {
-                    player.setSecondsOnFire(4);
+                    player.setSecondsOnFire(3); // 60 ticks
                 }
             }
         }
@@ -789,6 +997,12 @@ public class RadiusBossEntity extends Monster {
     @Override
     public void remove(RemovalReason reason) {
         if (!level().isClientSide && level() instanceof ServerLevel server) {
+            for (int id : partIds) {
+                Entity part = id >= 0 ? server.getEntity(id) : null;
+                if (part instanceof RadiusPartEntity) {
+                    part.discard();
+                }
+            }
             Entity tree = treeId >= 0 ? server.getEntity(treeId) : null;
             if (tree != null) {
                 tree.discard();

@@ -44,15 +44,17 @@ import net.minecraft.world.phys.Vec3;
  * animation (client/model/BossModel). HP is shown SAO-style by the
  * client EnemyHpBar arc gauges (fix259), not the vanilla boss bar.
  * Natural spawns come from forge biome modifiers (data/.../biome_modifier)
- * gated by {@link #checkNaturalSpawn}; ラディウス and ソードゴーレム are
+ * gated by {@link #checkNaturalSpawn}; ソードゴーレム is
  * summon-only (no biome modifier). Bosses never despawn
  * (persistence required + removeWhenFarAway=false), including natural
  * spawns; duplicates are prevented by the nearby-boss check below.
  */
 public class BossEntity extends Monster {
 
+    // fix520: INCARNATE (old Radius) removed -- the floor-100
+    // boss is the dedicated RadiusBossEntity (Radius-08 model).
     public enum Kind {
-        XRPHAN, ILLFANG, FATAL_SCYTHE, INCARNATE, SKULL_REAPER,
+        XRPHAN, ILLFANG, FATAL_SCYTHE, SKULL_REAPER,
         GLEAM_EYES, NICHOLAS, KAGACHI, ABYSSAL_HORROR, SWORD_GOLEM
     }
 
@@ -174,13 +176,13 @@ public class BossEntity extends Monster {
                     && level.getFluidState(pos).is(FluidTags.WATER);
             // Summon-only bosses have no biome modifier; refuse natural
             // spawns defensively in case one is added by a datapack.
-            case INCARNATE, SWORD_GOLEM -> false;
+            case SWORD_GOLEM -> false;
         };
     }
 
     public boolean isFlying() {
         return kind == Kind.XRPHAN || kind == Kind.FATAL_SCYTHE
-                || kind == Kind.INCARNATE || kind == Kind.ABYSSAL_HORROR;
+                || kind == Kind.ABYSSAL_HORROR;
     }
 
     public static String bossId(Kind kind) {
@@ -188,7 +190,6 @@ public class BossEntity extends Monster {
             case XRPHAN -> "xrphan_white_wyrm";
             case ILLFANG -> "illfang_kobold_lord";
             case FATAL_SCYTHE -> "fatal_scythe";
-            case INCARNATE -> "incarnate_of_radius";
             case SKULL_REAPER -> "skull_reaper";
             case GLEAM_EYES -> "gleam_eyes";
             case NICHOLAS -> "nicholas_renegade";
@@ -465,11 +466,6 @@ public class BossEntity extends Monster {
                 this.teleportTo(behind.x, behind.y, behind.z);
                 areaEffect(target, 4.0, 22.0F, MobEffects.WEAKNESS, 60, 1);
                 particles(ParticleTypes.SQUID_INK, this.position(), 40);
-            }
-            case INCARNATE -> { // light beams + self heal
-                areaEffect(target, 7.0, 18.0F, MobEffects.BLINDNESS, 60, 0);
-                particles(ParticleTypes.END_ROD, target.position(), 60);
-                this.heal(10.0F);
             }
             case SKULL_REAPER -> { // scythe combo around itself
                 areaEffect(this, 7.0, 20.0F, null, 0, 0);

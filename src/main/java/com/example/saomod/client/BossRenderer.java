@@ -71,7 +71,6 @@ public class BossRenderer extends EntityRenderer<BossEntity> {
             case FATAL_SCYTHE -> 0x823CC8;
             case SKULL_REAPER -> 0xC82828;
             case GLEAM_EYES -> 0x2878E6;
-            case INCARNATE -> 0xDC3246;
             case ABYSSAL_HORROR -> 0x9632C8;
             case NICHOLAS -> 0xBE2832;
             case SWORD_GOLEM -> 0xE6AA28;
@@ -94,7 +93,7 @@ public class BossRenderer extends EntityRenderer<BossEntity> {
         // fix49: shadows follow the rebuilt (larger) bodies; Kagachi same.
         this.shadowRadius = switch (kind) {
             case ABYSSAL_HORROR -> 4.2F;
-            case INCARNATE, SWORD_GOLEM -> 3.4F;
+            case SWORD_GOLEM -> 3.4F;
             case XRPHAN -> 3.2F;
             case SKULL_REAPER -> 3.6F;
             case KAGACHI -> 2.0F;

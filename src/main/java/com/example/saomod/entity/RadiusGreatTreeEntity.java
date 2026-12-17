@@ -14,16 +14,45 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import software.bernie.geckolib.animatable.GeoEntity;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.core.animation.AnimatableManager;
+import software.bernie.geckolib.core.animation.AnimationController;
+import software.bernie.geckolib.core.animation.RawAnimation;
+import software.bernie.geckolib.core.object.PlayState;
+import software.bernie.geckolib.util.GeckoLibUtil;
 
 /**
- * fix477: great-tree vision for the Radius heal. Semi-transparent
- * tree behind the boss; players must destroy it within the drop
- * timer or the boss fully heals. No AI, immobile, no drops.
- * HP is set by the boss at spawn (600 per nearby player,
- * placeholder). Not saved: if the world reloads mid-heal the boss
- * treats the missing tree as destroyed and resumes fighting.
+ * fix520: the Radius-08 great tree (26 blocks tall, 5-wide
+ * hitbox) behind the boss during the heal. Players must destroy
+ * it within 12 seconds or the dew drop fully heals the boss;
+ * the dew growth/fall is in the radius_tree GeckoLib animation.
+ * No AI, immobile, no drops. HP is set by the boss at spawn
+ * (600 per nearby player). Not saved: if the world reloads
+ * mid-heal the boss treats the missing tree as destroyed and
+ * resumes fighting.
  */
-public class RadiusGreatTreeEntity extends Monster {
+public class RadiusGreatTreeEntity extends Monster implements GeoEntity {
+
+    private final AnimatableInstanceCache geoCache =
+            GeckoLibUtil.createInstanceCache(this);
+    private static final RawAnimation ANIM_HEAL = RawAnimation.begin()
+            .thenPlay("animation.radius_tree.heal");
+
+    @Override
+    public void registerControllers(
+            AnimatableManager.ControllerRegistrar controllers) {
+        controllers.add(new AnimationController<RadiusGreatTreeEntity>(
+                this, "motion", 0, state -> {
+                    state.setAndContinue(ANIM_HEAL);
+                    return PlayState.CONTINUE;
+                }));
+    }
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return geoCache;
+    }
 
     private static final EntityDataAccessor<Integer> DATA_OWNER =
             SynchedEntityData.defineId(RadiusGreatTreeEntity.class,
@@ -96,8 +125,8 @@ public class RadiusGreatTreeEntity extends Monster {
         if (!level().isClientSide && level() instanceof ServerLevel server
                 && tickCount % 6 == 0) {
             server.sendParticles(ParticleTypes.GLOW,
-                    getX(), getY() + 7.0, getZ(), 5,
-                    2.2, 3.0, 2.2, 0.01);
+                    getX(), getY() + 13.0, getZ(), 5,
+                    2.2, 6.0, 2.2, 0.01);
         }
     }
 
@@ -105,8 +134,8 @@ public class RadiusGreatTreeEntity extends Monster {
     public void die(DamageSource source) {
         if (!level().isClientSide && level() instanceof ServerLevel server) {
             server.sendParticles(ParticleTypes.END_ROD,
-                    getX(), getY() + 6.0, getZ(), 90,
-                    2.0, 4.0, 2.0, 0.08);
+                    getX(), getY() + 13.0, getZ(), 90,
+                    2.0, 7.0, 2.0, 0.08);
             playSound(SoundEvents.GLASS_BREAK, 1.6F, 0.7F);
         }
         super.die(source);
