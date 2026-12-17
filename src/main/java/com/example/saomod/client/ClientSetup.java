@@ -162,6 +162,26 @@ public class ClientSetup {
             GLFW.GLFW_KEY_H,
             "key.categories.saomod");
 
+    /** Gun stance cycle (stand -> crouch -> prone -> stand),
+     *  gun held only. Default Ctrl; rebindable. Note vanilla
+     *  sprint also defaults to Ctrl -- rebind one of them or
+     *  sprint with double-tap W. */
+    public static final KeyMapping GUN_STANCE_KEY = new KeyMapping(
+            "key.saomod.gun_stance",
+            InputConstants.Type.KEYSYM,
+            GLFW.GLFW_KEY_LEFT_CONTROL,
+            "key.categories.saomod");
+
+    /** Gun sliding trigger while sprinting, gun held only
+     *  (dual pistols keep their big jump on sneak instead).
+     *  Default Shift; rebindable. Holding it at slide end
+     *  chains into a dash, as before. */
+    public static final KeyMapping GUN_SLIDE_KEY = new KeyMapping(
+            "key.saomod.gun_slide",
+            InputConstants.Type.KEYSYM,
+            GLFW.GLFW_KEY_LEFT_SHIFT,
+            "key.categories.saomod");
+
     /** Bullet circle colour: teal between green and cyan.
      *  fix249: the 弾道予測線 alone is red (see renderPredictionLines). */
     public static final int BULLET_CIRCLE_COLOR = 0xCC2EE6C8;
@@ -1280,6 +1300,8 @@ public class ClientSetup {
         event.register(RACE_KEY);
         event.register(BUFF_KEY);
         event.register(SWITCH_KEY);
+        event.register(GUN_STANCE_KEY);
+        event.register(GUN_SLIDE_KEY);
         MinecraftForge.EVENT_BUS.addListener(ClientSetup::onClientTick);
         MinecraftForge.EVENT_BUS.addListener(ClientSetup::onComputeFov);
         MinecraftForge.EVENT_BUS.addListener(ClientSetup::onRenderHand);
@@ -1368,8 +1390,6 @@ public class ClientSetup {
                 ctx -> new BossRenderer(ctx, BossEntity.Kind.ILLFANG));
         event.registerEntityRenderer(ModEntities.FATAL_SCYTHE.get(),
                 ctx -> new BossRenderer(ctx, BossEntity.Kind.FATAL_SCYTHE));
-        event.registerEntityRenderer(ModEntities.INCARNATE_OF_RADIUS.get(),
-                ctx -> new BossRenderer(ctx, BossEntity.Kind.INCARNATE));
         event.registerEntityRenderer(ModEntities.SKULL_REAPER.get(),
                 ctx -> new BossRenderer(ctx, BossEntity.Kind.SKULL_REAPER));
         event.registerEntityRenderer(ModEntities.GLEAM_EYES.get(),
@@ -1382,15 +1402,15 @@ public class ClientSetup {
                 ctx -> new BossRenderer(ctx, BossEntity.Kind.ABYSSAL_HORROR));
         event.registerEntityRenderer(ModEntities.SWORD_GOLEM.get(),
                 ctx -> new BossRenderer(ctx, BossEntity.Kind.SWORD_GOLEM));
-        // fix477: dedicated Radius boss (baked voxel mesh) + its
-        // great-tree vision and erupted branches.
+        // fix517: Radius-08 GeckoLib model (floor-100 boss),
+        // its great tree, erupted branches, invisible parts.
         event.registerEntityRenderer(
                 ModEntities.AN_INCARNATE_OF_THE_RADIUS.get(),
-                RadiusBossRenderer::new);
+                RadiusGeoRenderer::new);
         event.registerEntityRenderer(ModEntities.RADIUS_GREAT_TREE.get(),
-                RadiusBossRenderer.GreatTreeRenderer::new);
+                RadiusGeoRenderer.GreatTreeRenderer::new);
         event.registerEntityRenderer(ModEntities.RADIUS_BRANCH.get(),
-                RadiusBossRenderer.BranchRenderer::new);
+                RadiusGeoRenderer.BranchRenderer::new);
         event.registerEntityRenderer(ModEntities.RADIUS.get(),
                 RadiusGeoRenderer::new);
         event.registerEntityRenderer(ModEntities.RADIUS_PART.get(),

@@ -54,11 +54,24 @@ import org.joml.Vector3f;
  * once. Server mirror / validation is MovementManager; body
  * animation is Arc Strike's side (SAO tilts the body as a
  * fallback only when Arc is absent, same rule as the roll).
+ *
+ * <p>2026-12-17 gun controls: with a gun held (dual pistols
+ * included for stance), the stance key (default Ctrl,
+ * rebindable) cycles stand -&gt; crouch -&gt; prone -&gt; stand
+ * on each press, and the slide key (default Shift,
+ * rebindable) triggers sliding while sprinting under the same
+ * conditions as before. Vanilla hold-to-sneak is masked while
+ * a gun is held, so Shift no longer toggles stance or sneaks.
+ * Light blade / non-gun keeps the old sneak behaviour (roll,
+ * stance toggle) and dual pistols keep the sneak big jump +
+ * blink.
  */
 @Mod.EventBusSubscriber(modid = SaoMod.MOD_ID, value = Dist.CLIENT)
 public final class RollClient {
 
     private static boolean prevShift;
+    private static boolean prevStanceKey;
+    private static boolean prevSlideKey;
     private static boolean prevSprinting;
     private static long rollStartTick = Long.MIN_VALUE / 2;
     private static long cooldownEndTick;
@@ -72,8 +85,8 @@ public final class RollClient {
     private static long slideStartTick = Long.MIN_VALUE / 2;
     private static double slideDirX;
     private static double slideDirZ;
-    /** Shift still held after a slide: keep dashing (sneak input
-     *  masked) until Shift is released. */
+    /** Slide key still held after a slide: keep dashing (sneak
+     *  input masked) until it is released. */
     private static boolean dashLatch;
     private static long jumpStartTick = Long.MIN_VALUE / 2;
     private static boolean blinkUsed;
@@ -119,6 +132,9 @@ public final class RollClient {
         slideStartTick = Long.MIN_VALUE / 2;
         jumpStartTick = Long.MIN_VALUE / 2;
         dashLatch = false;
+        prevShift = false;
+        prevStanceKey = false;
+        prevSlideKey = false;
         VISUALS.clear();
         TILT_PUSHED.clear();
     }
@@ -147,6 +163,9 @@ public final class RollClient {
             return;
         }
         stance = next;
+        if (next != MovementManager.Stance.NONE) {
+            player.setSprinting(false);
+        }
         send(switch (next) {
             case CROUCH -> MovementManager.Action.STANCE_CROUCH;
             case PRONE -> MovementManager.Action.STANCE_PRONE;
@@ -210,6 +229,8 @@ public final class RollClient {
         LocalPlayer player = mc.player;
         if (player == null || mc.level == null) {
             prevShift = false;
+            prevStanceKey = false;
+            prevSlideKey = false;
             prevSprinting = false;
             stance = MovementManager.Stance.NONE;
             slideStartTick = Long.MIN_VALUE / 2;
@@ -220,6 +241,10 @@ public final class RollClient {
         }
         long now = mc.level.getGameTime();
         boolean shift = mc.options.keyShift.isDown();
+        boolean stanceKey = ClientSetup.GUN_STANCE_KEY.isDown();
+        boolean slideKey = ClientSetup.GUN_SLIDE_KEY.isDown();
+        boolean gun = MovementManager.gunHeld(player);
+        boolean dual = GunItem.isDualPistols(player);
         boolean sprinting = player.isSprinting();
         boolean invalid = !player.isAlive() || player.isSpectator()
                 || player.isPassenger() || player.isInWater()
@@ -234,52 +259,106 @@ public final class RollClient {
             dashLatch = false;
             applyLocalPose(player);
         }
-        if (!shift) {
+        if (!slideKey) {
             dashLatch = false;
+        }
+        // Prone is gun-only (fix510): swapping away from a gun
+        // while prone stands back up (ceiling permitting).
+        if (stance == MovementManager.Stance.PRONE && !gun
+                && !invalid && canStand(player)) {
+            setStance(mc, player, MovementManager.Stance.NONE);
         }
 
         boolean shiftEdge = shift && !prevShift && mc.screen == null
                 && !invalid && player.onGround();
+        boolean stanceEdge = stanceKey && !prevStanceKey
+                && mc.screen == null && !invalid
+                && player.onGround();
+        boolean slideEdge = slideKey && !prevSlideKey
+                && mc.screen == null && !invalid
+                && player.onGround();
         var velocity = player.getDeltaMovement();
         double speed = Math.hypot(velocity.x, velocity.z);
-        if (shiftEdge && !isRolling(now) && !isSliding(now)
+        boolean sprintMove = (sprinting || prevSprinting)
+                && now >= cooldownEndTick && speed > 0.2;
+        boolean acted = false;
+        if (!isRolling(now) && !isSliding(now)
                 && !inBlinkGrace(now)) {
-            if ((sprinting || prevSprinting)
-                    && now >= cooldownEndTick && speed > 0.2) {
-                double dirX = velocity.x / speed;
-                double dirZ = velocity.z / speed;
-                if (stance != MovementManager.Stance.NONE) {
-                    setStance(mc, player,
-                            MovementManager.Stance.NONE);
+            if (gun && !dual) {
+                // Gun: slide key while sprinting slides (same
+                // conditions as the old sprint + Shift). Shift
+                // at any other time does nothing here -- stance
+                // is on the stance key, sneak input is masked.
+                if (slideEdge && sprintMove) {
+                    if (stance != MovementManager.Stance.NONE) {
+                        setStance(mc, player,
+                                MovementManager.Stance.NONE);
+                    }
+                    startSlide(mc, player, now,
+                            velocity.x / speed, velocity.z / speed);
+                    acted = true;
                 }
-                if (GunItem.isDualPistols(player)) {
-                    startJump(mc, player, now);
-                } else if (MovementManager.gunHeld(player)) {
-                    startSlide(mc, player, now, dirX, dirZ);
-                } else {
-                    startRoll(mc, player, now, dirX, dirZ);
+            } else if (shiftEdge) {
+                if (sprintMove) {
+                    // Dual pistols: big jump. Light blade / other:
+                    // roll. Both unchanged.
+                    if (stance != MovementManager.Stance.NONE) {
+                        setStance(mc, player,
+                                MovementManager.Stance.NONE);
+                    }
+                    if (dual) {
+                        startJump(mc, player, now);
+                    } else {
+                        startRoll(mc, player, now,
+                                velocity.x / speed,
+                                velocity.z / speed);
+                    }
+                    acted = true;
+                } else if (!dual) {
+                    // Non-gun stance toggle on sneak, unchanged.
+                    // (Dual pistols use the stance key instead.)
+                    if (stance == MovementManager.Stance.PRONE) {
+                        if (canStand(player)) {
+                            setStance(mc, player,
+                                    MovementManager.Stance.NONE);
+                        }
+                    } else if (stance
+                            == MovementManager.Stance.CROUCH) {
+                        if (canStand(player)) {
+                            setStance(mc, player,
+                                    MovementManager.Stance.NONE);
+                        }
+                    } else if (!sprinting && !prevSprinting
+                            && speed < 0.06) {
+                        setStance(mc, player,
+                                MovementManager.Stance.CROUCH);
+                    }
+                    // Walking + Shift stays vanilla hold-to-sneak.
                 }
-            } else if (stance == MovementManager.Stance.PRONE) {
-                // Prone + Shift stands straight back up (no
-                // crouch step in between), unless a ceiling
-                // blocks standing.
-                if (canStand(player)) {
-                    setStance(mc, player,
-                            MovementManager.Stance.NONE);
-                }
-            } else if (stance == MovementManager.Stance.CROUCH) {
-                // 1.6.91 (#5): Prone is only allowed when holding a gun; swords stand back up.
-                if (MovementManager.gunHeld(player)) {
-                    setStance(mc, player, MovementManager.Stance.PRONE);
-                } else if (canStand(player)) {
-                    setStance(mc, player, MovementManager.Stance.NONE);
-                }
-            } else if (!sprinting && !prevSprinting && speed < 0.06) {
-                // Standing still: Shift fixes the crouch (release
-                // keeps it; crouch-walk with WASD).
-                setStance(mc, player, MovementManager.Stance.CROUCH);
             }
-            // Walking + Shift stays vanilla hold-to-sneak.
+            if (!acted && gun && stanceEdge) {
+                // Gun stance cycle, one step per press:
+                // stand -> crouch -> prone -> stand. Standing
+                // up into a ceiling stays prone.
+                switch (stance) {
+                    case NONE -> setStance(mc, player,
+                            MovementManager.Stance.CROUCH);
+                    case CROUCH -> setStance(mc, player,
+                            MovementManager.Stance.PRONE);
+                    case PRONE -> {
+                        if (canStand(player)) {
+                            setStance(mc, player,
+                                    MovementManager.Stance.NONE);
+                        }
+                    }
+                }
+            }
+        }
+        if (stance != MovementManager.Stance.NONE) {
+            // The stance key defaults to Ctrl, which is also
+            // vanilla sprint: never let it sprint a fixed
+            // crouch / prone stance.
+            player.setSprinting(false);
         }
 
         if (isRolling(now)) {
@@ -288,11 +367,11 @@ public final class RollClient {
         }
         if (isSliding(now)) {
             player.setSprinting(true);
-            tickSlideMovement(mc, player, now, shift);
+            tickSlideMovement(mc, player, now, slideKey);
         } else if (slideStartTick != Long.MIN_VALUE / 2
                 && now - slideStartTick
                         == MovementManager.SLIDE_DURATION_TICKS) {
-            endSlide(mc, player, shift);
+            endSlide(mc, player, slideKey);
         }
         if (inBlinkGrace(now) && now > jumpStartTick) {
             tickJump(mc, player, now);
@@ -304,6 +383,8 @@ public final class RollClient {
         applyLocalPose(player);
 
         prevShift = shift;
+        prevStanceKey = stanceKey;
+        prevSlideKey = slideKey;
         prevSprinting = sprinting;
         prevUp = mc.options.keyUp.isDown();
         prevDown = mc.options.keyDown.isDown();
@@ -409,8 +490,8 @@ public final class RollClient {
         }
     }
 
-    /** Slide exit: Shift held chains into a dash, released
-     *  stops standing. */
+    /** Slide exit: slide key held chains into a dash,
+     *  released stops standing. */
     private static void endSlide(Minecraft mc, LocalPlayer player,
                                  boolean shift) {
         slideStartTick = Long.MIN_VALUE / 2;
@@ -766,9 +847,16 @@ public final class RollClient {
             input.jumping = false;
             return;
         }
-        if (dashLatch && mc.options.keyShift.isDown()) {
-            // Slide exit dash: Shift is still physically held but
+        if (dashLatch && ClientSetup.GUN_SLIDE_KEY.isDown()) {
+            // Slide exit dash: the slide key is still held but
             // means "keep dashing", not sneak, until released.
+            input.shiftKeyDown = false;
+        } else if (MovementManager.gunHeld(mc.player)) {
+            // Gun held: vanilla hold-to-sneak is masked -- stance
+            // is the Ctrl cycle and Shift is the slide trigger,
+            // so neither crouches by holding. (Fixed stance
+            // above still forces sneak input for crouch speed /
+            // edge protection.)
             input.shiftKeyDown = false;
         }
     }
