@@ -9,11 +9,13 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessor;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessorType;
@@ -97,6 +99,9 @@ public class AincradStructures {
                                             int cz) {
         if (floor == 70 || floor == 100) {
             placeSpecial(level, floor, cx, cz);
+            if (floor == 100) {
+                maybePlacePendingEntrance(level, cx, cz);
+            }
             return;
         }
         AincradStructureData data = AincradStructureData.get(level);
@@ -112,6 +117,18 @@ public class AincradStructures {
     public static boolean hasSpecialTemplate(ServerLevel level,
                                              int floor) {
         return template(level, specialTemplate(floor)).isPresent();
+    }
+
+    /** fix519: floor-100 entrance template (plaza/great gate). */
+    public static boolean hasEntranceTemplate(ServerLevel level) {
+        return template(level,
+                "aincrad/ruby_palace_entrance").isPresent();
+    }
+
+    /** fix519: entrance actually placed on this world. */
+    public static boolean isEntrancePlaced(ServerLevel level) {
+        return AincradStructureData.get(level)
+                .isPlaced("100:entrance");
     }
 
     private static String specialTemplate(int floor) {
@@ -147,8 +164,17 @@ public class AincradStructures {
         int sx = t.getSize().getX();
         int sz = t.getSize().getZ();
         loadChunks(level, cx, cz, Math.max(sx, sz) / 2 + 16);
-        BlockPos origin = new BlockPos(cx - sx / 2,
-                Aincrad.SURFACE_Y - 4, cz - sz / 2);
+        // fix519: the palace canvas origin is local (116,4,116)
+        // in a 232x196x248 canvas, so centring by size put the
+        // whole palace 8 blocks north of its catalog coords
+        // (south wall at cz+116 instead of cz+124) and the
+        // entrance part could not connect. Anchor floor 100 on
+        // the canvas origin; floor 70's canvas is centred.
+        BlockPos origin = floor == 100
+                ? new BlockPos(cx - 116, Aincrad.SURFACE_Y - 4,
+                        cz - 116)
+                : new BlockPos(cx - sx / 2,
+                        Aincrad.SURFACE_Y - 4, cz - sz / 2);
         StructurePlaceSettings settings = new StructurePlaceSettings()
                 .setRotation(Rotation.NONE)
                 .setIgnoreEntities(true);
@@ -157,6 +183,112 @@ public class AincradStructures {
         data.markPlaced(key);
         SaoMod.LOGGER.info(
                 "Aincrad floor {} special structure placed", floor);
+        if (floor == 100) {
+            // fix519: entrance part south of the palace. If its
+            // template is not uploaded yet, remember the pending
+            // entrance so a later visit (after the upload) can
+            // still connect it; worlds generated before fix519
+            // have no pending record and are never retrofitted
+            // (fix495).
+            if (hasEntranceTemplate(level)) {
+                placeEntrance(level, data, cx, cz);
+            } else {
+                data.markPlaced("100:entrance-pending");
+                SaoMod.LOGGER.warn(
+                        "Aincrad floor 100 entrance template "
+                                + "missing (NBT bundle not "
+                                + "uploaded yet); will retry later");
+            }
+        }
+    }
+
+    /**
+     * fix519: place the pending floor-100 entrance once its
+     * template arrives. Only floors whose palace was placed by
+     * fix519 carry the pending record, so an already-generated
+     * floor from an older version is left exactly as it stands.
+     */
+    private static void maybePlacePendingEntrance(
+            ServerLevel level, int cx, int cz) {
+        AincradStructureData data = AincradStructureData.get(level);
+        if (!data.isPlaced("100:special")
+                || !data.isPlaced("100:entrance-pending")
+                || data.isPlaced("100:entrance")
+                || !hasEntranceTemplate(level)) {
+            return;
+        }
+        placeEntrance(level, data, cx, cz);
+    }
+
+    /**
+     * fix519: 紅玉宮 entrance part (building team, canvas
+     * 128x72x128, canvas origin = island-centre-relative
+     * (-64,-4,+108)): transfer-gate plaza (centre cz+172,
+     * gate frame cz+196) -> great gate (cz+140..142) ->
+     * forecourt (cz+125..139) against the palace south wall
+     * (cz+124). The wall's axis opening (x -4..+4, y 1..10
+     * relative) is carved here, as the palace template itself
+     * is unchanged. Arrival is in the gate frame at
+     * (cx, SURFACE_Y+2, cz+196); see Aincrad.doTeleportToFloor.
+     */
+    private static void placeEntrance(ServerLevel level,
+                                      AincradStructureData data,
+                                      int cx, int cz) {
+        Optional<StructureTemplate> found = template(level,
+                "aincrad/ruby_palace_entrance");
+        if (found.isEmpty()) {
+            return;
+        }
+        loadChunks(level, cx, cz + 165, 80);
+        // The procedural mini gate at cz+138 (built when the
+        // entrance template was missing at generation) sits in
+        // the forecourt axis; its plot was reserved for the
+        // entrance, so clear exactly that plot and its crystal.
+        for (int dx = -6; dx <= 6; dx++) {
+            for (int dz = -6; dz <= 6; dz++) {
+                for (int y = 1; y <= 9; y++) {
+                    level.setBlock(new BlockPos(cx + dx,
+                            Aincrad.SURFACE_Y + y, cz + 138 + dz),
+                            Blocks.AIR.defaultBlockState(), 2);
+                }
+            }
+        }
+        for (ItemEntity old : level.getEntitiesOfClass(
+                ItemEntity.class,
+                new AABB(cx - 8, Aincrad.SURFACE_Y - 2, cz + 130,
+                        cx + 8, Aincrad.SURFACE_Y + 12, cz + 205),
+                e -> e.getPersistentData()
+                        .getBoolean("saomod_gate_crystal"))) {
+            old.discard();
+        }
+        StructureTemplate t = found.get();
+        BlockPos origin = new BlockPos(cx - 64,
+                Aincrad.SURFACE_Y - 4, cz + 108);
+        StructurePlaceSettings settings = new StructurePlaceSettings()
+                .setRotation(Rotation.NONE)
+                .setIgnoreEntities(true);
+        t.placeInWorld(level, origin, origin, settings,
+                RandomSource.create(100 * 104729L), 2);
+        // Carve the palace south-wall axis opening so the route
+        // gate -> plaza -> great gate -> forecourt -> antechamber
+        // -> approach is one straight path.
+        for (int dx = -4; dx <= 4; dx++) {
+            for (int y = 1; y <= 10; y++) {
+                level.setBlock(new BlockPos(cx + dx,
+                        Aincrad.SURFACE_Y + y, cz + 124),
+                        Blocks.AIR.defaultBlockState(), 2);
+            }
+        }
+        // Functional transfer gate inside the building team's
+        // empty gate frame, with its floating crystal.
+        level.setBlock(new BlockPos(cx, Aincrad.SURFACE_Y + 1,
+                cz + 196),
+                ModBlocks.AINCRAD_GATE.get().defaultBlockState(), 2);
+        Aincrad.placeGateCrystal(level, 100, cx, cz + 196);
+        data.markPlaced("100:entrance");
+        SaoMod.LOGGER.info(
+                "Aincrad floor 100 entrance placed, south wall "
+                        + "opening carved at cz+124");
     }
 
     private static List<Site> sitesFor(int floor, int cx, int cz) {

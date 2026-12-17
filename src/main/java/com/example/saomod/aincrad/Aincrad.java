@@ -832,6 +832,13 @@ public class Aincrad {
                 && z - cz >= -72 && z - cz <= 140) {
             return true;
         }
+        // fix519: floor 100's entrance route (antechamber,
+        // forecourt, great gate, transfer-gate plaza) is 圏内;
+        // the hall north of the antechamber is not.
+        if (floor == 100 && Math.abs(x - cx) <= 32
+                && z - cz >= 112 && z - cz <= 206) {
+            return true;
+        }
         // fix257: within 20 blocks of a quadrant transfer gate
         // is 圏内; everything else outside town is dungeon.
         for (int[] gate : quadrantGateCenters(floor, cx, cz)) {
@@ -1155,8 +1162,21 @@ public class Aincrad {
         // the one peripheral gate on floors 2-100 (south of the
         // gate wall, facing it).
         BlockPos gate = arrivalGatePos(floor);
-        player.teleportTo(level, gate.getX() + 0.5, SURFACE_Y + 1.0,
-                gate.getZ() + 4.5, 180.0F, 0.0F);
+        if (floor == 100
+                && AincradStructures.isEntrancePlaced(level)) {
+            // fix519: arrive inside the entrance part's gate
+            // frame (0, y=2, +196 relative), facing the palace.
+            // Worlds generated before fix519 have no entrance
+            // and keep the old arrival south of the palace.
+            BlockPos c = center(floor);
+            player.teleportTo(level, c.getX() + 0.5,
+                    SURFACE_Y + 2.0, c.getZ() + 196.5,
+                    180.0F, 0.0F);
+        } else {
+            player.teleportTo(level, gate.getX() + 0.5,
+                    SURFACE_Y + 1.0, gate.getZ() + 4.5,
+                    180.0F, 0.0F);
+        }
         player.sendSystemMessage(Component.literal(
                 "§b《アインクラッド》 " + floorName(floor)
                         + " §7- " + floorThemeLabel(floor)));
@@ -2105,8 +2125,8 @@ public class Aincrad {
      * transfer gate. Right-clicking the gate (the crystal sits in it)
      * opens the SAO-style floor-select screen.
      */
-    private static void placeGateCrystal(ServerLevel level, int floor,
-                                         int cx, int cz) {
+    static void placeGateCrystal(ServerLevel level, int floor,
+                                 int cx, int cz) {
         for (ItemEntity old : level.getEntitiesOfClass(ItemEntity.class,
                 new AABB(cx - 4, SURFACE_Y - 2, cz - 4,
                         cx + 4, SURFACE_Y + 8, cz + 4),
@@ -7420,6 +7440,15 @@ public class Aincrad {
      */
     private static void buildQuadrantGates(ServerLevel level, int floor,
                                            int cx, int cz, Style s) {
+        // fix519: with the palace + entrance templates present,
+        // the entrance part provides the gate frame/plaza and
+        // AincradStructures sets the gate block in it; the
+        // procedural mini gate would block the forecourt axis.
+        if (floor == 100
+                && AincradStructures.hasSpecialTemplate(level, 100)
+                && AincradStructures.hasEntranceTemplate(level)) {
+            return;
+        }
         int[] quadrants = mainTownFloor(floor)
                 ? new int[]{0, 1, 2, 3}
                 : new int[]{peripheralGateQuadrant(floor)};
@@ -11793,7 +11822,8 @@ public class Aincrad {
             case 85 -> ModEntities.SWORD_GOLEM;
             case 90 -> ModEntities.FATAL_SCYTHE;
             case 95 -> ModEntities.ABYSSAL_HORROR;
-            case 100 -> ModEntities.INCARNATE_OF_RADIUS;
+            // fix519: floor 100 is the dedicated Radius boss
+            // (summonFloorBoss special-cases it), not a BossEntity.
             default -> null;
         };
     }
@@ -11802,6 +11832,8 @@ public class Aincrad {
         return mob.isAlive()
                 && mob.getPersistentData().getInt(TAG_FLOOR) == floor
                 && (mob instanceof BossEntity
+                        || mob instanceof
+                                com.example.saomod.entity.RadiusBossEntity
                         || (mob instanceof KitMobs.Creature kit
                                 && kit.isFloorBoss()));
     }
@@ -11827,7 +11859,7 @@ public class Aincrad {
      *  hand-built bosses (bossTypeFor). Entering seals the
      *  entrance until the party wins or loses. */
     private static boolean isLockedBossFloor(int floor) {
-        return bossTypeFor(floor) != null;
+        return bossTypeFor(floor) != null || floor == 100;
     }
 
     private static boolean insideBossRoom(ServerPlayer player,
@@ -11899,14 +11931,15 @@ public class Aincrad {
                                      boolean seal) {
         BlockPos c = center(floor);
         if (floor == 100) {
-            // fix436: seal 紅玉宮's corridor opening in the
-            // transverse wall (cz+116, |dx| <= 4).
+            // fix436/fix519: seal 紅玉宮's carved south-wall
+            // opening (cz+124, |dx| <= 4; the palace sits on
+            // its catalog coords since fix519).
             Block sealBlock = ModBlocks.dungeonWallFor(
                     Blocks.POLISHED_BLACKSTONE_BRICKS);
             for (int dx = -4; dx <= 4; dx++) {
                 for (int y = 1; y <= 10; y++) {
                     BlockPos pos = new BlockPos(c.getX() + dx,
-                            SURFACE_Y + y, c.getZ() + 116);
+                            SURFACE_Y + y, c.getZ() + 124);
                     // fix495: seal into air only; a player
                     // block in the doorway is never replaced.
                     if (seal) {
@@ -12022,9 +12055,9 @@ public class Aincrad {
         }
         ServerLevel level = (ServerLevel) player.level();
         int floor = floorAt(player.blockPosition());
-        if (floor == 100) {
-            return; // fix436: 紅玉宮 is boss-only, no trash mobs
-        }
+        // fix519: floor 100 (紅玉宮) summons Radius on entering
+        // the hall like every other locked boss floor; it was
+        // previously skipped, so the boss never appeared.
         Mob boss = aliveFloorBoss(level, floor);
         if (boss != null) {
             // Fight abandoned: locked room empty = party lost /
@@ -12083,7 +12116,9 @@ public class Aincrad {
         // the other 90 floors summon their catalog kit boss.
         Mob boss;
         RegistryObject<EntityType<BossEntity>> fixed = bossTypeFor(floor);
-        if (fixed != null) {
+        if (floor == 100) {
+            boss = ModEntities.RADIUS.get().create(level);
+        } else if (fixed != null) {
             boss = fixed.get().create(level);
         } else {
             KitMobs.Spec spec = KitMobs.bossForFloor(floor);
@@ -12379,6 +12414,8 @@ public class Aincrad {
         // as the hand-built BossEntity roster.
         if (!(event.getEntity() instanceof Mob boss)
                 || !(boss instanceof BossEntity
+                        || boss instanceof
+                                com.example.saomod.entity.RadiusBossEntity
                         || (boss instanceof KitMobs.Creature kit
                                 && kit.isFloorBoss()))
                 || !(boss.level() instanceof ServerLevel level)
