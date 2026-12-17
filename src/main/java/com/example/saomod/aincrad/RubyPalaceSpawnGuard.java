@@ -16,7 +16,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
-import net.minecraftforge.event.entity.living.LivingSpawnEvent;
+import net.minecraftforge.event.entity.living.MobSpawnEvent;
 import net.minecraftforge.eventbus.api.Event;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -35,10 +35,10 @@ import net.minecraftforge.fml.common.Mod;
  * flight in parallel), this guard sits on the spawn path:
  *
  * <ul>
- *   <li>{@link LivingSpawnEvent.CheckSpawn}: natural / spawner /
+ *   <li>{@link MobSpawnEvent.PositionCheck}: natural / spawner /
  *       structure / patrol / reinforcement spawns of any mob
  *       other than Radius are denied on floor 100. Spawn eggs
- *       and /summon do not go through CheckSpawn, so creative
+ *       and /summon do not go through PositionCheck, so creative
  *       testing still works.</li>
  *   <li>{@link EntityJoinLevelEvent}: the mod's own floor-mob
  *       spawns (dungeon / field / trap) tag the mob with
@@ -100,12 +100,11 @@ public class RubyPalaceSpawnGuard {
 
     /** Natural / spawner / structure spawns: Radius only. */
     @SubscribeEvent
-    public static void onCheckSpawn(
-            LivingSpawnEvent.CheckSpawn event) {
-        if (event.getLevel() instanceof ServerLevel level
-                && event.getEntity() instanceof Mob mob
-                && !isRadius(mob)
-                && onFloor100(level, mob)) {
+    public static void onPositionCheck(
+            MobSpawnEvent.PositionCheck event) {
+        Mob mob = event.getEntity();
+        if (!isRadius(mob)
+                && onFloor100(event.getLevel().getLevel(), mob)) {
             event.setResult(Event.Result.DENY);
         }
     }
