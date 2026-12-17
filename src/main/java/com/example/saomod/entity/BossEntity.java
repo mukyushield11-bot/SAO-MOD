@@ -70,7 +70,9 @@ public class BossEntity extends Monster {
         // GgoDimension (not a biome modifier).
         SBC_TROMMEL_ZWEI,
         // fix539: floor-3 NeriusEntity (Nerius-02, GeckoLib).
-        NERIUS
+        NERIUS,
+        // fix540: floor-4 WythegeEntity (Wythege-01, GeckoLib).
+        WYTHEGE
     }
 
     /** Ticks the client attack pose plays for (specials and melee). */
@@ -205,7 +207,8 @@ public class BossEntity extends Monster {
             // driven by GgoDimension, never by biome modifiers.
             case ASTERIOS, NATO, BARAN, SBC_TROMMEL_ZWEI -> false;
             // fix539: floor-3 Nerius is a floor boss: summoned only.
-            case NERIUS -> false;
+            // fix540: floor-4 Wythege likewise.
+            case NERIUS, WYTHEGE -> false;
         };
     }
 
@@ -236,6 +239,7 @@ public class BossEntity extends Monster {
             case BARAN -> "baran";
             case SBC_TROMMEL_ZWEI -> "sbc_trommel_zwei";
             case NERIUS -> NeriusEntity.ID;
+            case WYTHEGE -> WythegeEntity.ID;
         };
     }
 
@@ -541,7 +545,8 @@ public class BossEntity extends Monster {
             case ASTERIOS, NATO, BARAN, SBC_TROMMEL_ZWEI -> { }
             // fix539: Nerius is NeriusEntity (NeriusFight); it
             // overrides specialAttack, so this never runs.
-            case NERIUS -> { }
+            // fix540: Wythege likewise (WythegeFight).
+            case NERIUS, WYTHEGE -> { }
         }
     }
 

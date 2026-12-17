@@ -28,6 +28,7 @@ import com.example.saomod.entity.GosilsaEntity;
 import com.example.saomod.entity.HrimgarEntity;
 import com.example.saomod.entity.KagachiEntity;
 import com.example.saomod.entity.NeriusEntity;
+import com.example.saomod.entity.WythegeEntity;
 import com.example.saomod.entity.NicholasEntity;
 import com.example.saomod.entity.SwordGolemEntity;
 import com.example.saomod.entity.GleamEyesEntity;
@@ -465,6 +466,22 @@ public class ModEntities {
                                     .clientTrackingRange(12)
                                     .updateInterval(2)
                                     .build("nerius"));
+
+    /** fix540: Wythege-01 GeckoLib model, floor-4 boss.
+     *  Dedicated entity (extends BossEntity). Model ~11.1 high
+     *  x ~20 long incl. tail; hitbox 4.5x9.0 PROVISIONAL,
+     *  body only (fix533/534 style). Not fireImmune (water
+     *  boss; no fire rule in the specification). */
+    public static final RegistryObject<EntityType<WythegeEntity>>
+            WYTHEGE = ENTITIES.register(
+                    "wythege", () ->
+                            EntityType.Builder.<WythegeEntity>of(
+                                            WythegeEntity::new,
+                                            MobCategory.MONSTER)
+                                    .sized(4.5F, 9.0F)
+                                    .clientTrackingRange(12)
+                                    .updateInterval(2)
+                                    .build("wythege"));
 
     /** fix163: 中立MOB ヒースクリフ (リベレイター剣+盾, no natural
      *  spawn) / ユウキ (マクアフィテル, rare natural spawn in the
@@ -987,6 +1004,14 @@ public class ModEntities {
         event.put(NERIUS.get(), BossEntity.attributes(
                 com.example.saomod.entity.nerius.NeriusFight.MAX_HP,
                 18.0, 0.18).build());
+        // fix540: HP 3000 = WythegeFight.MAX_HP (6 bars x 500,
+        // ZIP PROVISIONAL); attack attribute unused (clips
+        // judge), speed PROVISIONAL (walk steering). Aincrad
+        // summon minimum at floor 4 (236 HP) is lower, so
+        // 3000 stands.
+        event.put(WYTHEGE.get(), BossEntity.attributes(
+                com.example.saomod.entity.wythege.WythegeFight.MAX_HP,
+                18.0, 0.22).build());
         // fix381: ユウキは足が速く攻撃・HPが高い / ヒースクリフは
         // HP・防御・攻撃が高い (数値は仮)。心意でしか倒せないのは
         // SaoCharacterEntity.hurt 側。
@@ -1234,6 +1259,16 @@ public class ModEntities {
                 (entityType, level, spawnType, pos, random) ->
                         BossEntity.checkNaturalSpawn(
                                 BossEntity.Kind.NERIUS,
+                                entityType, level, spawnType, pos,
+                                random),
+                SpawnPlacementRegisterEvent.Operation.REPLACE);
+        // fix540: floor-4 Wythege, summoned only (same gate).
+        event.register(WYTHEGE.get(),
+                SpawnPlacements.Type.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                (entityType, level, spawnType, pos, random) ->
+                        BossEntity.checkNaturalSpawn(
+                                BossEntity.Kind.WYTHEGE,
                                 entityType, level, spawnType, pos,
                                 random),
                 SpawnPlacementRegisterEvent.Operation.REPLACE);

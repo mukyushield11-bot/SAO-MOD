@@ -1466,6 +1466,9 @@ public class ClientSetup {
         // fix539: Nerius-02 GeckoLib model (floor 3).
         event.registerEntityRenderer(ModEntities.NERIUS.get(),
                 NeriusRenderer::new);
+        // fix540: Wythege-01 GeckoLib model (floor 4).
+        event.registerEntityRenderer(ModEntities.WYTHEGE.get(),
+                WythegeRenderer::new);
         // fix517: Radius-08 GeckoLib model (floor-100 boss),
         // its great tree, erupted branches, invisible parts.
         event.registerEntityRenderer(

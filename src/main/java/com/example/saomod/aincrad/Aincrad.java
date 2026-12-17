@@ -11826,6 +11826,11 @@ public class Aincrad {
             // 千枝の老王オルム for this floor (its catalog entry
             // stays, fix535 style). Also locks the room.
             case 3 -> ModEntities.NERIUS;
+            // fix540: floor 4 = Wythege the Hippocampus
+            // (Wythege-01). Replaces the catalog kit boss
+            // 水門の番人ネロ for this floor (its catalog entry
+            // stays, fix535 style). Also locks the room.
+            case 4 -> ModEntities.WYTHEGE;
             case 10 -> ModEntities.KAGACHI_SAMURAI_LORD;
             case 35 -> ModEntities.NICHOLAS_RENEGADE;
             case 55 -> ModEntities.XRPHAN_WHITE_WYRM;
