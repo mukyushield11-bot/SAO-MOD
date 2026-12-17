@@ -80,3 +80,10 @@ description='''${mod_description}'''
     versionRange="[4.8.6,)"
     ordering="AFTER"
     side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="arcstrike"
+    mandatory=true
+    versionRange="[1.7.3,)"
+    ordering="NONE"
+    side="CLIENT"
