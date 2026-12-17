@@ -122,8 +122,10 @@ public class ModNetwork {
     // fix533: Kagachi/Gleam Eyes dedicated entities with synced
     // move state; protocol bumped, same jar for all.
     // fix534: Fatal Scythe dedicated entity; bumped again.
+    // fix535: Dorzel the Chaos Drake (floor 91) + fire pillar /
+    // hitbox part entity types; 56-dorzel1.
     private static final String PROTOCOL_VERSION =
-            "55-fatal1";
+            "56-dorzel1";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(SaoMod.MOD_ID, "main"),
             () -> PROTOCOL_VERSION,

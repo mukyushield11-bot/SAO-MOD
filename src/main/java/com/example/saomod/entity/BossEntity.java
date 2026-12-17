@@ -59,7 +59,9 @@ public class BossEntity extends Monster {
         // fix528: floor-71 GosilsaEntity (dedicated GeckoLib boss).
         GOSILSA,
         // fix529: floor-14 HrimgarEntity (user asset, GeckoLib).
-        HRIMGAR
+        HRIMGAR,
+        // fix535: floor-91 DorzelEntity (ChaosDrake-03, GeckoLib).
+        DORZEL
     }
 
     /** Ticks the client attack pose plays for (specials and melee). */
@@ -181,7 +183,9 @@ public class BossEntity extends Monster {
             // chunk-generation spawns are refused everywhere (the
             // Abyssal Horror ocean biome modifier was deleted).
             // Floor-71 Gosilsa is a floor boss: summoned only.
-            case ABYSSAL_HORROR, SWORD_GOLEM, GOSILSA, HRIMGAR -> false;
+            // fix535: floor-91 Dorzel is a floor boss: summoned only.
+            case ABYSSAL_HORROR, SWORD_GOLEM, GOSILSA, HRIMGAR, DORZEL
+                    -> false;
         };
     }
 
@@ -206,6 +210,7 @@ public class BossEntity extends Monster {
             case SWORD_GOLEM -> "sword_golem";
             case GOSILSA -> GosilsaEntity.ID;
             case HRIMGAR -> HrimgarEntity.ID;
+            case DORZEL -> DorzelEntity.ID;
         };
     }
 
@@ -493,6 +498,9 @@ public class BossEntity extends Monster {
             }
             // fix528/529: Gosilsa/Hrimgar override specialAttack.
             case GOSILSA, HRIMGAR -> { }
+            // fix535: Dorzel is DorzelEntity (ChaosDrakeFight);
+            // it overrides specialAttack, so this never runs.
+            case DORZEL -> { }
             case SWORD_GOLEM -> { // spinning slash all around
                 areaEffect(this, 8.0, 18.0F, null, 0, 0);
                 particles(ParticleTypes.ELECTRIC_SPARK, this.position(), 50);
@@ -561,6 +569,10 @@ public class BossEntity extends Monster {
             // 確定ドロップ（1個、ドロップ増加の影響なし）。
             case KAGACHI -> new ItemStack(
                     com.example.saomod.ModSaopItems.KATANA.get());
+            // fix535: 91層 Dorzel -- provisional drop (ネザライトの
+            // 欠片 x2), pending a dedicated item.
+            case DORZEL -> new ItemStack(
+                    net.minecraft.world.item.Items.NETHERITE_SCRAP, 2);
             default -> ItemStack.EMPTY;
         };
         if (!drop.isEmpty()) {
@@ -568,9 +580,14 @@ public class BossEntity extends Monster {
         }
         // fix490: boss Col payout, split between contributors
         // (was 100+ credits dropped as items).
+        // fix535: Dorzel (floor 91) pays on the catalog floor-
+        // boss scale (100 + floor*5 + rnd(50 + floor)) --
+        // provisional.
+        long credits = kind == Kind.DORZEL
+                ? 100 + 91 * 5 + random.nextInt(50 + 91 + looting * 20)
+                : 100 + random.nextInt(100 + looting * 20);
         com.example.saomod.currency.ColManager.rewardFromCredits(
-                this, source,
-                100 + random.nextInt(100 + looting * 20), true);
+                this, source, credits, true);
     }
 
     @Override

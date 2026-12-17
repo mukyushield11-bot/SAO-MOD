@@ -1412,6 +1412,14 @@ public class ClientSetup {
         // fix534: FatalScythe-01 GeckoLib model.
         event.registerEntityRenderer(ModEntities.FATAL_SCYTHE.get(),
                 FatalScytheRenderer::new);
+        // fix535: ChaosDrake-03 GeckoLib model (floor 91) + fire
+        // pillar model + invisible hitbox parts.
+        event.registerEntityRenderer(ModEntities.DORZEL_CHAOS_DRAKE.get(),
+                DorzelRenderer::new);
+        event.registerEntityRenderer(ModEntities.DRAKE_PILLAR.get(),
+                DorzelRenderer.PillarRenderer::new);
+        event.registerEntityRenderer(ModEntities.DORZEL_PART.get(),
+                DorzelRenderer.PartRenderer::new);
         // fix523: SkullReaper-01 GeckoLib model + invisible parts.
         event.registerEntityRenderer(ModEntities.SKULL_REAPER.get(),
                 SkullReaperRenderer::new);

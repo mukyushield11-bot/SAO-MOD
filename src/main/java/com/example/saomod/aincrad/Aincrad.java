@@ -11828,6 +11828,12 @@ public class Aincrad {
             // through to their catalog kit bosses (天秤卿ユスティア /
             // 刻の番人クロノス), which also means no room lock there.
             case 90 -> ModEntities.FATAL_SCYTHE;
+            // fix535: floor 91 = Dorzel the Chaos Drake (user asset
+            // ChaosDrake-03). Replaces the catalog kit boss 裂界獣
+            // ヴォイド for this floor (summonFloorBoss prefers this
+            // table, so the kit boss is no longer summoned here; its
+            // catalog entry stays). Also locks the room (fix398).
+            case 91 -> ModEntities.DORZEL_CHAOS_DRAKE;
             // fix519: floor 100 is the dedicated Radius boss
             // (summonFloorBoss special-cases it), not a BossEntity.
             default -> null;

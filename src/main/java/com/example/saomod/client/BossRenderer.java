@@ -77,6 +77,7 @@ public class BossRenderer extends EntityRenderer<BossEntity> {
             case KAGACHI -> 0;
             case GOSILSA -> 0xB43C1E; // fix528: unused (GosilsaRenderer)
             case HRIMGAR -> 0x96F0FF; // fix529: unused (HrimgarRenderer)
+            case DORZEL -> 0x8A2BE2; // fix535: unused (DorzelRenderer)
         };
     }
 
@@ -104,6 +105,7 @@ public class BossRenderer extends EntityRenderer<BossEntity> {
             case ILLFANG, NICHOLAS -> 1.7F;
             case GOSILSA -> 2.0F; // fix528: unused (GosilsaRenderer)
             case HRIMGAR -> 2.0F; // fix529: unused (HrimgarRenderer)
+            case DORZEL -> 5.0F; // fix535: unused (DorzelRenderer)
         };
     }
 

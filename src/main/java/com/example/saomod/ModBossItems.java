@@ -30,6 +30,9 @@ public class ModBossItems {
     public static final RegistryObject<Item> RUIN_KOBOLD_SENTINEL_SPAWN_EGG =
             sentinelEgg("ruin_kobold_sentinel_spawn_egg");
     public static final RegistryObject<Item> FATAL_SCYTHE_SPAWN_EGG = fatalScytheEgg("fatal_scythe_spawn_egg");
+    // fix535: floor-91 Dorzel egg (test placement).
+    public static final RegistryObject<Item> DORZEL_CHAOS_DRAKE_SPAWN_EGG =
+            dorzelEgg("dorzel_chaos_drake_spawn_egg");
     public static final RegistryObject<Item> INCARNATE_OF_RADIUS_SPAWN_EGG = radiusEgg("incarnate_of_radius_spawn_egg");
     public static final RegistryObject<Item> SKULL_REAPER_SPAWN_EGG = skullReaperEgg("skull_reaper_spawn_egg");
     public static final RegistryObject<Item> GLEAM_EYES_SPAWN_EGG = gleamEyesEgg("gleam_eyes_spawn_egg");
@@ -461,6 +464,15 @@ public class ModBossItems {
     private static RegistryObject<Item> fatalScytheEgg(String id) {
         RegistryObject<Item> obj = ITEMS.register(id, () ->
                 new ForgeSpawnEggItem(ModEntities.FATAL_SCYTHE,
+                        0x333333, 0xCC2222, new Item.Properties()));
+        ALL.add(obj);
+        return obj;
+    }
+
+    // fix535: dedicated DorzelEntity type.
+    private static RegistryObject<Item> dorzelEgg(String id) {
+        RegistryObject<Item> obj = ITEMS.register(id, () ->
+                new ForgeSpawnEggItem(ModEntities.DORZEL_CHAOS_DRAKE,
                         0x333333, 0xCC2222, new Item.Properties()));
         ALL.add(obj);
         return obj;

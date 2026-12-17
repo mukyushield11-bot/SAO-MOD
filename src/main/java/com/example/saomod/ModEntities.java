@@ -29,6 +29,9 @@ import com.example.saomod.entity.HrimgarEntity;
 import com.example.saomod.entity.KagachiEntity;
 import com.example.saomod.entity.GleamEyesEntity;
 import com.example.saomod.entity.FatalScytheEntity;
+import com.example.saomod.entity.DorzelEntity;
+import com.example.saomod.entity.DorzelPartEntity;
+import com.example.saomod.entity.DrakePillarEntity;
 import com.example.saomod.entity.KodraEntity;
 import com.example.saomod.entity.KodraVariant;
 import com.example.saomod.entity.RuinSentinelEntity;
@@ -175,6 +178,53 @@ public class ModEntities {
                                     .clientTrackingRange(12)
                                     .updateInterval(2)
                                     .build("fatal_scythe"));
+    /** fix535: Dorzel the Chaos Drake, floor-91 boss (ChaosDrake-03
+     *  GeckoLib model, ~13.9 tall / 31.7 wingspan / 24.8 long).
+     *  The entity stays on the floor (clips carry the ~7-block
+     *  flight); this box is the grounded torso only (7x6.5 keeps
+     *  it clear of the arena pillars at +-15 and the 14-high hall
+     *  roof); wings / tail / neck / head and the airborne body
+     *  are covered by the 20 DORZEL_PART boxes. Not fireImmune:
+     *  fire damage is taken at x0.25 per spec. */
+    public static final RegistryObject<EntityType<DorzelEntity>>
+            DORZEL_CHAOS_DRAKE = ENTITIES.register(
+                    DorzelEntity.ID, () ->
+                            EntityType.Builder.<DorzelEntity>of(
+                                            DorzelEntity::new,
+                                            MobCategory.MONSTER)
+                                    .sized(7.0F, 6.5F)
+                                    .clientTrackingRange(16)
+                                    .updateInterval(2)
+                                    .build(DorzelEntity.ID));
+    /** fix535: Dorzel's invisible hitbox parts (moved by the boss
+     *  every tick, so updateInterval 1; never saved). */
+    public static final RegistryObject<EntityType<DorzelPartEntity>>
+            DORZEL_PART = ENTITIES.register(
+                    "dorzel_part", () ->
+                            EntityType.Builder.<DorzelPartEntity>of(
+                                            DorzelPartEntity::new,
+                                            MobCategory.MISC)
+                                    .sized(DorzelPartEntity.SIZE,
+                                            DorzelPartEntity.SIZE)
+                                    .fireImmune()
+                                    .clientTrackingRange(16)
+                                    .updateInterval(1)
+                                    .noSave()
+                                    .build("dorzel_part"));
+    /** fix535: Dorzel's fire pillar (drake_pillar model, 5.5 tall,
+     *  attackable; never saved). */
+    public static final RegistryObject<EntityType<DrakePillarEntity>>
+            DRAKE_PILLAR = ENTITIES.register(
+                    "drake_pillar", () ->
+                            EntityType.Builder.<DrakePillarEntity>of(
+                                            DrakePillarEntity::new,
+                                            MobCategory.MISC)
+                                    .sized(1.6F, DrakePillarEntity.HEIGHT)
+                                    .fireImmune()
+                                    .clientTrackingRange(12)
+                                    .updateInterval(2)
+                                    .noSave()
+                                    .build("drake_pillar"));
     /** fix523: SkullReaper-01 GeckoLib model, floor-75 boss.
      *  Dedicated entity (extends BossEntity, so stats/drops/
      *  progression are unchanged); origin under the front legs,
@@ -704,6 +754,13 @@ public class ModEntities {
         event.put(KODRA_STORM.get(), KodraEntity.attributes().build());
         // fix534: HP 1800 per FatalScythe-01 spec (was 600).
         event.put(FATAL_SCYTHE.get(), BossEntity.attributes(1800.0, 28.0, 0.28).build());
+        // fix535: Dorzel HP 7200 = ChaosDrakeFight.MAX_HP (README
+        // provisional); attack / speed unused (clips judge, the
+        // entity is steered directly). Aincrad summon minimum at
+        // floor 91 (1454 HP) is lower, so 7200 stands.
+        event.put(DORZEL_CHAOS_DRAKE.get(), BossEntity.attributes(
+                com.example.saomod.entity.drake.ChaosDrakeFight.MAX_HP,
+                30.0, 0.3).build());
         event.put(SKULL_REAPER.get(), BossEntity.attributes(500.0, 26.0, 0.38).build());
         event.put(GLEAM_EYES.get(), BossEntity.attributes(450.0, 22.0, 0.32).build());
         event.put(NICHOLAS_RENEGADE.get(), BossEntity.attributes(350.0, 20.0, 0.3).build());
@@ -846,6 +903,16 @@ public class ModEntities {
                 (entityType, level, spawnType, pos, random) ->
                         BossEntity.checkNaturalSpawn(
                                 BossEntity.Kind.HRIMGAR,
+                                entityType, level, spawnType, pos,
+                                random),
+                SpawnPlacementRegisterEvent.Operation.REPLACE);
+        // fix535: floor boss only (gate refuses natural spawns).
+        event.register(DORZEL_CHAOS_DRAKE.get(),
+                SpawnPlacements.Type.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                (entityType, level, spawnType, pos, random) ->
+                        BossEntity.checkNaturalSpawn(
+                                BossEntity.Kind.DORZEL,
                                 entityType, level, spawnType, pos,
                                 random),
                 SpawnPlacementRegisterEvent.Operation.REPLACE);
