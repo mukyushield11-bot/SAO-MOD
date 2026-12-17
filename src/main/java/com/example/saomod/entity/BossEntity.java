@@ -475,25 +475,18 @@ public class BossEntity extends Monster {
             // GeckoLib model + scythe-arc judgement); it overrides
             // specialAttack, so this case never runs.
             case SKULL_REAPER -> { }
-            case GLEAM_EYES -> { // purple breath
-                areaEffect(target, 5.0, 16.0F, MobEffects.POISON, 80, 1);
-                particles(ParticleTypes.DRAGON_BREATH, target.position(), 40);
-                if (this.getHealth() < this.getMaxHealth() * 0.5F) {
-                    this.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 200, 1));
-                }
-            }
+            // fix533: Gleam Eyes is GleamEyesEntity (dedicated
+            // GeckoLib model + GleamEyesFight judgement); it
+            // overrides specialAttack, so this never runs.
+            case GLEAM_EYES -> { }
             case NICHOLAS -> { // axe shockwave
                 areaEffect(this, 6.0, 16.0F, MobEffects.MOVEMENT_SLOWDOWN, 40, 1);
                 particles(ParticleTypes.SNOWFLAKE, this.position(), 40);
             }
-            case KAGACHI -> { // dash slash + poison below 25%
-                Vec3 dir = target.position().subtract(this.position()).normalize();
-                this.setDeltaMovement(dir.x * 1.2, 0.3, dir.z * 1.2);
-                float dmg = this.getHealth() < this.getMaxHealth() * 0.25F ? 20.0F : 14.0F;
-                areaEffect(target, 4.0, dmg,
-                        this.getHealth() < this.getMaxHealth() * 0.25F ? MobEffects.POISON : null,
-                        80, 0);
-            }
+            // fix533: Kagachi is KagachiEntity (dedicated
+            // GeckoLib model + KagachiFight blade judgement);
+            // it overrides specialAttack, so this never runs.
+            case KAGACHI -> { }
             case ABYSSAL_HORROR -> { // void sphere explosion, no terrain damage
                 areaEffect(target, 7.0, 20.0F, MobEffects.BLINDNESS, 80, 0);
                 particles(ParticleTypes.EXPLOSION, target.position(), 5);

@@ -26,6 +26,8 @@ import com.example.saomod.entity.FrostWyrmPartEntity;
 import com.example.saomod.entity.IllfangEntity;
 import com.example.saomod.entity.GosilsaEntity;
 import com.example.saomod.entity.HrimgarEntity;
+import com.example.saomod.entity.KagachiEntity;
+import com.example.saomod.entity.GleamEyesEntity;
 import com.example.saomod.entity.KodraEntity;
 import com.example.saomod.entity.KodraVariant;
 import com.example.saomod.entity.RuinSentinelEntity;
@@ -187,12 +189,36 @@ public class ModEntities {
                                     .updateInterval(2)
                                     .noSave()
                                     .build("skull_reaper_part"));
-    public static final RegistryObject<EntityType<BossEntity>> GLEAM_EYES = register(
-            "gleam_eyes", BossEntity.Kind.GLEAM_EYES, 3.0F, 7.5F);
+    /** fix533: GleamEyes-01 GeckoLib model, floor-74 boss.
+     *  Dedicated entity (extends BossEntity, so stats/drops/
+     *  progression are unchanged); hitbox 3.4x7.5, the long
+     *  tail is visual only. */
+    public static final RegistryObject<EntityType<GleamEyesEntity>>
+            GLEAM_EYES = ENTITIES.register(
+                    "gleam_eyes", () ->
+                            EntityType.Builder.<GleamEyesEntity>of(
+                                            GleamEyesEntity::new,
+                                            MobCategory.MONSTER)
+                                    .sized(3.4F, 7.5F).fireImmune()
+                                    .clientTrackingRange(12)
+                                    .updateInterval(2)
+                                    .build("gleam_eyes"));
     public static final RegistryObject<EntityType<BossEntity>> NICHOLAS_RENEGADE = register(
             "nicholas_renegade", BossEntity.Kind.NICHOLAS, 2.3F, 5.5F);
-    public static final RegistryObject<EntityType<BossEntity>> KAGACHI_SAMURAI_LORD = register(
-            "kagachi_samurai_lord", BossEntity.Kind.KAGACHI, 1.7F, 4.5F);
+    /** fix533: Kagachi-01 GeckoLib model, floor-10 boss.
+     *  Dedicated entity (extends BossEntity, so stats/drops/
+     *  progression are unchanged); hitbox 2.4x8.0 under the
+     *  ~9.5-block horn tips. */
+    public static final RegistryObject<EntityType<KagachiEntity>>
+            KAGACHI_SAMURAI_LORD = ENTITIES.register(
+                    "kagachi_samurai_lord", () ->
+                            EntityType.Builder.<KagachiEntity>of(
+                                            KagachiEntity::new,
+                                            MobCategory.MONSTER)
+                                    .sized(2.4F, 8.0F).fireImmune()
+                                    .clientTrackingRange(12)
+                                    .updateInterval(2)
+                                    .build("kagachi_samurai_lord"));
     public static final RegistryObject<EntityType<BossEntity>> ABYSSAL_HORROR = register(
             "abyssal_horror", BossEntity.Kind.ABYSSAL_HORROR, 7.0F, 7.5F);
     public static final RegistryObject<EntityType<BossEntity>> SWORD_GOLEM = register(
@@ -821,12 +847,26 @@ public class ModEntities {
                                 entityType, level, spawnType, pos,
                                 random),
                 SpawnPlacementRegisterEvent.Operation.REPLACE);
-        placement(event, GLEAM_EYES, BossEntity.Kind.GLEAM_EYES,
-                SpawnPlacements.Type.ON_GROUND);
+        event.register(GLEAM_EYES.get(),
+                SpawnPlacements.Type.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                (entityType, level, spawnType, pos, random) ->
+                        BossEntity.checkNaturalSpawn(
+                                BossEntity.Kind.GLEAM_EYES,
+                                entityType, level, spawnType, pos,
+                                random),
+                SpawnPlacementRegisterEvent.Operation.REPLACE);
         placement(event, NICHOLAS_RENEGADE, BossEntity.Kind.NICHOLAS,
                 SpawnPlacements.Type.ON_GROUND);
-        placement(event, KAGACHI_SAMURAI_LORD, BossEntity.Kind.KAGACHI,
-                SpawnPlacements.Type.ON_GROUND);
+        event.register(KAGACHI_SAMURAI_LORD.get(),
+                SpawnPlacements.Type.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                (entityType, level, spawnType, pos, random) ->
+                        BossEntity.checkNaturalSpawn(
+                                BossEntity.Kind.KAGACHI,
+                                entityType, level, spawnType, pos,
+                                random),
+                SpawnPlacementRegisterEvent.Operation.REPLACE);
         // fix12: OCEAN_FLOOR heightmap, not MOTION_BLOCKING_NO_LEAVES.
         // The latter tops out at the water surface, so the candidate
         // was above water (y>=63, not in fluid) and the natural-spawn

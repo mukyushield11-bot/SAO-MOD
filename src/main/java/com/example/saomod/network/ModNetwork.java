@@ -118,8 +118,11 @@ public class ModNetwork {
     // fix528/529: new entity types gosilsa_bull_headed_tormentor
     // + hrimgar_frostfang_warlord (+ spawn eggs); one bump from
     // 51-illfang1, same jar for all.
+    // fix531: Kodra entity types; 53-kodra1.
+    // fix533: Kagachi/Gleam Eyes dedicated entities with synced
+    // move state; protocol bumped, same jar for all.
     private static final String PROTOCOL_VERSION =
-            "53-kodra1";
+            "54-kagachi-gleam1";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(SaoMod.MOD_ID, "main"),
             () -> PROTOCOL_VERSION,

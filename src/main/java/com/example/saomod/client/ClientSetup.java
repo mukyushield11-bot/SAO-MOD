@@ -1417,12 +1417,14 @@ public class ClientSetup {
         event.registerEntityRenderer(
                 ModEntities.SKULL_REAPER_PART.get(),
                 SkullReaperRenderer.PartRenderer::new);
+        // fix533: GleamEyes-01 GeckoLib model.
         event.registerEntityRenderer(ModEntities.GLEAM_EYES.get(),
-                ctx -> new BossRenderer(ctx, BossEntity.Kind.GLEAM_EYES));
+                GleamEyesRenderer::new);
         event.registerEntityRenderer(ModEntities.NICHOLAS_RENEGADE.get(),
                 ctx -> new BossRenderer(ctx, BossEntity.Kind.NICHOLAS));
+        // fix533: Kagachi-01 GeckoLib model.
         event.registerEntityRenderer(ModEntities.KAGACHI_SAMURAI_LORD.get(),
-                ctx -> new BossRenderer(ctx, BossEntity.Kind.KAGACHI));
+                KagachiRenderer::new);
         event.registerEntityRenderer(ModEntities.ABYSSAL_HORROR.get(),
                 ctx -> new BossRenderer(ctx, BossEntity.Kind.ABYSSAL_HORROR));
         event.registerEntityRenderer(ModEntities.SWORD_GOLEM.get(),

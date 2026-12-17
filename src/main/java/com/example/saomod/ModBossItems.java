@@ -32,9 +32,9 @@ public class ModBossItems {
     public static final RegistryObject<Item> FATAL_SCYTHE_SPAWN_EGG = egg("fatal_scythe_spawn_egg", ModEntities.FATAL_SCYTHE);
     public static final RegistryObject<Item> INCARNATE_OF_RADIUS_SPAWN_EGG = radiusEgg("incarnate_of_radius_spawn_egg");
     public static final RegistryObject<Item> SKULL_REAPER_SPAWN_EGG = skullReaperEgg("skull_reaper_spawn_egg");
-    public static final RegistryObject<Item> GLEAM_EYES_SPAWN_EGG = egg("gleam_eyes_spawn_egg", ModEntities.GLEAM_EYES);
+    public static final RegistryObject<Item> GLEAM_EYES_SPAWN_EGG = gleamEyesEgg("gleam_eyes_spawn_egg");
     public static final RegistryObject<Item> NICHOLAS_RENEGADE_SPAWN_EGG = egg("nicholas_renegade_spawn_egg", ModEntities.NICHOLAS_RENEGADE);
-    public static final RegistryObject<Item> KAGACHI_SAMURAI_LORD_SPAWN_EGG = egg("kagachi_samurai_lord_spawn_egg", ModEntities.KAGACHI_SAMURAI_LORD);
+    public static final RegistryObject<Item> KAGACHI_SAMURAI_LORD_SPAWN_EGG = kagachiEgg("kagachi_samurai_lord_spawn_egg");
     public static final RegistryObject<Item> ABYSSAL_HORROR_SPAWN_EGG = egg("abyssal_horror_spawn_egg", ModEntities.ABYSSAL_HORROR);
     public static final RegistryObject<Item> SWORD_GOLEM_SPAWN_EGG = egg("sword_golem_spawn_egg", ModEntities.SWORD_GOLEM);
     // fix528: floor-71 Gosilsa egg (test placement).
@@ -453,6 +453,23 @@ public class ModBossItems {
                                 stack, level.isClientSide);
                     }
                 });
+        ALL.add(obj);
+        return obj;
+    }
+
+    // fix533: dedicated KagachiEntity / GleamEyesEntity types.
+    private static RegistryObject<Item> kagachiEgg(String id) {
+        RegistryObject<Item> obj = ITEMS.register(id, () ->
+                new ForgeSpawnEggItem(ModEntities.KAGACHI_SAMURAI_LORD,
+                        0x333333, 0xCC2222, new Item.Properties()));
+        ALL.add(obj);
+        return obj;
+    }
+
+    private static RegistryObject<Item> gleamEyesEgg(String id) {
+        RegistryObject<Item> obj = ITEMS.register(id, () ->
+                new ForgeSpawnEggItem(ModEntities.GLEAM_EYES,
+                        0x333333, 0xCC2222, new Item.Properties()));
         ALL.add(obj);
         return obj;
     }

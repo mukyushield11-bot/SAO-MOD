@@ -148,20 +148,9 @@ public class BossModel extends EntityModel<BossEntity> {
             // fix523: Skull Reaper model deleted (dedicated
             // GeckoLib model in SkullReaperRenderer).
             case SKULL_REAPER -> { }
-            case GLEAM_EYES -> {
-                rot("leg_r", legSwing, 0.0F, 0.06F);
-                rot("leg_l", -legSwing, 0.0F, -0.06F);
-                float rage = hp < 0.5F ? 0.45F : 0.0F;
-                rot("arm_r", armSwing - 0.3F - 2.2F * swing, 0.0F, 0.3F + rage);
-                rot("arm_l", -armSwing - 0.8F * swing, 0.0F, -0.3F - rage);
-                rot("head", headX + rage * 0.5F + 0.2F * swing, headY, 0.0F);
-                rot("jaw", 0.1F + 0.45F * swing, 0.0F, 0.0F);
-                for (int i = 1; i <= 3; i++) {
-                    rot("tail" + i, 0.35F,
-                            Mth.sin(age * 0.16F - i * 0.9F) * 0.4F, 0.0F);
-                }
-                rot("body", 0.1F + 0.3F * swing, 0.0F, 0.0F);
-            }
+            // fix533: Gleam Eyes model deleted (dedicated
+            // GeckoLib model in GleamEyesRenderer).
+            case GLEAM_EYES -> { }
             case NICHOLAS -> {
                 rot("leg_r", legSwing * 0.8F, 0.0F, 0.05F);
                 rot("leg_l", -legSwing * 0.8F, 0.0F, -0.05F);
@@ -174,16 +163,9 @@ public class BossModel extends EntityModel<BossEntity> {
                 rot("body", 0.08F + 0.35F * swing, 0.0F,
                         Mth.sin(walk * 0.6662F) * 0.12F * amt);
             }
-            case KAGACHI -> {
-                rot("leg_r", legSwing, 0.0F, 0.05F);
-                rot("leg_l", -legSwing, 0.0F, -0.05F);
-                rot("arm_r", armSwing - 0.6F - 1.7F * swing,
-                        -1.2F * swing, 0.25F);
-                rot("arm_l", -armSwing - 0.5F - (hp < 0.25F ? 1.2F * swing : 0.0F),
-                        0.0F, -0.3F);
-                rot("head", headX + 0.15F * swing, headY, 0.0F);
-                rot("body", 0.12F + 0.2F * swing, -0.5F * swing, 0.0F);
-            }
+            // fix533: Kagachi model deleted (dedicated
+            // GeckoLib model in KagachiRenderer).
+            case KAGACHI -> { }
             case ABYSSAL_HORROR -> {
                 root.y = Mth.sin(age * 0.09F) * 1.4F;
                 root.z = -3.0F * swing;
@@ -247,9 +229,9 @@ public class BossModel extends EntityModel<BossEntity> {
             case ILLFANG -> { } // fix526: deleted, see above
             case FATAL_SCYTHE -> buildFatalScythe(root);
             case SKULL_REAPER -> { } // fix523: deleted, see above
-            case GLEAM_EYES -> buildGleamEyes(root);
+            case GLEAM_EYES -> { } // fix533: deleted, see above
             case NICHOLAS -> buildNicholas(root);
-            case KAGACHI -> buildKagachi(root);
+            case KAGACHI -> { } // fix533: deleted, see above
             case ABYSSAL_HORROR -> buildAbyssalHorror(root);
             case SWORD_GOLEM -> buildSwordGolem(root);
         }
@@ -303,66 +285,6 @@ public class BossModel extends EntityModel<BossEntity> {
     }
 
     // グリーム・アイズ: blue demon, goat head, twisted horns, snake tail.
-    private static void buildGleamEyes(PartDefinition root) {
-        part(root, "body", 0, 10, 0,
-                c(PRI, -8, -14, -5, 16, 14, 10),          // torso
-                c(SEC, -6, -13, -6, 12, 7, 1),            // chest
-                c(DARK, -8, -2, -5, 16, 3, 10),           // belt / fur
-                c(ACC, -2, -10, -7, 4, 4, 1));            // chest glow
-        part(root, "head", 0, -4, 0,
-                c(PRI, -4, -8, -4, 8, 8, 8),              // skull
-                c(SEC, -3, -3, -12, 6, 5, 8),             // long muzzle
-                c(DARK, -2, -3, -14, 4, 2, 2),            // nose
-                c(LIGHT, -8, -12, -1, 4, 4, 4),           // ram horns (arc)
-                c(LIGHT, -10, -9, 1, 4, 5, 4),
-                c(LIGHT, -9, -5, 3, 4, 4, 3),
-                c(LIGHT, -7, -3, 4, 3, 3, 3),
-                c(LIGHT, 4, -12, -1, 4, 4, 4),
-                c(LIGHT, 6, -9, 1, 4, 5, 4),
-                c(LIGHT, 5, -5, 3, 4, 4, 3),
-                c(LIGHT, 4, -3, 4, 3, 3, 3),
-                c(PRI, -7, -6, -1, 3, 2, 4),              // ears
-                c(PRI, 4, -6, -1, 3, 2, 4),
-                c(ACC, -4, -6, -5, 2, 2, 1),              // eyes
-                c(ACC, 2, -6, -5, 2, 2, 1),
-                c(DARK, -2, 2, -10, 4, 5, 3));            // beard
-        part(root, "jaw", 0, 1, -4,
-                c(SEC, -3, 0, -8, 6, 2, 8),
-                c(MET, -3, -2, -8, 1, 2, 1),
-                c(MET, 2, -2, -8, 1, 2, 1));
-        part(root, "arm_r", 10, -10, 0,
-                c(PRI, -3, 0, -3, 7, 15, 7),              // arm
-                c(LIGHT, -4, 3, -4, 9, 3, 9),             // gold armband
-                c(DARK, -3, 13, -3, 7, 3, 7),             // fur cuff
-                c(DARK, -1, 14, -1, 2, 6, 2),             // zanbato grip
-                c(MET, -2, 19, -2, 5, 2, 4),              // guard
-                c(MET, -2, 21, -1, 6, 20, 1),             // huge cleaver
-                c(LIGHT, 3, 21, -1, 1, 20, 1));          // pale edge
-        part(root, "arm_l", -10, -10, 0,
-                c(PRI, -4, 0, -3, 7, 15, 7),
-                c(LIGHT, -5, 3, -4, 9, 3, 9),
-                c(DARK, -4, 13, -3, 7, 3, 7),
-                c(MET, -4, 16, -4, 1, 5, 1),              // claws
-                c(MET, -1, 16, -4, 1, 5, 1),
-                c(MET, 2, 16, -4, 1, 5, 1));
-        part(root, "leg_r", 5, 12, 0,
-                c(DARK, -3, 0, -3, 7, 7, 7),              // furry thigh
-                c(PRI, -2, 7, -2, 5, 4, 5),               // shin
-                c(DARK, -3, 11, -4, 6, 1, 7));            // hoof
-        part(root, "leg_l", -5, 12, 0,
-                c(DARK, -4, 0, -3, 7, 7, 7),
-                c(PRI, -3, 7, -2, 5, 4, 5),
-                c(DARK, -3, 11, -4, 6, 1, 7));
-        part(root, "tail1", 0, 9, 5,
-                c(DARK, -2, -2, 0, 5, 5, 9));
-        part(root, "tail2", 0, 10, 13,
-                c(DARK, -2, -2, 0, 4, 4, 9));
-        part(root, "tail3", 0, 9, 21,
-                c(DARK, -2, -2, 0, 4, 4, 7),             // snake head
-                c(ACC, -2, -1, 6, 1, 1, 1),
-                c(ACC, 1, -1, 6, 1, 1, 1),
-                c(ACC, -1, 1, 7, 2, 1, 4));               // forked tongue
-    }
 
     // 背教者ニコラス: twisted santa, beard, hat, battle axe, gift sack.
     private static void buildNicholas(PartDefinition root) {
@@ -402,51 +324,6 @@ public class BossModel extends EntityModel<BossEntity> {
     }
 
     // カガチ: samurai lord, black plate armour, sode, oni face, white snake.
-    private static void buildKagachi(PartDefinition root) {
-        part(root, "body", 0, 10, 0,
-                c(PRI, -7, -13, -4, 14, 13, 8),           // cuirass
-                c(DARK, -7, -9, -5, 14, 3, 1),            // plate bands
-                c(DARK, -7, -5, -5, 14, 3, 1),
-                c(ACC, -2, -12, -5, 4, 4, 1),             // crest
-                c(DARK, -7, -1, -4, 14, 3, 8),            // sash
-                c(MET, -5, -14, 5, 2, 15, 1));            // spare katana back
-        part(root, "head", 0, -3, 0,
-                c(ACC, -4, -8, -4, 8, 8, 8),              // red oni face
-                c(DARK, -4, -10, -4, 8, 3, 8),            // hair
-                c(DARK, -1, -13, -1, 3, 4, 3),            // topknot
-                c(MET, -5, -18, -2, 2, 11, 2),            // long twin horns
-                c(MET, 3, -18, -2, 2, 11, 2),
-                c(ACC, -3, -5, -5, 2, 2, 1),              // glowing eyes
-                c(ACC, 1, -5, -5, 2, 2, 1),
-                c(ACC, -1, -1, -9, 1, 1, 5),              // forked tongue
-                c(ACC, 0, -1, -9, 1, 1, 5),
-                c(MET, -3, 0, -5, 1, 3, 1),               // fangs
-                c(MET, 2, 0, -5, 1, 3, 1));
-        part(root, "arm_r", 9, -10, 0,
-                c(PRI, -2, -6, -7, 10, 5, 14),            // layered sode
-                c(PRI, -1, -1, -7, 9, 4, 14),
-                c(PRI, 0, 3, -6, 8, 4, 12),
-                c(ACC, -1, 6, -6, 8, 2, 12),              // red sode trim
-                c(DARK, -3, 2, -3, 6, 11, 6),             // arm
-                c(DARK, -1, 11, -1, 2, 5, 2),             // nodachi grip
-                c(MET, -1, 16, -1, 2, 18, 1));            // nodachi blade
-        part(root, "arm_l", -9, -10, 0,
-                c(PRI, -8, -6, -7, 10, 5, 14),
-                c(PRI, -8, -1, -7, 9, 4, 14),
-                c(PRI, -8, 3, -6, 8, 4, 12),
-                c(ACC, -7, 6, -6, 8, 2, 12),
-                c(DARK, -3, 2, -3, 6, 11, 6),
-                c(DARK, -1, 11, -1, 2, 5, 2),             // second katana
-                c(MET, -1, 16, -1, 2, 18, 1));
-        part(root, "leg_r", 4, 12, 0,
-                c(SEC, -5, 0, -5, 10, 9, 10),             // beige hakama leg
-                c(PRI, -5, 3, -6, 4, 4, 1),               // blue pattern
-                c(DARK, -3, 9, -4, 6, 3, 8));             // sandal foot
-        part(root, "leg_l", -4, 12, 0,
-                c(SEC, -5, 0, -5, 10, 9, 10),
-                c(PRI, 1, 3, -6, 4, 4, 1),
-                c(DARK, -3, 9, -4, 6, 3, 8));
-    }
 
     // アビッサルホラー: void/aquatic horror, maw, many eyes, tentacles.
     private static void buildAbyssalHorror(PartDefinition root) {
