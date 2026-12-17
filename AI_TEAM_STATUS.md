@@ -16,8 +16,8 @@
 - 建築: アインクラッド68種＋リズベット店＋70層嵐竜雲宮＋100層紅玉宮＋入り口、GGO総督府＋city10＋砂漠荒廃21（配置ランダム化fix516）
 - モンスター: MobKit 1300種組み込み済み
 - 直近fix: 513槍4種EX / 514夜空差し替え / 515片手剣サイズ統一 / 516砂漠配置 / 517〜519紅玉宮湧き・入り口 / 518銃操作Ctrl・Shift / 520〜526ボス＋乗り物修正＋ダイブ演出
-- アップロード待ち: なし（2026-12-17 15:55確認: fix528/529のPNG3枚＋fix531 Kodra 5枚、計8枚すべてリモートとバイト一致で着弾済み）
-- プロトコル: fix534で 55-fatal1。全員同じjar必須
+- アップロード待ち: なし（2026-12-17 18:00アップロード分まで確認: fix533/534ボステクスチャ3枚（kagachi/gleam_eyes/fatal_scythe）もリモートとバイト一致で着弾済み、Actions #738緑・saomod-jar有り、実機未確認）
+- プロトコル: fix535で 56-dorzel1。全員同じjar必須
 
 ## fix528（2026-12-17 Claude Code、push済み 54ba40f＋削除 c0c71c3、Actions #714緑、実機未確認）
 - **71層ボス Gosilsa the Bull-Headed Tormentor**（entity `gosilsa_bull_headed_tormentor`、原作にいない創造ボス）を新規実装。旧2層案「Baran」ボクセルモデルの見た目をそのまま流用（名前・層・数値のみ変更）。**2層には置かない・Baran名は使わない**
@@ -47,12 +47,25 @@
 - 橋本ZIP Kagachi-01 / GleamEyes-01 を専用エンティティ化（KagachiEntity / GleamEyesEntity、BossEntity継承でHP・ドロップ・進行維持: カガチHP420/カタナ確定、グリームHP450）。geo/animation/texture1024は無改変、戦闘はZIP同梱ロジック（KagachiFight/BladePaths、GleamEyesFight）パッケージ変更のみ
 - カガチ: 2,314キューブ/34ボーン、二刀 sweep/cross/spin/flurry/rush/leap、刀軌跡判定、数値ZIP仮値。グリーム: 2,298キューブ/53ボーン、sweep/feint/cleave/delayed/punch/breath/miasma（瘴気は毒60tick）、数値ZIP仮値。hurt/deathクリップなし（死亡はバニラ倒れ）
 - 旧BossModel/BossSpriteDataの両ボス分削除、旧rig/sprite/テクスチャ削除。プロトコル 54-kagachi-gleam1
-- テクスチャ2枚はアップロード束（上げるまで紫黒。gleam_eyes.pngは同名上書き）
+- テクスチャ2枚は2026-12-17 18:00アップロード・リモート着弾済み（バイト一致）
 
 ## fix534（2026-12-17、フェイタルサイズ地下/90層差し替え）
 - 橋本ZIP FatalScythe-01 を専用エンティティ化（FatalScytheEntity、HPは仕様仮値1800に変更、旧600）。geo/animation/texture1024無改変、戦闘はZIP同梱ロジック（FatalScytheFight/ScythePaths）パッケージ変更のみ
 - 2,794キューブ/80ボーン、sweep/reap/spin/chop軌跡判定＋死のカウントダウン（半径14・3秒・最大HP10%ダメージで中断→怯み、失敗で範囲内即死）。数値ZIP仮値。hurt/deathクリップなし
-- 旧BossModel/BossSpriteData/rig/sprite削除。プロトコル 55-fatal1。テクスチャはfix533と合わせて3枚束
+- 旧BossModel/BossSpriteData/rig/sprite削除。プロトコル 55-fatal1。テクスチャはfix533と合わせて3枚、2026-12-17 18:00アップロード・リモート着弾済み（バイト一致、Actions #738緑、実機未確認）
+
+## fix535（2026-12-17 Claude Code、91層 Dorzel the Chaos Drake 新規、push済み・実機未確認）
+- 橋本ZIP ChaosDrake-03 を専用エンティティ化（DorzelEntity、entity `dorzel_chaos_drake`、Kind DORZEL、BossEntity継承）。表示名 Dorzel the Chaos Drake（en/ja共通）。geo/animation/texture（本体2048・火柱256）は無改変（sha256一致確認）、戦闘はZIP同梱 ChaosDrakeFight/DrakePose をパッケージ変更のみ（`com.example.saomod.entity.drake`）
+- 65ボーン/3,151キューブ、全高13.9・翼幅31.7・奥行24.8。HP7200、水x1.5/火x0.25、頭360(x2、ダウン露出中x4)/翼270x2/尾270、火柱各90、数値すべてZIP仮値
+- 戦闘: 飛行6秒（24以内で空中ブレス）→降下2秒→地上技1回（噛みつき/地上ブレス/翼/尾/三柱噴火）→離陸2秒。部位破壊で crown/wing_left_3/wing_right_3/tail_13 非表示（毎tick同期）、破壊で転倒、両翼破壊で地上戦固定、残火100tick
+- 配線: 位置固定（空中ブレス〜地上技終了・ダウン）、旋回/飛行接近は FLIGHT/TAKEOFF/永久接地IDLE のみ。被弾は LivingDamageEvent(LOW) で最終ダメージ→hitAt（視線レイ×判定球、外れたら当たった部位箱/弾/攻撃者に最寄りの球）→実ダメージだけHP減少。ヒット箱は本体7x6.5（空中時は非選択）＋判定球追従の不可視パーツ20個（DorzelPartEntity）
+- 属性判定: 火＝IS_FIREダメージ全般（炎上・溶岩・火魔法inFire）/燃えている矢（熾焔弓・フレイム）/熾焔弓所持/火属性エンチャ武器。水＝青薔薇の剣で直接攻撃/トライデント（投擲・手持ち）/凍結ダメージ。他x1
+- 火柱: DrakePillarEntity（drake_pillarモデル、rise→erupt、HP名札、10tick無敵窓）、攻撃→hitPillar、破壊即消去、80tick残存のみ噴火演出
+- アニメ: Step.move().clip()＋開始フレーム（seq/start/zeroTime同期、GeckoLib adjustTick 上書きで開始位置へシーク）。同じ技は再始動しない
+- Aincrad.bossTypeFor 91 → DORZEL（部屋封鎖・階層開放有効）。カタログ91層「裂界獣ヴォイド」は召喚されなくなる（カタログ自体は残置、他の湧き経路なし確認）
+- ドロップ仮: ネザライトの欠片x2＋Col 555〜（カタログボス式 100+91*5+rnd(141)）。XP3000
+- 注意: 91層ボス部屋は天井まで14ブロック。飛行中（高度約7）は角(crown中心≈14.6)が天井に刺さる見た目になる（DrakePose実測）。部屋の改修は未実施
+- 未確認: javac/gradle無しのためローカルコンパイル・Check.java未実行。Actionsで要確認。プロトコル 56-dorzel1。テクスチャPNG2枚（chaos_drake/drake_pillar）アップロード要
 
 ## 未実装・仮
 - NPCデュエル本体＋勝敗実績22個、ヒースクリフ最終デュエル（現状仮フック）。設計: `DUEL_NPC_AI_DESIGN.md`（Tier1-5 AI＋難易度選択: 進行度で解放、例シリカ低Lv=1-10層/中級=30層/上級=50層、難易度が上がると報酬増。Gemini案の解放層・報酬倍率・初回/再戦扱い追記済み、数値仮）
@@ -145,3 +158,63 @@
 - ビジネスCodexで制作開始。最初の系統=犬・狼・狐、代表1体「灰牙狼 Ashfang Wolf」。橋本指示でビジネスCodex設定をGPT-6.1-Sol/reasoning ultraに上げて作り直し済み（460キューブ/27ボーン/512テクスチャ、idle/walk/attack/hurt/death、360度8方向+GIF）。成果物 `mob1300/family01_dog_wolf_fox_v3/`（前版は `mob1300/family01_dog_wolf_fox/`）。系統構成案84種（7系統×12属性、派生は形状・装飾変更あり）維持。橋本確認待ち、次系統は確認後。MOD組み込み・実機未確認。
 - 注意: このVMではcode-mode hostが無くビジネスCodexはコマンド実行・ファイル作成不可。生成スクリプトをテキスト出力させClaude側で実行する方式で進めている。
 - 橋本評価（2026-12-17 16:51）: 灰牙狼v3「いい感じだけど少しごつごつしすぎ、一例でこれならいいけど全部これはちょっと」。灰牙狼はこのまま採用可。他系統はもう少し滑らか/すっきりした造形を基準にする（段差・毛束の細分化を抑え、大きな面とシルエット優先、キューブ数はコドラ基準内でも無理に盛らない）。
+- 次系統=猫、代表「月斑山猫 Moonfleck Wildcat」滑らか基準で作成（321キューブ/25ボーン/512、idle/walk/attack/hurt/death、360度+GIF）。成果物 `mob1300/family02_cat/`。橋本確認待ち。MOD組み込み・実機未確認。ビジネスCodex ultraは1系統約20分かかる（初回はタイムアウト、再実行で完了）。
+- **プレビュー形式変更（2026-12-17 17:52 橋本指示「360度じゃなくていいから、同系統のプレビューくれ」）**: 今後の系統プレビューは従来の「代表1体＋360度」から「**同系統複数種を1枚グリッド（同じ角度・同じスケール、日本語名＋英語名ラベル）、360度不要**」に変更。
+- 猫系統派生8種（月斑山猫/葉隠森猫/霜爪雪猫/灼耳砂猫/雷紋豹猫/岩爪山猫/潮鰭水猫/影尾黒猫）のグリッドプレビュー作成済み（ビジネスCodex ultra、4×2・同一角度/スケール・日英ラベル、260〜284キューブ/23ボーン/512、各idle/walk/attack/hurt/death、JSON検証済み）。成果物 `mob1300/family02_cat_variants/`（preview_grid_20261217T091956_813585Z.png）。**橋本確認待ち**。MOD組み込み・実機未確認。注: グリッド内の月斑山猫は派生と共通リグで再構築した版（260キューブ）で、代表単体版（321キューブ、`family02_cat/`）とは別モデル。
+- 橋本フィードバック（2026-12-17 18:47）「猫もうちょい凶暴な感じで」→ 猫系統8種を凶暴寄りに作り直し済み（ビジネスCodex ultra、牙・大きな爪・眉弓と吊り目・伏せ耳・低く構えた捕食者姿勢・開口、滑らか基準維持、276〜293キューブ/24ボーン/512、各idle/walk/attack/hurt/death、JSON検証済み）。成果物 `mob1300/family02_cat_variants_fierce/`（preview_grid_20261217_104442_911441Z.png）。**橋本確認待ち**。MOD組み込み・実機未確認。
+
+## 16層 Zodera プレビュー v1（2026-12-17 Claude Code再開後、橋本確認待ち）
+- Claude Code 5時間上限リセット後（18:56 JST疎通確認）に再指示し、16層 Zodera the Merciless Razor（カマキリ）プレビューv1を作成。成果物 `boss-zodera-preview/`（preview_zodera_v1.png 6視点＋プレイヤースケール比較、ZODERA_PREVIEW_SPEC.md、生成スクリプト）。MOD本体実装・配置変更・pushなし
+- サイズ仮: 幅6.3×高さ7.2×長さ9.1ブロック（奥行き長め、ボス部屋収容要確認、0.85倍縮小案あり）。ギミックは鎌腕部位破壊1つ、破壊目標は膝の赤発光コア＋大腿節の赤溝。片腕/両腕どちらで連撃停止かは橋本判断待ち
+- キューブ見積り: 色別変換6,945（上限目安約4,000超）／形状のみ＋テクスチャ描き込み2,276。実装時は後者を提案。geo.json・1024テクスチャ・アニメ・戦闘AIは橋本OK後の実装段階
+
+## Claudeボス生成停止（2026-12-17 19:13 橋本指示「Claud1回ボスの生成止めて」）
+- **Claude Codeによるボス生成を一旦停止**。新規ボスのモデル/プレビュー生成・創作ボス実装は、橋本から再開指示があるまで行わない
+- 16層 Zodera プレビューv1（`boss-zodera-preview/`）は**保留**。実装・配置変更・pushはしない
+- 創作ボス配置計画（16/17/21/22/26/37/72層、Gosilsa実装済み除く）も停止中は着手しない
+- 橋本がZIPで送ってくるボス（カガチ/グリームアイズ/フェイタルサイズ/ドルゼル等の差し替え実装）は生成ではないので対象外、従来通り実装してよい
+
+## 1300体MOB系統分担（2026-12-17 19:13 橋本指示「1300体のMOBの方やらせて」）
+- Claude Codeもボス生成停止の代わりに1300体MOB制作に参加。ビジネスCodexと並行、系統分担で重複回避
+- **ビジネスCodex担当（計660＋豹追加分、配分再調整は仮）**: 犬・狼・狐100（済・灰牙狼採用）／豹（追加系統、凶暴版8種をfix536で実装済み）／猫100（新規、猫らしい体型・凶暴さ控えめで別制作）／イノシシ90／馬100／ヘビ90／鳥90／魚・水棲90／ゴーレムはClaudeへ移動のため除く
+- **Claude Code担当（計640）**: 熊90／鹿・牛・ヤギ100／トカゲ・コドラ100／翼竜90／虫・クモ90／植物70／ゴーレム50／幽霊・精霊50
+- 仕様は共通: 通常フィールドMOB、品質基準コドラ属性派生4種、滑らか造形（ごつごつしすぎない）、亜種は色違い＋固有装飾・形状変更、GeckoLib・Blockbench編集可能、同系統複数種グリッドプレビュー（360度不要）、idle/walk/attack（待機/歩行/戦闘）＋hurt/death、戦闘は武器/素手で殴る程度、敵対MOBでプレイヤーを攻撃、小型・一般動物は負荷優先、RTX3060/16GB/10人マルチ目標
+- 固定系統（スライム/カエル/燕/ウサギ）変更禁止。ボス・ユニークは担当外
+- Claude最初の系統=熊、成果物は `mob1300/claude_family_bear/` 予定
+- Claude最初の系統=熊派生8種グリッドプレビュー作成済み（月輪熊220/苔背森熊244/氷牙白熊224/熔岩火熊226/雷角熊237/岩殻山熊245/渦潮海熊230/影爪夜熊222キューブ、各22ボーン/512、idle/walk/attack/hurt/death、JSON検証済み）。成果物 `mob1300/claude_family_bear/`（preview_grid_20261217T102600_530310Z.png）。橋本確認待ち。MOD組み込み・実機未確認。注: Claude CodeはPython実行権限で止まるため生成スクリプト実行はMuse側で行った
+
+## fix536 豹系統実装＋猫系統分離（2026-12-17 20:04 橋本指示「猫ってか豹やな、それ豹として実装して、猫は別で」）
+- 凶暴版8種（`mob1300/family02_cat_variants_fierce/`）は**豹系統**としてMOD実装。月斑豹/葉隠森豹/霜爪雪豹/灼耳砂豹/雷紋豹/岩爪山豹/潮鰭水豹/影尾黒豹（asset idは元のまま、表示名のみ豹に変更）。素材geo/animation/texture無改変コピー（バイト一致確認）
+- 敵対地上AI: idle/walk/attack（爪引っかき、0.95s・判定0.35s=7tick、前方コーン）/hurt/death、スポーンエッグ8種＋lang。数値仮 HP30/攻撃6/速度0.30、当たり1.00x1.10。自然スポーン未配線。プロトコル 57-leopard1
+- **猫系統は別で新規制作**（ビジネスCodex担当、猫らしい体型・凶暴さ控えめ）。分担表更新: ビジネスCodex担当に「豹（追加系統、8種実装済み）」と「猫100（新規）」を分離。合計1300の配分再調整は仮・後で決める
+- テクスチャ8枚はバイナリのためZIPで橋本アップロード待ち（上げるまで紫黒）
+
+## fix537 ニコラス35層＋ソードゴーレム差し替え（2026-12-17 Claude Code実装、push済み・実機未確認）
+- push: コード 4c05ae9＋geo/animation 4a45ac8＋旧資産削除5件（rig2・boss_sprite2・sword_golem.png、最終 9e25f91）。旧 textures/entity/nicholas_renegade.png の削除のみ承認タイムアウトで未実施（再承認要、残置しても無害）。テクスチャ2枚（winter_nicholas/golden_sword_golem）は `~/workspace/your_files/sao-mod-fix537-nicholas-golem-textures.zip` で橋本アップロード待ち（上げるまで紫黒）。Actions緑は要確認
+- 橋本ZIP WinterNicholas-01 / GoldenSwordGolem-01 を専用エンティティ化: `NicholasEntity`（id `nicholas_renegade` 維持）/ `SwordGolemEntity`（id `sword_golem` 維持）、どちらもBossEntity継承＋GeoEntity。geo/animation/texture・Fight/Pose は無改変（バイト一致／Fight・Poseはpackage行とstatic importのみ差分）。レンダラー `NicholasRenderer` / `SwordGolemRenderer`（Kagachi方式、発光レイヤーなし）
+- HP/攻撃/速度・ドロップ（蘇生結晶／シルヴァリー）・Col・出現経路（35層bossTypeFor、巨大モミの木イベント、降雪自然スポーン、UW巣、シルヴァリー味方召喚、召喚クリスタル、スポーンエッグ）・ゴーレムの半HP復活1回・lang は維持
+- 戦闘: Fightの choose/receive/tick/hits を接続。自由時はMOD側経路探索で接近（walkクリップ）、技中は向き固定・移動停止。被弾はニコラス=防具/魔法軽減後を receive（咆哮15-44tickで累計180→中断・stagger被ダメ1.5倍）、ゴーレム=軽減前＋攻撃元位置を receive（guard正面120度80%軽減、累計180で崩れ→stagger1.5倍）。hits() のダメージ・減速(slowTicks→鈍化II)を適用、連撃のため被弾無敵をクリア。技ダメージはすべてZIP仮値（ATTACK_DAMAGE属性は技ダメージに使われなくなった、fix533/534同様）。BossEntityの旧 axe shockwave / spinning slash は空case化
+- 味方ゴーレム（ALLY_OWNER_TAG）: 標的は従来どおり BossEntity.tickAlliedSummon（敵対MOBのみ）。技の当たり対象は敵対MOB（味方召喚除く）のみでプレイヤーには当たらない。標的なし時は所有者追従ナビを止めない。被弾時に攻撃者プレイヤーを標的にする処理は味方では無効
+- hitbox（仮）: ニコラス 2.8x10.5（モデル8.1x12.3、胴・脚のみ。モミの木イベント出現点(幹+0.5,+9.5)が広場外周r≈11の丸石に当たらない幅＝mobFits通過のため3.2でなく2.8）／ゴーレム 4.0x10.5（モデル13.3x12.4、中央の剣胴と脚）。clientTrackingRange12/updateInterval2
+- 削除: BossModel の NICHOLAS/SWORD_GOLEM（空case）、BossSpriteData 両エントリ、rig/nicholas.rig・rig/sword_golem.rig、boss_sprite/nicholas_renegade.png・sword_golem.png、textures/entity/nicholas_renegade.png・sword_golem.png
+- プロトコル 58-nicholas-golem1（全員同じjar必須）
+- 確認: ローカルJDK17＋Forge mapped jar＋GeckoLib 4.8.6 で src/main/java 全290ファイル javac 成功（エラー0、fix536豹込み）。ZIP同梱 Check.java 2本とも OK。Gradle/実機は未実行
+- 注意: 高さ10.5のため天井の低い場所（屋内・洞窟・味方召喚時の狭所）では天井干渉や窒息の可能性。35層ボス部屋（壁15）とモミ広場（空気30）は計算上OK、UW巣は地表。モデルの腕は当たり判定外へはみ出す。i-frame中（被弾後10tick以内）の追加ヒットは receive を通さない簡易版
+- 猫系統（新規）8種プレビュー作成済み（ビジネスCodex ultra、灰縞野猫/若葉森猫/粉雪雪猫/砂丘砂猫/夕焼茶猫/白靴三毛猫/潮風浜猫/星屑黒猫、206〜230キューブ/26ボーン/512、idle/walk/attack/hurt/death、JSON検証済み、猫らしい体型・凶暴さ控えめ）。成果物 `mob1300/family_cat_new/`。橋本確認待ち、MOD組み込み・実機未確認
+- fix536 push済み（コード d566d54＋geo/animation 4分割、最終 22449fc）。Actions #741〜744完了表示、#745は確認時点で実行中（ページキャッシュ古く緑未確認）。実機未確認
+
+## fix538 トーラス三将2層＋アビッサルホラー＋SBCトロンメル・ツヴァイ（2026-12-17 Muse実装、push済み・実機未確認）
+- Claude Codeは5時間上限（23:50 JSTリセット）のため統括側で実装。push: コード 013eb96＋geo/animation 3分割（3423b7f/9f8d5bb/4ea29d8）＋旧アビッサル資産削除2件（c7db9e4 rig・6621da4 boss_sprite、最終HEAD 6621da4）。push前にリモートHEAD 7bb39e2（橋本のfix537テクスチャアップロード）と共有ファイル12件をdiff照合し乖離なし。テクスチャ6枚（asterios/nato/baran/abyssal_horror/abyssal_shard/sbc_trommel_zwei）は `~/workspace/your_files/sao-mod-fix538-taurus-abyss-trommel-textures.zip` で橋本アップロード待ち（上げるまで紫黒。abyssal_horrorは旧テクスチャの上書き）。Actions緑は未確認
+- 2層トーラス三将（TaurusKings-01）: 専用エンティティ3体 `asterios`/`nato`/`baran`（TaurusBossEntity、BossEntity継承＋GeoEntity）、表示名 Asterios the Taurus King / Nato the Colonel Taurus / Baran the General Taurus。共有TaurusFight 1個をFormation.VANGUARDで駆動（ナト＋バラン先行→両者撃破でアステリオスがアリーナ中心に出現）。bossTypeFor(2)=ASTERIOSで部屋封鎖、階層開放・封鎖解除は3体全滅時のみ（onBossDeathガード）。現行KitMobs仮置きバランはカタログ残置・召喚されなくなる。HP ZIP仮値 1800/540/870、技9種・判定tick・怯みHP1/8・defeat56tickはZIP仕様通り。hitbox仮 3.2x9.5/2.6x6.5/3.0x8.0。スポーンエッグ3種。固有ドロップなし（Colのみ、仮）
+- アビッサルホラー（AbyssalHorror-01）: 専用エンティティ化（id `abyssal_horror`・スポーンエッグ・UW巣配置維持、UWのみ）。HP2400（ZIP仮値、旧700から変更）。HP0で12体分裂→逃走（41tick以内11体まで追撃可、最後1体は必ず逃走）→生存個体位置で再生HP2400、撃破回数無制限・通常死亡/ドロップなし（周期報酬は未定のため無し、仮）。微小個体は専用エンティティ `abyssal_shard`（卵なし）。攻撃bite/lash/beam。旧BossModel/BossSpriteData/rig/boss_sprite・旧特殊攻撃（虚空爆発）・再生は削除。hitbox仮 6.5x9.5
+- SBCトロンメル・ツヴァイ（SBCTrommelZwei-01）: 専用エンティティ `sbc_trommel_zwei`、GGO砂漠ボス。HP3200・ファンネル4基耐久60（銃のみ）・レンズ6枚耐久120（全破壊で100tickダウン、86tick被ダメ2倍）・火属性1.25倍・後半50%（ZIP仮値）。部位判定は銃弾セグメント再構成＋TrommelFight.fire()、撃墜ファンネル/破壊レンズはボーン非表示。自然湧き10%はZIPに仕様なしのため仮解釈: ドラゴンと同じ10秒判定（市街から600以上・非クリエイティブ）で10%、近傍320以内上限1体、72〜96ブロック先に出現。スポーンエッグあり。ドロップColのみ（仮）。hitbox仮 18.0x12.0
+- 共通: geo/animation/texture・Fight/Pose無改変（package行とstatic importのみ差分、バイト一致確認）。プロトコル 59-taurus-abyss-trommel1（全員同じjar必須）
+- 確認: ローカルJDK17＋Forge mapped jar＋GeckoLib 4.8.6 で src/main/java 全303ファイル javac 成功（エラー0、-proc:none）。ZIP同梱Check.java 3本ともOK。lang JSON妥当。Gradle/実機は未実行
+- 簡易版・注意: ナト突進はモデルroot移動のみでhitboxは開始位置に残る／アビッサル再生地点は巣原点近傍にクランプ（仮36ブロック）／トロンメル火属性判定は火ダメージ源のみ、ファンネル残骸はパーティクルのみ、判定球を外れた銃弾は胴体ダメージにフォールバック／トーラス再起動復元は生存個体HP＋死亡マスクから再構築（技途中状態は失われる）
+
+## fix539 3層ネリウス差し替え（2026-12-17 Muse実装、Claude上限中23:50リセット）
+- Nerius-02 GeckoLibモデル（2965キューブ/93ボーン/高さ約14.2/幅約17.5、2048テクスチャ）専用エンティティ化（entity `nerius`、Kind NERIUS、BossEntity継承）。3層 `bossTypeFor` 割当（部屋封鎖・階層開放有効）、カタログ仮置き千枝の老王オルムは3層に出なくなる（カタログ残置）
+- 素材無改変: geo/animation/texture md5一致、戦闘ロジック NeriusFight/NeriusPose はパッケージ変更のみ
+- 戦闘ZIP仕様・数値仮: HP2000、開戦時広範囲毒化（半径12、200tick周期/HP半分以下150）、slam18/rain毒だまり6箇所/sweep14/mist前方扇形のローテーション、後半slam/sweep交互高速化、1/8以上被弾で怯み（毒化中除く）、defeat76tick後実死亡。毒60tick・10tick更新
+- 当たり判定4.0x10.0仮（幹のみ）、速度0.18仮、スポーンエッグ・lang・renderer登録済み、プロトコル60-nerius1
+- テクスチャ1枚（nerius.png）は `~/workspace/your_files/sao-mod-fix539-nerius-textures.zip` で橋本アップロード待ち（上げるまで紫黒）。fix538テクスチャ6枚も未着弾（HEAD 6621da4時点）

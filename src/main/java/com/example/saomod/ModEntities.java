@@ -27,6 +27,7 @@ import com.example.saomod.entity.IllfangEntity;
 import com.example.saomod.entity.GosilsaEntity;
 import com.example.saomod.entity.HrimgarEntity;
 import com.example.saomod.entity.KagachiEntity;
+import com.example.saomod.entity.NeriusEntity;
 import com.example.saomod.entity.NicholasEntity;
 import com.example.saomod.entity.SwordGolemEntity;
 import com.example.saomod.entity.GleamEyesEntity;
@@ -449,6 +450,21 @@ public class ModEntities {
                                     .clientTrackingRange(16)
                                     .updateInterval(2)
                                     .build("sbc_trommel_zwei"));
+
+    /** fix539: Nerius-02 GeckoLib model, floor-3 boss.
+     *  Dedicated entity (extends BossEntity). Model ~14.2 high
+     *  x ~17.5 wide (roots/branches); hitbox 4.0x10.0
+     *  PROVISIONAL, trunk only (fix533/534 style). */
+    public static final RegistryObject<EntityType<NeriusEntity>>
+            NERIUS = ENTITIES.register(
+                    "nerius", () ->
+                            EntityType.Builder.<NeriusEntity>of(
+                                            NeriusEntity::new,
+                                            MobCategory.MONSTER)
+                                    .sized(4.0F, 10.0F).fireImmune()
+                                    .clientTrackingRange(12)
+                                    .updateInterval(2)
+                                    .build("nerius"));
 
     /** fix163: 中立MOB ヒースクリフ (リベレイター剣+盾, no natural
      *  spawn) / ユウキ (マクアフィテル, rare natural spawn in the
@@ -964,6 +980,13 @@ public class ModEntities {
         event.put(SBC_TROMMEL_ZWEI.get(), BossEntity.attributes(
                 com.example.saomod.entity.trommel.TrommelFight.HP,
                 24.0, 0.20).build());
+        // fix539: HP 2000 = NeriusFight.MAX_HP (ZIP PROVISIONAL);
+        // attack attribute unused (clips judge), speed
+        // PROVISIONAL (root-walk steering). Aincrad summon
+        // minimum at floor 3 (222 HP) is lower, so 2000 stands.
+        event.put(NERIUS.get(), BossEntity.attributes(
+                com.example.saomod.entity.nerius.NeriusFight.MAX_HP,
+                18.0, 0.18).build());
         // fix381: ユウキは足が速く攻撃・HPが高い / ヒースクリフは
         // HP・防御・攻撃が高い (数値は仮)。心意でしか倒せないのは
         // SaoCharacterEntity.hurt 側。
@@ -1201,6 +1224,16 @@ public class ModEntities {
                 (entityType, level, spawnType, pos, random) ->
                         BossEntity.checkNaturalSpawn(
                                 BossEntity.Kind.SBC_TROMMEL_ZWEI,
+                                entityType, level, spawnType, pos,
+                                random),
+                SpawnPlacementRegisterEvent.Operation.REPLACE);
+        // fix539: floor-3 Nerius, summoned only (same gate).
+        event.register(NERIUS.get(),
+                SpawnPlacements.Type.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                (entityType, level, spawnType, pos, random) ->
+                        BossEntity.checkNaturalSpawn(
+                                BossEntity.Kind.NERIUS,
                                 entityType, level, spawnType, pos,
                                 random),
                 SpawnPlacementRegisterEvent.Operation.REPLACE);

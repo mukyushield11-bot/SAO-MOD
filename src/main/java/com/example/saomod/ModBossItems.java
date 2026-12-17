@@ -47,6 +47,8 @@ public class ModBossItems {
     // fix538: SBC Trommel Zwei egg (test placement; GGO desert
     // natural spawn is the real route).
     public static final RegistryObject<Item> SBC_TROMMEL_ZWEI_SPAWN_EGG = egg("sbc_trommel_zwei_spawn_egg", ModEntities.SBC_TROMMEL_ZWEI);
+    // fix539: floor-3 Nerius egg (test placement).
+    public static final RegistryObject<Item> NERIUS_SPAWN_EGG = egg("nerius_spawn_egg", ModEntities.NERIUS);
     // fix528: floor-71 Gosilsa egg (test placement).
     public static final RegistryObject<Item> GOSILSA_BULL_HEADED_TORMENTOR_SPAWN_EGG =
             gosilsaEgg("gosilsa_bull_headed_tormentor_spawn_egg");

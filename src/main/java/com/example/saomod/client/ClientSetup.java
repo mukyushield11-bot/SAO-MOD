@@ -1463,6 +1463,9 @@ public class ClientSetup {
         event.registerEntityRenderer(
                 ModEntities.SBC_TROMMEL_ZWEI.get(),
                 SbcTrommelZweiRenderer::new);
+        // fix539: Nerius-02 GeckoLib model (floor 3).
+        event.registerEntityRenderer(ModEntities.NERIUS.get(),
+                NeriusRenderer::new);
         // fix517: Radius-08 GeckoLib model (floor-100 boss),
         // its great tree, erupted branches, invisible parts.
         event.registerEntityRenderer(

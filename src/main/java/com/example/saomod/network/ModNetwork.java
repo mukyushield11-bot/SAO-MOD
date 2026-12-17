@@ -130,8 +130,10 @@ public class ModNetwork {
     // fix538: Taurus kings (asterios/nato/baran) + Abyssal Horror
     // dedicated entity + abyssal_shard + SBC Trommel Zwei, all
     // with synced move state; 59-taurus-abyss-trommel1.
+    // fix539: Nerius dedicated entity with synced move state;
+    // 60-nerius1.
     private static final String PROTOCOL_VERSION =
-            "59-taurus-abyss-trommel1";
+            "60-nerius1";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(SaoMod.MOD_ID, "main"),
             () -> PROTOCOL_VERSION,

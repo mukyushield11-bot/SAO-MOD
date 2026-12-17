@@ -11821,6 +11821,11 @@ public class Aincrad {
             // fall. Replaces the catalog kit boss バラン for this
             // floor (its catalog entry stays, fix535 style).
             case 2 -> ModEntities.ASTERIOS;
+            // fix539: floor 3 = Nerius the Evil Treant
+            // (Nerius-02). Replaces the catalog kit boss
+            // 千枝の老王オルム for this floor (its catalog entry
+            // stays, fix535 style). Also locks the room.
+            case 3 -> ModEntities.NERIUS;
             case 10 -> ModEntities.KAGACHI_SAMURAI_LORD;
             case 35 -> ModEntities.NICHOLAS_RENEGADE;
             case 55 -> ModEntities.XRPHAN_WHITE_WYRM;

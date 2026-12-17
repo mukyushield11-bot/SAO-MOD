@@ -68,7 +68,9 @@ public class BossEntity extends Monster {
         // fix538: SBC Trommel Zwei (SBCTrommelZwei-01, GeckoLib),
         // GGO desert raid boss, natural spawn handled by
         // GgoDimension (not a biome modifier).
-        SBC_TROMMEL_ZWEI
+        SBC_TROMMEL_ZWEI,
+        // fix539: floor-3 NeriusEntity (Nerius-02, GeckoLib).
+        NERIUS
     }
 
     /** Ticks the client attack pose plays for (specials and melee). */
@@ -202,6 +204,8 @@ public class BossEntity extends Monster {
             // SBC Trommel Zwei's GGO desert natural spawn is
             // driven by GgoDimension, never by biome modifiers.
             case ASTERIOS, NATO, BARAN, SBC_TROMMEL_ZWEI -> false;
+            // fix539: floor-3 Nerius is a floor boss: summoned only.
+            case NERIUS -> false;
         };
     }
 
@@ -231,6 +235,7 @@ public class BossEntity extends Monster {
             case NATO -> "nato";
             case BARAN -> "baran";
             case SBC_TROMMEL_ZWEI -> "sbc_trommel_zwei";
+            case NERIUS -> NeriusEntity.ID;
         };
     }
 
@@ -534,6 +539,9 @@ public class BossEntity extends Monster {
             // GeckoLib models + supplied fight judgement); both
             // override specialAttack, so these never run.
             case ASTERIOS, NATO, BARAN, SBC_TROMMEL_ZWEI -> { }
+            // fix539: Nerius is NeriusEntity (NeriusFight); it
+            // overrides specialAttack, so this never runs.
+            case NERIUS -> { }
         }
     }
 
