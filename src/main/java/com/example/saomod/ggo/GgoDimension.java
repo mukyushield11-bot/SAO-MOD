@@ -3,8 +3,11 @@ package com.example.saomod.ggo;
 import com.example.saomod.SaoMod;
 import com.example.saomod.mobkit.KitMobs;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
+import java.util.Random;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -27,8 +30,17 @@ import net.minecraftforge.fml.common.Mod;
  * fix508: GGO dimension (saomod:ggo) -- a wide flat desert plane
  * with the Soutokufu (Glocken) at the centre, ten city buildings
  * flanking the north avenue, and desert ruins / terrain pieces
- * scattered on a ring, joined by axis highways and spur roads
- * wide enough for bikes and buggies.
+ * scattered through the desert, joined by axis highways and spur
+ * roads wide enough for bikes and buggies.
+ *
+ * fix516: the desert sites no longer sit on an even ring (the
+ * spacing read as too regular). Their layout is derived from the
+ * world seed: a few dense clusters, wide empty sectors, and
+ * scattered loners, with varied radius and facing. The
+ * Soutokufu and city avenue are unchanged. Sites already placed
+ * in an existing world stay recorded in GgoWorldData and are
+ * never moved or overwritten (fix495); only not-yet-placed
+ * desert sites take the new positions.
  *
  * Structures are the building team's .nbt templates
  * (data/saomod/structures/ggo/<name>.nbt, front = -Z, ground
@@ -56,9 +68,23 @@ public class GgoDimension {
                         int baseY) {
     }
 
-    private static final List<Site> SITES = buildSites();
+    /** City sites are fixed; desert sites depend on the world seed. */
+    private static final List<Site> CITY_SITES = buildCitySites();
+    private static long desertSeed;
+    private static List<Site> desertSites;
 
-    private static List<Site> buildSites() {
+    private static List<Site> sitesFor(ServerLevel level) {
+        long seed = level.getSeed();
+        if (desertSites == null || desertSeed != seed) {
+            desertSeed = seed;
+            desertSites = buildDesertSites(seed);
+        }
+        List<Site> all = new ArrayList<>(CITY_SITES);
+        all.addAll(desertSites);
+        return all;
+    }
+
+    private static List<Site> buildCitySites() {
         List<Site> sites = new ArrayList<>();
         // Centre: Soutokufu 160x160 (template 168 with margin),
         // north gate and the 23-wide avenue face -Z.
@@ -76,10 +102,21 @@ public class GgoDimension {
             sites.add(new Site(east[i], 68, cz,
                     Rotation.COUNTERCLOCKWISE_90, 2));
         }
-        // Desert ring: 16 ruins + 6 terrain pieces, fronts turned
-        // toward the centre. Terrain base heights follow the
-        // catalog (mesa/dunes/canyon/salt lake y5, crater y14,
-        // dry river bridge y13); ruins sit on their y2 slab.
+        return sites;
+    }
+
+    /**
+     * fix516: irregular desert layout from the world seed.
+     * 16 ruins + 6 terrain pieces (base heights per catalog:
+     * mesa/dunes/canyon/salt lake y5, crater y14, dry river
+     * bridge y13, ruins on their y2 slab) are placed as a mix
+     * of dense clusters and scattered loners, with two wide
+     * empty sectors where nothing spawns, so the spacing and
+     * density vary instead of reading as an even ring. Facing
+     * is random per site. Deterministic for a given seed, so a
+     * site keeps its position across restarts until placed.
+     */
+    private static List<Site> buildDesertSites(long seed) {
         String[][] desert = {
                 {"collapsed_skyscraper", "2"}, {"mesa_rock_pillars", "5"},
                 {"abandoned_town", "2"}, {"cave_entrance", "2"},
@@ -93,28 +130,123 @@ public class GgoDimension {
                 {"dam_ruins", "2"}, {"shelter_entrance", "2"},
                 {"giant_skeleton", "2"}, {"ruined_lowrise", "2"},
         };
-        int[] radii = {780, 1120, 1480};
-        for (int i = 0; i < desert.length; i++) {
-            double angle = Math.toRadians(i * 360.0 / desert.length + 8);
-            int r = radii[i % radii.length];
-            int cx = (int) Math.round(Math.sin(angle) * r);
-            int cz = (int) Math.round(-Math.cos(angle) * r);
-            // Keep the north city avenue corridor clear.
-            if (Math.abs(cx) < 180 && cz < -80 && cz > -700) {
-                cx = cx < 0 ? -260 : 260;
+        Random rng = new Random(seed ^ 0x47474F4445534552L);
+        List<String[]> order = new ArrayList<>(Arrays.asList(desert));
+        Collections.shuffle(order, rng);
+
+        // Two empty sectors (centre angle + half width, radians).
+        double[] gapCentre = new double[2];
+        double[] gapHalf = new double[2];
+        for (int g = 0; g < 2; g++) {
+            gapCentre[g] = rng.nextDouble() * Math.PI * 2;
+            gapHalf[g] = Math.toRadians(24 + rng.nextInt(16));
+        }
+        // Five cluster centres outside the gaps.
+        double[][] clusters = new double[5][2];
+        for (int c = 0; c < clusters.length; c++) {
+            double angle;
+            int guard = 0;
+            do {
+                angle = rng.nextDouble() * Math.PI * 2;
+            } while (inGap(angle, gapCentre, gapHalf)
+                    && ++guard < 64);
+            double r = 820 + rng.nextInt(620);
+            clusters[c][0] = Math.sin(angle) * r;
+            clusters[c][1] = -Math.cos(angle) * r;
+        }
+
+        Rotation[] rotations = Rotation.values();
+        List<Site> sites = new ArrayList<>();
+        for (String[] entry : order) {
+            int cx = 0;
+            int cz = 0;
+            boolean found = false;
+            // Minimum separation relaxes if the desert fills up,
+            // so every site still gets a position.
+            for (int attempt = 0; attempt < 600 && !found; attempt++) {
+                double x;
+                double z;
+                if (rng.nextDouble() < 0.60) {
+                    // Cluster member: gaussian-ish offset, so
+                    // some ruins crowd together and others trail
+                    // off at the cluster edge.
+                    double[] centre = clusters[rng.nextInt(
+                            clusters.length)];
+                    double spread = 60 + rng.nextInt(150);
+                    x = centre[0] + rng.nextGaussian() * spread;
+                    z = centre[1] + rng.nextGaussian() * spread;
+                } else {
+                    // Loner anywhere in the annulus.
+                    double angle = rng.nextDouble() * Math.PI * 2;
+                    double r = 720 + Math.sqrt(rng.nextDouble())
+                            * 860;
+                    x = Math.sin(angle) * r;
+                    z = -Math.cos(angle) * r;
+                }
+                double dist = Math.hypot(x, z);
+                if (dist < 700 || dist > 1640) {
+                    continue;
+                }
+                // Keep the north city avenue corridor clear.
+                if (Math.abs(x) < 200 && z < -80 && z > -720) {
+                    continue;
+                }
+                double angle = Math.atan2(x, -z);
+                if (angle < 0) {
+                    angle += Math.PI * 2;
+                }
+                if (inGap(angle, gapCentre, gapHalf)) {
+                    continue;
+                }
+                // Footprints are at most 96 wide, so 170 still
+                // leaves clear sand between neighbours while
+                // letting cluster members sit visibly close.
+                int minSep = attempt < 300 ? 170
+                        : attempt < 500 ? 150 : 130;
+                boolean crowded = false;
+                for (Site other : sites) {
+                    if (Math.hypot(x - other.cx(), z - other.cz())
+                            < minSep) {
+                        crowded = true;
+                        break;
+                    }
+                }
+                if (crowded) {
+                    continue;
+                }
+                cx = (int) Math.round(x);
+                cz = (int) Math.round(z);
+                found = true;
             }
-            Rotation rot;
-            if (Math.abs(cx) >= Math.abs(cz)) {
-                rot = cx > 0 ? Rotation.COUNTERCLOCKWISE_90
-                        : Rotation.CLOCKWISE_90;
-            } else {
-                rot = cz < 0 ? Rotation.CLOCKWISE_180 : Rotation.NONE;
+            if (!found) {
+                // Should not happen; keep the site reachable on
+                // a far fallback bearing rather than dropping it.
+                double angle = rng.nextDouble() * Math.PI * 2;
+                cx = (int) Math.round(Math.sin(angle) * 1550);
+                cz = (int) Math.round(-Math.cos(angle) * 1550);
             }
-            sites.add(new Site(desert[i][0], cx, cz, rot,
-                    Integer.parseInt(desert[i][1])));
+            sites.add(new Site(entry[0], cx, cz,
+                    rotations[rng.nextInt(rotations.length)],
+                    Integer.parseInt(entry[1])));
         }
         return sites;
     }
+
+    private static boolean inGap(double angle, double[] centres,
+                                 double[] halves) {
+        for (int g = 0; g < centres.length; g++) {
+            double diff = Math.abs(angle - centres[g])
+                    % (Math.PI * 2);
+            if (diff > Math.PI) {
+                diff = Math.PI * 2 - diff;
+            }
+            if (diff < halves[g]) {
+                return true;
+            }
+        }
+        return false;
+    }
+
 
     public static boolean isGgo(Level level) {
         return level != null && DIMENSION.equals(level.dimension());
@@ -128,7 +260,7 @@ public class GgoDimension {
                     "§cGGOディメンションが見つからない"));
             return false;
         }
-        ensureSite(level, SITES.get(0));
+        ensureSite(level, CITY_SITES.get(0));
         player.teleportTo(level, 0.5, SURFACE_Y + 1.0, -104.5,
                 0.0F, 0.0F);
         return true;
@@ -166,7 +298,7 @@ public class GgoDimension {
         GgoWorldData data = GgoWorldData.get(level);
         int px = player.blockPosition().getX();
         int pz = player.blockPosition().getZ();
-        for (Site site : SITES) {
+        for (Site site : sitesFor(level)) {
             if (data.isPlaced(site.id())) {
                 continue;
             }
