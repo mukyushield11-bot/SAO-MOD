@@ -244,3 +244,14 @@
 - テクスチャ2枚（fuscus/fuscus_lines）は `~/workspace/your_files/sao-mod-fix542-fuscus-textures.zip` で橋本アップロード待ち（上げるまで紫黒）
 - 確認: ローカルJDK17＋Forge mapped jar＋GeckoLib 4.8.6 で src/main/java 全318ファイル javac エラー0、ZIP同梱Check.java PASS。実機未確認
 - 注意・仮仕様: awaken/shiftクリップは演出用として未配線／弱点の暗所発光レイヤーなし（派生テクスチャが要るため、赤紋様自体は素材内）／ボス部屋天井（想定18）に対し現行部屋は低く頭・天井罠が干渉する可能性／再読み込みで戦闘状態はリセット（HPはエンティティ側のみ保存）／命中点は弱点球へのレイ・飛翔体セグメント判定＋AABB入口点の近似
+
+## fix543 6層ジ・イレーショナル・キューブ差し替え（2026-12-18 Muse実装、橋本仕様: 扉パズルは独自数独9問／NPC解読約1時間（プレビュー9秒）／動作速度2倍／撃破時は緑と白の三角片になって上昇・消滅）
+- IrrationalCube-01 GeckoLibモデル（27ピース/28ボーン/189キューブ/1辺約12・中心は原点+8、2048テクスチャ）専用エンティティ化（entity `irrational_cube`、Kind IRRATIONAL_CUBE、BossEntity継承）。6層 `bossTypeFor` 割当（部屋封鎖・階層開放有効）、カタログ仮置き百箱喰らいマルクは6層に出なくなる（カタログ残置）
+- 素材無改変: geo/animation/texture md5一致、戦闘ロジック CubeFight/Tablet はパッケージ変更のみ。標準2倍速（回転14tick/解除14tick/撃破17tick）
+- 扉: 本体右クリックで数独画面（9問タブ・81マス入力・数字キー/矢印/Backspace・◆キーセル・暗号9桁表示・解答確認）。サーバー権威（CubeDoorPacket/CubeDoorActionPacket、範囲24以内検証）。NPC依頼ボタンで解読開始/停止、1問8000tick・全9問72000tick（約1時間、プレビュー9秒はHTMLのみ）、画面表示中は1秒毎に進捗同期
+- 戦闘ZIP仕様・数値仮: HP2400。扉未解読は無傷、解読後は無敵で被弾方向（攻撃者の視線/飛翔体速度の面接線成分、仮仕様）に9ピース90°回転、1面で暗号一致→解除演出→ダメージ有効。ピース姿勢はサーバー frame() を CubeFramePacket で毎tick近傍同期しレンダラーがボーンへ補間適用（単独回転クリップは初期姿勢用なので不使用）。rootはidle/awaken/hit/defeat
+- 撃破: defeat17tickの間、緑と白の破片パーティクル（dust＋end rod）が上昇して消滅→実死亡。SAO Shatter本体はZIP・リポジトリに無いため三角片形状は近似（要判断: 別MOD併用なら options の burst.saomod.irrational_cube=11）
+- 当たり判定12.0x14.0仮、本体は出現位置・向き固定。スポーンエッグ・lang・renderer登録済み、プロトコル64-cube1
+- テクスチャはフスクス2枚と合わせて `~/workspace/your_files/sao-mod-fix542-543-fuscus-cube-textures.zip`（3枚）で橋本アップロード待ち（上げるまで紫黒）
+- 確認: ローカルJDK17＋Forge mapped jar＋GeckoLib 4.8.6 で src/main/java 全323ファイル javac エラー0、ZIP同梱Check.java PASS。実機未確認
+- 注意・仮仕様: 回転方向の判定は視線/速度接線の仮仕様（なぞり操作ではない）／扉・回転・HPの戦闘状態は再読み込みでリセット／NPCは実体なし（解読処理のみ、外見・会話なし）／暗所発光レイヤーなし

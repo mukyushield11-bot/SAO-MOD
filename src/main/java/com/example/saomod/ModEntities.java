@@ -32,6 +32,7 @@ import com.example.saomod.entity.WythegeEntity;
 import com.example.saomod.entity.FuscusEntity;
 import com.example.saomod.entity.FuscusLinesEntity;
 import com.example.saomod.entity.FuscusTrapEntity;
+import com.example.saomod.entity.IrrationalCubeEntity;
 import com.example.saomod.entity.NicholasEntity;
 import com.example.saomod.entity.SwordGolemEntity;
 import com.example.saomod.entity.GleamEyesEntity;
@@ -529,6 +530,23 @@ public class ModEntities {
                                     .clientTrackingRange(16)
                                     .updateInterval(20)
                                     .build("fuscus_lines"));
+
+    /** fix543: IrrationalCube-01 GeckoLib model, floor-6
+     *  boss. Dedicated entity (extends BossEntity). Cube
+     *  ~12 a side, centre 8 above the origin; hitbox
+     *  12.0x14.0 PROVISIONAL (top at centre+6). Stationary. */
+    public static final RegistryObject<
+            EntityType<IrrationalCubeEntity>>
+            IRRATIONAL_CUBE = ENTITIES.register(
+                    "irrational_cube", () ->
+                            EntityType.Builder
+                                    .<IrrationalCubeEntity>of(
+                                            IrrationalCubeEntity::new,
+                                            MobCategory.MONSTER)
+                                    .sized(12.0F, 14.0F)
+                                    .clientTrackingRange(16)
+                                    .updateInterval(2)
+                                    .build("irrational_cube"));
 
     /** fix163: 中立MOB ヒースクリフ (リベレイター剣+盾, no natural
      *  spawn) / ユウキ (マクアフィテル, rare natural spawn in the
@@ -1066,6 +1084,11 @@ public class ModEntities {
         event.put(FUSCUS.get(), BossEntity.attributes(
                 com.example.saomod.entity.fuscus.FuscusFight.HP,
                 20.0, 0.0).build());
+        // fix543: HP 2400 = CubeFight default (ZIP
+        // PROVISIONAL); attack/speed unused (stationary,
+        // damage gated by the door/rotation puzzle).
+        event.put(IRRATIONAL_CUBE.get(), BossEntity.attributes(
+                2400.0, 20.0, 0.0).build());
         // fix381: ユウキは足が速く攻撃・HPが高い / ヒースクリフは
         // HP・防御・攻撃が高い (数値は仮)。心意でしか倒せないのは
         // SaoCharacterEntity.hurt 側。
@@ -1333,6 +1356,16 @@ public class ModEntities {
                 (entityType, level, spawnType, pos, random) ->
                         BossEntity.checkNaturalSpawn(
                                 BossEntity.Kind.FUSCUS,
+                                entityType, level, spawnType, pos,
+                                random),
+                SpawnPlacementRegisterEvent.Operation.REPLACE);
+        // fix543: floor-6 Irrational Cube, summoned only.
+        event.register(IRRATIONAL_CUBE.get(),
+                SpawnPlacements.Type.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                (entityType, level, spawnType, pos, random) ->
+                        BossEntity.checkNaturalSpawn(
+                                BossEntity.Kind.IRRATIONAL_CUBE,
                                 entityType, level, spawnType, pos,
                                 random),
                 SpawnPlacementRegisterEvent.Operation.REPLACE);

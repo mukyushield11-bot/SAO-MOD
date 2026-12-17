@@ -1477,6 +1477,10 @@ public class ClientSetup {
                 FuscusRenderer.TrapRenderer::new);
         event.registerEntityRenderer(ModEntities.FUSCUS_LINES.get(),
                 FuscusRenderer.LinesRenderer::new);
+        // fix543: IrrationalCube-01 GeckoLib model (floor 6).
+        event.registerEntityRenderer(
+                ModEntities.IRRATIONAL_CUBE.get(),
+                IrrationalCubeRenderer::new);
         // fix517: Radius-08 GeckoLib model (floor-100 boss),
         // its great tree, erupted branches, invisible parts.
         event.registerEntityRenderer(

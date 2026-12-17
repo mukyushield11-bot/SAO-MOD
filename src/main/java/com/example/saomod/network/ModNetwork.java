@@ -138,8 +138,10 @@ public class ModNetwork {
     // 62-trommel04.
     // fix542: Fuscus dedicated entity + trap/lines child
     // entities with synced move/weak state; 63-fuscus1.
+    // fix543: Irrational Cube dedicated entity + Sudoku door
+    // packets + piece-pose sync; 64-cube1.
     private static final String PROTOCOL_VERSION =
-            "63-fuscus1";
+            "64-cube1";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(SaoMod.MOD_ID, "main"),
             () -> PROTOCOL_VERSION,
@@ -402,6 +404,26 @@ public class ModNetwork {
                 DiveTransitionPacket::encode,
                 DiveTransitionPacket::decode,
                 DiveTransitionPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        // fix543: Irrational Cube Sudoku door (server -> client
+        // open/sync, client -> server actions) + piece poses.
+        CHANNEL.registerMessage(nextId++,
+                CubeDoorPacket.class,
+                CubeDoorPacket::encode,
+                CubeDoorPacket::decode,
+                CubeDoorPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(nextId++,
+                CubeDoorActionPacket.class,
+                CubeDoorActionPacket::encode,
+                CubeDoorActionPacket::decode,
+                CubeDoorActionPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CHANNEL.registerMessage(nextId++,
+                CubeFramePacket.class,
+                CubeFramePacket::encode,
+                CubeFramePacket::decode,
+                CubeFramePacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     }
 
@@ -2535,6 +2557,185 @@ public class ModNetwork {
                                     packet.pos, packet.choice);
                 }
             });
+            ctx.setPacketHandled(true);
+        }
+    }
+
+    /** fix543: server -> client, Irrational Cube door state
+     *  (open=true opens the Sudoku screen, false updates it). */
+    public static class CubeDoorPacket {
+        private final int entityId;
+        private final boolean open;
+        private final int phase;
+        private final String code;
+        private final boolean npc;
+        private final int npcRemaining;
+        private final java.util.List<
+                com.example.saomod.entity.cube.CubeFight.Page>
+                pages;
+
+        public CubeDoorPacket(int entityId, boolean open, int phase,
+                              String code, boolean npc,
+                              int npcRemaining,
+                              java.util.List<com.example.saomod
+                                      .entity.cube.CubeFight.Page>
+                                      pages) {
+            this.entityId = entityId;
+            this.open = open;
+            this.phase = phase;
+            this.code = code;
+            this.npc = npc;
+            this.npcRemaining = npcRemaining;
+            this.pages = pages;
+        }
+
+        public static void encode(CubeDoorPacket packet,
+                                  FriendlyByteBuf buf) {
+            buf.writeVarInt(packet.entityId);
+            buf.writeBoolean(packet.open);
+            buf.writeVarInt(packet.phase);
+            buf.writeUtf(packet.code);
+            buf.writeBoolean(packet.npc);
+            buf.writeVarInt(packet.npcRemaining);
+            for (var page : packet.pages) {
+                buf.writeUtf(page.givens());
+                buf.writeUtf(page.entries());
+                buf.writeVarInt(page.keyCell());
+                buf.writeBoolean(page.complete());
+            }
+        }
+
+        public static CubeDoorPacket decode(FriendlyByteBuf buf) {
+            int entityId = buf.readVarInt();
+            boolean open = buf.readBoolean();
+            int phase = buf.readVarInt();
+            String code = buf.readUtf();
+            boolean npc = buf.readBoolean();
+            int npcRemaining = buf.readVarInt();
+            java.util.List<com.example.saomod.entity.cube
+                    .CubeFight.Page> pages =
+                    new java.util.ArrayList<>(9);
+            for (int i = 0; i < 9; i++) {
+                pages.add(new com.example.saomod.entity.cube
+                        .CubeFight.Page(buf.readUtf(),
+                        buf.readUtf(), buf.readVarInt(),
+                        buf.readBoolean()));
+            }
+            return new CubeDoorPacket(entityId, open, phase, code,
+                    npc, npcRemaining, pages);
+        }
+
+        public static void handle(CubeDoorPacket packet,
+                Supplier<NetworkEvent.Context> ctxSupplier) {
+            NetworkEvent.Context ctx = ctxSupplier.get();
+            ctx.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(
+                    Dist.CLIENT,
+                    () -> () -> com.example.saomod.client
+                            .ClientPacketHandlers.cubeDoor(
+                                    packet.entityId, packet.open,
+                                    packet.phase, packet.code,
+                                    packet.npc,
+                                    packet.npcRemaining,
+                                    packet.pages)));
+            ctx.setPacketHandled(true);
+        }
+    }
+
+    /** fix543: client -> server, Irrational Cube door action
+     *  (0 write, 1 submit, 2 NPC on, 3 NPC off, 4 refresh).
+     *  The server re-validates range and puzzle state. */
+    public static class CubeDoorActionPacket {
+        private final int entityId;
+        private final int action;
+        private final int page;
+        private final int cell;
+        private final int number;
+
+        public CubeDoorActionPacket(int entityId, int action,
+                                    int page, int cell,
+                                    int number) {
+            this.entityId = entityId;
+            this.action = action;
+            this.page = page;
+            this.cell = cell;
+            this.number = number;
+        }
+
+        public static void encode(CubeDoorActionPacket packet,
+                                  FriendlyByteBuf buf) {
+            buf.writeVarInt(packet.entityId);
+            buf.writeVarInt(packet.action);
+            buf.writeVarInt(packet.page);
+            buf.writeVarInt(packet.cell);
+            buf.writeVarInt(packet.number);
+        }
+
+        public static CubeDoorActionPacket decode(
+                FriendlyByteBuf buf) {
+            return new CubeDoorActionPacket(buf.readVarInt(),
+                    buf.readVarInt(), buf.readVarInt(),
+                    buf.readVarInt(), buf.readVarInt());
+        }
+
+        public static void handle(CubeDoorActionPacket packet,
+                Supplier<NetworkEvent.Context> ctxSupplier) {
+            NetworkEvent.Context ctx = ctxSupplier.get();
+            ctx.enqueueWork(() -> {
+                ServerPlayer player = ctx.getSender();
+                if (player != null
+                        && player.level().getEntity(packet.entityId)
+                                instanceof com.example.saomod.entity
+                                        .IrrationalCubeEntity cube) {
+                    cube.handleDoorAction(player, packet.action,
+                            packet.page, packet.cell,
+                            packet.number);
+                }
+            });
+            ctx.setPacketHandled(true);
+        }
+    }
+
+    /** fix543: server -> client, Irrational Cube piece poses
+     *  (27 pieces x position/rotation, CubeFight.frame). */
+    public static class CubeFramePacket {
+        private final int entityId;
+        private final float[][] poses;
+
+        public CubeFramePacket(int entityId, float[][] poses) {
+            this.entityId = entityId;
+            this.poses = poses;
+        }
+
+        public static void encode(CubeFramePacket packet,
+                                  FriendlyByteBuf buf) {
+            buf.writeVarInt(packet.entityId);
+            for (int i = 0; i < 27; i++) {
+                for (int j = 0; j < 6; j++) {
+                    buf.writeFloat(packet.poses[i][j]);
+                }
+            }
+        }
+
+        public static CubeFramePacket decode(FriendlyByteBuf buf) {
+            int entityId = buf.readVarInt();
+            float[][] poses = new float[27][6];
+            for (int i = 0; i < 27; i++) {
+                for (int j = 0; j < 6; j++) {
+                    poses[i][j] = buf.readFloat();
+                }
+            }
+            return new CubeFramePacket(entityId, poses);
+        }
+
+        public static void handle(CubeFramePacket packet,
+                Supplier<NetworkEvent.Context> ctxSupplier) {
+            NetworkEvent.Context ctx = ctxSupplier.get();
+            ctx.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(
+                    Dist.CLIENT,
+                    () -> () -> com.example.saomod.client
+                            .ClientPacketHandlers.cubeFrame(
+                                    packet.entityId,
+                                    packet.poses)));
             ctx.setPacketHandled(true);
         }
     }

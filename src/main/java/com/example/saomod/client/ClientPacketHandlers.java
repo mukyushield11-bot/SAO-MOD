@@ -98,4 +98,31 @@ public final class ClientPacketHandlers {
                 proficiency, skillPoints, ranks, buffSelected, buffActive,
                 buffLevel, buffRemaining, buffCooldown);
     }
+
+    /** fix543: Irrational Cube Sudoku door open/update. */
+    public static void cubeDoor(int entityId, boolean open,
+            int phase, String code, boolean npc,
+            int npcRemaining,
+            java.util.List<com.example.saomod.entity.cube
+                    .CubeFight.Page> pages) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.screen instanceof CubeDoorScreen screen
+                && screen.entityId() == entityId && !open) {
+            screen.update(phase, code, npc, npcRemaining, pages);
+        } else if (open) {
+            mc.setScreen(new CubeDoorScreen(entityId, phase, code,
+                    npc, npcRemaining, pages));
+        }
+    }
+
+    /** fix543: Irrational Cube piece poses. */
+    public static void cubeFrame(int entityId, float[][] poses) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level != null
+                && mc.level.getEntity(entityId)
+                        instanceof com.example.saomod.entity
+                                .IrrationalCubeEntity cube) {
+            cube.clientSetPoses(poses);
+        }
+    }
 }
