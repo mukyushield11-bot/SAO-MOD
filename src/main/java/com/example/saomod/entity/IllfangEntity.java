@@ -36,7 +36,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  *
  * <p>The fight follows the Illfang-01 specification via the
  * supplied server logic (IllfangFight, package name only
- * changed): axe chop / shield bash, at HP 25% he discards axe
+ * changed): axe chop / shield bash, at HP 50% he discards axe
  * and buckler and draws the nodachi (same entity, rig +
  * texture + animation switch), then cleave and the sensha
  * spin when surrounded (2+ players 90+ degrees apart within

@@ -8,7 +8,7 @@ import java.util.*;
  */
 public final class IllfangFight {
     public static final int GUARD_COUNT=3, BOSS_HP=800, SENTINEL_HP=32;
-    public static final double DEFAULT_THRESHOLD=.25;
+    public static final double DEFAULT_THRESHOLD=.5;
     public enum Rig {
         AXE("illfang_axe"), NODACHI("illfang_nodachi"), SENTINEL("ruin_sentinel");
         public final String id;

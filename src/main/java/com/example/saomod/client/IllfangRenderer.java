@@ -12,7 +12,7 @@ import software.bernie.geckolib.renderer.GeoEntityRenderer;
 /**
  * fix526: Illfang-01 GeckoLib rendering. The boss switches
  * model / texture / animation together when the synced rig
- * flips from axe to nodachi at HP 25% (discard -> draw); the
+ * flips from axe to nodachi at HP 50% (discard -> draw); the
  * sentinel uses the ruin_sentinel rig.
  */
 public class IllfangRenderer extends GeoEntityRenderer<IllfangEntity> {
