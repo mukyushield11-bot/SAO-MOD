@@ -40,6 +40,13 @@ public class ModBossItems {
     public static final RegistryObject<Item> KAGACHI_SAMURAI_LORD_SPAWN_EGG = kagachiEgg("kagachi_samurai_lord_spawn_egg");
     public static final RegistryObject<Item> ABYSSAL_HORROR_SPAWN_EGG = egg("abyssal_horror_spawn_egg", ModEntities.ABYSSAL_HORROR);
     public static final RegistryObject<Item> SWORD_GOLEM_SPAWN_EGG = egg("sword_golem_spawn_egg", ModEntities.SWORD_GOLEM);
+    // fix538: floor-2 Taurus kings eggs (test placement).
+    public static final RegistryObject<Item> ASTERIOS_SPAWN_EGG = egg("asterios_spawn_egg", ModEntities.ASTERIOS);
+    public static final RegistryObject<Item> NATO_SPAWN_EGG = egg("nato_spawn_egg", ModEntities.NATO);
+    public static final RegistryObject<Item> BARAN_SPAWN_EGG = egg("baran_spawn_egg", ModEntities.BARAN);
+    // fix538: SBC Trommel Zwei egg (test placement; GGO desert
+    // natural spawn is the real route).
+    public static final RegistryObject<Item> SBC_TROMMEL_ZWEI_SPAWN_EGG = egg("sbc_trommel_zwei_spawn_egg", ModEntities.SBC_TROMMEL_ZWEI);
     // fix528: floor-71 Gosilsa egg (test placement).
     public static final RegistryObject<Item> GOSILSA_BULL_HEADED_TORMENTOR_SPAWN_EGG =
             gosilsaEgg("gosilsa_bull_headed_tormentor_spawn_egg");

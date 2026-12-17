@@ -78,6 +78,9 @@ public class BossRenderer extends EntityRenderer<BossEntity> {
             case GOSILSA -> 0xB43C1E; // fix528: unused (GosilsaRenderer)
             case HRIMGAR -> 0x96F0FF; // fix529: unused (HrimgarRenderer)
             case DORZEL -> 0x8A2BE2; // fix535: unused (DorzelRenderer)
+            // fix538: unused (TaurusBossRenderer /
+            // SbcTrommelZweiRenderer).
+            case ASTERIOS, NATO, BARAN, SBC_TROMMEL_ZWEI -> 0;
         };
     }
 
@@ -106,6 +109,7 @@ public class BossRenderer extends EntityRenderer<BossEntity> {
             case GOSILSA -> 2.0F; // fix528: unused (GosilsaRenderer)
             case HRIMGAR -> 2.0F; // fix529: unused (HrimgarRenderer)
             case DORZEL -> 5.0F; // fix535: unused (DorzelRenderer)
+            case ASTERIOS, NATO, BARAN, SBC_TROMMEL_ZWEI -> 2.0F;
         };
     }
 

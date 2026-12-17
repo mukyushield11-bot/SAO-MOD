@@ -151,22 +151,10 @@ public class BossModel extends EntityModel<BossEntity> {
             // fix533: Kagachi model deleted (dedicated
             // GeckoLib model in KagachiRenderer).
             case KAGACHI -> { }
-            case ABYSSAL_HORROR -> {
-                root.y = Mth.sin(age * 0.09F) * 1.4F;
-                root.z = -3.0F * swing;
-                rot("body", 0.15F * swing, 0.0F, Mth.sin(age * 0.06F) * 0.05F);
-                rot("jaw", 0.1F + 0.7F * swing, 0.0F, 0.0F);
-                rot("fin_r", 0.0F, 0.0F,
-                        -0.2F - Mth.sin(age * 0.22F) * 0.4F);
-                rot("fin_l", 0.0F, 0.0F,
-                        0.2F + Mth.sin(age * 0.22F) * 0.4F);
-                for (int i = 1; i <= 8; i++) {
-                    rot("tent" + i,
-                            Mth.sin(age * 0.18F + i * 1.3F) * 0.35F - 0.4F * swing,
-                            0.0F,
-                            Mth.cos(age * 0.15F + i * 1.1F) * 0.3F);
-                }
-            }
+            // fix538: Abyssal Horror model deleted (dedicated
+            // AbyssalHorror-01 GeckoLib model in
+            // AbyssalHorrorRenderer).
+            case ABYSSAL_HORROR -> { }
             // fix537: Sword Golem model deleted (dedicated
             // GoldenSwordGolem-01 GeckoLib model in SwordGolemRenderer).
             case SWORD_GOLEM -> { }
@@ -206,67 +194,11 @@ public class BossModel extends EntityModel<BossEntity> {
             case GLEAM_EYES -> { } // fix533: deleted, see above
             case NICHOLAS -> { } // fix537: deleted, see above
             case KAGACHI -> { } // fix533: deleted, see above
-            case ABYSSAL_HORROR -> buildAbyssalHorror(root);
+            case ABYSSAL_HORROR -> { } // fix538: deleted, see above
             case SWORD_GOLEM -> { } // fix537: deleted, see above
         }
         return LayerDefinition.create(mesh, 512, 256);
     }
 
 
-    // グリーム・アイズ: blue demon, goat head, twisted horns, snake tail.
-
-    // カガチ: samurai lord, black plate armour, sode, oni face, white snake.
-
-    // アビッサルホラー: void/aquatic horror, maw, many eyes, tentacles.
-    private static void buildAbyssalHorror(PartDefinition root) {
-        part(root, "body", 0, 4, 0,
-                c(PRI, -11, -11, -11, 22, 22, 22),        // round body
-                c(SEC, -9, -13, -9, 18, 4, 18),           // pale top
-                c(SEC, -8, 6, -10, 16, 5, 20),            // underbelly
-                c(DARK, -7, -6, -14, 14, 9, 3),           // maw cavity
-                c(MET, -6, -7, -14, 2, 4, 1),             // blue upper teeth
-                c(MET, -2, -7, -14, 2, 4, 1),
-                c(MET, 2, -7, -14, 2, 4, 1),
-                c(ACC, -8, -12, -11, 3, 3, 2),            // eyes (many)
-                c(ACC, 5, -12, -11, 3, 3, 2),
-                c(ACC, -3, -14, -9, 2, 2, 2),
-                c(ACC, 2, -14, -9, 2, 2, 2),
-                c(ACC, -11, -8, -4, 1, 3, 3),
-                c(ACC, 10, -8, -4, 1, 3, 3),
-                c(ACC, -3, 2, -13, 6, 6, 2),              // glowing core
-                c(DARK, -2, -19, -4, 4, 10, 3),          // back spikes (fix8 taller)
-                c(DARK, -2, -18, 3, 4, 9, 3),
-                c(DARK, -2, -16, 9, 4, 7, 3),
-                c(DARK, -13, -14, -8, 3, 8, 3),          // side horns
-                c(DARK, 10, -14, -8, 3, 8, 3),
-                c(ACC, -9, -5, -14, 2, 2, 1),            // extra glowing eyes
-                c(ACC, 7, -5, -14, 2, 2, 1),
-                c(MET, -8, -3, -14, 2, 6, 1),            // longer blue fangs
-                c(MET, 6, -3, -14, 2, 6, 1),
-                c(ACC, -2, -1, -14, 4, 4, 1));           // maw glow
-        part(root, "jaw", 0, 8, -10,
-                c(SEC, -7, 0, -5, 14, 4, 8),              // lower jaw
-                c(LIGHT, -6, -3, -5, 2, 3, 1),            // lower teeth
-                c(LIGHT, -1, -3, -5, 2, 3, 1),
-                c(LIGHT, 4, -3, -5, 2, 3, 1));
-        part(root, "fin_r", 10, -2, 0,
-                c(SEC, 0, -1, -6, 16, 1, 12),             // fin
-                c(DARK, 4, -2, -2, 2, 2, 10));
-        part(root, "fin_l", -10, -2, 0,
-                c(SEC, -16, -1, -6, 16, 1, 12),
-                c(DARK, -6, -2, -2, 2, 2, 10));
-        float[][] tentPos = {
-                {8, 10, -8}, {-8, 10, -8}, {11, 8, 0},
-                {-11, 8, 0}, {8, 12, 8}, {-8, 12, 8},
-                {5, 13, -2}, {-5, 13, -2}};
-        for (int i = 1; i <= 8; i++) {
-            float[] pos = tentPos[i - 1];
-            float out = pos[0] > 0 ? 1.0F : -1.0F;
-            part(root, "tent" + i, pos[0], pos[1], pos[2],
-                    c(PRI, -2, 0, -2, 5, 8, 5),
-                    c(SEC, out > 0 ? 1 : -5, 7, -2, 4, 7, 4),
-                    c(DARK, out > 0 ? 3 : -7, 13, -2, 4, 4, 4), // mouth tip
-                    c(LIGHT, out > 0 ? 3 : -7, 13, -3, 4, 1, 1)); // teeth
-        }
-    }
 }

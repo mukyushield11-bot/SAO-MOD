@@ -127,8 +127,11 @@ public class ModNetwork {
     // fix536: leopard entity types x8; 57-leopard1.
     // fix537: Nicholas / Sword Golem dedicated GeckoLib entities
     // with synced move state; 58-nicholas-golem1.
+    // fix538: Taurus kings (asterios/nato/baran) + Abyssal Horror
+    // dedicated entity + abyssal_shard + SBC Trommel Zwei, all
+    // with synced move state; 59-taurus-abyss-trommel1.
     private static final String PROTOCOL_VERSION =
-            "58-nicholas-golem1";
+            "59-taurus-abyss-trommel1";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(SaoMod.MOD_ID, "main"),
             () -> PROTOCOL_VERSION,

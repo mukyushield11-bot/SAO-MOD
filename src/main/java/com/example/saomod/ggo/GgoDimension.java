@@ -285,6 +285,7 @@ public class GgoDimension {
             placeNear(level, player);
             if (tickCounter % 200 == 0) {
                 spawnDesertDragon(level, player);
+                spawnTrommelZwei(level, player);
             }
         }
     }
@@ -524,5 +525,51 @@ public class GgoDimension {
         mob.moveTo(x + 0.5, SURFACE_Y + 1.0, z + 0.5,
                 level.random.nextFloat() * 360.0F, 0.0F);
         level.addFreshEntity(mob);
+    }
+
+    /**
+     * fix538: SBC Trommel Zwei (SBCTrommelZwei-01), the GGO
+     * desert raid boss, natural spawn at 10%. The ZIP has no
+     * spawn specification, so the interpretation is
+     * PROVISIONAL: the same 10-second check as the desert
+     * dragons (player at least 600 blocks from the city, not
+     * creative) rolls 10% per check, capped at one Trommel
+     * within 320 blocks of the player. It appears 72-96 blocks
+     * away, hovering over the sand, and targets the player.
+     */
+    private static void spawnTrommelZwei(ServerLevel level,
+                                         ServerPlayer player) {
+        double px = player.getX();
+        double pz = player.getZ();
+        if (Math.hypot(px, pz) < 600 || player.isCreative()) {
+            return;
+        }
+        long near = level.getEntitiesOfClass(
+                com.example.saomod.entity.SbcTrommelZweiEntity.class,
+                player.getBoundingBox().inflate(320),
+                e -> e.isAlive()).size();
+        if (near >= 1 || level.random.nextInt(10) != 0) {
+            return;
+        }
+        double angle = level.random.nextDouble() * Math.PI * 2;
+        double dist = 72 + level.random.nextInt(25);
+        int x = (int) (px + Math.cos(angle) * dist);
+        int z = (int) (pz + Math.sin(angle) * dist);
+        var boss = com.example.saomod.ModEntities
+                .SBC_TROMMEL_ZWEI.get().create(level);
+        if (boss == null) {
+            return;
+        }
+        boss.moveTo(x + 0.5, SURFACE_Y + 3.0, z + 0.5,
+                level.random.nextFloat() * 360.0F, 0.0F);
+        boss.setPersistenceRequired();
+        level.addFreshEntity(boss);
+        boss.setTarget(player);
+        for (ServerPlayer nearby : level.players()) {
+            if (nearby.distanceToSqr(boss) <= 160.0 * 160.0) {
+                nearby.sendSystemMessage(Component.literal(
+                        "§4《SBC Trommel Zwei》が出現した"));
+            }
+        }
     }
 }

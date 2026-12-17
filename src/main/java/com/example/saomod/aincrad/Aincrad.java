@@ -11814,6 +11814,13 @@ public class Aincrad {
     static RegistryObject<? extends EntityType<? extends BossEntity>> bossTypeFor(int floor) {
         return switch (floor) {
             case 1 -> ModEntities.ILLFANG_KOBOLD_LORD;
+            // fix538: floor 2 = Taurus kings (TaurusKings-01).
+            // bossTypeFor returns Asterios so the room locks;
+            // summonFloorBoss actually summons Nato + Baran first
+            // (Formation.VANGUARD) and Asterios enters when both
+            // fall. Replaces the catalog kit boss バラン for this
+            // floor (its catalog entry stays, fix535 style).
+            case 2 -> ModEntities.ASTERIOS;
             case 10 -> ModEntities.KAGACHI_SAMURAI_LORD;
             case 35 -> ModEntities.NICHOLAS_RENEGADE;
             case 55 -> ModEntities.XRPHAN_WHITE_WYRM;
@@ -12015,8 +12022,16 @@ public class Aincrad {
      * fresh boss at full HP.
      */
     private static void resetFloorBoss(ServerLevel level, int floor) {
-        Mob boss = aliveFloorBoss(level, floor);
-        if (boss != null) {
+        // fix538: discard every floor-boss mob in the arena, not
+        // just the first (floor 2 fields Nato + Baran, then
+        // Asterios; other floors have a single boss as before).
+        BlockPos c = center(floor);
+        int[] arena = arenaCenter(floor, c.getX(), c.getZ());
+        BlockPos arenaPos = new BlockPos(arena[0], SURFACE_Y + 1,
+                arena[1]);
+        for (Mob boss : level.getEntitiesOfClass(Mob.class,
+                new AABB(arenaPos).inflate(floor == 100 ? 180 : 40),
+                e -> isFloorBossMob(e, floor))) {
             boss.discard();
         }
         ACTIVE_BOSS_FIGHTS.remove(floor);
@@ -12123,6 +12138,59 @@ public class Aincrad {
         if (alive) {
             player.sendSystemMessage(Component.literal("§cボスは既に出現している"));
             return false;
+        }
+        if (floor == 2) {
+            // fix538: Taurus kings, Formation.VANGUARD -- Nato
+            // and Baran first, flanking the arena centre;
+            // Asterios spawns at the centre when both fall
+            // (TaurusBossEntity.onDefeated). HP keeps the ZIP
+            // values (1800/540/870, PROVISIONAL): the generic
+            // floor scaling below (208 HP at floor 2) is lower.
+            java.util.UUID group = java.util.UUID.randomUUID();
+            var nato = ModEntities.NATO.get().create(level);
+            var baran = ModEntities.BARAN.get().create(level);
+            if (nato == null || baran == null) {
+                return false;
+            }
+            for (var king : new com.example.saomod.entity
+                    .TaurusBossEntity[]{nato, baran}) {
+                double dx = king == nato ? -7.0 : 7.0;
+                king.moveTo(arena.getX() + dx + 0.5, arena.getY(),
+                        arena.getZ() + 0.5, 0.0F, 0.0F);
+                if (!mobFits(level, king)) {
+                    king.moveTo(arena.getX() + dx * 0.5 + 0.5,
+                            arena.getY(), arena.getZ() + 0.5,
+                            0.0F, 0.0F);
+                }
+                king.getPersistentData().putUUID(
+                        com.example.saomod.entity.TaurusBossEntity
+                                .TAG_GROUP, group);
+                king.getPersistentData().putBoolean(
+                        com.example.saomod.entity.TaurusBossEntity
+                                .TAG_VANGUARD, true);
+                king.getPersistentData().putDouble(
+                        com.example.saomod.entity.TaurusBossEntity
+                                .TAG_ARENA_X, arena.getX() + 0.5);
+                king.getPersistentData().putDouble(
+                        com.example.saomod.entity.TaurusBossEntity
+                                .TAG_ARENA_Y, arena.getY());
+                king.getPersistentData().putDouble(
+                        com.example.saomod.entity.TaurusBossEntity
+                                .TAG_ARENA_Z, arena.getZ() + 0.5);
+                king.getPersistentData().putInt(TAG_FLOOR, floor);
+                king.setPersistenceRequired();
+                level.addFreshEntity(king);
+                king.setTarget(player);
+            }
+            ACTIVE_BOSS_FIGHTS.add(floor);
+            for (ServerPlayer nearby : level.getEntitiesOfClass(
+                    ServerPlayer.class,
+                    new AABB(arena).inflate(96))) {
+                nearby.sendSystemMessage(Component.literal(
+                        "§4《Nato the Colonel Taurus》"
+                                + "《Baran the General Taurus》が出現した"));
+            }
+            return true;
         }
         // fix330: canonical floors keep their hand-built boss,
         // the other 90 floors summon their catalog kit boss.
@@ -12436,6 +12504,15 @@ public class Aincrad {
         }
         int floor = boss.getPersistentData().getInt(TAG_FLOOR);
         if (floor < 1) {
+            return;
+        }
+        // fix538: floor 2 clears only when all three Taurus
+        // kings are defeated. Nato/Baran falling (Asterios not
+        // yet entered, or still standing) neither opens the
+        // ascension path nor unseals the room.
+        if (boss instanceof com.example.saomod.entity
+                .TaurusBossEntity taurus
+                && !taurus.encounterCleared()) {
             return;
         }
         // fix221: defeating the boss opens the sealed ascension

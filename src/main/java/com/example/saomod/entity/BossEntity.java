@@ -61,7 +61,14 @@ public class BossEntity extends Monster {
         // fix529: floor-14 HrimgarEntity (user asset, GeckoLib).
         HRIMGAR,
         // fix535: floor-91 DorzelEntity (ChaosDrake-03, GeckoLib).
-        DORZEL
+        DORZEL,
+        // fix538: floor-2 Taurus kings (TaurusKings-01, GeckoLib,
+        // one shared TaurusFight in Formation.VANGUARD).
+        ASTERIOS, NATO, BARAN,
+        // fix538: SBC Trommel Zwei (SBCTrommelZwei-01, GeckoLib),
+        // GGO desert raid boss, natural spawn handled by
+        // GgoDimension (not a biome modifier).
+        SBC_TROMMEL_ZWEI
     }
 
     /** Ticks the client attack pose plays for (specials and melee). */
@@ -191,6 +198,10 @@ public class BossEntity extends Monster {
             // fix535: floor-91 Dorzel is a floor boss: summoned only.
             case ABYSSAL_HORROR, SWORD_GOLEM, GOSILSA, HRIMGAR, DORZEL
                     -> false;
+            // fix538: floor-2 Taurus kings are summoned only;
+            // SBC Trommel Zwei's GGO desert natural spawn is
+            // driven by GgoDimension, never by biome modifiers.
+            case ASTERIOS, NATO, BARAN, SBC_TROMMEL_ZWEI -> false;
         };
     }
 
@@ -216,6 +227,10 @@ public class BossEntity extends Monster {
             case GOSILSA -> GosilsaEntity.ID;
             case HRIMGAR -> HrimgarEntity.ID;
             case DORZEL -> DorzelEntity.ID;
+            case ASTERIOS -> "asterios";
+            case NATO -> "nato";
+            case BARAN -> "baran";
+            case SBC_TROMMEL_ZWEI -> "sbc_trommel_zwei";
         };
     }
 
@@ -334,10 +349,8 @@ public class BossEntity extends Monster {
                 this.setDeltaMovement(dir.normalize().scale(0.35));
             }
         }
-        if (kind == Kind.ABYSSAL_HORROR && this.tickCount % 20 == 0
-                && this.getHealth() < this.getMaxHealth()) {
-            this.heal(2.0F); // regeneration
-        }
+        // fix538: Abyssal Horror regeneration deleted -- the
+        // AbyssalHorror-01 split/escape/rebirth cycle replaces it.
         if (target == null || --specialCooldown > 0) {
             return;
         }
@@ -502,12 +515,11 @@ public class BossEntity extends Monster {
             // GeckoLib model + KagachiFight blade judgement);
             // it overrides specialAttack, so this never runs.
             case KAGACHI -> { }
-            case ABYSSAL_HORROR -> { // void sphere explosion, no terrain damage
-                areaEffect(target, 7.0, 20.0F, MobEffects.BLINDNESS, 80, 0);
-                particles(ParticleTypes.EXPLOSION, target.position(), 5);
-                level.playSound(null, target.blockPosition(), SoundEvents.GENERIC_EXPLODE,
-                        SoundSource.HOSTILE, 1.0F, 0.6F);
-            }
+            // fix538: Abyssal Horror is AbyssalHorrorEntity
+            // (AbyssalHorror-01 bite/lash/beam + split gimmick);
+            // it overrides specialAttack, so this never runs.
+            // The old void-sphere special is deleted.
+            case ABYSSAL_HORROR -> { }
             // fix528/529: Gosilsa/Hrimgar override specialAttack.
             case GOSILSA, HRIMGAR -> { }
             // fix535: Dorzel is DorzelEntity (ChaosDrakeFight);
@@ -517,44 +529,12 @@ public class BossEntity extends Monster {
             // Golem-01 GeckoLib model + GoldenSwordGolemFight);
             // it overrides specialAttack, so this never runs.
             case SWORD_GOLEM -> { }
+            // fix538: Taurus kings are TaurusBossEntity and SBC
+            // Trommel Zwei is SbcTrommelZweiEntity (dedicated
+            // GeckoLib models + supplied fight judgement); both
+            // override specialAttack, so these never run.
+            case ASTERIOS, NATO, BARAN, SBC_TROMMEL_ZWEI -> { }
         }
-    }
-
-    private void areaEffect(LivingEntity center, double radius, float damage,
-                            net.minecraft.world.effect.MobEffect effect, int ticks, int amp) {
-        ServerLevel level = (ServerLevel) level();
-        if (isAlliedSummon()) {
-            // Allied golem spin: hostile mobs only, players untouched.
-            for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class,
-                    new AABB(center.position(), center.position()).inflate(radius),
-                    e -> e.isAlive() && e instanceof Enemy && e != this
-                            && !(e instanceof BossEntity b && b.isAlliedSummon()))) {
-                e.hurt(level.damageSources().mobAttack(this), damage);
-                if (effect != null) {
-                    e.addEffect(new MobEffectInstance(effect, ticks, amp));
-                }
-            }
-            return;
-        }
-        for (Player p : level.players()) {
-            if (p.distanceToSqr(center) <= radius * radius && !p.isCreative()) {
-                p.hurt(level.damageSources().mobAttack(this), damage);
-                if (effect != null) {
-                    p.addEffect(new MobEffectInstance(effect, ticks, amp));
-                }
-                Vec3 dir = p.position().subtract(this.position());
-                if (dir.lengthSqr() > 0.01) {
-                    p.setDeltaMovement(dir.normalize().scale(0.8).add(0, 0.4, 0));
-                    p.hurtMarked = true;
-                }
-            }
-        }
-    }
-
-    private void particles(net.minecraft.core.particles.ParticleOptions particle,
-                           Vec3 pos, int count) {
-        ((ServerLevel) level()).sendParticles(particle, pos.x, pos.y + 1, pos.z,
-                count, 1.0, 1.0, 1.0, 0.05);
     }
 
     @Override

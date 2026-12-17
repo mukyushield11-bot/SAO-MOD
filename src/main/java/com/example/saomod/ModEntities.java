@@ -39,6 +39,10 @@ import com.example.saomod.entity.KodraVariant;
 import com.example.saomod.entity.LeopardEntity;
 import com.example.saomod.entity.LeopardVariant;
 import com.example.saomod.entity.RuinSentinelEntity;
+import com.example.saomod.entity.TaurusBossEntity;
+import com.example.saomod.entity.AbyssalHorrorEntity;
+import com.example.saomod.entity.AbyssalShardEntity;
+import com.example.saomod.entity.SbcTrommelZweiEntity;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
@@ -334,8 +338,34 @@ public class ModEntities {
                                     .clientTrackingRange(12)
                                     .updateInterval(2)
                                     .build("kagachi_samurai_lord"));
-    public static final RegistryObject<EntityType<BossEntity>> ABYSSAL_HORROR = register(
-            "abyssal_horror", BossEntity.Kind.ABYSSAL_HORROR, 7.0F, 7.5F);
+    /** fix538: AbyssalHorror-01 GeckoLib model (UW lair only,
+     *  fix528). Dedicated entity (extends BossEntity, so the id,
+     *  egg and lair are unchanged); split/escape/rebirth via
+     *  AbyssalHorrorFight. Model ~19.0 wide x 13.4 high; hitbox
+     *  6.5x9.5 PROVISIONAL (tentacles stick out). Was 7.0x7.5. */
+    public static final RegistryObject<EntityType<AbyssalHorrorEntity>>
+            ABYSSAL_HORROR = ENTITIES.register(
+                    "abyssal_horror", () ->
+                            EntityType.Builder.<AbyssalHorrorEntity>of(
+                                            AbyssalHorrorEntity::new,
+                                            MobCategory.MONSTER)
+                                    .sized(6.5F, 9.5F).fireImmune()
+                                    .clientTrackingRange(12)
+                                    .updateInterval(2)
+                                    .build("abyssal_horror"));
+    /** fix538: Abyssal Horror escape fragment (x12, controller
+     *  driven, not saved, no egg). Model ~0.86 wide. */
+    public static final RegistryObject<EntityType<AbyssalShardEntity>>
+            ABYSSAL_SHARD = ENTITIES.register(
+                    "abyssal_shard", () ->
+                            EntityType.Builder.<AbyssalShardEntity>of(
+                                            AbyssalShardEntity::new,
+                                            MobCategory.MISC)
+                                    .sized(0.9F, 0.9F).fireImmune()
+                                    .clientTrackingRange(12)
+                                    .updateInterval(1)
+                                    .noSave()
+                                    .build("abyssal_shard"));
     /** fix537: GoldenSwordGolem-01 GeckoLib model (UW lair
      *  guardian / Silvary ally / crystal). Dedicated entity
      *  (extends BossEntity: stats, revive, drops, ally rules
@@ -354,6 +384,71 @@ public class ModEntities {
                                     .clientTrackingRange(12)
                                     .updateInterval(2)
                                     .build("sword_golem"));
+
+    /** fix538: floor-2 Taurus kings (TaurusKings-01 GeckoLib
+     *  models, one shared TaurusFight, Formation.VANGUARD).
+     *  Hitboxes PROVISIONAL, torso only (weapons/horns stick
+     *  out, fix533/534 style): Asterios model ~11.1 high ->
+     *  3.2x9.5, Baran ~9.5 -> 3.0x8.0, Nato ~7.8 -> 2.6x6.5.
+     *  All fit the 15-high boss-room wall. */
+    public static final RegistryObject<EntityType<TaurusBossEntity>>
+            ASTERIOS = ENTITIES.register(
+                    "asterios", () ->
+                            EntityType.Builder.<TaurusBossEntity>of(
+                                            (type, level) ->
+                                                    new TaurusBossEntity(
+                                                            type, level,
+                                                            com.example.saomod.entity.taurus.TaurusFight.Unit.ASTERIOS,
+                                                            BossEntity.Kind.ASTERIOS),
+                                            MobCategory.MONSTER)
+                                    .sized(3.2F, 9.5F).fireImmune()
+                                    .clientTrackingRange(12)
+                                    .updateInterval(2)
+                                    .build("asterios"));
+    public static final RegistryObject<EntityType<TaurusBossEntity>>
+            NATO = ENTITIES.register(
+                    "nato", () ->
+                            EntityType.Builder.<TaurusBossEntity>of(
+                                            (type, level) ->
+                                                    new TaurusBossEntity(
+                                                            type, level,
+                                                            com.example.saomod.entity.taurus.TaurusFight.Unit.NATO,
+                                                            BossEntity.Kind.NATO),
+                                            MobCategory.MONSTER)
+                                    .sized(2.6F, 6.5F).fireImmune()
+                                    .clientTrackingRange(12)
+                                    .updateInterval(2)
+                                    .build("nato"));
+    public static final RegistryObject<EntityType<TaurusBossEntity>>
+            BARAN = ENTITIES.register(
+                    "baran", () ->
+                            EntityType.Builder.<TaurusBossEntity>of(
+                                            (type, level) ->
+                                                    new TaurusBossEntity(
+                                                            type, level,
+                                                            com.example.saomod.entity.taurus.TaurusFight.Unit.BARAN,
+                                                            BossEntity.Kind.BARAN),
+                                            MobCategory.MONSTER)
+                                    .sized(3.0F, 8.0F).fireImmune()
+                                    .clientTrackingRange(12)
+                                    .updateInterval(2)
+                                    .build("baran"));
+
+    /** fix538: SBC Trommel Zwei (SBCTrommelZwei-01 GeckoLib
+     *  model), GGO desert raid boss. Model ~25.6 wide x 14.1
+     *  high; hitbox 18.0x12.0 PROVISIONAL so the gun hitscan
+     *  AABB covers hull, lenses and the inner funnels (part
+     *  judgement then resolves inside TrommelFight.fire). */
+    public static final RegistryObject<EntityType<SbcTrommelZweiEntity>>
+            SBC_TROMMEL_ZWEI = ENTITIES.register(
+                    "sbc_trommel_zwei", () ->
+                            EntityType.Builder.<SbcTrommelZweiEntity>of(
+                                            SbcTrommelZweiEntity::new,
+                                            MobCategory.MONSTER)
+                                    .sized(18.0F, 12.0F).fireImmune()
+                                    .clientTrackingRange(16)
+                                    .updateInterval(2)
+                                    .build("sbc_trommel_zwei"));
 
     /** fix163: 中立MOB ヒースクリフ (リベレイター剣+盾, no natural
      *  spawn) / ユウキ (マクアフィテル, rare natural spawn in the
@@ -843,8 +938,32 @@ public class ModEntities {
         event.put(GLEAM_EYES.get(), BossEntity.attributes(450.0, 22.0, 0.32).build());
         event.put(NICHOLAS_RENEGADE.get(), BossEntity.attributes(350.0, 20.0, 0.3).build());
         event.put(KAGACHI_SAMURAI_LORD.get(), BossEntity.attributes(420.0, 22.0, 0.34).build());
-        event.put(ABYSSAL_HORROR.get(), BossEntity.attributes(700.0, 24.0, 0.24).build());
+        // fix538: HP 2400 = AbyssalHorrorFight.MAX_HP (ZIP
+        // PROVISIONAL; was 700). Attack attribute unused (clips
+        // judge), speed PROVISIONAL (host steering).
+        event.put(ABYSSAL_HORROR.get(), BossEntity.attributes(
+                com.example.saomod.entity.abyss.AbyssalHorrorFight.MAX_HP,
+                24.0, 0.24).build());
+        event.put(ABYSSAL_SHARD.get(),
+                net.minecraft.world.entity.Mob
+                        .createMobAttributes()
+                        .add(net.minecraft.world.entity.ai.attributes
+                                .Attributes.MAX_HEALTH, 1.0)
+                        .build());
         event.put(SWORD_GOLEM.get(), BossEntity.attributes(550.0, 24.0, 0.28).build());
+        // fix538: Taurus kings HP from TaurusKings-01 (PROVISIONAL
+        // ZIP values 1800/540/870); attack attribute unused (clips
+        // judge), speed PROVISIONAL. Aincrad summon minimum at
+        // floor 2 (208 HP) is lower, so these stand.
+        event.put(ASTERIOS.get(), BossEntity.attributes(1800.0, 24.0, 0.28).build());
+        event.put(NATO.get(), BossEntity.attributes(540.0, 16.0, 0.34).build());
+        event.put(BARAN.get(), BossEntity.attributes(870.0, 20.0, 0.30).build());
+        // fix538: HP 3200 = TrommelFight.HP (ZIP PROVISIONAL);
+        // attack attribute unused (clips judge), speed
+        // PROVISIONAL (host steering).
+        event.put(SBC_TROMMEL_ZWEI.get(), BossEntity.attributes(
+                com.example.saomod.entity.trommel.TrommelFight.HP,
+                24.0, 0.20).build());
         // fix381: ユウキは足が速く攻撃・HPが高い / ヒースクリフは
         // HP・防御・攻撃が高い (数値は仮)。心意でしか倒せないのは
         // SaoCharacterEntity.hurt 側。
@@ -1056,6 +1175,35 @@ public class ModEntities {
                                 entityType, level, spawnType, pos,
                                 random),
                 SpawnPlacementRegisterEvent.Operation.REPLACE);
+        // fix538: Taurus kings, summoned only (same gate).
+        for (var taurus : new RegistryObject<?>[]{ASTERIOS, NATO, BARAN}) {
+            @SuppressWarnings("unchecked")
+            RegistryObject<EntityType<TaurusBossEntity>> type =
+                    (RegistryObject<EntityType<TaurusBossEntity>>) taurus;
+            BossEntity.Kind kind = type == ASTERIOS
+                    ? BossEntity.Kind.ASTERIOS
+                    : type == NATO ? BossEntity.Kind.NATO
+                    : BossEntity.Kind.BARAN;
+            event.register(type.get(),
+                    SpawnPlacements.Type.ON_GROUND,
+                    Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                    (entityType, level, spawnType, pos, random) ->
+                            BossEntity.checkNaturalSpawn(kind,
+                                    entityType, level, spawnType, pos,
+                                    random),
+                    SpawnPlacementRegisterEvent.Operation.REPLACE);
+        }
+        // fix538: SBC Trommel Zwei -- GGO desert natural spawn
+        // is driven by GgoDimension, never biome modifiers.
+        event.register(SBC_TROMMEL_ZWEI.get(),
+                SpawnPlacements.Type.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                (entityType, level, spawnType, pos, random) ->
+                        BossEntity.checkNaturalSpawn(
+                                BossEntity.Kind.SBC_TROMMEL_ZWEI,
+                                entityType, level, spawnType, pos,
+                                random),
+                SpawnPlacementRegisterEvent.Operation.REPLACE);
         // fix163: ユウキ only (ヒースクリフ has no natural spawn).
         event.register(YUUKI.get(), SpawnPlacements.Type.ON_GROUND,
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
@@ -1077,14 +1225,16 @@ public class ModEntities {
     }
 
     private static void placement(SpawnPlacementRegisterEvent event,
-            RegistryObject<EntityType<BossEntity>> type, BossEntity.Kind kind,
+            RegistryObject<? extends EntityType<? extends BossEntity>> type,
+            BossEntity.Kind kind,
             SpawnPlacements.Type placementType) {
         placement(event, type, kind, placementType,
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES);
     }
 
     private static void placement(SpawnPlacementRegisterEvent event,
-            RegistryObject<EntityType<BossEntity>> type, BossEntity.Kind kind,
+            RegistryObject<? extends EntityType<? extends BossEntity>> type,
+            BossEntity.Kind kind,
             SpawnPlacements.Type placementType, Heightmap.Types heightmap) {
         event.register(type.get(), placementType, heightmap,
                 (entityType, level, spawnType, pos, random) ->

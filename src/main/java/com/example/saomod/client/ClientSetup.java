@@ -1444,11 +1444,25 @@ public class ClientSetup {
         // fix533: Kagachi-01 GeckoLib model.
         event.registerEntityRenderer(ModEntities.KAGACHI_SAMURAI_LORD.get(),
                 KagachiRenderer::new);
+        // fix538: AbyssalHorror-01 GeckoLib model + shards.
         event.registerEntityRenderer(ModEntities.ABYSSAL_HORROR.get(),
-                ctx -> new BossRenderer(ctx, BossEntity.Kind.ABYSSAL_HORROR));
+                AbyssalHorrorRenderer::new);
+        event.registerEntityRenderer(ModEntities.ABYSSAL_SHARD.get(),
+                AbyssalHorrorRenderer.ShardRenderer::new);
         // fix537: GoldenSwordGolem-01 GeckoLib model.
         event.registerEntityRenderer(ModEntities.SWORD_GOLEM.get(),
                 SwordGolemRenderer::new);
+        // fix538: TaurusKings-01 GeckoLib models (floor 2).
+        event.registerEntityRenderer(ModEntities.ASTERIOS.get(),
+                TaurusBossRenderer::new);
+        event.registerEntityRenderer(ModEntities.NATO.get(),
+                TaurusBossRenderer::new);
+        event.registerEntityRenderer(ModEntities.BARAN.get(),
+                TaurusBossRenderer::new);
+        // fix538: SBCTrommelZwei-01 GeckoLib model (GGO desert).
+        event.registerEntityRenderer(
+                ModEntities.SBC_TROMMEL_ZWEI.get(),
+                SbcTrommelZweiRenderer::new);
         // fix517: Radius-08 GeckoLib model (floor-100 boss),
         // its great tree, erupted branches, invisible parts.
         event.registerEntityRenderer(
