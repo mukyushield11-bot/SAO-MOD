@@ -1,6 +1,6 @@
 package com.example.saomod.entity.nerius;
 
-import static saomod.nerius.NeriusFight.*;
+import static com.example.saomod.entity.nerius.NeriusFight.*;
 
 // Each row holds model anchors sampled at 20 Hz in units of 1/256 block.
 final class NeriusPose {
