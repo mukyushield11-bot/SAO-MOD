@@ -218,3 +218,29 @@
 - 戦闘ZIP仕様・数値仮: HP2000、開戦時広範囲毒化（半径12、200tick周期/HP半分以下150）、slam18/rain毒だまり6箇所/sweep14/mist前方扇形のローテーション、後半slam/sweep交互高速化、1/8以上被弾で怯み（毒化中除く）、defeat76tick後実死亡。毒60tick・10tick更新
 - 当たり判定4.0x10.0仮（幹のみ）、速度0.18仮、スポーンエッグ・lang・renderer登録済み、プロトコル60-nerius1
 - テクスチャ1枚（nerius.png）は `~/workspace/your_files/sao-mod-fix539-nerius-textures.zip` で橋本アップロード待ち（上げるまで紫黒）。fix538テクスチャ6枚も未着弾（HEAD 6621da4時点）
+- fix539 push: コード c3b54c4＋geo/animation 4a035a6＋NeriusPose static import修正 e26551f（初回#760/#761はimport漏れで失敗、修正後Actions #762緑・saomod-jar有り https://github.com/mukyushield11-bot/SAO-MOD/actions/runs/50063966160）。実機未確認
+
+## fix540 4層ウィスゲー差し替え（2026-12-17 Muse実装、Claude上限中23:50リセット）
+- Wythege-01 GeckoLibモデル（2154キューブ/54ボーン/高さ約11.1/全長約20・2048テクスチャ）専用エンティティ化（entity `wythege`、Kind WYTHEGE、BossEntity継承）。4層 `bossTypeFor` 割当（部屋封鎖・階層開放有効）、カタログ仮置き水門の番人ネロは4層に出なくなる（カタログ残置）
+- 素材無改変: geo/animation/texture md5一致、戦闘ロジック WythegeFight/WythegePose/SaoWeaponBridge はパッケージ変更のみ
+- 戦闘ZIP仕様・数値仮: HP3000（6段×500、段割りで怯み）、レイピア/槍×1.5武器相性（攻撃者のメインハンド分類、銃・魔法等×1）、inflow水流9/wave13/tail16/surge間欠泉12/charge18ローテーション、defeat74tick後実死亡。突進はroot移動を終了/中断時にエンティティへ反映（README通り、突進中hitboxは開始位置に残る仮仕様）
+- 当たり判定4.5x9.0仮（胴体のみ、尾は判定外）、速度0.22仮、スポーンエッグ・lang・renderer登録済み、プロトコル61-wythege1
+- 6段ゲージのクライアント表示は未配線（見た目変更のためプレビュー承認待ち。現行HPバーは合計3000表示）
+- テクスチャ1枚（wythege.png）は `~/workspace/your_files/sao-mod-fix540-wythege-textures.zip` で橋本アップロード待ち（上げるまで紫黒）
+- 確認: ローカルJDK17＋Forge mapped jar＋GeckoLib 4.8.6 で src/main/java 全312ファイル javac エラー0、ZIP同梱Check.java OK。実機未確認
+
+## fix541 SBCトロンメル・ツヴァイ v04差し替え（2026-12-17 橋本指示「SBCはこっちに変更」）
+- SBCTrommelZwei-04 へ差し替え: geo（74ボーン/3014キューブ、sensor_head＋optic_slits/optic_charge表示灯追加）/animation（11クリップ・長さ不変、表示灯の青→赤→消灯はアニメ内）/texture 2048/TrommelPose（71点、頭部部位追加）を無改変コピー（md5一致、Poseはパッケージ変更のみ）。TrommelFightはv01とパッケージ以外同一のため既存維持
+- 戦闘仕様・数値（HP3200/ファンネル4基耐久60/レンズ6枚耐久120/火×1.25/後半50%）・GGO砂漠10%自然湧き（仮解釈のまま）・スポーンエッグは維持。プロトコル62-trommel04
+- テクスチャ1枚上書きは `~/workspace/your_files/sao-mod-fix541-trommel04-textures.zip` で橋本アップロード待ち（上げるまで旧v01テクスチャ表示）
+- 確認: 全312ファイルjavacエラー0、ZIP同梱Check.java PASS。実機未確認
+
+## fix542 5層フスクス差し替え（2026-12-17 Muse実装、橋本仕様: 青い床線→岩の手足出現／床から握り潰し・蹴り上げ／天井から捕獲・踏み潰し／額紋様は装飾のみ／弱点12か所移動・赤発光）
+- Fuscus-01 GeckoLibモデル（本体1516キューブ/47ボーン/高さ約18、手414・足254、床線156、2048＋512テクスチャ）専用エンティティ化（entity `fuscus`、Kind FUSCUS、BossEntity継承）。5層 `bossTypeFor` 割当（部屋封鎖・階層開放有効）、カタログ同名仮置きは5層に出なくなる（カタログ残置）
+- 子エンティティ: `fuscus_trap`（岩の手/足、出現地点・位相同期・弱点レイヤーweak_8〜11/unlit）、`fuscus_lines`（青い床線4本、静止）。本体弱点レイヤーweak_0〜7/unlitは独立コントローラー・補間0
+- 素材無改変: geo4/animation3/texture2 md5一致、戦闘ロジック FuscusFight/FuscusPose はパッケージ変更のみ。床線用に空の fuscus_lines.animation.json のみホスト側追加
+- 戦闘ZIP仕様・数値仮: HP2200、通常部位×0.35／弱点×2.5（額は通常倍率）、手圧壊36／足40、線4本（-9握り潰し/-3踏み潰し/+3捕獲/+9蹴り上げ）、接地横断・着地で発動、弱点は待機64tick毎移動・命中で次へ・罠露出中は罠側優先（命中後24tick本体優先）、defeat92tick後実死亡。拘束はGRAB/HOLDで地形衝突チェック付きテレポート、CRUSH/STAMP/KICKダメージ＋垂直インパルス
+- 本体は出現位置・向き固定（移動/ノックバックなし）。当たり判定仮: 本体16.0x17.0（両手弱点x±8.5を拾うため）、罠10.0x12.0（可視位相のみpickable）。スポーンエッグ・lang・renderer登録済み、プロトコル63-fuscus1
+- テクスチャ2枚（fuscus/fuscus_lines）は `~/workspace/your_files/sao-mod-fix542-fuscus-textures.zip` で橋本アップロード待ち（上げるまで紫黒）
+- 確認: ローカルJDK17＋Forge mapped jar＋GeckoLib 4.8.6 で src/main/java 全318ファイル javac エラー0、ZIP同梱Check.java PASS。実機未確認
+- 注意・仮仕様: awaken/shiftクリップは演出用として未配線／弱点の暗所発光レイヤーなし（派生テクスチャが要るため、赤紋様自体は素材内）／ボス部屋天井（想定18）に対し現行部屋は低く頭・天井罠が干渉する可能性／再読み込みで戦闘状態はリセット（HPはエンティティ側のみ保存）／命中点は弱点球へのレイ・飛翔体セグメント判定＋AABB入口点の近似

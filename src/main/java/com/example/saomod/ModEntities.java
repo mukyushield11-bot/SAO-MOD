@@ -29,6 +29,9 @@ import com.example.saomod.entity.HrimgarEntity;
 import com.example.saomod.entity.KagachiEntity;
 import com.example.saomod.entity.NeriusEntity;
 import com.example.saomod.entity.WythegeEntity;
+import com.example.saomod.entity.FuscusEntity;
+import com.example.saomod.entity.FuscusLinesEntity;
+import com.example.saomod.entity.FuscusTrapEntity;
 import com.example.saomod.entity.NicholasEntity;
 import com.example.saomod.entity.SwordGolemEntity;
 import com.example.saomod.entity.GleamEyesEntity;
@@ -482,6 +485,50 @@ public class ModEntities {
                                     .clientTrackingRange(12)
                                     .updateInterval(2)
                                     .build("wythege"));
+
+    /** fix542: Fuscus-01 GeckoLib model, floor-5 boss.
+     *  Dedicated entity (extends BossEntity). Model ~20 wide
+     *  x ~18 high, weak sites out to x +/-8.5 in front;
+     *  hitbox 16.0x17.0 PROVISIONAL so melee/projectile
+     *  picking covers the body and both hands. Stationary. */
+    public static final RegistryObject<EntityType<FuscusEntity>>
+            FUSCUS = ENTITIES.register(
+                    "fuscus", () ->
+                            EntityType.Builder.<FuscusEntity>of(
+                                            FuscusEntity::new,
+                                            MobCategory.MONSTER)
+                                    .sized(16.0F, 17.0F)
+                                    .clientTrackingRange(16)
+                                    .updateInterval(2)
+                                    .build("fuscus"));
+
+    /** fix542: Fuscus rock hand/foot trap (child entity).
+     *  Hitbox 10.0x12.0 PROVISIONAL, covering the weak sites
+     *  (up to ~4.8 in front of the trap base, ~10 high);
+     *  pickable only while the trap is visible. */
+    public static final RegistryObject<EntityType<FuscusTrapEntity>>
+            FUSCUS_TRAP = ENTITIES.register(
+                    "fuscus_trap", () ->
+                            EntityType.Builder.<FuscusTrapEntity>of(
+                                            FuscusTrapEntity::new,
+                                            MobCategory.MISC)
+                                    .sized(10.0F, 12.0F)
+                                    .clientTrackingRange(16)
+                                    .updateInterval(2)
+                                    .build("fuscus_trap"));
+
+    /** fix542: Fuscus blue floor lines (static child entity,
+     *  not pickable). */
+    public static final RegistryObject<EntityType<FuscusLinesEntity>>
+            FUSCUS_LINES = ENTITIES.register(
+                    "fuscus_lines", () ->
+                            EntityType.Builder.<FuscusLinesEntity>of(
+                                            FuscusLinesEntity::new,
+                                            MobCategory.MISC)
+                                    .sized(20.0F, 1.0F)
+                                    .clientTrackingRange(16)
+                                    .updateInterval(20)
+                                    .build("fuscus_lines"));
 
     /** fix163: 中立MOB ヒースクリフ (リベレイター剣+盾, no natural
      *  spawn) / ユウキ (マクアフィテル, rare natural spawn in the
@@ -1012,6 +1059,13 @@ public class ModEntities {
         event.put(WYTHEGE.get(), BossEntity.attributes(
                 com.example.saomod.entity.wythege.WythegeFight.MAX_HP,
                 18.0, 0.22).build());
+        // fix542: HP 2200 = FuscusFight.HP (ZIP PROVISIONAL);
+        // attack attribute unused (traps judge), speed unused
+        // (stationary). Aincrad summon minimum at floor 5
+        // (250 HP) is lower, so 2200 stands.
+        event.put(FUSCUS.get(), BossEntity.attributes(
+                com.example.saomod.entity.fuscus.FuscusFight.HP,
+                20.0, 0.0).build());
         // fix381: ユウキは足が速く攻撃・HPが高い / ヒースクリフは
         // HP・防御・攻撃が高い (数値は仮)。心意でしか倒せないのは
         // SaoCharacterEntity.hurt 側。
@@ -1269,6 +1323,16 @@ public class ModEntities {
                 (entityType, level, spawnType, pos, random) ->
                         BossEntity.checkNaturalSpawn(
                                 BossEntity.Kind.WYTHEGE,
+                                entityType, level, spawnType, pos,
+                                random),
+                SpawnPlacementRegisterEvent.Operation.REPLACE);
+        // fix542: floor-5 Fuscus, summoned only (same gate).
+        event.register(FUSCUS.get(),
+                SpawnPlacements.Type.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                (entityType, level, spawnType, pos, random) ->
+                        BossEntity.checkNaturalSpawn(
+                                BossEntity.Kind.FUSCUS,
                                 entityType, level, spawnType, pos,
                                 random),
                 SpawnPlacementRegisterEvent.Operation.REPLACE);

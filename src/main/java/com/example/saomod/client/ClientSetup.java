@@ -1469,6 +1469,14 @@ public class ClientSetup {
         // fix540: Wythege-01 GeckoLib model (floor 4).
         event.registerEntityRenderer(ModEntities.WYTHEGE.get(),
                 WythegeRenderer::new);
+        // fix542: Fuscus-01 GeckoLib models (floor 5 body,
+        // rock hand/foot traps, blue floor lines).
+        event.registerEntityRenderer(ModEntities.FUSCUS.get(),
+                FuscusRenderer::new);
+        event.registerEntityRenderer(ModEntities.FUSCUS_TRAP.get(),
+                FuscusRenderer.TrapRenderer::new);
+        event.registerEntityRenderer(ModEntities.FUSCUS_LINES.get(),
+                FuscusRenderer.LinesRenderer::new);
         // fix517: Radius-08 GeckoLib model (floor-100 boss),
         // its great tree, erupted branches, invisible parts.
         event.registerEntityRenderer(

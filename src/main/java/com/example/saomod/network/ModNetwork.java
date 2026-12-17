@@ -136,8 +136,10 @@ public class ModNetwork {
     // 61-wythege1.
     // fix541: SBC Trommel Zwei v04 model/pose swap;
     // 62-trommel04.
+    // fix542: Fuscus dedicated entity + trap/lines child
+    // entities with synced move/weak state; 63-fuscus1.
     private static final String PROTOCOL_VERSION =
-            "62-trommel04";
+            "63-fuscus1";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(SaoMod.MOD_ID, "main"),
             () -> PROTOCOL_VERSION,

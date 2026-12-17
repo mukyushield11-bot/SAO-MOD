@@ -72,7 +72,9 @@ public class BossEntity extends Monster {
         // fix539: floor-3 NeriusEntity (Nerius-02, GeckoLib).
         NERIUS,
         // fix540: floor-4 WythegeEntity (Wythege-01, GeckoLib).
-        WYTHEGE
+        WYTHEGE,
+        // fix542: floor-5 FuscusEntity (Fuscus-01, GeckoLib).
+        FUSCUS
     }
 
     /** Ticks the client attack pose plays for (specials and melee). */
@@ -208,7 +210,8 @@ public class BossEntity extends Monster {
             case ASTERIOS, NATO, BARAN, SBC_TROMMEL_ZWEI -> false;
             // fix539: floor-3 Nerius is a floor boss: summoned only.
             // fix540: floor-4 Wythege likewise.
-            case NERIUS, WYTHEGE -> false;
+            // fix542: floor-5 Fuscus likewise.
+            case NERIUS, WYTHEGE, FUSCUS -> false;
         };
     }
 
@@ -240,6 +243,7 @@ public class BossEntity extends Monster {
             case SBC_TROMMEL_ZWEI -> "sbc_trommel_zwei";
             case NERIUS -> NeriusEntity.ID;
             case WYTHEGE -> WythegeEntity.ID;
+            case FUSCUS -> FuscusEntity.ID;
         };
     }
 
@@ -546,7 +550,8 @@ public class BossEntity extends Monster {
             // fix539: Nerius is NeriusEntity (NeriusFight); it
             // overrides specialAttack, so this never runs.
             // fix540: Wythege likewise (WythegeFight).
-            case NERIUS, WYTHEGE -> { }
+            // fix542: Fuscus likewise (FuscusFight).
+            case NERIUS, WYTHEGE, FUSCUS -> { }
         }
     }
 
