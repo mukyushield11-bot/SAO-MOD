@@ -119,7 +119,7 @@ public class ModNetwork {
     // + hrimgar_frostfang_warlord (+ spawn eggs); one bump from
     // 51-illfang1, same jar for all.
     private static final String PROTOCOL_VERSION =
-            "52-gosilsa-hrimgar1";
+            "53-kodra1";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(SaoMod.MOD_ID, "main"),
             () -> PROTOCOL_VERSION,

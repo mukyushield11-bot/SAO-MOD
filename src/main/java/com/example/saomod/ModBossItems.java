@@ -43,6 +43,17 @@ public class ModBossItems {
     // fix529: floor-14 Hrimgar egg (test placement).
     public static final RegistryObject<Item> HRIMGAR_FROSTFANG_WARLORD_SPAWN_EGG =
             hrimgarEgg("hrimgar_frostfang_warlord_spawn_egg");
+    // fix531: Kodra test field MOB eggs (base + 4 elemental).
+    public static final RegistryObject<Item> KODRA_SPAWN_EGG =
+            kodraEgg("kodra_spawn_egg", ModEntities.KODRA, 0x6A6E72, 0x2E3138);
+    public static final RegistryObject<Item> KODRA_EMBER_SPAWN_EGG =
+            kodraEgg("kodra_ember_spawn_egg", ModEntities.KODRA_EMBER, 0x8A3A1A, 0xE86A20);
+    public static final RegistryObject<Item> KODRA_FROST_SPAWN_EGG =
+            kodraEgg("kodra_frost_spawn_egg", ModEntities.KODRA_FROST, 0xB8D8E8, 0x4A90C8);
+    public static final RegistryObject<Item> KODRA_MOSS_SPAWN_EGG =
+            kodraEgg("kodra_moss_spawn_egg", ModEntities.KODRA_MOSS, 0x4A6A34, 0x8AB85A);
+    public static final RegistryObject<Item> KODRA_STORM_SPAWN_EGG =
+            kodraEgg("kodra_storm_spawn_egg", ModEntities.KODRA_STORM, 0x3A3A5A, 0xE8D84A);
     // fix520: Radius floor-100 boss eggs (both summon the
     // Radius-08 model boss).
     public static final RegistryObject<Item> AN_INCARNATE_OF_THE_RADIUS_SPAWN_EGG =
@@ -380,6 +391,15 @@ public class ModBossItems {
         RegistryObject<Item> obj = ITEMS.register(id, () ->
                 new ForgeSpawnEggItem(ModEntities.HRIMGAR_FROSTFANG_WARLORD,
                         0xE8F4F8, 0x78C4E8, new Item.Properties()));
+        ALL.add(obj);
+        return obj;
+    }
+
+    private static RegistryObject<Item> kodraEgg(String id,
+            RegistryObject<EntityType<com.example.saomod.entity.KodraEntity>> type,
+            int bg, int spot) {
+        RegistryObject<Item> obj = ITEMS.register(id, () ->
+                new ForgeSpawnEggItem(type, bg, spot, new Item.Properties()));
         ALL.add(obj);
         return obj;
     }

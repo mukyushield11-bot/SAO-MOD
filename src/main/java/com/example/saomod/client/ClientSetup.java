@@ -1403,6 +1403,12 @@ public class ClientSetup {
         event.registerEntityRenderer(
                 ModEntities.HRIMGAR_FROSTFANG_WARLORD.get(),
                 HrimgarRenderer::new);
+        // fix531: Kodra x5 GeckoLib model (shared animation).
+        event.registerEntityRenderer(ModEntities.KODRA.get(), KodraRenderer::new);
+        event.registerEntityRenderer(ModEntities.KODRA_EMBER.get(), KodraRenderer::new);
+        event.registerEntityRenderer(ModEntities.KODRA_FROST.get(), KodraRenderer::new);
+        event.registerEntityRenderer(ModEntities.KODRA_MOSS.get(), KodraRenderer::new);
+        event.registerEntityRenderer(ModEntities.KODRA_STORM.get(), KodraRenderer::new);
         event.registerEntityRenderer(ModEntities.FATAL_SCYTHE.get(),
                 ctx -> new BossRenderer(ctx, BossEntity.Kind.FATAL_SCYTHE));
         // fix523: SkullReaper-01 GeckoLib model + invisible parts.

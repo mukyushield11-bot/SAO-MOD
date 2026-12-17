@@ -26,6 +26,8 @@ import com.example.saomod.entity.FrostWyrmPartEntity;
 import com.example.saomod.entity.IllfangEntity;
 import com.example.saomod.entity.GosilsaEntity;
 import com.example.saomod.entity.HrimgarEntity;
+import com.example.saomod.entity.KodraEntity;
+import com.example.saomod.entity.KodraVariant;
 import com.example.saomod.entity.RuinSentinelEntity;
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -132,6 +134,31 @@ public class ModEntities {
                                     .clientTrackingRange(12)
                                     .updateInterval(2)
                                     .build(HrimgarEntity.ID));
+    /** fix531: Kodra test field MOBs (business Codex asset,
+     *  unmodified): base + 4 elemental variants, shared entity /
+     *  animation, hostile ground AI (idle/walk/run/bite/tail/
+     *  breath). Hitbox 0.88x1.10 per pack spec. Test placement
+     *  via spawn eggs / summon; natural spawn not wired yet. */
+    public static final RegistryObject<EntityType<KodraEntity>> KODRA =
+            kodra(KodraVariant.NORMAL);
+    public static final RegistryObject<EntityType<KodraEntity>> KODRA_EMBER =
+            kodra(KodraVariant.EMBER);
+    public static final RegistryObject<EntityType<KodraEntity>> KODRA_FROST =
+            kodra(KodraVariant.FROST);
+    public static final RegistryObject<EntityType<KodraEntity>> KODRA_MOSS =
+            kodra(KodraVariant.MOSS);
+    public static final RegistryObject<EntityType<KodraEntity>> KODRA_STORM =
+            kodra(KodraVariant.STORM);
+    private static RegistryObject<EntityType<KodraEntity>> kodra(KodraVariant v) {
+        return ENTITIES.register(v.id, () ->
+                EntityType.Builder.<KodraEntity>of(
+                                (type, level) -> new KodraEntity(type, level, v),
+                                MobCategory.MONSTER)
+                        .sized(0.88F, 1.10F)
+                        .clientTrackingRange(8)
+                        .updateInterval(3)
+                        .build(v.id));
+    }
     public static final RegistryObject<EntityType<BossEntity>> FATAL_SCYTHE = register(
             "fatal_scythe", BossEntity.Kind.FATAL_SCYTHE, 3.4F, 10.2F);
     /** fix523: SkullReaper-01 GeckoLib model, floor-75 boss.
@@ -631,6 +658,12 @@ public class ModEntities {
         // minimum HP 376 / attack 11.9 is lower, values stand.
         event.put(HRIMGAR_FROSTFANG_WARLORD.get(),
                 HrimgarEntity.hrimgarAttributes().build());
+        // fix531: Kodra x5 (provisional pack values HP26/atk4).
+        event.put(KODRA.get(), KodraEntity.attributes().build());
+        event.put(KODRA_EMBER.get(), KodraEntity.attributes().build());
+        event.put(KODRA_FROST.get(), KodraEntity.attributes().build());
+        event.put(KODRA_MOSS.get(), KodraEntity.attributes().build());
+        event.put(KODRA_STORM.get(), KodraEntity.attributes().build());
         event.put(FATAL_SCYTHE.get(), BossEntity.attributes(600.0, 28.0, 0.28).build());
         event.put(SKULL_REAPER.get(), BossEntity.attributes(500.0, 26.0, 0.38).build());
         event.put(GLEAM_EYES.get(), BossEntity.attributes(450.0, 22.0, 0.32).build());
