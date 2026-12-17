@@ -528,7 +528,7 @@ public class GgoDimension {
     }
 
     /**
-     * fix538: SBC Trommel Zwei (SBCTrommelZwei-01), the GGO
+     * fix538: SBC Trommel Zwei (SBCTrommelZwei-04 (fix541, was -01)), the GGO
      * desert raid boss, natural spawn at 10%. The ZIP has no
      * spawn specification, so the interpretation is
      * PROVISIONAL: the same 10-second check as the desert

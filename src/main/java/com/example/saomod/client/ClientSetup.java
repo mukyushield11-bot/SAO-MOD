@@ -1459,7 +1459,7 @@ public class ClientSetup {
                 TaurusBossRenderer::new);
         event.registerEntityRenderer(ModEntities.BARAN.get(),
                 TaurusBossRenderer::new);
-        // fix538: SBCTrommelZwei-01 GeckoLib model (GGO desert).
+        // fix538: SBCTrommelZwei-04 (fix541, was -01) GeckoLib model (GGO desert).
         event.registerEntityRenderer(
                 ModEntities.SBC_TROMMEL_ZWEI.get(),
                 SbcTrommelZweiRenderer::new);

@@ -134,8 +134,10 @@ public class ModNetwork {
     // 60-nerius1.
     // fix540: Wythege dedicated entity with synced move state;
     // 61-wythege1.
+    // fix541: SBC Trommel Zwei v04 model/pose swap;
+    // 62-trommel04.
     private static final String PROTOCOL_VERSION =
-            "61-wythege1";
+            "62-trommel04";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(SaoMod.MOD_ID, "main"),
             () -> PROTOCOL_VERSION,

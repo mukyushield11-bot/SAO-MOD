@@ -10,7 +10,7 @@ import software.bernie.geckolib.model.GeoModel;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
 
 /**
- * fix538: SBC Trommel Zwei (SBCTrommelZwei-01 GeckoLib model).
+ * fix538: SBC Trommel Zwei (SBCTrommelZwei-04 (fix541, was -01) GeckoLib model).
  * Geo / animation / texture used byte-for-byte; no glow layer
  * (that would need a derived texture). Shot-down funnels and
  * broken lenses are hidden by bone (funnel_1..4 / lens_1..6,

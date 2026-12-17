@@ -65,7 +65,7 @@ public class BossEntity extends Monster {
         // fix538: floor-2 Taurus kings (TaurusKings-01, GeckoLib,
         // one shared TaurusFight in Formation.VANGUARD).
         ASTERIOS, NATO, BARAN,
-        // fix538: SBC Trommel Zwei (SBCTrommelZwei-01, GeckoLib),
+        // fix538: SBC Trommel Zwei (SBCTrommelZwei-04 (fix541, was -01), GeckoLib),
         // GGO desert raid boss, natural spawn handled by
         // GgoDimension (not a biome modifier).
         SBC_TROMMEL_ZWEI,

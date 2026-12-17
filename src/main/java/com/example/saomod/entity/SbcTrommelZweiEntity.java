@@ -43,7 +43,7 @@ import software.bernie.geckolib.core.object.PlayState;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 /**
- * fix538: SBC Trommel Zwei (SBCTrommelZwei-01 GeckoLib model,
+ * fix538: SBC Trommel Zwei (SBCTrommelZwei-04 (fix541, was -01) GeckoLib model,
  * byte-for-byte geo/animation/texture), GGO desert raid boss.
  * HP 3200, funnel durability 60 x4 (gun only), lens durability
  * 120 x6 (all broken = 100-tick down, x2 damage for 86 ticks),

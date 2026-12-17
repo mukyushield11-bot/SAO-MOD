@@ -436,7 +436,7 @@ public class ModEntities {
                                     .updateInterval(2)
                                     .build("baran"));
 
-    /** fix538: SBC Trommel Zwei (SBCTrommelZwei-01 GeckoLib
+    /** fix538: SBC Trommel Zwei (SBCTrommelZwei-04 (fix541, was -01) GeckoLib
      *  model), GGO desert raid boss. Model ~25.6 wide x 14.1
      *  high; hitbox 18.0x12.0 PROVISIONAL so the gun hitscan
      *  AABB covers hull, lenses and the inner funnels (part
