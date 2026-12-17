@@ -1481,6 +1481,10 @@ public class ClientSetup {
         event.registerEntityRenderer(
                 ModEntities.IRRATIONAL_CUBE.get(),
                 IrrationalCubeRenderer::new);
+        // fix544: EmberWyrm-02 GeckoLib model (floor 7).
+        event.registerEntityRenderer(
+                ModEntities.EMBER_WYRM.get(),
+                EmberWyrmRenderer::new);
         // fix517: Radius-08 GeckoLib model (floor-100 boss),
         // its great tree, erupted branches, invisible parts.
         event.registerEntityRenderer(

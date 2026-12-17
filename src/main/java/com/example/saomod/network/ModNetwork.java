@@ -140,8 +140,10 @@ public class ModNetwork {
     // entities with synced move/weak state; 63-fuscus1.
     // fix543: Irrational Cube dedicated entity + Sudoku door
     // packets + piece-pose sync; 64-cube1.
+    // fix544: floor-7 Agiela (EmberWyrm-02) dedicated entity
+    // with synced move state; 65-ember1.
     private static final String PROTOCOL_VERSION =
-            "64-cube1";
+            "65-ember1";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(SaoMod.MOD_ID, "main"),
             () -> PROTOCOL_VERSION,

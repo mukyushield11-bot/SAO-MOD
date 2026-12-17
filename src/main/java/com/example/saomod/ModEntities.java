@@ -33,6 +33,7 @@ import com.example.saomod.entity.FuscusEntity;
 import com.example.saomod.entity.FuscusLinesEntity;
 import com.example.saomod.entity.FuscusTrapEntity;
 import com.example.saomod.entity.IrrationalCubeEntity;
+import com.example.saomod.entity.EmberWyrmEntity;
 import com.example.saomod.entity.NicholasEntity;
 import com.example.saomod.entity.SwordGolemEntity;
 import com.example.saomod.entity.GleamEyesEntity;
@@ -547,6 +548,24 @@ public class ModEntities {
                                     .clientTrackingRange(16)
                                     .updateInterval(2)
                                     .build("irrational_cube"));
+
+    /** fix544: EmberWyrm-02 GeckoLib model, floor-7 boss
+     *  (Agiela the Igneous Wyrm). Dedicated entity (extends
+     *  BossEntity). Model 12.5 long, head top 5.0, wingspan
+     *  ~16.64; hitbox 6.0x5.5 PROVISIONAL body only (the ZIP
+     *  suggests split part hitboxes later; a single 16.64-wide
+     *  box would register hits on empty air). Fire-immune
+     *  (fire wyrm; breath/blast are its own attacks). */
+    public static final RegistryObject<EntityType<EmberWyrmEntity>>
+            EMBER_WYRM = ENTITIES.register(
+                    "ember_wyrm", () ->
+                            EntityType.Builder.<EmberWyrmEntity>of(
+                                            EmberWyrmEntity::new,
+                                            MobCategory.MONSTER)
+                                    .sized(6.0F, 5.5F).fireImmune()
+                                    .clientTrackingRange(16)
+                                    .updateInterval(2)
+                                    .build("ember_wyrm"));
 
     /** fix163: 中立MOB ヒースクリフ (リベレイター剣+盾, no natural
      *  spawn) / ユウキ (マクアフィテル, rare natural spawn in the
@@ -1089,6 +1108,12 @@ public class ModEntities {
         // damage gated by the door/rotation puzzle).
         event.put(IRRATIONAL_CUBE.get(), BossEntity.attributes(
                 2400.0, 20.0, 0.0).build());
+        // fix544: HP 2400 = EmberSettings.DEFAULT.maxHp()
+        // (3 bars x 800, ZIP PROVISIONAL); attack/speed unused
+        // (stationary rotation, clips judge).
+        event.put(EMBER_WYRM.get(), BossEntity.attributes(
+                com.example.saomod.entity.ember.EmberSettings
+                        .DEFAULT.maxHp(), 20.0, 0.0).build());
         // fix381: ユウキは足が速く攻撃・HPが高い / ヒースクリフは
         // HP・防御・攻撃が高い (数値は仮)。心意でしか倒せないのは
         // SaoCharacterEntity.hurt 側。
@@ -1366,6 +1391,16 @@ public class ModEntities {
                 (entityType, level, spawnType, pos, random) ->
                         BossEntity.checkNaturalSpawn(
                                 BossEntity.Kind.IRRATIONAL_CUBE,
+                                entityType, level, spawnType, pos,
+                                random),
+                SpawnPlacementRegisterEvent.Operation.REPLACE);
+        // fix544: floor-7 Agiela (Ember Wyrm), summoned only.
+        event.register(EMBER_WYRM.get(),
+                SpawnPlacements.Type.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                (entityType, level, spawnType, pos, random) ->
+                        BossEntity.checkNaturalSpawn(
+                                BossEntity.Kind.AGIELA,
                                 entityType, level, spawnType, pos,
                                 random),
                 SpawnPlacementRegisterEvent.Operation.REPLACE);

@@ -55,6 +55,8 @@ public class ModBossItems {
     public static final RegistryObject<Item> FUSCUS_SPAWN_EGG = egg("fuscus_spawn_egg", ModEntities.FUSCUS);
     // fix543: floor-6 Irrational Cube egg (test placement).
     public static final RegistryObject<Item> IRRATIONAL_CUBE_SPAWN_EGG = egg("irrational_cube_spawn_egg", ModEntities.IRRATIONAL_CUBE);
+    // fix544: floor-7 Agiela (Ember Wyrm) egg (test placement).
+    public static final RegistryObject<Item> EMBER_WYRM_SPAWN_EGG = egg("ember_wyrm_spawn_egg", ModEntities.EMBER_WYRM);
     // fix528: floor-71 Gosilsa egg (test placement).
     public static final RegistryObject<Item> GOSILSA_BULL_HEADED_TORMENTOR_SPAWN_EGG =
             gosilsaEgg("gosilsa_bull_headed_tormentor_spawn_egg");

@@ -11842,6 +11842,12 @@ public class Aincrad {
             // catalog entry stays, fix535 style). Also locks
             // the room.
             case 6 -> ModEntities.IRRATIONAL_CUBE;
+            // fix544: floor 7 = Agiela the Igneous Wyrm
+            // (EmberWyrm-02, entity ember_wyrm). Replaces the
+            // catalog kit boss 朧月の剣鬼シグレ for this floor
+            // (its catalog entry stays, fix535 style). Also
+            // locks the room.
+            case 7 -> ModEntities.EMBER_WYRM;
             case 10 -> ModEntities.KAGACHI_SAMURAI_LORD;
             case 35 -> ModEntities.NICHOLAS_RENEGADE;
             case 55 -> ModEntities.XRPHAN_WHITE_WYRM;

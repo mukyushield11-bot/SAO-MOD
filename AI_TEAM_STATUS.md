@@ -255,3 +255,12 @@
 - テクスチャはフスクス2枚と合わせて `~/workspace/your_files/sao-mod-fix542-543-fuscus-cube-textures.zip`（3枚）で橋本アップロード待ち（上げるまで紫黒）
 - 確認: ローカルJDK17＋Forge mapped jar＋GeckoLib 4.8.6 で src/main/java 全323ファイル javac エラー0、ZIP同梱Check.java PASS。実機未確認
 - 注意・仮仕様: 回転方向の判定は視線/速度接線の仮仕様（なぞり操作ではない）／扉・回転・HPの戦闘状態は再読み込みでリセット／NPCは実体なし（解読処理のみ、外見・会話なし）／暗所発光レイヤーなし
+
+## fix544 7層アギエラ（Ember Wyrm）差し替え（2026-12-18 Muse実装、EmberWyrm-02「第7層 紅蓮の火竜」）
+- EmberWyrm-02 GeckoLibモデル（3186キューブ/47ボーン/全長12.5・頭頂5.0・翼幅約16.64、2048テクスチャ）専用エンティティ化（entity `ember_wyrm`、Kind AGIELA、BossEntity継承、表示名 Agiela the Igneous Wyrm）。7層 `bossTypeFor` 割当（部屋封鎖・階層開放有効）、カタログ仮置き朧月の剣鬼シグレは7層に出なくなる（カタログ残置）
+- 素材無改変: geo/animation/texture md5一致、戦闘ロジック EmberFight/CastPoints/EmberSettings はパッケージ変更のみ。既定2倍速（GeckoLib再生倍率も2倍に同期）
+- 戦闘ZIP仕様・数値仮: HP2400（3ゲージ×800）、ローテーション咆哮→威圧の視線→火炎ブレス→ブレス。威圧の視線は正面±40度・水平14以内・視線が通るLv.20以下（SAOレベル=バニラ経験値レベル）を1秒スタン（スタン中攻撃拒否はEmberFight側、移動は強鈍化で接続）。ブレス7判定×8。初めて残り1ゲージ（HP800以下）で最終攻撃: HP最低1、離陸→火球→大爆発（参加者全員80、距離・遮蔽・レベル除外なし）→着地まで無敵、着地後撃破可能。撃破はdefeatクリップ＋緑/白破片パーティクル上昇（SAO Shatter無しのため近似）→実死亡
+- 本体は移動せず、待機中のみ対象へ向き直し・攻撃中向き固定。参加者は48以内（仮）、胸位置=足元+1.2をローカル座標変換、visible=視線。当たり判定6.0x5.5仮（胴体のみ単一、ZIP推奨の頭・胴・翼・尾分割は未実施）。スポーンエッグ・lang・renderer登録済み、プロトコル65-ember1
+- テクスチャ1枚は `~/workspace/your_files/sao-mod-fix544-ember-wyrm-textures.zip` で橋本アップロード待ち（上げるまで紫黒）
+- 確認: ローカルJDK17＋Forge mapped jar＋GeckoLib 4.8.6 で src/main/java 全328ファイル javac エラー0、ZIP同梱Check.java PASS（1倍/2倍/設定）。実機未確認
+- 注意・仮仕様: 3ゲージのクライアント表示未配線（合計HP表示、見た目変更はプレビュー承認待ち）／スタンの移動制限は強鈍化の近似／再読み込みで戦闘状態リセット（HPはエンティティ側のみ保存）／暗所発光レイヤーなし
