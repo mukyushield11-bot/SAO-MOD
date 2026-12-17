@@ -406,7 +406,7 @@ public class Aincrad {
     /** fix427: floors 1-20 radius 320, floors 21-100 radius 160
      *  (both double the pre-fix427 diameter). */
     static int radiusFor(int floor) {
-        return floor <= 20 ? RADIUS * 2 : RADIUS;
+        return R6Grid.floor(floor).r;
     }
 
     private static int scaleFor(int floor) {
@@ -711,12 +711,7 @@ public class Aincrad {
      */
     public static BlockPos arrivalGatePos(int floor) {
         floor = Math.max(1, Math.min(100, floor));
-        BlockPos c = center(floor);
-        if (mainTownFloor(floor)) {
-            return new BlockPos(c.getX(), SURFACE_Y + 1, c.getZ());
-        }
-        int[] gate = peripheralGateCenter(floor, c.getX(), c.getZ());
-        return new BlockPos(gate[0], SURFACE_Y + 1, gate[1]);
+        return R6Map.pos(floor,R6Grid.floor(floor).gate);
     }
 
     /**
@@ -779,75 +774,7 @@ public class Aincrad {
      */
     private static boolean isSafeZone(int floor, int cx, int cz,
                                       double x, double z) {
-        // fix307: the centre is safe only on floor 1 (main town);
-        // floors 2+ are safe at the peripheral gate / settlements.
-        if (mainTownFloor(floor)
-                && Math.hypot(x - cx, z - cz) < gateSafeRadius(floor)) {
-            return true;
-        }
-        for (int[] s : settlementCenters(floor, cx, cz)) {
-            if (Math.hypot(x - s[0], z - s[1])
-                    < SETTLEMENT_SAFE_RADIUS) {
-                return true;
-            }
-        }
-        // fix440: 35 ミーシェ main town (south rectangle) is
-        // 圏内; the 迷いの森 north of it is not.
-        if (floor == 35 && Math.abs(x - cx) <= 88
-                && z - cz >= 40 && z - cz <= 136) {
-            return true;
-        }
-        // fix438: アルゲード main town is 圏内.
-        if (floor == 50) {
-            int[] town = algadeCenter(cx, cz);
-            if (Math.hypot(x - town[0], z - town[1])
-                    <= ALGADE_R) {
-                return true;
-            }
-        }
-        // fix435: 思い出の丘 garden is 圏内.
-        if (floor == 47) {
-            int[] hill = featureCenter(floor, cx, cz);
-            if (Math.hypot(x - hill[0], z - hill[1]) <= 27) {
-                return true;
-            }
-        }
-        // fix437: リンダース main town is 圏内.
-        if (floor == 48) {
-            int[] town = lindarthCenter(cx, cz);
-            if (Math.hypot(x - town[0], z - town[1]) <= 28) {
-                return true;
-            }
-        }
-        // fix441: コラルの村 (main town around the gate) and
-        // the SW log house are 圏内.
-        if (floor == 22
-                && (Math.hypot(x - cx, z - (cz + 76)) <= 40
-                        || Math.hypot(x - (cx - 92), z - (cz + 92)) <= 24)) {
-            return true;
-        }
-        // fix436: 75 コリニア main town (forum / colosseum /
-        // streets south of the labyrinth) is 圏内.
-        if (floor == 75 && Math.abs(x - cx) <= 78
-                && z - cz >= -72 && z - cz <= 140) {
-            return true;
-        }
-        // fix519: floor 100's entrance route (antechamber,
-        // forecourt, great gate, transfer-gate plaza) is 圏内;
-        // the hall north of the antechamber is not.
-        if (floor == 100 && Math.abs(x - cx) <= 32
-                && z - cz >= 112 && z - cz <= 206) {
-            return true;
-        }
-        // fix257: within 20 blocks of a quadrant transfer gate
-        // is 圏内; everything else outside town is dungeon.
-        for (int[] gate : quadrantGateCenters(floor, cx, cz)) {
-            if (Math.hypot(x - gate[0], z - gate[1])
-                    <= QUADRANT_GATE_SAFE_RADIUS) {
-                return true;
-            }
-        }
-        return false;
+        return R6Grid.floor(floor).protectedArea(x-cx,z-cz);
     }
 
     /**
@@ -868,20 +795,7 @@ public class Aincrad {
                 entity.getX(), entity.getZ())) {
             return false;
         }
-        // fix432: on whole-dungeon floors the gate safe pocket
-        // sits inside the maze rectangle and still counts.
-        // fix434: wide-field floors have no maze rectangle.
-        if (wholeDungeonFloor(floor) || wideFieldFloor(floor)
-                || floor == 100) {
-            // fix436: floor 100 has no maze rectangle; only
-            // the gate antechamber pocket is safe.
-            return true;
-        }
-        DungeonGeom g = dungeonGeom(floor, c.getX(), c.getZ());
-        double x = entity.getX();
-        double z = entity.getZ();
-        return !(x >= g.x0() && x <= g.x0() + g.n() * DUNGEON_CELL
-                && z >= g.z0() && z <= g.z0() + g.n() * DUNGEON_CELL);
+        return entity.getY() >= SURFACE_Y - 8;
     }
 
     /** Last 圏内 warning per player (game time), anti-spam. */
@@ -933,16 +847,8 @@ public class Aincrad {
 
     /** Boss arena centre for a floor (dungeon quadrant, fix197). */
     private static int[] arenaCenter(int floor, int cx, int cz) {
-        // fix436: 紅玉宮's boss room is the whole floor, so
-        // the arena centre is the island centre.
-        if (floor == 100 || floor == 70) {
-            // fix510: floor 70's boss arena is the summit of
-            // the dragon-spiral template, island centre.
-            return new int[]{cx, cz};
-        }
-        int[] sign = QUADRANT_SIGNS[dungeonQuadrant(floor)];
-        int offset = ARENA_OFFSET * scaleFor(floor);
-        return new int[]{cx + sign[0] * offset, cz + sign[1] * offset};
+        int[] boss=R6Grid.floor(floor).boss;
+        return new int[]{cx+boss[0],cz+boss[2]};
     }
     /** Package-visible arena centre for AincradStructures. */
     static int[] arenaCenterFor(int floor, int cx, int cz) {
@@ -954,24 +860,7 @@ public class Aincrad {
     /** Fixed floor-name list (index 1-100). Edit here only. */
     static final String[] FLOOR_NAMES = new String[101];
     static {
-        String[] known = {
-            "1:はじまりの街", "2:ウルバス", "3:ズムフト", "4:ロービア",
-            "5:カルルイン", "6:スタキオン", "8:フリーベン", "10:千蛇城",
-            "11:タフト", "19:ラーベルグ", "20:ひだまりの森", "22:コラルの村",
-            "24:パナレーゼ", "27:ロンバール", "28:狼ヶ原", "35:ミーシェ",
-            "39:ノルフィレット", "47:フローリア", "48:リンダース",
-            "49:ミュージェン", "50:アルゲード", "55:グランザム",
-            "56:パニの村", "57:マーテン", "59:ダナク", "61:セルムブルグ",
-            "74:カームデット", "75:コリニア", "100:紅玉宮",
-        };
-        for (int i = 1; i <= 100; i++) {
-            FLOOR_NAMES[i] = "第" + i + "層";
-        }
-        for (String entry : known) {
-            int sep = entry.indexOf(':');
-            int floor = Integer.parseInt(entry.substring(0, sep));
-            FLOOR_NAMES[floor] = "第" + floor + "層 " + entry.substring(sep + 1);
-        }
+        for (int i=1;i<=100;i++) FLOOR_NAMES[i]="第"+i+"層 "+R6Grid.floor(i).name;
     }
 
     public static String floorName(int floor) {
@@ -979,12 +868,14 @@ public class Aincrad {
     }
 
     public static BlockPos center(int floor) {
-        int idx = Math.max(1, Math.min(100, floor)) - 1;
-        return new BlockPos((idx % 10) * SPACING, SURFACE_Y, (idx / 10) * SPACING);
+        R6Grid.Floor m=R6Grid.floor(Math.max(1,Math.min(100,floor)));
+        return new BlockPos(m.x(),SURFACE_Y,m.z());
     }
 
     /** Floor whose island contains (or is nearest to) a position. */
     public static int floorAt(BlockPos pos) {
+        int mapped=R6Grid.locate(pos.getX(),pos.getZ());
+        if (mapped>0) return mapped; // Outside R6, keep the old grid for return travel.
         int col = Math.max(0, Math.min(9,
                 Math.round(pos.getX() / (float) SPACING)));
         int row = Math.max(0, Math.min(9,
@@ -1078,10 +969,7 @@ public class Aincrad {
         if (floor < 1 || floor >= 100) {
             return null;
         }
-        BlockPos c = center(floor);
-        DungeonGeom g = dungeonGeom(floor, c.getX(), c.getZ());
-        return new BlockPos(g.ax() + g.signX() * 32, SURFACE_Y + 13,
-                g.az());
+        return R6Map.pos(floor,R6Grid.floor(floor).next);
     }
 
     public static boolean isAscensionGate(BlockPos pos) {
@@ -1124,29 +1012,11 @@ public class Aincrad {
         if (floor >= 100) {
             return;
         }
-        BlockPos c = center(floor);
-        DungeonGeom g = dungeonGeom(floor, c.getX(), c.getZ());
-        int x = g.ax() + g.signX() * 17;
-        for (int dz = -2; dz <= 2; dz++) {
-            for (int y = 1; y <= 6; y++) {
-                // fix495: open only the generated immortal
-                // wall; anything a player placed stays.
-                BlockPos pos = new BlockPos(x, SURFACE_Y + y,
-                        g.az() + dz);
-                if (com.example.saomod.ImmortalObject.isImmortal(
-                        level, pos, level.getBlockState(pos))) {
-                    set(level, x, SURFACE_Y + y, g.az() + dz,
-                            Blocks.AIR);
-                }
-            }
-        }
-        level.sendParticles(
-                net.minecraft.core.particles.ParticleTypes.END_ROD,
-                x + 0.5, SURFACE_Y + 2.5, g.az() + 0.5,
-                80, 0.6, 1.6, 1.6, 0.05);
-        level.playSound(null, x, SURFACE_Y + 2, g.az(),
-                net.minecraft.sounds.SoundEvents.END_PORTAL_SPAWN,
-                net.minecraft.sounds.SoundSource.BLOCKS, 0.7F, 1.2F);
+        BlockPos exit=ascensionGatePos(floor);
+        level.sendParticles(net.minecraft.core.particles.ParticleTypes.END_ROD,
+                exit.getX()+.5,exit.getY()+1.5,exit.getZ()+.5,80,.6,1.6,1.6,.05);
+        level.playSound(null,exit,net.minecraft.sounds.SoundEvents.END_PORTAL_SPAWN,
+                net.minecraft.sounds.SoundSource.BLOCKS,.7F,1.2F);
     }
 
     private static boolean doTeleportToFloor(ServerPlayer player, int floor) {
@@ -1156,30 +1026,25 @@ public class Aincrad {
                     "§cアインクラッド・ディメンションが見つからない"));
             return false;
         }
-        ensureFloor(level, floor);
-        markVisited(player, floor);
-        // fix307: arrive at the main-town gate on floor 1, at
-        // the one peripheral gate on floors 2-100 (south of the
-        // gate wall, facing it).
-        BlockPos gate = arrivalGatePos(floor);
-        if (floor == 100
-                && AincradStructures.isEntrancePlaced(level)) {
-            // fix519: arrive inside the entrance part's gate
-            // frame (0, y=2, +196 relative), facing the palace.
-            // Worlds generated before fix519 have no entrance
-            // and keep the old arrival south of the palace.
-            BlockPos c = center(floor);
-            player.teleportTo(level, c.getX() + 0.5,
-                    SURFACE_Y + 2.0, c.getZ() + 196.5,
-                    180.0F, 0.0F);
-        } else {
-            player.teleportTo(level, gate.getX() + 0.5,
-                    SURFACE_Y + 1.0, gate.getZ() + 4.5,
-                    180.0F, 0.0F);
+        if(level.getMinBuildHeight()>-104 || level.getMaxBuildHeight()<260) {
+            player.sendSystemMessage(Component.literal("§cR6用の高さ設定が反映されていません。転移を中止しました。"));
+            return false;
         }
-        player.sendSystemMessage(Component.literal(
-                "§b《アインクラッド》 " + floorName(floor)
-                        + " §7- " + floorThemeLabel(floor)));
+        ensureFloor(level, floor);
+        R6Grid.Floor map=R6Grid.floor(floor);
+        BlockPos spawn=R6Map.pos(floor,map.entry);
+        BlockPos gate=arrivalGatePos(floor);
+        if(!level.getBlockState(gate).is(ModBlocks.AINCRAD_GATE.get()) ||
+                !level.getBlockState(spawn).getCollisionShape(level,spawn).isEmpty() ||
+                !level.getBlockState(spawn.above()).getCollisionShape(level,spawn.above()).isEmpty() ||
+                level.getBlockState(spawn.below()).getCollisionShape(level,spawn.below()).isEmpty()){
+            player.sendSystemMessage(Component.literal("§cR6の到着地点を確認できないため、転移を中止しました。"));
+            return false;
+        }
+        markVisited(player, floor);
+        float yaw=floor==100?0.0F:floor==70?90.0F:180.0F;
+        player.teleportTo(level,spawn.getX()+.5,spawn.getY(),spawn.getZ()+.5,yaw,0);
+        player.sendSystemMessage(Component.literal("§b《アインクラッド》 "+floorName(floor)+" §7- "+map.theme));
         return true;
     }
 
@@ -1755,6 +1620,17 @@ public class Aincrad {
     }
 
     public static void ensureFloor(ServerLevel level, int floor) {
+        if(floor>=1 && floor<=100){
+            // R6 is generated by the surface pass only. Never run the old island builder here.
+            BlockPos gate=arrivalGatePos(floor);
+            level.getChunkAt(gate);
+            level.getChunkAt(R6Map.pos(floor,R6Grid.floor(floor).entry));
+            return;
+        }
+        throw new IllegalArgumentException("floor "+floor);
+    }
+    @Deprecated
+    private static void legacyIslandBuilder(ServerLevel level,int floor){
         BlockPos c = center(floor);
         int cx = c.getX();
         int cz = c.getZ();
@@ -11910,36 +11786,13 @@ public class Aincrad {
 
     private static boolean insideBossRoom(ServerPlayer player,
                                           int floor, boolean wide) {
-        BlockPos c = center(floor);
-        int[] arena = arenaCenter(floor, c.getX(), c.getZ());
-        double dx = player.getX() - (arena[0] + 0.5);
-        double dz = player.getZ() - (arena[1] + 0.5);
-        if (floor == 100) {
-            // fix436: inside 紅玉宮's hall = north of the
-            // transverse wall (the gate antechamber south of
-            // it never starts the fight).
-            return dz <= 112 && Math.hypot(dx, dz) <= 156
-                    && player.getY() >= SURFACE_Y - 4
-                    && player.getY() <= SURFACE_Y + 30;
-        }
-        if (floor == 70) {
-            // fix510: summit arena of the dragon-spiral
-            // template: radius 32 clear, floor at surface+140.
-            return Math.hypot(dx, dz) <= 32
-                    && player.getY() >= SURFACE_Y + 130
-                    && player.getY() <= SURFACE_Y + 165;
-        }
-        double radius = wide ? ARENA_R + 0.5 : BOSS_ROOM_RADIUS;
-        double yMax = wide ? SURFACE_Y + 20 : SURFACE_Y + 13;
-        return Math.hypot(dx, dz) <= radius
-                && player.getY() >= SURFACE_Y - 4
-                && player.getY() <= yMax;
+        return R6Map.nearRoom(player,floor,wide);
     }
 
     private static Mob aliveFloorBoss(ServerLevel level, int floor) {
         BlockPos c = center(floor);
         int[] arena = arenaCenter(floor, c.getX(), c.getZ());
-        BlockPos arenaPos = new BlockPos(arena[0], SURFACE_Y + 1, arena[1]);
+        BlockPos arenaPos=R6Map.pos(floor,R6Grid.floor(floor).boss);
         java.util.List<Mob> found = level.getEntitiesOfClass(Mob.class,
                 new AABB(arenaPos).inflate(floor == 100 ? 180 : 40),
                 e -> isFloorBossMob(e, floor));
@@ -11975,6 +11828,10 @@ public class Aincrad {
      */
     private static void sealBossRoom(ServerLevel level, int floor,
                                      boolean seal) {
+        if(floor>=1 && floor<=100){
+            R6Map.seal(level,floor,seal);
+            return;
+        }
         BlockPos c = center(floor);
         if (floor == 100) {
             // fix436/fix519: seal 紅玉宮's carved south-wall
@@ -12054,8 +11911,7 @@ public class Aincrad {
         // Asterios; other floors have a single boss as before).
         BlockPos c = center(floor);
         int[] arena = arenaCenter(floor, c.getX(), c.getZ());
-        BlockPos arenaPos = new BlockPos(arena[0], SURFACE_Y + 1,
-                arena[1]);
+        BlockPos arenaPos=R6Map.pos(floor,R6Grid.floor(floor).boss);
         for (Mob boss : level.getEntitiesOfClass(Mob.class,
                 new AABB(arenaPos).inflate(floor == 100 ? 180 : 40),
                 e -> isFloorBossMob(e, floor))) {
@@ -12156,9 +12012,7 @@ public class Aincrad {
         ServerLevel level = (ServerLevel) player.level();
         BlockPos c = center(floor);
         int[] arenaPos = arenaCenter(floor, c.getX(), c.getZ());
-        BlockPos arena = new BlockPos(arenaPos[0],
-                floor == 70 ? SURFACE_Y + 141 : SURFACE_Y + 1,
-                arenaPos[1]);
+        BlockPos arena=R6Map.pos(floor,R6Grid.floor(floor).boss);
         boolean alive = !level.getEntitiesOfClass(Mob.class,
                 new AABB(arena).inflate(floor == 100 ? 180 : 40),
                 e -> isFloorBossMob(e, floor)).isEmpty();
@@ -12234,19 +12088,7 @@ public class Aincrad {
         if (boss == null) {
             return false;
         }
-        if (floor == 1) {
-            // fix202: Illfang waits on the throne dais at the far
-            // end of the palace hall, facing the maze entrance.
-            int[] sign = QUADRANT_SIGNS[dungeonQuadrant(floor)];
-            float yaw = (float) Math.toDegrees(
-                    Math.atan2(sign[0], -sign[1]));
-            boss.moveTo(arena.getX() + sign[0] * 11 + 0.5,
-                    SURFACE_Y + 3.0, arena.getZ() + sign[1] * 11 + 0.5,
-                    yaw, 0.0F);
-        } else {
-            boss.moveTo(arena.getX() + 0.5, arena.getY(),
-                    arena.getZ() + 0.5, 0.0F, 0.0F);
-        }
+        boss.moveTo(arena.getX()+.5,arena.getY(),arena.getZ()+.5,0.0F,0.0F);
         // fix427: if the boss hitbox clips a pillar/dais prop,
         // nudge it to the nearest clear spot in the room.
         if (!mobFits(level, boss)) {
@@ -12299,8 +12141,7 @@ public class Aincrad {
     private static final long WHITE_WYRM_TIMER_TICKS = 6000L;
     /** 白竜の排泄物ブロック spots inside the nest (dx, dz, dy). */
     private static final int[][] WHITE_WYRM_DUNG_SPOTS = {
-        {-4, -3, 1}, {-4, -3, 2}, {-2, 4, 1}, {3, -4, 1},
-        {5, 2, 1}, {0, -6, 1}, {-6, 1, 1}, {2, 6, 1}};
+        {-6,-6,11}};
 
     /**
      * Nest centre offset from the island centre: on the south
@@ -12309,7 +12150,7 @@ public class Aincrad {
      * field ground and its rim (radius 13) stays on the island.
      */
     private static int[] whiteWyrmNestCenter(int cx, int cz) {
-        return new int[]{cx - 116, cz + 16};
+        return new int[]{cx-209,cz-189};
     }
 
     /**
@@ -12414,16 +12255,9 @@ public class Aincrad {
         BlockPos c = center(floor);
         int[] nest = whiteWyrmNestCenter(c.getX(), c.getZ());
         if (!data.hasWhiteWyrmNest()) {
-            if (data.isGenerated(floor)) {
-                return; // fix495: never build onto a generated floor
-            }
-            buildWhiteWyrmNest(level, c.getX(), c.getZ());
+            // The R6 nest is already in the voxel layer.
             data.markWhiteWyrmNest();
-            // -1 = never spawned yet: spawn on the first near check.
             data.setWhiteWyrmRespawnAt(-1L);
-            SaoMod.LOGGER.info(
-                    "Aincrad floor 55 ice dragon nest built at {},{}"
-                            + " (fix332)", nest[0], nest[1]);
         }
         boolean playerNear = false;
         for (ServerPlayer player : level.players()) {
@@ -12492,7 +12326,7 @@ public class Aincrad {
             return;
         }
         // Hover over the bowl, facing the east entrance.
-        wyrm.moveTo(nest[0] + 0.5, SURFACE_Y + 3.0, nest[1] + 0.5,
+        wyrm.moveTo(nest[0] + 0.5, R6Grid.Y0 + 23.0, nest[1] + 0.5,
                 -90.0F, 0.0F);
         // Same scaling as the boss-room floor boss.
         var health = wyrm.getAttribute(Attributes.MAX_HEALTH);
@@ -12564,9 +12398,8 @@ public class Aincrad {
                     player.getPersistentData().putInt(TAG_CLEARED, floor);
                 }
                 player.sendSystemMessage(Component.literal(
-                        "§6" + floorName(floor) + " 攻略！ ボス部屋の奥の道が開いた。"
-                                + "階段を上って" + displayFloorName(player, floor + 1)
-                                + "の転移門をアクティベートしよう"));
+                        + " 攻略！ ボス部屋の奥の転移門で"
+                        + displayFloorName(player, floor + 1) + "を解放しよう"));
             }
         }
     }
@@ -12925,28 +12758,11 @@ public class Aincrad {
             }
             int tickFloor = floorAt(player.blockPosition());
             ServerLevel tickLevel = (ServerLevel) player.level();
-            // fix495: no entrance repair, no peripheral-gate
-            // retrofit, no memory-hill build on a generated
-            // floor -- generated terrain/builds are frozen.
-            // fix332: floor-55 ゼーファン guaranteed spawn /
-            // dung refill (air spots only) still run; the nest
-            // itself is only built during first generation.
-            ensureWhiteWyrmNest(tickLevel, tickFloor,
-                    AincradFloorData.get(tickLevel));
-            // fix435: stele touch check (entity/item only).
-            checkMemoryHillTouch(player);
-            // fix440: giant-fir ニコラス fixed spawn +
-            // 迷いの森 connection shuffle (1 minute in an area).
-            ensureNicholasFir(tickLevel, tickFloor,
-                    AincradFloorData.get(tickLevel));
-            checkWanderingForest(player);
-            // fix220: the transfer-gate safe zone is guarded every
-            // second; dungeon-field spawning stays every 3 seconds.
+            if (R6Grid.locate(player.getBlockX(),player.getBlockZ())<1) continue;
+            if(tickFloor==55)ensureWhiteWyrmNest(tickLevel,tickFloor,AincradFloorData.get(tickLevel));
             guardGateSafeZone(player);
-            checkTrapRooms(player);
-            // fix398: boss fight starts on entering the boss room.
             checkBossRoomEntry(player);
-            if (tickCounter % 60 == 0) {
+            if (tickFloor!=100 && tickCounter % 60 == 0) {
                 spawnFloorMobs(player);
             }
         }
@@ -13072,13 +12888,10 @@ public class Aincrad {
         // fix307: guard the centre gate on floor 1 plus its
         // quadrant gates; floors 2+ guard only the one
         // peripheral gate (20-block safe circle).
-        List<int[]> gates = new ArrayList<>();
-        if (mainTownFloor(floor)) {
-            gates.add(new int[]{c.getX(), c.getZ()});
-        }
-        gates.addAll(quadrantGateCenters(floor, c.getX(), c.getZ()));
-        int safe = Math.max(gateSafeRadius(floor),
-                QUADRANT_GATE_SAFE_RADIUS);
+        BlockPos gateCenter=arrivalGatePos(floor);
+        List<int[]> gates=List.of(new int[]{gateCenter.getX(),gateCenter.getZ()});
+        int safe=Math.max(16,R6Grid.floor(floor).safe.length==0?16:Math.max(
+                R6Grid.floor(floor).safe[2],R6Grid.floor(floor).safe[3]));
         for (int[] gate : gates) {
             for (Mob mob : level.getEntitiesOfClass(Mob.class,
                     new AABB(gate[0] - safe - 16, SURFACE_Y - 8,
@@ -13133,12 +12946,7 @@ public class Aincrad {
         // fix200: themed mobs also haunt the dungeon maze itself
         // (stronghold-style), a little stronger than field mobs.
         // Not while the player is in the boss room.
-        if (spawnDungeonMob(level, player, floor, c, random)) {
-            return;
-        }
-        if (wholeDungeonFloor(floor)) {
-            return; // fix432: no field outside the maze
-        }
+        if(floor==100) return;
         if (!configFor(floor).fieldMonsters()) {
             return; // e.g. floor 22: no field monsters
         }
@@ -13157,10 +12965,7 @@ public class Aincrad {
             // settlements) and outside the boss room. The maze
             // quadrant is handled by spawnDungeonMob above.
             if (isSafeZone(floor, c.getX(), c.getZ(), x, z)
-                    || fromCenter > radiusFor(floor) - 3 || fromArena < ARENA_R + 5
-                    || (!wideFieldFloor(floor)
-                            && quadrantOf(x - c.getX(), z - c.getZ())
-                                    == dungeonQuadrant(floor))) {
+                    || fromCenter > radiusFor(floor)-3 || fromArena < R6Grid.floor(floor).radius+5) {
                 continue;
             }
             // Villages beyond the fixed settlements (outer
@@ -13173,8 +12978,9 @@ public class Aincrad {
             }
             // fix434: spawn on the terrain surface (mountain /
             // jungle floor), never buried inside the relief.
-            int gy = wideFieldFloor(floor) ? groundY(level, x, z)
-                    : SURFACE_Y + 1;
+            if(!level.hasChunkAt(new BlockPos(x,SURFACE_Y,z)))continue;
+            int gy=level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,x,z);
+            if(gy<=R6Grid.Y0) continue;
             if (gy < 0) {
                 continue;
             }

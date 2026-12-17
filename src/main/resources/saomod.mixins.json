@@ -7,7 +7,8 @@
   "mixins": [
     "OverworldBiomeBuilderMixin",
     "SlotMixin",
-    "FurnaceXpMixin"
+    "FurnaceXpMixin",
+    "R6SurfaceMixin"
   ],
   "client": [
     "GunItemRendererMixin"
