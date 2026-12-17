@@ -113,8 +113,10 @@ public class ModNetwork {
     // fix511: OpenDiveSelectPacket + DiveSelectPacket appended
     // last (アミュスフィア / メディキュボイド dive select);
     // protocol bumped, same jar for all.
+    // fix521: DiveTransitionPacket appended last (dimension
+    // change screen transition, UW excluded); protocol bumped.
     private static final String PROTOCOL_VERSION =
-            "48-uw1";
+            "49-divefx1";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(SaoMod.MOD_ID, "main"),
             () -> PROTOCOL_VERSION,
@@ -370,6 +372,43 @@ public class ModNetwork {
                 OpenTabooPacket::decode,
                 OpenTabooPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        // fix521: dimension-change transition (server -> the
+        // travelling player, sent just before the travel).
+        CHANNEL.registerMessage(nextId++,
+                DiveTransitionPacket.class,
+                DiveTransitionPacket::encode,
+                DiveTransitionPacket::decode,
+                DiveTransitionPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+    }
+
+    /** fix521: server -> client, start the dive transition
+     *  overlay (client/DiveTransitionFx). No payload. Sent by
+     *  fx.DiveTransition on EntityTravelToDimensionEvent for
+     *  every dimension switch except to/from the Underworld. */
+    public static class DiveTransitionPacket {
+        public DiveTransitionPacket() {}
+
+        public static void encode(DiveTransitionPacket packet,
+                                  FriendlyByteBuf buf) {}
+
+        public static DiveTransitionPacket decode(
+                FriendlyByteBuf buf) {
+            return new DiveTransitionPacket();
+        }
+
+        public static void handle(DiveTransitionPacket packet,
+                Supplier<NetworkEvent.Context> ctxSupplier) {
+            NetworkEvent.Context ctx = ctxSupplier.get();
+            // Client-only class via ClientPacketHandlers, same
+            // pattern as OpenRaceSelectPacket (fix164).
+            ctx.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(
+                    Dist.CLIENT,
+                    () -> com.example.saomod.client
+                            .ClientPacketHandlers
+                            ::startDiveTransition));
+            ctx.setPacketHandled(true);
+        }
     }
 
     /** fix512: server -> client, open the Taboo white-face window. */

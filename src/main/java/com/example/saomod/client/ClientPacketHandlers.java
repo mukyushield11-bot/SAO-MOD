@@ -81,6 +81,11 @@ public final class ClientPacketHandlers {
         HpHud.setMembers(members);
     }
 
+    /** fix521: dimension-change dive transition overlay. */
+    public static void startDiveTransition() {
+        DiveTransitionFx.start();
+    }
+
     /** fix182: skill-tree state for the ステイシアの窓 SKILL page. */
     public static void applySkillSync(String learnedCsv, String[] sets,
                                       int[] progress, boolean[] uniques,
