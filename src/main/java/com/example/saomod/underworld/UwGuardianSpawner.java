@@ -54,7 +54,9 @@ public final class UwGuardianSpawner {
     private static final double PLAYER_RANGE = 64.0;
     private static final double TETHER = 40.0;
 
-    private record Lair(String key, RegistryObject<EntityType<BossEntity>> type,
+    // fix537: wildcard type so the dedicated SwordGolemEntity fits.
+    private record Lair(String key,
+                        RegistryObject<? extends EntityType<? extends BossEntity>> type,
                         BossEntity.Kind kind, int x, int z, int yOffset) {}
 
     private static final List<Lair> LAIRS = List.of(

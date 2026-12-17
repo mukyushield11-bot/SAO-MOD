@@ -125,8 +125,10 @@ public class ModNetwork {
     // fix535: Dorzel the Chaos Drake (floor 91) + fire pillar /
     // hitbox part entity types; 56-dorzel1.
     // fix536: leopard entity types x8; 57-leopard1.
+    // fix537: Nicholas / Sword Golem dedicated GeckoLib entities
+    // with synced move state; 58-nicholas-golem1.
     private static final String PROTOCOL_VERSION =
-            "57-leopard1";
+            "58-nicholas-golem1";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(SaoMod.MOD_ID, "main"),
             () -> PROTOCOL_VERSION,

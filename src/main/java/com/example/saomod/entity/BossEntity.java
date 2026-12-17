@@ -170,10 +170,15 @@ public class BossEntity extends Monster {
             case ILLFANG, KAGACHI -> level.canSeeSky(pos);
             case GLEAM_EYES -> pos.getY() >= 70 && level.canSeeSky(pos);
             // 背教者ニコラス: only while it is actually snowing here.
-            case NICHOLAS -> level.canSeeSky(pos)
-                    && level.getLevel().isRaining()
-                    && level.getBiome(pos).value().getPrecipitationAt(pos)
-                            == Biome.Precipitation.SNOW;
+            // fix537: via WinterNicholas-01's canSpawn (precipitating,
+            // snow at this spot, open sky) -- same rule as before.
+            case NICHOLAS -> com.example.saomod.entity.nicholas
+                    .WinterNicholasFight.canSpawn(
+                            level.getLevel().isRaining(),
+                            level.getBiome(pos).value()
+                                    .getPrecipitationAt(pos)
+                                    == Biome.Precipitation.SNOW,
+                            level.canSeeSky(pos));
             // Cave bosses: underground only.
             case FATAL_SCYTHE -> pos.getY() < 20 && !level.canSeeSky(pos);
             case SKULL_REAPER -> pos.getY() < 40 && !level.canSeeSky(pos);
@@ -246,14 +251,21 @@ public class BossEntity extends Monster {
         return super.canAttack(target);
     }
 
-    @Override
-    public boolean hurt(DamageSource source, float amount) {
-        if (isAlliedSummon() && source.getEntity() != null
+    /** 友好MOB: 所有者と同所有者の味方召喚からは無傷 (fix537:
+     *  shared so dedicated entities can skip their fight-logic
+     *  damage hooks for hits that are refused here anyway). */
+    protected boolean isAllyImmuneTo(DamageSource source) {
+        return isAlliedSummon() && source.getEntity() != null
                 && (source.getEntity().getUUID().equals(allyOwner())
                         || (source.getEntity() instanceof BossEntity b
                                 && b.isAlliedSummon()
                                 && allyOwner() != null
-                                && allyOwner().equals(b.allyOwner())))) {
+                                && allyOwner().equals(b.allyOwner())));
+    }
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        if (isAllyImmuneTo(source)) {
             return false; // 友好MOB: 所有者と同所有者の味方召喚からは無傷
         }
         // Sword Golem revives once at half health (canon regeneration).
@@ -482,10 +494,10 @@ public class BossEntity extends Monster {
             // GeckoLib model + GleamEyesFight judgement); it
             // overrides specialAttack, so this never runs.
             case GLEAM_EYES -> { }
-            case NICHOLAS -> { // axe shockwave
-                areaEffect(this, 6.0, 16.0F, MobEffects.MOVEMENT_SLOWDOWN, 40, 1);
-                particles(ParticleTypes.SNOWFLAKE, this.position(), 40);
-            }
+            // fix537: Nicholas is NicholasEntity (WinterNicholas-01
+            // GeckoLib model + WinterNicholasFight judgement); it
+            // overrides specialAttack, so this never runs.
+            case NICHOLAS -> { }
             // fix533: Kagachi is KagachiEntity (dedicated
             // GeckoLib model + KagachiFight blade judgement);
             // it overrides specialAttack, so this never runs.
@@ -501,12 +513,10 @@ public class BossEntity extends Monster {
             // fix535: Dorzel is DorzelEntity (ChaosDrakeFight);
             // it overrides specialAttack, so this never runs.
             case DORZEL -> { }
-            case SWORD_GOLEM -> { // spinning slash all around
-                areaEffect(this, 8.0, 18.0F, null, 0, 0);
-                particles(ParticleTypes.ELECTRIC_SPARK, this.position(), 50);
-                level.playSound(null, this.blockPosition(), SoundEvents.ANVIL_LAND,
-                        SoundSource.HOSTILE, 0.8F, 1.4F);
-            }
+            // fix537: Sword Golem is SwordGolemEntity (GoldenSword
+            // Golem-01 GeckoLib model + GoldenSwordGolemFight);
+            // it overrides specialAttack, so this never runs.
+            case SWORD_GOLEM -> { }
         }
     }
 

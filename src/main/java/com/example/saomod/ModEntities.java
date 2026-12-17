@@ -27,6 +27,8 @@ import com.example.saomod.entity.IllfangEntity;
 import com.example.saomod.entity.GosilsaEntity;
 import com.example.saomod.entity.HrimgarEntity;
 import com.example.saomod.entity.KagachiEntity;
+import com.example.saomod.entity.NicholasEntity;
+import com.example.saomod.entity.SwordGolemEntity;
 import com.example.saomod.entity.GleamEyesEntity;
 import com.example.saomod.entity.FatalScytheEntity;
 import com.example.saomod.entity.DorzelEntity;
@@ -299,8 +301,25 @@ public class ModEntities {
                                     .clientTrackingRange(12)
                                     .updateInterval(2)
                                     .build("gleam_eyes"));
-    public static final RegistryObject<EntityType<BossEntity>> NICHOLAS_RENEGADE = register(
-            "nicholas_renegade", BossEntity.Kind.NICHOLAS, 2.3F, 5.5F);
+    /** fix537: WinterNicholas-01 GeckoLib model, floor-35 boss /
+     *  giant-fir event / snowfall spawn. Dedicated entity (extends
+     *  BossEntity, so stats/drops/progression are unchanged).
+     *  Model ~8.1 wide x 12.3 high; hitbox 2.8x10.5 (PROVISIONAL)
+     *  covers the torso/legs only (arms and the hat tip stick out,
+     *  as fix533/534). Width 2.8 keeps the fir-event spawn point
+     *  (fir +0.5, +9.5) clear of the clearing's cobblestone ring
+     *  at r~11 (mobFits); 10.5 high fits the 15-high boss-room
+     *  wall / 30-high fir clearing. Was 2.3x5.5. */
+    public static final RegistryObject<EntityType<NicholasEntity>>
+            NICHOLAS_RENEGADE = ENTITIES.register(
+                    "nicholas_renegade", () ->
+                            EntityType.Builder.<NicholasEntity>of(
+                                            NicholasEntity::new,
+                                            MobCategory.MONSTER)
+                                    .sized(2.8F, 10.5F).fireImmune()
+                                    .clientTrackingRange(12)
+                                    .updateInterval(2)
+                                    .build("nicholas_renegade"));
     /** fix533: Kagachi-01 GeckoLib model, floor-10 boss.
      *  Dedicated entity (extends BossEntity, so stats/drops/
      *  progression are unchanged); hitbox 2.4x8.0 under the
@@ -317,8 +336,24 @@ public class ModEntities {
                                     .build("kagachi_samurai_lord"));
     public static final RegistryObject<EntityType<BossEntity>> ABYSSAL_HORROR = register(
             "abyssal_horror", BossEntity.Kind.ABYSSAL_HORROR, 7.0F, 7.5F);
-    public static final RegistryObject<EntityType<BossEntity>> SWORD_GOLEM = register(
-            "sword_golem", BossEntity.Kind.SWORD_GOLEM, 3.8F, 9.0F);
+    /** fix537: GoldenSwordGolem-01 GeckoLib model (UW lair
+     *  guardian / Silvary ally / crystal). Dedicated entity
+     *  (extends BossEntity: stats, revive, drops, ally rules
+     *  unchanged). Model ~13.3 wide x 12.4 high; hitbox 4.0x10.5
+     *  (PROVISIONAL) is the central sword torso and leg stance --
+     *  the curved blade arms reach well beyond it (fix533/534
+     *  style). Kept under ~10.5 so it still passes low UW terrain
+     *  and summons near the player. Was 3.8x9.0. */
+    public static final RegistryObject<EntityType<SwordGolemEntity>>
+            SWORD_GOLEM = ENTITIES.register(
+                    "sword_golem", () ->
+                            EntityType.Builder.<SwordGolemEntity>of(
+                                            SwordGolemEntity::new,
+                                            MobCategory.MONSTER)
+                                    .sized(4.0F, 10.5F).fireImmune()
+                                    .clientTrackingRange(12)
+                                    .updateInterval(2)
+                                    .build("sword_golem"));
 
     /** fix163: 中立MOB ヒースクリフ (リベレイター剣+盾, no natural
      *  spawn) / ユウキ (マクアフィテル, rare natural spawn in the
@@ -986,8 +1021,16 @@ public class ModEntities {
                                 entityType, level, spawnType, pos,
                                 random),
                 SpawnPlacementRegisterEvent.Operation.REPLACE);
-        placement(event, NICHOLAS_RENEGADE, BossEntity.Kind.NICHOLAS,
-                SpawnPlacements.Type.ON_GROUND);
+        // fix537: dedicated NicholasEntity type (same gate).
+        event.register(NICHOLAS_RENEGADE.get(),
+                SpawnPlacements.Type.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                (entityType, level, spawnType, pos, random) ->
+                        BossEntity.checkNaturalSpawn(
+                                BossEntity.Kind.NICHOLAS,
+                                entityType, level, spawnType, pos,
+                                random),
+                SpawnPlacementRegisterEvent.Operation.REPLACE);
         event.register(KAGACHI_SAMURAI_LORD.get(),
                 SpawnPlacements.Type.ON_GROUND,
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
@@ -1003,8 +1046,16 @@ public class ModEntities {
         // gate could never pass. Ocean floor puts it underwater.
         placement(event, ABYSSAL_HORROR, BossEntity.Kind.ABYSSAL_HORROR,
                 SpawnPlacements.Type.IN_WATER, Heightmap.Types.OCEAN_FLOOR);
-        placement(event, SWORD_GOLEM, BossEntity.Kind.SWORD_GOLEM,
-                SpawnPlacements.Type.ON_GROUND);
+        // fix537: dedicated SwordGolemEntity type (same gate).
+        event.register(SWORD_GOLEM.get(),
+                SpawnPlacements.Type.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                (entityType, level, spawnType, pos, random) ->
+                        BossEntity.checkNaturalSpawn(
+                                BossEntity.Kind.SWORD_GOLEM,
+                                entityType, level, spawnType, pos,
+                                random),
+                SpawnPlacementRegisterEvent.Operation.REPLACE);
         // fix163: ユウキ only (ヒースクリフ has no natural spawn).
         event.register(YUUKI.get(), SpawnPlacements.Type.ON_GROUND,
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,

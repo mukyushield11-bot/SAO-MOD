@@ -521,8 +521,10 @@ public class ModBossItems {
         return obj;
     }
 
+    // fix537: widened so dedicated BossEntity subtypes
+    // (NicholasEntity / SwordGolemEntity) use the same helpers.
     private static RegistryObject<Item> egg(String id,
-            RegistryObject<EntityType<BossEntity>> type) {
+            RegistryObject<? extends EntityType<? extends BossEntity>> type) {
         RegistryObject<Item> obj = ITEMS.register(id, () -> new ForgeSpawnEggItem(
                 type, 0x333333, 0xCC2222, new Item.Properties()));
         ALL.add(obj);
@@ -536,7 +538,7 @@ public class ModBossItems {
     }
 
     private static RegistryObject<Item> summonCrystal(String id,
-            RegistryObject<EntityType<BossEntity>> type) {
+            RegistryObject<? extends EntityType<? extends BossEntity>> type) {
         RegistryObject<Item> obj = ITEMS.register(id, () -> new Item(new Item.Properties()) {
             @Override
             public InteractionResultHolder<ItemStack> use(Level level, Player player,

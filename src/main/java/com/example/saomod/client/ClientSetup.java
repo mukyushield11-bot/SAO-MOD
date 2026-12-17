@@ -1438,15 +1438,17 @@ public class ClientSetup {
         // fix533: GleamEyes-01 GeckoLib model.
         event.registerEntityRenderer(ModEntities.GLEAM_EYES.get(),
                 GleamEyesRenderer::new);
+        // fix537: WinterNicholas-01 GeckoLib model.
         event.registerEntityRenderer(ModEntities.NICHOLAS_RENEGADE.get(),
-                ctx -> new BossRenderer(ctx, BossEntity.Kind.NICHOLAS));
+                NicholasRenderer::new);
         // fix533: Kagachi-01 GeckoLib model.
         event.registerEntityRenderer(ModEntities.KAGACHI_SAMURAI_LORD.get(),
                 KagachiRenderer::new);
         event.registerEntityRenderer(ModEntities.ABYSSAL_HORROR.get(),
                 ctx -> new BossRenderer(ctx, BossEntity.Kind.ABYSSAL_HORROR));
+        // fix537: GoldenSwordGolem-01 GeckoLib model.
         event.registerEntityRenderer(ModEntities.SWORD_GOLEM.get(),
-                ctx -> new BossRenderer(ctx, BossEntity.Kind.SWORD_GOLEM));
+                SwordGolemRenderer::new);
         // fix517: Radius-08 GeckoLib model (floor-100 boss),
         // its great tree, erupted branches, invisible parts.
         event.registerEntityRenderer(

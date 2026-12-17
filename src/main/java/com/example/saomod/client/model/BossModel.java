@@ -145,18 +145,9 @@ public class BossModel extends EntityModel<BossEntity> {
             // fix533: Gleam Eyes model deleted (dedicated
             // GeckoLib model in GleamEyesRenderer).
             case GLEAM_EYES -> { }
-            case NICHOLAS -> {
-                rot("leg_r", legSwing * 0.8F, 0.0F, 0.05F);
-                rot("leg_l", -legSwing * 0.8F, 0.0F, -0.05F);
-                rot("arm_r", armSwing * 0.5F - 2.6F * swing, 0.0F,
-                        0.25F + Mth.sin(age * 0.09F + 1.0F) * 0.1F);
-                rot("arm_l", -0.2F - armSwing * 0.5F - 1.8F * swing, 0.0F,
-                        -0.25F + Mth.sin(age * 0.09F) * 0.1F);
-                rot("head", headX + 0.25F * swing, headY,
-                        Mth.sin(age * 0.06F) * 0.08F);
-                rot("body", 0.08F + 0.35F * swing, 0.0F,
-                        Mth.sin(walk * 0.6662F) * 0.12F * amt);
-            }
+            // fix537: Nicholas model deleted (dedicated
+            // WinterNicholas-01 GeckoLib model in NicholasRenderer).
+            case NICHOLAS -> { }
             // fix533: Kagachi model deleted (dedicated
             // GeckoLib model in KagachiRenderer).
             case KAGACHI -> { }
@@ -176,20 +167,9 @@ public class BossModel extends EntityModel<BossEntity> {
                             Mth.cos(age * 0.15F + i * 1.1F) * 0.3F);
                 }
             }
-            case SWORD_GOLEM -> {
-                rot("leg_fr", legSwing * 0.7F, 0.0F, 0.08F);
-                rot("leg_bl", legSwing * 0.7F, 0.0F, -0.08F);
-                rot("leg_fl", -legSwing * 0.7F, 0.0F, -0.08F);
-                rot("leg_br", -legSwing * 0.7F, 0.0F, 0.08F);
-                float raise = entity.isRevived() ? 0.7F : 0.0F;
-                rot("arm_r", armSwing * 0.6F - raise - 1.4F * swing, 0.0F, 0.35F);
-                rot("arm_l", -armSwing * 0.6F - raise - 1.4F * swing, 0.0F, -0.35F);
-                rot("head", headX - raise * 0.4F, headY * 0.6F, 0.0F);
-                // Spinning slash: full turn over the attack window.
-                root.yRot = atk * (float) Math.PI * 2.0F;
-                rot("body", 0.1F * swing, 0.0F, Mth.sin(age * 0.08F) * 0.04F);
-                root.y = -Mth.abs(Mth.cos(walk * 0.6662F)) * 0.8F * amt;
-            }
+            // fix537: Sword Golem model deleted (dedicated
+            // GoldenSwordGolem-01 GeckoLib model in SwordGolemRenderer).
+            case SWORD_GOLEM -> { }
         }
     }
 
@@ -224,53 +204,16 @@ public class BossModel extends EntityModel<BossEntity> {
             case FATAL_SCYTHE -> { } // fix534: deleted, see above
             case SKULL_REAPER -> { } // fix523: deleted, see above
             case GLEAM_EYES -> { } // fix533: deleted, see above
-            case NICHOLAS -> buildNicholas(root);
+            case NICHOLAS -> { } // fix537: deleted, see above
             case KAGACHI -> { } // fix533: deleted, see above
             case ABYSSAL_HORROR -> buildAbyssalHorror(root);
-            case SWORD_GOLEM -> buildSwordGolem(root);
+            case SWORD_GOLEM -> { } // fix537: deleted, see above
         }
         return LayerDefinition.create(mesh, 512, 256);
     }
 
 
     // グリーム・アイズ: blue demon, goat head, twisted horns, snake tail.
-
-    // 背教者ニコラス: twisted santa, beard, hat, battle axe, gift sack.
-    private static void buildNicholas(PartDefinition root) {
-        part(root, "body", 0, 11, 0,
-                c(PRI, -8, -13, -5, 16, 14, 10),          // coat / belly
-                c(LIGHT, -2, -13, -6, 4, 14, 1),          // white trim
-                c(DARK, -8, -3, -5, 16, 3, 10),           // belt
-                c(MET, -2, -3, -6, 4, 3, 1),              // buckle
-                c(LIGHT, -8, 0, -5, 16, 2, 10));          // coat hem fur
-        part(root, "head", 0, -2, 0,
-                c(LIGHT, -4, -8, -4, 8, 8, 8),            // pale face
-                c(LIGHT, -5, -2, -6, 10, 17, 3),          // huge beard
-                c(LIGHT, -5, -4, -6, 10, 3, 2),           // moustache
-                c(ACC, -3, -6, -5, 2, 2, 1),              // red eyes
-                c(ACC, 1, -6, -5, 2, 2, 1),
-                c(LIGHT, -5, -10, -5, 10, 3, 10),         // hat brim
-                c(PRI, -4, -14, -4, 8, 5, 8),             // hat
-                c(PRI, -3, -17, -3, 6, 4, 6),
-                c(PRI, 2, -19, -2, 4, 4, 4),              // floppy tip
-                c(LIGHT, 5, -16, -1, 3, 3, 3));           // pom-pom
-        part(root, "arm_r", 10, -9, 0,
-                c(SEC, -4, -2, -4, 8, 6, 8),              // green mantle shoulder
-                c(MET, -2, 2, -2, 4, 16, 4),              // long pale arm
-                c(LIGHT, -4, 16, -4, 8, 4, 8),            // fur cuff
-                c(PRI, -5, 20, -5, 10, 11, 10));          // huge mitten fist
-        part(root, "arm_l", -10, -9, 0,
-                c(SEC, -4, -2, -4, 8, 6, 8),
-                c(MET, -2, 2, -2, 4, 16, 4),
-                c(LIGHT, -4, 16, -4, 8, 4, 8),
-                c(PRI, -5, 20, -5, 10, 11, 10));
-        part(root, "leg_r", 4, 13, 0,
-                c(PRI, -3, 0, -3, 7, 8, 7),               // red trousers
-                c(DARK, -3, 8, -5, 7, 3, 10));            // boot
-        part(root, "leg_l", -4, 13, 0,
-                c(PRI, -4, 0, -3, 7, 8, 7),
-                c(DARK, -4, 8, -5, 7, 3, 10));
-    }
 
     // カガチ: samurai lord, black plate armour, sode, oni face, white snake.
 
@@ -325,55 +268,5 @@ public class BossModel extends EntityModel<BossEntity> {
                     c(DARK, out > 0 ? 3 : -7, 13, -2, 4, 4, 4), // mouth tip
                     c(LIGHT, out > 0 ? 3 : -7, 13, -3, 4, 1, 1)); // teeth
         }
-    }
-
-    // ソードゴーレム: giant of golden swords, rib swords, purple core.
-    private static void buildSwordGolem(PartDefinition root) {
-        part(root, "body", 0, 12, 0,
-                c(PRI, -3, -16, -2, 6, 16, 4),            // spine swords
-                c(SEC, -6, -2, -4, 12, 5, 8),             // pelvis
-                c(PRI, -13, -13, -1, 26, 2, 1),           // rib swords
-                c(PRI, -12, -9, -1, 24, 2, 1),
-                c(PRI, -11, -5, -1, 22, 2, 1),
-                c(ACC, -2, -14, -4, 4, 13, 2),            // vertical purple core
-                c(SEC, -12, -18, -5, 9, 8, 10),           // white shoulder orbs
-                c(SEC, 3, -18, -5, 9, 8, 10),
-                c(PRI, -10, -16, -6, 5, 5, 2),           // gold orb centres
-                c(PRI, 5, -16, -6, 5, 5, 2));
-        part(root, "head", 0, -6, 0,
-                c(PRI, -4, -20, -1, 3, 16, 3),            // twin crown prongs
-                c(PRI, 1, -20, -1, 3, 16, 3),
-                c(ACC, -2, -9, -3, 4, 6, 2),              // forehead gem
-                c(PRI, -7, -4, -2, 14, 3, 4),             // crossguard
-                c(ACC, -5, -3, -3, 2, 2, 1),              // gem eyes
-                c(ACC, 3, -3, -3, 2, 2, 1),
-                c(DARK, -1, -1, -1, 3, 5, 3));            // grip / neck
-        part(root, "arm_r", 10, -4, 0,
-                c(PRI, -4, -2, -4, 8, 5, 8),              // shoulder bundle
-                c(PRI, -2, 3, -3, 5, 12, 2),              // huge curved blade arm
-                c(PRI, 1, 13, -3, 5, 12, 2),
-                c(SEC, 5, 13, -3, 2, 12, 2),              // pale blade edge
-                c(PRI, 4, 23, -3, 4, 8, 2),
-                c(ACC, -2, 1, -2, 4, 3, 4));              // gem knuckle
-        part(root, "arm_l", -10, -4, 0,
-                c(PRI, -4, -2, -4, 8, 5, 8),
-                c(PRI, -3, 3, -3, 5, 12, 2),
-                c(PRI, -6, 13, -3, 5, 12, 2),
-                c(SEC, -7, 13, -3, 2, 12, 2),
-                c(PRI, -8, 23, -3, 4, 8, 2),
-                c(ACC, -2, 1, -2, 4, 3, 4));
-        part(root, "leg_fr", 6, 12, -5,
-                c(PRI, -3, 0, -3, 6, 4, 6),
-                c(PRI, -2, 4, -2, 5, 5, 2),               // zigzag blade leg
-                c(SEC, 2, 8, -2, 2, 5, 2));
-        part(root, "leg_fl", -6, 12, -5,
-                c(PRI, -3, 0, -3, 6, 4, 6),
-                c(MET, -2, 4, -1, 4, 8, 1));
-        part(root, "leg_br", 6, 12, 5,
-                c(PRI, -3, 0, -3, 6, 4, 6),
-                c(MET, -2, 4, -1, 4, 8, 1));
-        part(root, "leg_bl", -6, 12, 5,
-                c(PRI, -3, 0, -3, 6, 4, 6),
-                c(MET, -2, 4, -1, 4, 8, 1));
     }
 }
