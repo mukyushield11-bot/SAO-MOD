@@ -12398,7 +12398,7 @@ public class Aincrad {
                     player.getPersistentData().putInt(TAG_CLEARED, floor);
                 }
                 player.sendSystemMessage(Component.literal(
-                        + " 攻略！ ボス部屋の奥の転移門で"
+                        "§6" + floorName(floor) + " 攻略！ ボス部屋の奥の転移門で"
                         + displayFloorName(player, floor + 1) + "を解放しよう"));
             }
         }
