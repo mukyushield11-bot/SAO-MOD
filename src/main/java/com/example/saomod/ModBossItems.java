@@ -37,6 +37,12 @@ public class ModBossItems {
     public static final RegistryObject<Item> KAGACHI_SAMURAI_LORD_SPAWN_EGG = egg("kagachi_samurai_lord_spawn_egg", ModEntities.KAGACHI_SAMURAI_LORD);
     public static final RegistryObject<Item> ABYSSAL_HORROR_SPAWN_EGG = egg("abyssal_horror_spawn_egg", ModEntities.ABYSSAL_HORROR);
     public static final RegistryObject<Item> SWORD_GOLEM_SPAWN_EGG = egg("sword_golem_spawn_egg", ModEntities.SWORD_GOLEM);
+    // fix528: floor-71 Gosilsa egg (test placement).
+    public static final RegistryObject<Item> GOSILSA_BULL_HEADED_TORMENTOR_SPAWN_EGG =
+            gosilsaEgg("gosilsa_bull_headed_tormentor_spawn_egg");
+    // fix529: floor-14 Hrimgar egg (test placement).
+    public static final RegistryObject<Item> HRIMGAR_FROSTFANG_WARLORD_SPAWN_EGG =
+            hrimgarEgg("hrimgar_frostfang_warlord_spawn_egg");
     // fix520: Radius floor-100 boss eggs (both summon the
     // Radius-08 model boss).
     public static final RegistryObject<Item> AN_INCARNATE_OF_THE_RADIUS_SPAWN_EGG =
@@ -358,6 +364,22 @@ public class ModBossItems {
         RegistryObject<Item> obj = ITEMS.register(id, () ->
                 new ForgeSpawnEggItem(ModEntities.ILLFANG_KOBOLD_LORD,
                         0x8A2A1A, 0x2E7A4A, new Item.Properties()));
+        ALL.add(obj);
+        return obj;
+    }
+
+    private static RegistryObject<Item> gosilsaEgg(String id) {
+        RegistryObject<Item> obj = ITEMS.register(id, () ->
+                new ForgeSpawnEggItem(ModEntities.GOSILSA_BULL_HEADED_TORMENTOR,
+                        0x4A2B16, 0x931B19, new Item.Properties()));
+        ALL.add(obj);
+        return obj;
+    }
+
+    private static RegistryObject<Item> hrimgarEgg(String id) {
+        RegistryObject<Item> obj = ITEMS.register(id, () ->
+                new ForgeSpawnEggItem(ModEntities.HRIMGAR_FROSTFANG_WARLORD,
+                        0xE8F4F8, 0x78C4E8, new Item.Properties()));
         ALL.add(obj);
         return obj;
     }

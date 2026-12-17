@@ -24,6 +24,8 @@ import com.example.saomod.entity.SkullReaperPartEntity;
 import com.example.saomod.entity.FrostWyrmEntity;
 import com.example.saomod.entity.FrostWyrmPartEntity;
 import com.example.saomod.entity.IllfangEntity;
+import com.example.saomod.entity.GosilsaEntity;
+import com.example.saomod.entity.HrimgarEntity;
 import com.example.saomod.entity.RuinSentinelEntity;
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -104,6 +106,32 @@ public class ModEntities {
                                     .clientTrackingRange(10)
                                     .updateInterval(2)
                                     .build("ruin_kobold_sentinel"));
+    /** fix528: Gosilsa the Bull-Headed Tormentor, floor-71 boss
+     *  (original; former floor-2 voxel art converted to GeckoLib).
+     *  Model is 5.9 tall incl. horns/banners; hitbox 2.6x5.6 so
+     *  the head / horn zones are hittable. */
+    public static final RegistryObject<EntityType<GosilsaEntity>>
+            GOSILSA_BULL_HEADED_TORMENTOR = ENTITIES.register(
+                    GosilsaEntity.ID, () ->
+                            EntityType.Builder.<GosilsaEntity>of(
+                                            GosilsaEntity::new,
+                                            MobCategory.MONSTER)
+                                    .sized(2.6F, 5.6F).fireImmune()
+                                    .clientTrackingRange(12)
+                                    .updateInterval(2)
+                                    .build(GosilsaEntity.ID));
+    /** fix529: Hrimgar the Frostfang Warlord, floor-14 boss
+     *  (user asset, unmodified). Hitbox 2.8x5.8 per spec. */
+    public static final RegistryObject<EntityType<HrimgarEntity>>
+            HRIMGAR_FROSTFANG_WARLORD = ENTITIES.register(
+                    HrimgarEntity.ID, () ->
+                            EntityType.Builder.<HrimgarEntity>of(
+                                            HrimgarEntity::new,
+                                            MobCategory.MONSTER)
+                                    .sized(2.8F, 5.8F).fireImmune()
+                                    .clientTrackingRange(12)
+                                    .updateInterval(2)
+                                    .build(HrimgarEntity.ID));
     public static final RegistryObject<EntityType<BossEntity>> FATAL_SCYTHE = register(
             "fatal_scythe", BossEntity.Kind.FATAL_SCYTHE, 3.4F, 10.2F);
     /** fix523: SkullReaper-01 GeckoLib model, floor-75 boss.
@@ -592,6 +620,17 @@ public class ModEntities {
         event.put(ILLFANG_KOBOLD_LORD.get(), BossEntity.attributes(800.0, 16.0, 0.3).build());
         event.put(RUIN_KOBOLD_SENTINEL.get(),
                 RuinSentinelEntity.attributes().build());
+        // fix528: Gosilsa floor 71 (provisional): HP 3000 / attack
+        // 30 / armour 12; Aincrad's summon minimum (180+14*floor HP,
+        // 8+0.28*floor attack = 1174 / 27.9 at floor 71) is lower,
+        // so these values stand.
+        event.put(GOSILSA_BULL_HEADED_TORMENTOR.get(),
+                GosilsaEntity.gosilsaAttributes().build());
+        // fix529: Hrimgar floor 14 (provisional, spec): HP 800 /
+        // attack 14 / armour 6 / speed 0.25. Aincrad summon
+        // minimum HP 376 / attack 11.9 is lower, values stand.
+        event.put(HRIMGAR_FROSTFANG_WARLORD.get(),
+                HrimgarEntity.hrimgarAttributes().build());
         event.put(FATAL_SCYTHE.get(), BossEntity.attributes(600.0, 28.0, 0.28).build());
         event.put(SKULL_REAPER.get(), BossEntity.attributes(500.0, 26.0, 0.38).build());
         event.put(GLEAM_EYES.get(), BossEntity.attributes(450.0, 22.0, 0.32).build());
@@ -715,6 +754,26 @@ public class ModEntities {
                 (entityType, level, spawnType, pos, random) ->
                         BossEntity.checkNaturalSpawn(
                                 BossEntity.Kind.ILLFANG,
+                                entityType, level, spawnType, pos,
+                                random),
+                SpawnPlacementRegisterEvent.Operation.REPLACE);
+        // fix528: floor boss only (gate refuses natural spawns).
+        event.register(GOSILSA_BULL_HEADED_TORMENTOR.get(),
+                SpawnPlacements.Type.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                (entityType, level, spawnType, pos, random) ->
+                        BossEntity.checkNaturalSpawn(
+                                BossEntity.Kind.GOSILSA,
+                                entityType, level, spawnType, pos,
+                                random),
+                SpawnPlacementRegisterEvent.Operation.REPLACE);
+        // fix529: floor boss only (gate refuses natural spawns).
+        event.register(HRIMGAR_FROSTFANG_WARLORD.get(),
+                SpawnPlacements.Type.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                (entityType, level, spawnType, pos, random) ->
+                        BossEntity.checkNaturalSpawn(
+                                BossEntity.Kind.HRIMGAR,
                                 entityType, level, spawnType, pos,
                                 random),
                 SpawnPlacementRegisterEvent.Operation.REPLACE);

@@ -75,6 +75,8 @@ public class BossRenderer extends EntityRenderer<BossEntity> {
             case NICHOLAS -> 0xBE2832;
             case SWORD_GOLEM -> 0xE6AA28;
             case KAGACHI -> 0;
+            case GOSILSA -> 0xB43C1E; // fix528: unused (GosilsaRenderer)
+            case HRIMGAR -> 0x96F0FF; // fix529: unused (HrimgarRenderer)
         };
     }
 
@@ -100,6 +102,8 @@ public class BossRenderer extends EntityRenderer<BossEntity> {
             case FATAL_SCYTHE -> 3.0F;
             case GLEAM_EYES -> 2.4F;
             case ILLFANG, NICHOLAS -> 1.7F;
+            case GOSILSA -> 2.0F; // fix528: unused (GosilsaRenderer)
+            case HRIMGAR -> 2.0F; // fix529: unused (HrimgarRenderer)
         };
     }
 

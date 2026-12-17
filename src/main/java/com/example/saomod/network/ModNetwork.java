@@ -115,8 +115,11 @@ public class ModNetwork {
     // protocol bumped, same jar for all.
     // fix521: DiveTransitionPacket appended last (dimension
     // change screen transition, UW excluded); protocol bumped.
+    // fix528/529: new entity types gosilsa_bull_headed_tormentor
+    // + hrimgar_frostfang_warlord (+ spawn eggs); one bump from
+    // 51-illfang1, same jar for all.
     private static final String PROTOCOL_VERSION =
-            "51-illfang1";
+            "52-gosilsa-hrimgar1";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(SaoMod.MOD_ID, "main"),
             () -> PROTOCOL_VERSION,

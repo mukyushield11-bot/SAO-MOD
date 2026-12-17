@@ -55,7 +55,11 @@ public class BossEntity extends Monster {
     // boss is the dedicated RadiusBossEntity (Radius-08 model).
     public enum Kind {
         XRPHAN, ILLFANG, FATAL_SCYTHE, SKULL_REAPER,
-        GLEAM_EYES, NICHOLAS, KAGACHI, ABYSSAL_HORROR, SWORD_GOLEM
+        GLEAM_EYES, NICHOLAS, KAGACHI, ABYSSAL_HORROR, SWORD_GOLEM,
+        // fix528: floor-71 GosilsaEntity (dedicated GeckoLib boss).
+        GOSILSA,
+        // fix529: floor-14 HrimgarEntity (user asset, GeckoLib).
+        HRIMGAR
     }
 
     /** Ticks the client attack pose plays for (specials and melee). */
@@ -171,12 +175,13 @@ public class BossEntity extends Monster {
             // Cave bosses: underground only.
             case FATAL_SCYTHE -> pos.getY() < 20 && !level.canSeeSky(pos);
             case SKULL_REAPER -> pos.getY() < 40 && !level.canSeeSky(pos);
-            // Ocean horror: in the water, below the surface.
-            case ABYSSAL_HORROR -> pos.getY() < 63
-                    && level.getFluidState(pos).is(FluidTags.WATER);
-            // Summon-only bosses have no biome modifier; refuse natural
-            // spawns defensively in case one is added by a datapack.
-            case SWORD_GOLEM -> false;
+            // fix528: Sword Golem / Abyssal Horror appear only in the
+            // Underworld, placed directly by UwGuardianSpawner (not a
+            // natural spawn, so this gate is not involved). Natural /
+            // chunk-generation spawns are refused everywhere (the
+            // Abyssal Horror ocean biome modifier was deleted).
+            // Floor-71 Gosilsa is a floor boss: summoned only.
+            case ABYSSAL_HORROR, SWORD_GOLEM, GOSILSA, HRIMGAR -> false;
         };
     }
 
@@ -199,6 +204,8 @@ public class BossEntity extends Monster {
             case KAGACHI -> "kagachi_samurai_lord";
             case ABYSSAL_HORROR -> "abyssal_horror";
             case SWORD_GOLEM -> "sword_golem";
+            case GOSILSA -> GosilsaEntity.ID;
+            case HRIMGAR -> HrimgarEntity.ID;
         };
     }
 
@@ -493,6 +500,8 @@ public class BossEntity extends Monster {
                 level.playSound(null, target.blockPosition(), SoundEvents.GENERIC_EXPLODE,
                         SoundSource.HOSTILE, 1.0F, 0.6F);
             }
+            // fix528/529: Gosilsa/Hrimgar override specialAttack.
+            case GOSILSA, HRIMGAR -> { }
             case SWORD_GOLEM -> { // spinning slash all around
                 areaEffect(this, 8.0, 18.0F, null, 0, 0);
                 particles(ParticleTypes.ELECTRIC_SPARK, this.position(), 50);

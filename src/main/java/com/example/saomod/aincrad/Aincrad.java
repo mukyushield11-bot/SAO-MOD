@@ -11818,10 +11818,16 @@ public class Aincrad {
             case 35 -> ModEntities.NICHOLAS_RENEGADE;
             case 55 -> ModEntities.XRPHAN_WHITE_WYRM;
             case 74 -> ModEntities.GLEAM_EYES;
+            // fix528: floor 71 = Gosilsa the Bull-Headed Tormentor
+            // (original boss, provisional numbers).
+            case 14 -> ModEntities.HRIMGAR_FROSTFANG_WARLORD;
+            case 71 -> ModEntities.GOSILSA_BULL_HEADED_TORMENTOR;
             case 75 -> ModEntities.SKULL_REAPER;
-            case 85 -> ModEntities.SWORD_GOLEM;
+            // fix528: 85/95 no longer use Sword Golem / Abyssal
+            // Horror (Underworld only, user directive); they fall
+            // through to their catalog kit bosses (天秤卿ユスティア /
+            // 刻の番人クロノス), which also means no room lock there.
             case 90 -> ModEntities.FATAL_SCYTHE;
-            case 95 -> ModEntities.ABYSSAL_HORROR;
             // fix519: floor 100 is the dedicated Radius boss
             // (summonFloorBoss special-cases it), not a BossEntity.
             default -> null;

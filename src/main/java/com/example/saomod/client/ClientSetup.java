@@ -1395,6 +1395,14 @@ public class ClientSetup {
         event.registerEntityRenderer(
                 ModEntities.RUIN_KOBOLD_SENTINEL.get(),
                 IllfangRenderer.SentinelRenderer::new);
+        // fix528: Gosilsa floor-71 GeckoLib model.
+        event.registerEntityRenderer(
+                ModEntities.GOSILSA_BULL_HEADED_TORMENTOR.get(),
+                GosilsaRenderer::new);
+        // fix529: Hrimgar floor-14 GeckoLib model (user asset).
+        event.registerEntityRenderer(
+                ModEntities.HRIMGAR_FROSTFANG_WARLORD.get(),
+                HrimgarRenderer::new);
         event.registerEntityRenderer(ModEntities.FATAL_SCYTHE.get(),
                 ctx -> new BossRenderer(ctx, BossEntity.Kind.FATAL_SCYTHE));
         // fix523: SkullReaper-01 GeckoLib model + invisible parts.
