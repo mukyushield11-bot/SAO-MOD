@@ -17,9 +17,9 @@
 - モンスター: MobKit 1300種組み込み済み
 - 直近fix: 513槍4種EX / 514夜空差し替え / 515片手剣サイズ統一 / 516砂漠配置 / 517〜519紅玉宮湧き・入り口 / 518銃操作Ctrl・Shift / 520〜526ボス＋乗り物修正＋ダイブ演出
 - アップロード待ち: fix528のPNG2枚（`your_files/sao-mod-fix528-gosilsa-textures.zip`、生成スクリプト実行後）
-- プロトコル: リモート最新 51-illfang1 ／ fix528/529ローカルで 52-gosilsa-hrimgar1 に更新（未push）。全員同じjar必須
+- プロトコル: リモート最新 51-illfang1 ／ fix528/529で 52-gosilsa-hrimgar1 に更新（push済み）。全員同じjar必須
 
-## fix528（2026-12-17 Claude Code、ローカルのみ・未push・未ビルド・実機未確認）
+## fix528（2026-12-17 Claude Code、push済み 54ba40f＋削除 c0c71c3、Actions #714緑、実機未確認）
 - **71層ボス Gosilsa the Bull-Headed Tormentor**（entity `gosilsa_bull_headed_tormentor`、原作にいない創造ボス）を新規実装。旧2層案「Baran」ボクセルモデルの見た目をそのまま流用（名前・層・数値のみ変更）。**2層には置かない・Baran名は使わない**
   - GeckoLibモデル: ボクセル→geo.json変換（同色・同部位のgreedy merge、パレットアトラス64×64＋glowmask）。ツール `boss-floor2/tools/voxel_to_geckolib.py`
   - 専用戦闘: Horn Charge（0.8秒溜め→直線突進、壁で1.5秒スタン）/ Cleaver sweep（前方180°、Rage時2連）/ Banner Stomp（地面リング半径7、ジャンプ回避、鈍化II）/ HP50%以下Rage（咆哮・CD×0.75）。アニメ11種（idle/walk/charge_windup/charge/stun/cleaver/cleaver_double/stomp/roar/hurt/death）は手作り
@@ -30,7 +30,7 @@
   - 注意（意図的機能のため未変更）: シルヴァリー杖の記憶解放術による味方ソードゴーレム召喚、スポーンエッグ、ソードゴーレム召喚結晶はUW外でも使える
 - テクスチャPNG2枚はバイナリ → ZIPで橋本アップロード（アップロード前は紫黒）
 
-## fix529（2026-12-17、ローカル・未push・実機未確認）
+## fix529（2026-12-17、fix528と同梱push済み、Actions #714緑、実機未確認）
 - **14層ボス Hrimgar the Frostfang Warlord**（橋本提供アセット、geo/animation/テクスチャ1024はバイト一致で無改変コピー、421キューブ/25ボーン、アニメ8本）。当たり2.8x5.8、数値仮 HP800/攻撃14/防御6/速度0.25
   - 戦闘: Glacial Cleave（命中0.95s、前方幅2x長さ7、14、CD6s）/ Frost Rend Sweep（判定1.05-1.40s、半径7.5、10、CD10s）/ Howl（HP50%以下、咆哮1.15s半径10鈍化II、氷柱2.65s最大3人・パーティクルのみでブロック変更なし、8、CD25s）/ 初回敵対roar。部位判定は着弾位置簡易（頭x1.5）
   - 発光レイヤーなし（glowmask生成は素材派生になるため。発光部はテクスチャ描き込みのまま）
@@ -91,6 +91,7 @@
 - **橋本が作るボス（予約済み・AIが配置/創作しない、2026-12-17指示）**: 地下 フェイタルサイズ ／ 1層 Illfang ／ 2層 Asterios the Taurus King ／ 3層 Nerius the Evil Treant ／ 4層 Wisge the Hippocamp ／ 5層 Fuscus the Vacant Colossus ／ 6層 The Irrational Cube ／ 7層 Agiela the Igneous Wyrm ／ 10層 Kagachi ／ 11層 Storm Griffin ／ 12層 Strict Hermit ／ 18層 ザ・ダイアータスク（英語表記未確定） ／ 25層 双頭の巨人 ／ 28層 Wahira the Black Wolf ／ 30層 階層ボス ／ 39層 中型ドラゴン ／ 40層 Bracken the Prison Warden ／ 50層 金属製の多腕仏像 ／ 60層 石の鎧武者 ／ 74層 Gleam Eyes ／ 75層 Skull Reaper ／ 91層 Dorzel the Chaos Drake ／ 100層 An Incarnate of The Radius ／ **The Flame Eyes（層未定・触らない／配置しない）**。それ以外の層はAIが進めてよい
 - **旧Baranモデル**: 2層には置かない（2層はAsterios＝橋本作）。一度「9層 Vargath the Bannered Taurus」案が出たが、追加指示で**71層 Gosilsa として流用**に変更（fix528）
 - **創作ボス配置計画（2026-12-17橋本指示、英語名）**: 16層 Zodera the Merciless Razor（カマキリ）／ 17層 Bular the Vile Flesh（赤目ゾンビ）／ 21層 Armadillon the Burly Blaster（トゲアルマジロ）／ 22層 Baruron the Barbarous Barber（赤目の仮面）／ 26層 Jii the Brutal Demolisher（四腕の獣巨人）／ 37層 Igar the One-Armed Skelcher（鎧騎士、綴り仮）／ 71層 Gosilsa the Bull-Headed Tormentor（牛鬼）**＝fix528で実装済み** ／ 72層 Asbasilsa the Horse-Headed Tormentor（馬鬼）。Gosilsa以外は計画のみ・未実装
+- **ボスギミック方針（2026-12-17橋本指示）**: ボス40体くらいはギミック系。ギミックを解かないとクリアが難しい・不可能な設計。特定の武器で攻撃力が上がる/下がる武器相性ボスも作る。ただし**ラディウスほどもりもりにせず、1ボス1ギミック程度で軽く**。詳細・型カタログ・創作8体への割り当ては `BOSS_GIMMICK_DESIGN.md`。橋本担当ボスにはAI側でギミックを足さない
 - 監査結果（2026-12-17、詳細 `BOSS_AUDIT_2026-12-17.md`）: 専用実装10層（1/10/35/55/74/75/85/90/95/100）、残り90層はMobKitカタログボス仮置き、未配置0。橋本ZIP版4体（イルファング/ゼーファン/スカルリーパー/ラディウス）、旧モデル5体（カガチ/ニコラス/グリームアイズ/ソードゴーレム/アビッサルホラー）、未実装3体（ウィスゲー/イレーショナルキューブ/ドルゼル＝橋本テクスチャ待ち）、フスクスはカタログ同名でテクスチャ要確認。ボス名はlangで英語統一済み（仮置き名は仮訳）
 
 ## 連絡
