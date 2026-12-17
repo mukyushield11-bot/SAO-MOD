@@ -24,8 +24,8 @@ import org.joml.Matrix4f;
  * sprite plane always faces the camera horizontally, so from the front it
  * looks exactly like the supplied image; parts rotate around their pivots
  * for wing flaps, arm swings, tentacle waves, walk bounce and attacks.
- * No dependency MOD needed. Illfang switches to the katana form below
- * half health (both forms were in the supplied image).
+ * No dependency MOD needed. (fix526: Illfang moved to the
+ * dedicated Illfang-01 GeckoLib rigs in IllfangRenderer.)
  *
  * fix47: Bloom10 all-boss rigs + fix46 shading/plain-white texture/
  * emissive eyes/idle-attack motion/larger scale. Sprite fallback if a
@@ -82,8 +82,8 @@ public class BossRenderer extends EntityRenderer<BossEntity> {
     private final boolean enhanced;
     private final int aura;
     /** Lazily loaded rig model; null until loaded or if loading failed. */
-    private Rig rig, secondForm;
-    private boolean rigLoadFailed, secondFormLoadFailed;
+    private Rig rig;
+    private boolean rigLoadFailed;
 
     public BossRenderer(EntityRendererProvider.Context context, BossEntity.Kind kind) {
         super(context);
@@ -124,29 +124,27 @@ public class BossRenderer extends EntityRenderer<BossEntity> {
     }
 
     /**
-     * Use a separate rig for the second Illfang phase. Returns false
-     * (so the sprite fallback runs) when the .rig resource is unavailable.
+     * Returns false (so the sprite fallback runs) when the .rig
+     * resource is unavailable.
      */
     private boolean drawRig(BossEntity entity, float entityYaw, float partialTick,
                             PoseStack pose, MultiBufferSource buffers, int packedLight) {
-        boolean second = kind == BossEntity.Kind.ILLFANG && entity.getHealth() < entity.getMaxHealth() * 0.5F;
-        Rig rig = second ? secondForm : this.rig;
+        Rig rig = this.rig;
         if (rig == null) {
-            if (second ? secondFormLoadFailed : rigLoadFailed) {
+            if (rigLoadFailed) {
                 return false;
             }
-            String file = second ? "illfang2" : kind.name().toLowerCase(java.util.Locale.ROOT);
+            String file = kind.name().toLowerCase(java.util.Locale.ROOT);
             try (java.io.InputStream in = BossRenderer.class.getResourceAsStream(
                     "/assets/saomod/rig/" + file + ".rig")) {
                 if (in == null) {
-                    if (second) secondFormLoadFailed = true; else rigLoadFailed = true;
+                    rigLoadFailed = true;
                     return false;
                 }
                 rig = new Rig(in);
-                if (second) secondForm = rig;
-                else this.rig = rig;
+                this.rig = rig;
             } catch (Exception e) {
-                if (second) secondFormLoadFailed = true; else rigLoadFailed = true;
+                rigLoadFailed = true;
                 return false;
             }
         }
@@ -316,10 +314,6 @@ public class BossRenderer extends EntityRenderer<BossEntity> {
                             float partialTick, PoseStack pose,
                             MultiBufferSource buffers, int packedLight) {
         int variantIndex = 0;
-        if (kind == BossEntity.Kind.ILLFANG && sprite.variants().length > 1
-                && entity.getHealth() < entity.getMaxHealth() * 0.5F) {
-            variantIndex = 1; // katana form
-        }
         BossSpriteData.Variant variant = sprite.variants()[variantIndex];
         float height = sprite.height();
         float width = height * variant.aspect();

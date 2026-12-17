@@ -23,6 +23,8 @@ import com.example.saomod.entity.SkullReaperEntity;
 import com.example.saomod.entity.SkullReaperPartEntity;
 import com.example.saomod.entity.FrostWyrmEntity;
 import com.example.saomod.entity.FrostWyrmPartEntity;
+import com.example.saomod.entity.IllfangEntity;
+import com.example.saomod.entity.RuinSentinelEntity;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
@@ -75,8 +77,33 @@ public class ModEntities {
                                     .updateInterval(1)
                                     .noSave()
                                     .build("xrphan_part"));
-    public static final RegistryObject<EntityType<BossEntity>> ILLFANG_KOBOLD_LORD = register(
-            "illfang_kobold_lord", BossEntity.Kind.ILLFANG, 2.4F, 6.0F);
+    /** fix526: Illfang-01 GeckoLib models (axe / nodachi rigs),
+     *  floor-1 boss. Dedicated entity (extends BossEntity, so
+     *  drops/progression are unchanged); hitbox kept at the old
+     *  2.4x6.0 so the palace hall fit is unchanged (model ears
+     *  reach ~5.44). */
+    public static final RegistryObject<EntityType<IllfangEntity>>
+            ILLFANG_KOBOLD_LORD = ENTITIES.register(
+                    "illfang_kobold_lord", () ->
+                            EntityType.Builder.<IllfangEntity>of(
+                                            IllfangEntity::new,
+                                            MobCategory.MONSTER)
+                                    .sized(2.4F, 6.0F).fireImmune()
+                                    .clientTrackingRange(12)
+                                    .updateInterval(2)
+                                    .build("illfang_kobold_lord"));
+    /** fix526: ルイン・コボルト・センチネル, Illfang's guard
+     *  (3 per fight, no natural spawn). Model ~3.1 tall. */
+    public static final RegistryObject<EntityType<RuinSentinelEntity>>
+            RUIN_KOBOLD_SENTINEL = ENTITIES.register(
+                    "ruin_kobold_sentinel", () ->
+                            EntityType.Builder.<RuinSentinelEntity>of(
+                                            RuinSentinelEntity::new,
+                                            MobCategory.MONSTER)
+                                    .sized(1.2F, 3.1F).fireImmune()
+                                    .clientTrackingRange(10)
+                                    .updateInterval(2)
+                                    .build("ruin_kobold_sentinel"));
     public static final RegistryObject<EntityType<BossEntity>> FATAL_SCYTHE = register(
             "fatal_scythe", BossEntity.Kind.FATAL_SCYTHE, 3.4F, 10.2F);
     /** fix523: SkullReaper-01 GeckoLib model, floor-75 boss.
@@ -560,7 +587,11 @@ public class ModEntities {
     @SubscribeEvent
     public static void onAttributes(EntityAttributeCreationEvent event) {
         event.put(XRPHAN_WHITE_WYRM.get(), BossEntity.attributes(400.0, 18.0, 0.32).build());
-        event.put(ILLFANG_KOBOLD_LORD.get(), BossEntity.attributes(300.0, 16.0, 0.3).build());
+        // fix526: Illfang-01 initial values (placeholder):
+        // HP 800; clip damage is in IllfangFight (10/5/13/16).
+        event.put(ILLFANG_KOBOLD_LORD.get(), BossEntity.attributes(800.0, 16.0, 0.3).build());
+        event.put(RUIN_KOBOLD_SENTINEL.get(),
+                RuinSentinelEntity.attributes().build());
         event.put(FATAL_SCYTHE.get(), BossEntity.attributes(600.0, 28.0, 0.28).build());
         event.put(SKULL_REAPER.get(), BossEntity.attributes(500.0, 26.0, 0.38).build());
         event.put(GLEAM_EYES.get(), BossEntity.attributes(450.0, 22.0, 0.32).build());
@@ -678,8 +709,15 @@ public class ModEntities {
                                 entityType, level, spawnType, pos,
                                 random),
                 SpawnPlacementRegisterEvent.Operation.REPLACE);
-        placement(event, ILLFANG_KOBOLD_LORD, BossEntity.Kind.ILLFANG,
-                SpawnPlacements.Type.ON_GROUND);
+        event.register(ILLFANG_KOBOLD_LORD.get(),
+                SpawnPlacements.Type.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                (entityType, level, spawnType, pos, random) ->
+                        BossEntity.checkNaturalSpawn(
+                                BossEntity.Kind.ILLFANG,
+                                entityType, level, spawnType, pos,
+                                random),
+                SpawnPlacementRegisterEvent.Operation.REPLACE);
         placement(event, FATAL_SCYTHE, BossEntity.Kind.FATAL_SCYTHE,
                 SpawnPlacements.Type.ON_GROUND);
         event.register(SKULL_REAPER.get(),

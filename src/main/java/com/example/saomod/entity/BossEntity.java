@@ -454,22 +454,10 @@ public class BossEntity extends Monster {
             // FrostWyrm-01 model + breath/claw/tail judgement);
             // it overrides specialAttack, so this never runs.
             case XRPHAN -> { }
-            case ILLFANG -> { // kobold sentinels beside the boss
-                // fix228: コボルト・ウォーリア appear beside Illfang
-                // in the boss room (2 on first aggro, 2 more at each
-                // HP threshold, at most 6 alive) and never in the
-                // field. Replaces the old zombie summons.
-                if (!sentinelsSummoned) {
-                    sentinelsSummoned = true;
-                    summonKoboldSentinels(level, target, 2);
-                }
-                int stage = (int) (4 - this.getHealth() / this.getMaxHealth() * 4);
-                if (stage > summonStage) {
-                    summonStage = stage;
-                    summonKoboldSentinels(level, target, 2);
-                }
-                areaEffect(this, 5.0, 12.0F, null, 0, 0);
-            }
+            // fix526: Illfang is IllfangEntity (dedicated
+            // GeckoLib axe/nodachi rigs + ruin sentinel guards);
+            // it overrides specialAttack, so this never runs.
+            case ILLFANG -> { }
             case FATAL_SCYTHE -> { // shadow step behind target + heavy scythe
                 Vec3 behind = target.position().subtract(target.getLookAngle().scale(2.0));
                 this.teleportTo(behind.x, behind.y, behind.z);
@@ -511,51 +499,6 @@ public class BossEntity extends Monster {
                 level.playSound(null, this.blockPosition(), SoundEvents.ANVIL_LAND,
                         SoundSource.HOSTILE, 0.8F, 1.4F);
             }
-        }
-    }
-
-    /** fix228: spawn kobold sentinels flanking Illfang (left/right
-     *  of his facing), already targeting his target. */
-    private void summonKoboldSentinels(ServerLevel level,
-                                       LivingEntity target, int count) {
-        long alive = level.getEntitiesOfClass(FieldMobEntity.class,
-                getBoundingBox().inflate(32.0),
-                e -> e.isAlive()
-                        && e.kind() == FieldMobEntity.Kind.KOBOLD_WARRIOR)
-                .size();
-        double yaw = Math.toRadians(getYRot());
-        // Right-hand vector of the facing direction.
-        double rightX = -Math.cos(yaw);
-        double rightZ = -Math.sin(yaw);
-        double[][] offsets = {{2.6, 0.0}, {-2.6, 0.0},
-                {2.6, 2.6}, {-2.6, 2.6}};
-        for (int i = 0; i < count && alive + i < 6; i++) {
-            FieldMobEntity kobold = com.example.saomod.ModEntities
-                    .KOBOLD_WARRIOR.get().create(level);
-            if (kobold == null) {
-                continue;
-            }
-            double side = offsets[i][0];
-            double forward = offsets[i][1];
-            double x = getX() + rightX * side
-                    - Math.sin(yaw) * forward;
-            double z = getZ() + rightZ * side
-                    + Math.cos(yaw) * forward;
-            kobold.moveTo(x, getY(), z, getYRot(), 0.0F);
-            kobold.setPersistenceRequired();
-            kobold.getPersistentData().putInt(
-                    com.example.saomod.aincrad.Aincrad.TAG_FLOOR, 1);
-            if (target != null && target.isAlive()) {
-                kobold.setTarget(target);
-            }
-            level.addFreshEntity(kobold);
-            level.sendParticles(ParticleTypes.SMOKE, x, getY() + 1.0, z,
-                    20, 0.4, 0.8, 0.4, 0.02);
-        }
-        if (count > 0 && alive < 6) {
-            level.playSound(null, blockPosition(),
-                    SoundEvents.ZOMBIE_AMBIENT, SoundSource.HOSTILE,
-                    1.0F, 0.7F);
         }
     }
 

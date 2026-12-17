@@ -1389,8 +1389,12 @@ public class ClientSetup {
         event.registerEntityRenderer(
                 ModEntities.XRPHAN_PART.get(),
                 FrostWyrmRenderer.PartRenderer::new);
+        // fix526: Illfang-01 GeckoLib models + sentinel guard.
         event.registerEntityRenderer(ModEntities.ILLFANG_KOBOLD_LORD.get(),
-                ctx -> new BossRenderer(ctx, BossEntity.Kind.ILLFANG));
+                IllfangRenderer::new);
+        event.registerEntityRenderer(
+                ModEntities.RUIN_KOBOLD_SENTINEL.get(),
+                IllfangRenderer.SentinelRenderer::new);
         event.registerEntityRenderer(ModEntities.FATAL_SCYTHE.get(),
                 ctx -> new BossRenderer(ctx, BossEntity.Kind.FATAL_SCYTHE));
         // fix523: SkullReaper-01 GeckoLib model + invisible parts.

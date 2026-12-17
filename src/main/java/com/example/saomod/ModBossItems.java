@@ -25,7 +25,10 @@ public class ModBossItems {
     public static final List<RegistryObject<Item>> ALL = new ArrayList<>();
 
     public static final RegistryObject<Item> XRPHAN_WHITE_WYRM_SPAWN_EGG = frostWyrmEgg("xrphan_white_wyrm_spawn_egg");
-    public static final RegistryObject<Item> ILLFANG_KOBOLD_LORD_SPAWN_EGG = egg("illfang_kobold_lord_spawn_egg", ModEntities.ILLFANG_KOBOLD_LORD);
+    public static final RegistryObject<Item> ILLFANG_KOBOLD_LORD_SPAWN_EGG = illfangEgg("illfang_kobold_lord_spawn_egg");
+    // fix526: ルイン・コボルト・センチネル egg (test placement).
+    public static final RegistryObject<Item> RUIN_KOBOLD_SENTINEL_SPAWN_EGG =
+            sentinelEgg("ruin_kobold_sentinel_spawn_egg");
     public static final RegistryObject<Item> FATAL_SCYTHE_SPAWN_EGG = egg("fatal_scythe_spawn_egg", ModEntities.FATAL_SCYTHE);
     public static final RegistryObject<Item> INCARNATE_OF_RADIUS_SPAWN_EGG = radiusEgg("incarnate_of_radius_spawn_egg");
     public static final RegistryObject<Item> SKULL_REAPER_SPAWN_EGG = skullReaperEgg("skull_reaper_spawn_egg");
@@ -346,6 +349,23 @@ public class ModBossItems {
         RegistryObject<Item> obj = ITEMS.register(id, () ->
                 new ForgeSpawnEggItem(ModEntities.XRPHAN_WHITE_WYRM,
                         0x333333, 0xCC2222, new Item.Properties()));
+        ALL.add(obj);
+        return obj;
+    }
+
+    // fix526: dedicated IllfangEntity / RuinSentinelEntity types.
+    private static RegistryObject<Item> illfangEgg(String id) {
+        RegistryObject<Item> obj = ITEMS.register(id, () ->
+                new ForgeSpawnEggItem(ModEntities.ILLFANG_KOBOLD_LORD,
+                        0x8A2A1A, 0x2E7A4A, new Item.Properties()));
+        ALL.add(obj);
+        return obj;
+    }
+
+    private static RegistryObject<Item> sentinelEgg(String id) {
+        RegistryObject<Item> obj = ITEMS.register(id, () ->
+                new ForgeSpawnEggItem(ModEntities.RUIN_KOBOLD_SENTINEL,
+                        0x6A4A2A, 0x2A8A7A, new Item.Properties()));
         ALL.add(obj);
         return obj;
     }

@@ -133,20 +133,9 @@ public class BossModel extends EntityModel<BossEntity> {
             // fix524: Xrphan model deleted (dedicated
             // GeckoLib model in FrostWyrmRenderer).
             case XRPHAN -> { }
-            case ILLFANG -> {
-                rot("leg_r", legSwing, 0.0F, 0.05F);
-                rot("leg_l", -legSwing, 0.0F, -0.05F);
-                rot("arm_r", armSwing - 2.4F * swing, 0.0F, 0.25F + 0.4F * swing);
-                rot("arm_l", -armSwing - 0.4F * swing, 0.0F,
-                        -0.2F - (hp < 0.25F ? 0.5F : 0.0F));
-                rot("head", headX + (hp < 0.25F ? 0.25F : 0.0F), headY, 0.0F);
-                rot("jaw", 0.1F + 0.4F * swing, 0.0F, 0.0F);
-                rot("tail1", 0.5F, Mth.sin(age * 0.12F) * 0.3F, 0.0F);
-                rot("tail2", 0.4F, Mth.sin(age * 0.12F - 0.8F) * 0.4F, 0.0F);
-                rot("body", 0.12F + 0.25F * swing, 0.0F,
-                        Mth.sin(walk * 0.6662F) * 0.08F * amt);
-                root.y = -Mth.abs(Mth.cos(walk * 0.6662F)) * 1.2F * amt;
-            }
+            // fix526: Illfang model deleted (dedicated
+            // GeckoLib rigs in IllfangRenderer).
+            case ILLFANG -> { }
             case FATAL_SCYTHE -> {
                 root.y = -1.0F + Mth.sin(age * 0.1F) * 1.6F;
                 rot("body", 0.08F, 0.0F, Mth.sin(age * 0.07F) * 0.06F);
@@ -255,7 +244,7 @@ public class BossModel extends EntityModel<BossEntity> {
         PartDefinition root = mesh.getRoot();
         switch (kind) {
             case XRPHAN -> { } // fix524: deleted, see above
-            case ILLFANG -> buildIllfang(root);
+            case ILLFANG -> { } // fix526: deleted, see above
             case FATAL_SCYTHE -> buildFatalScythe(root);
             case SKULL_REAPER -> { } // fix523: deleted, see above
             case GLEAM_EYES -> buildGleamEyes(root);
@@ -265,62 +254,6 @@ public class BossModel extends EntityModel<BossEntity> {
             case SWORD_GOLEM -> buildSwordGolem(root);
         }
         return LayerDefinition.create(mesh, 512, 256);
-    }
-
-    // イルファング: bulky red kobold, bone axe + leather shield, nodachi.
-    private static void buildIllfang(PartDefinition root) {
-        part(root, "body", 0, 10, 0,
-                c(PRI, -8, -12, -5, 16, 13, 10),          // fat torso
-                c(PRI, -7, -8, -7, 14, 9, 3),             // round belly
-                c(LIGHT, -1, -10, -8, 2, 2, 1),           // belly diamond
-                c(LIGHT, -3, -8, -8, 6, 2, 1),
-                c(LIGHT, -5, -6, -8, 10, 2, 1),
-                c(LIGHT, -3, -4, -8, 6, 2, 1),
-                c(LIGHT, -1, -2, -8, 2, 2, 1),
-                c(SEC, -8, -14, -6, 16, 4, 12),           // green collar
-                c(DARK, -8, -1, -5, 16, 3, 10),           // purple sash
-                c(DARK, -3, 2, -6, 6, 8, 1),              // loincloth front
-                c(MET, 3, -13, 5, 2, 16, 1),              // nodachi on back
-                c(DARK, 3, -16, 5, 2, 4, 1));
-        part(root, "head", 0, -2, 0,
-                c(PRI, -5, -9, -5, 10, 9, 10),            // skull
-                c(PRI, -3, -4, -11, 6, 4, 6),             // snout
-                c(DARK, -2, -4, -13, 4, 2, 2),            // nose
-                c(MET, -6, -11, -6, 12, 4, 12),           // helmet
-                c(MET, -1, -14, -3, 2, 4, 6),
-                c(PRI, -6, -14, -2, 3, 6, 2),             // ears
-                c(PRI, 3, -14, -2, 3, 6, 2),
-                c(ACC, -4, -6, -6, 2, 2, 1),              // eyes
-                c(ACC, 2, -6, -6, 2, 2, 1),
-                c(MET, -3, 0, -11, 1, 3, 1),              // fangs
-                c(MET, 2, 0, -11, 1, 3, 1));
-        part(root, "jaw", 0, 1, -2,
-                c(PRI, -3, 0, -9, 6, 2, 9));
-        part(root, "arm_r", 9, -8, 0,
-                c(PRI, -3, 0, -3, 6, 14, 6),              // arm
-                c(DARK, -3, 12, -3, 6, 3, 6),             // bracer
-                c(DARK, -1, 8, -1, 2, 18, 2),            // axe handle
-                c(MET, 1, 19, -5, 2, 10, 10),             // axe head
-                c(MET, -4, 21, -3, 2, 6, 6));
-        part(root, "arm_l", -9, -8, 0,
-                c(PRI, -3, 0, -3, 6, 14, 6),
-                c(DARK, -3, 12, -3, 6, 3, 6),
-                c(DARK, -1, 13, -1, 2, 4, 2),             // short sword grip
-                c(MET, -2, 17, -2, 4, 2, 4),
-                c(MET, -2, 19, -1, 3, 12, 1));            // short sword blade
-        part(root, "leg_r", 4, 12, 0,
-                c(PRI, -3, 0, -3, 6, 8, 6),               // thigh
-                c(DARK, -2, 8, -2, 5, 4, 5),              // shin wrap
-                c(DARK, -3, 11, -5, 6, 1, 8));            // foot
-        part(root, "leg_l", -4, 12, 0,
-                c(PRI, -3, 0, -3, 6, 8, 6),
-                c(DARK, -3, 8, -2, 5, 4, 5),
-                c(DARK, -3, 11, -5, 6, 1, 8));
-        part(root, "tail1", 0, 11, 4,
-                c(PRI, -2, -2, 0, 4, 4, 9));
-        part(root, "tail2", 0, 13, 12,
-                c(PRI, -2, -2, 0, 4, 3, 8),
-                c(DARK, -2, -2, 7, 4, 3, 3));
     }
 
     // フェイタルサイズ: legless hooded skeleton, robe cone, huge scythe.
