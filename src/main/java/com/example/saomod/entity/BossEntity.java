@@ -139,7 +139,7 @@ public class BossEntity extends Monster {
      * Natural-spawn gate used by the spawn-placement registration.
      * Non-natural spawns (eggs, summon crystals, commands) always pass.
      */
-    public static boolean checkNaturalSpawn(Kind kind, EntityType<BossEntity> type,
+    public static boolean checkNaturalSpawn(Kind kind, EntityType<? extends BossEntity> type,
             ServerLevelAccessor level, MobSpawnType spawnType,
             BlockPos pos, RandomSource random) {
         if (spawnType != MobSpawnType.NATURAL
@@ -315,7 +315,8 @@ public class BossEntity extends Monster {
             return;
         }
         specialCooldown = 100;
-        if (this.distanceToSqr(target) > 24 * 24) {
+        double range = specialRange();
+        if (this.distanceToSqr(target) > range * range) {
             return;
         }
         specialAttack(target);
@@ -437,7 +438,12 @@ public class BossEntity extends Monster {
         return hit;
     }
 
-    private void specialAttack(LivingEntity target) {
+    /** Trigger distance for the periodic special (fix523 hook). */
+    protected double specialRange() {
+        return 24.0;
+    }
+
+    protected void specialAttack(LivingEntity target) {
         entityData.set(DATA_ATTACK_TICKS, ATTACK_TICKS);
         ServerLevel level = (ServerLevel) level();
         switch (kind) {
@@ -467,10 +473,10 @@ public class BossEntity extends Monster {
                 areaEffect(target, 4.0, 22.0F, MobEffects.WEAKNESS, 60, 1);
                 particles(ParticleTypes.SQUID_INK, this.position(), 40);
             }
-            case SKULL_REAPER -> { // scythe combo around itself
-                areaEffect(this, 7.0, 20.0F, null, 0, 0);
-                particles(ParticleTypes.CRIT, this.position(), 40);
-            }
+            // fix523: Skull Reaper is SkullReaperEntity (dedicated
+            // GeckoLib model + scythe-arc judgement); it overrides
+            // specialAttack, so this case never runs.
+            case SKULL_REAPER -> { }
             case GLEAM_EYES -> { // purple breath
                 areaEffect(target, 5.0, 16.0F, MobEffects.POISON, 80, 1);
                 particles(ParticleTypes.DRAGON_BREATH, target.position(), 40);

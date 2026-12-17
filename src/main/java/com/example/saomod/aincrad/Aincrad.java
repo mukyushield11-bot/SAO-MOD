@@ -11811,7 +11811,7 @@ public class Aincrad {
      * one named boss per floor, no more roster cycling).
      * Returns null when the kit boss should be summoned.
      */
-    static RegistryObject<EntityType<BossEntity>> bossTypeFor(int floor) {
+    static RegistryObject<? extends EntityType<? extends BossEntity>> bossTypeFor(int floor) {
         return switch (floor) {
             case 1 -> ModEntities.ILLFANG_KOBOLD_LORD;
             case 10 -> ModEntities.KAGACHI_SAMURAI_LORD;
@@ -12115,7 +12115,7 @@ public class Aincrad {
         // fix330: canonical floors keep their hand-built boss,
         // the other 90 floors summon their catalog kit boss.
         Mob boss;
-        RegistryObject<EntityType<BossEntity>> fixed = bossTypeFor(floor);
+        RegistryObject<? extends EntityType<? extends BossEntity>> fixed = bossTypeFor(floor);
         if (floor == 100) {
             boss = ModEntities.RADIUS.get().create(level);
         } else if (fixed != null) {

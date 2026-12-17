@@ -172,26 +172,9 @@ public class BossModel extends EntityModel<BossEntity> {
                 rot("head", headX + 0.2F * swing, headY, 0.0F);
                 rot("jaw", 0.15F + 0.55F * swing, 0.0F, 0.0F);
             }
-            case SKULL_REAPER -> {
-                for (int i = 1; i <= 6; i++) {
-                    rot("seg" + i, 0.0F,
-                            Mth.sin(walk * 0.5F - i * 0.8F) * 0.22F * amt
-                                    + Mth.sin(age * 0.1F - i) * 0.05F, 0.0F);
-                    float phase = (i % 2 == 0) ? 0.0F : (float) Math.PI;
-                    rot("leg_r" + i,
-                            Mth.cos(walk * 0.9F + phase) * 0.7F * amt, 0.0F, 0.35F);
-                    rot("leg_l" + i,
-                            Mth.cos(walk * 0.9F + phase + (float) Math.PI) * 0.7F * amt,
-                            0.0F, -0.35F);
-                }
-                rot("arm_r", -0.5F - 1.6F * swing
-                        + Mth.sin(age * 0.16F) * 0.12F, 0.0F, 0.3F);
-                rot("arm_l", -0.5F - 1.6F * swing
-                        + Mth.sin(age * 0.16F + (float) Math.PI) * 0.12F, 0.0F, -0.3F);
-                rot("head", headX + 0.3F * swing, headY * 0.7F, 0.0F);
-                rot("jaw", 0.1F + 0.5F * swing, 0.0F, 0.0F);
-                rot("tail1", -0.2F, Mth.sin(age * 0.15F) * 0.4F, 0.0F);
-            }
+            // fix523: Skull Reaper model deleted (dedicated
+            // GeckoLib model in SkullReaperRenderer).
+            case SKULL_REAPER -> { }
             case GLEAM_EYES -> {
                 rot("leg_r", legSwing, 0.0F, 0.06F);
                 rot("leg_l", -legSwing, 0.0F, -0.06F);
@@ -290,7 +273,7 @@ public class BossModel extends EntityModel<BossEntity> {
             case XRPHAN -> buildXrphan(root);
             case ILLFANG -> buildIllfang(root);
             case FATAL_SCYTHE -> buildFatalScythe(root);
-            case SKULL_REAPER -> buildSkullReaper(root);
+            case SKULL_REAPER -> { } // fix523: deleted, see above
             case GLEAM_EYES -> buildGleamEyes(root);
             case NICHOLAS -> buildNicholas(root);
             case KAGACHI -> buildKagachi(root);
@@ -476,51 +459,6 @@ public class BossModel extends EntityModel<BossEntity> {
                 c(LIGHT, -2, 16, -2, 4, 3, 4),
                 c(MET, -3, 19, -3, 1, 4, 1),              // claws
                 c(MET, 0, 19, -3, 1, 4, 1));
-    }
-
-    // ラディウス: goddess knight, hakama skirt, 6 sword appendages, halo.
-    private static void buildSkullReaper(PartDefinition root) {
-        part(root, "head", 0, 8, -24,
-                c(LIGHT, -4, -4, -8, 8, 8, 14),           // elongated skull
-                c(LIGHT, -3, -2, -16, 6, 5, 8),           // snout
-                c(ACC, -4, -2, -9, 1, 3, 3),              // glowing eyes x4
-                c(ACC, 3, -2, -9, 1, 3, 3),
-                c(ACC, -4, 2, -9, 1, 2, 3),
-                c(ACC, 3, 2, -9, 1, 2, 3),
-                c(MET, -3, 3, -15, 1, 3, 1),              // teeth
-                c(MET, 2, 3, -15, 1, 3, 1),
-                c(MET, -1, 3, -11, 1, 3, 1));
-        part(root, "jaw", 0, 12, -28,
-                c(SEC, -3, 0, -12, 6, 2, 13));
-        part(root, "arm_r", 6, 10, -20,
-                c(LIGHT, -2, 0, -2, 4, 10, 4),            // bone arm
-                c(MET, 0, 8, -14, 2, 3, 14),              // scythe blade
-                c(MET, 0, 10, -18, 2, 6, 5),
-                c(MET, 0, 15, -20, 2, 9, 4));
-        part(root, "arm_l", -6, 10, -20,
-                c(LIGHT, -2, 0, -2, 4, 10, 4),
-                c(MET, -2, 8, -14, 2, 3, 14),
-                c(MET, -2, 10, -18, 2, 6, 5),
-                c(MET, -2, 15, -20, 2, 9, 4));
-        for (int i = 1; i <= 6; i++) {
-            float z = -14.0F + (i - 1) * 11.0F;
-            float w = 9.5F - i * 0.7F;                    // tapering ribs
-            part(root, "seg" + i, 0, 12, z,
-                    c(LIGHT, -2, -4, -5, 4, 4, 10),        // spine
-                    c(SEC, -w, -2, -1, w * 2, 2, 2),      // rib bar
-                    c(SEC, -w, 0, -1, 2, 7, 2),           // rib sides
-                    c(SEC, w - 2, 0, -1, 2, 7, 2),
-                    c(MET, -1, -8, -1, 2, 4, 2));         // dorsal spike
-            part(root, "leg_r" + i, 7, 15, z,
-                    c(SEC, 0, 0, -1, 7, 2, 2),
-                    c(SEC, 6, 0, -1, 2, 9, 2));
-            part(root, "leg_l" + i, -7, 15, z,
-                    c(SEC, -7, 0, -1, 7, 2, 2),
-                    c(SEC, -8, 0, -1, 2, 9, 2));
-        }
-        part(root, "tail1", 0, 12, 54,
-                c(LIGHT, -2, -3, -2, 4, 4, 10),
-                c(MET, -1, -6, 6, 2, 8, 3));              // tail scythe
     }
 
     // グリーム・アイズ: blue demon, goat head, twisted horns, snake tail.

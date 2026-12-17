@@ -28,7 +28,7 @@ public class ModBossItems {
     public static final RegistryObject<Item> ILLFANG_KOBOLD_LORD_SPAWN_EGG = egg("illfang_kobold_lord_spawn_egg", ModEntities.ILLFANG_KOBOLD_LORD);
     public static final RegistryObject<Item> FATAL_SCYTHE_SPAWN_EGG = egg("fatal_scythe_spawn_egg", ModEntities.FATAL_SCYTHE);
     public static final RegistryObject<Item> INCARNATE_OF_RADIUS_SPAWN_EGG = radiusEgg("incarnate_of_radius_spawn_egg");
-    public static final RegistryObject<Item> SKULL_REAPER_SPAWN_EGG = egg("skull_reaper_spawn_egg", ModEntities.SKULL_REAPER);
+    public static final RegistryObject<Item> SKULL_REAPER_SPAWN_EGG = skullReaperEgg("skull_reaper_spawn_egg");
     public static final RegistryObject<Item> GLEAM_EYES_SPAWN_EGG = egg("gleam_eyes_spawn_egg", ModEntities.GLEAM_EYES);
     public static final RegistryObject<Item> NICHOLAS_RENEGADE_SPAWN_EGG = egg("nicholas_renegade_spawn_egg", ModEntities.NICHOLAS_RENEGADE);
     public static final RegistryObject<Item> KAGACHI_SAMURAI_LORD_SPAWN_EGG = egg("kagachi_samurai_lord_spawn_egg", ModEntities.KAGACHI_SAMURAI_LORD);
@@ -340,6 +340,15 @@ public class ModBossItems {
     public static final RegistryObject<Item> SWORD_GOLEM_CRYSTAL = summonCrystal(
             "sword_golem_crystal", ModEntities.SWORD_GOLEM);
     public static final RegistryObject<Item> REVIVAL_CRYSTAL = simple("revival_crystal");
+
+    // fix523: dedicated SkullReaperEntity type.
+    private static RegistryObject<Item> skullReaperEgg(String id) {
+        RegistryObject<Item> obj = ITEMS.register(id, () ->
+                new ForgeSpawnEggItem(ModEntities.SKULL_REAPER,
+                        0x333333, 0xCC2222, new Item.Properties()));
+        ALL.add(obj);
+        return obj;
+    }
 
     private static RegistryObject<Item> radiusEgg(String id) {
         RegistryObject<Item> obj = ITEMS.register(id, () ->

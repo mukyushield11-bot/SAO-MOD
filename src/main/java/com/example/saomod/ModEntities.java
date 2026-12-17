@@ -19,6 +19,8 @@ import com.example.saomod.entity.RadiusBossEntity;
 import com.example.saomod.entity.RadiusBranchEntity;
 import com.example.saomod.entity.RadiusGreatTreeEntity;
 import com.example.saomod.entity.RadiusPartEntity;
+import com.example.saomod.entity.SkullReaperEntity;
+import com.example.saomod.entity.SkullReaperPartEntity;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
@@ -51,8 +53,32 @@ public class ModEntities {
             "illfang_kobold_lord", BossEntity.Kind.ILLFANG, 2.4F, 6.0F);
     public static final RegistryObject<EntityType<BossEntity>> FATAL_SCYTHE = register(
             "fatal_scythe", BossEntity.Kind.FATAL_SCYTHE, 3.4F, 10.2F);
-    public static final RegistryObject<EntityType<BossEntity>> SKULL_REAPER = register(
-            "skull_reaper", BossEntity.Kind.SKULL_REAPER, 4.2F, 8.0F);
+    /** fix523: SkullReaper-01 GeckoLib model, floor-75 boss.
+     *  Dedicated entity (extends BossEntity, so stats/drops/
+     *  progression are unchanged); origin under the front legs,
+     *  body/tail covered by SkullReaperPartEntity hitboxes. */
+    public static final RegistryObject<EntityType<SkullReaperEntity>>
+            SKULL_REAPER = ENTITIES.register(
+                    "skull_reaper", () ->
+                            EntityType.Builder.<SkullReaperEntity>of(
+                                            SkullReaperEntity::new,
+                                            MobCategory.MONSTER)
+                                    .sized(5.0F, 9.0F).fireImmune()
+                                    .clientTrackingRange(12)
+                                    .updateInterval(2)
+                                    .build("skull_reaper"));
+    /** Invisible Skull Reaper body/tail hitbox part. */
+    public static final RegistryObject<EntityType<SkullReaperPartEntity>>
+            SKULL_REAPER_PART = ENTITIES.register(
+                    "skull_reaper_part", () ->
+                            EntityType.Builder.<SkullReaperPartEntity>of(
+                                            SkullReaperPartEntity::new,
+                                            MobCategory.MISC)
+                                    .sized(5.0F, 7.0F).fireImmune()
+                                    .clientTrackingRange(12)
+                                    .updateInterval(2)
+                                    .noSave()
+                                    .build("skull_reaper_part"));
     public static final RegistryObject<EntityType<BossEntity>> GLEAM_EYES = register(
             "gleam_eyes", BossEntity.Kind.GLEAM_EYES, 3.0F, 7.5F);
     public static final RegistryObject<EntityType<BossEntity>> NICHOLAS_RENEGADE = register(
@@ -623,8 +649,15 @@ public class ModEntities {
                 SpawnPlacements.Type.ON_GROUND);
         placement(event, FATAL_SCYTHE, BossEntity.Kind.FATAL_SCYTHE,
                 SpawnPlacements.Type.ON_GROUND);
-        placement(event, SKULL_REAPER, BossEntity.Kind.SKULL_REAPER,
-                SpawnPlacements.Type.ON_GROUND);
+        event.register(SKULL_REAPER.get(),
+                SpawnPlacements.Type.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                (entityType, level, spawnType, pos, random) ->
+                        BossEntity.checkNaturalSpawn(
+                                BossEntity.Kind.SKULL_REAPER,
+                                entityType, level, spawnType, pos,
+                                random),
+                SpawnPlacementRegisterEvent.Operation.REPLACE);
         placement(event, GLEAM_EYES, BossEntity.Kind.GLEAM_EYES,
                 SpawnPlacements.Type.ON_GROUND);
         placement(event, NICHOLAS_RENEGADE, BossEntity.Kind.NICHOLAS,

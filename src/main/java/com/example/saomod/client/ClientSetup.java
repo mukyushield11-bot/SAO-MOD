@@ -1390,8 +1390,12 @@ public class ClientSetup {
                 ctx -> new BossRenderer(ctx, BossEntity.Kind.ILLFANG));
         event.registerEntityRenderer(ModEntities.FATAL_SCYTHE.get(),
                 ctx -> new BossRenderer(ctx, BossEntity.Kind.FATAL_SCYTHE));
+        // fix523: SkullReaper-01 GeckoLib model + invisible parts.
         event.registerEntityRenderer(ModEntities.SKULL_REAPER.get(),
-                ctx -> new BossRenderer(ctx, BossEntity.Kind.SKULL_REAPER));
+                SkullReaperRenderer::new);
+        event.registerEntityRenderer(
+                ModEntities.SKULL_REAPER_PART.get(),
+                SkullReaperRenderer.PartRenderer::new);
         event.registerEntityRenderer(ModEntities.GLEAM_EYES.get(),
                 ctx -> new BossRenderer(ctx, BossEntity.Kind.GLEAM_EYES));
         event.registerEntityRenderer(ModEntities.NICHOLAS_RENEGADE.get(),
