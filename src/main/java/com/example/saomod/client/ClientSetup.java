@@ -1409,6 +1409,15 @@ public class ClientSetup {
         event.registerEntityRenderer(ModEntities.KODRA_FROST.get(), KodraRenderer::new);
         event.registerEntityRenderer(ModEntities.KODRA_MOSS.get(), KodraRenderer::new);
         event.registerEntityRenderer(ModEntities.KODRA_STORM.get(), KodraRenderer::new);
+        // fix536: leopards x8 GeckoLib model (per-variant assets).
+        event.registerEntityRenderer(ModEntities.LEOPARD_MOONFLECK.get(), LeopardRenderer::new);
+        event.registerEntityRenderer(ModEntities.LEOPARD_LEAFSHADE.get(), LeopardRenderer::new);
+        event.registerEntityRenderer(ModEntities.LEOPARD_FROSTCLAW.get(), LeopardRenderer::new);
+        event.registerEntityRenderer(ModEntities.LEOPARD_SCORCH_EAR.get(), LeopardRenderer::new);
+        event.registerEntityRenderer(ModEntities.LEOPARD_THUNDERMARK.get(), LeopardRenderer::new);
+        event.registerEntityRenderer(ModEntities.LEOPARD_ROCKCLAW.get(), LeopardRenderer::new);
+        event.registerEntityRenderer(ModEntities.LEOPARD_TIDEFIN.get(), LeopardRenderer::new);
+        event.registerEntityRenderer(ModEntities.LEOPARD_SHADOWTAIL.get(), LeopardRenderer::new);
         // fix534: FatalScythe-01 GeckoLib model.
         event.registerEntityRenderer(ModEntities.FATAL_SCYTHE.get(),
                 FatalScytheRenderer::new);

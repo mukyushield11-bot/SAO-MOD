@@ -34,6 +34,8 @@ import com.example.saomod.entity.DorzelPartEntity;
 import com.example.saomod.entity.DrakePillarEntity;
 import com.example.saomod.entity.KodraEntity;
 import com.example.saomod.entity.KodraVariant;
+import com.example.saomod.entity.LeopardEntity;
+import com.example.saomod.entity.LeopardVariant;
 import com.example.saomod.entity.RuinSentinelEntity;
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -161,6 +163,38 @@ public class ModEntities {
                                 (type, level) -> new KodraEntity(type, level, v),
                                 MobCategory.MONSTER)
                         .sized(0.88F, 1.10F)
+                        .clientTrackingRange(8)
+                        .updateInterval(3)
+                        .build(v.id));
+    }
+    /** fix536: leopard family x8 (fierce cat pack reclassified
+     *  as leopards, user directive 2026-12-17). Shared entity,
+     *  per-variant geo/animation/texture unmodified, hostile
+     *  ground AI (idle/walk/attack/hurt/death). Hitbox
+     *  1.00x1.10 under the ~1.5x1.2x3.0 model (tail incl.).
+     *  Spawn eggs / summon only; natural spawn not wired yet. */
+    public static final RegistryObject<EntityType<LeopardEntity>> LEOPARD_MOONFLECK =
+            leopard(LeopardVariant.MOONFLECK);
+    public static final RegistryObject<EntityType<LeopardEntity>> LEOPARD_LEAFSHADE =
+            leopard(LeopardVariant.LEAFSHADE);
+    public static final RegistryObject<EntityType<LeopardEntity>> LEOPARD_FROSTCLAW =
+            leopard(LeopardVariant.FROSTCLAW);
+    public static final RegistryObject<EntityType<LeopardEntity>> LEOPARD_SCORCH_EAR =
+            leopard(LeopardVariant.SCORCH_EAR);
+    public static final RegistryObject<EntityType<LeopardEntity>> LEOPARD_THUNDERMARK =
+            leopard(LeopardVariant.THUNDERMARK);
+    public static final RegistryObject<EntityType<LeopardEntity>> LEOPARD_ROCKCLAW =
+            leopard(LeopardVariant.ROCKCLAW);
+    public static final RegistryObject<EntityType<LeopardEntity>> LEOPARD_TIDEFIN =
+            leopard(LeopardVariant.TIDEFIN);
+    public static final RegistryObject<EntityType<LeopardEntity>> LEOPARD_SHADOWTAIL =
+            leopard(LeopardVariant.SHADOWTAIL);
+    private static RegistryObject<EntityType<LeopardEntity>> leopard(LeopardVariant v) {
+        return ENTITIES.register(v.id, () ->
+                EntityType.Builder.<LeopardEntity>of(
+                                (type, level) -> new LeopardEntity(type, level, v),
+                                MobCategory.MONSTER)
+                        .sized(1.00F, 1.10F)
                         .clientTrackingRange(8)
                         .updateInterval(3)
                         .build(v.id));
@@ -752,6 +786,15 @@ public class ModEntities {
         event.put(KODRA_FROST.get(), KodraEntity.attributes().build());
         event.put(KODRA_MOSS.get(), KodraEntity.attributes().build());
         event.put(KODRA_STORM.get(), KodraEntity.attributes().build());
+        // fix536: leopards x8 (provisional HP30/atk6/speed0.30).
+        event.put(LEOPARD_MOONFLECK.get(), LeopardEntity.attributes().build());
+        event.put(LEOPARD_LEAFSHADE.get(), LeopardEntity.attributes().build());
+        event.put(LEOPARD_FROSTCLAW.get(), LeopardEntity.attributes().build());
+        event.put(LEOPARD_SCORCH_EAR.get(), LeopardEntity.attributes().build());
+        event.put(LEOPARD_THUNDERMARK.get(), LeopardEntity.attributes().build());
+        event.put(LEOPARD_ROCKCLAW.get(), LeopardEntity.attributes().build());
+        event.put(LEOPARD_TIDEFIN.get(), LeopardEntity.attributes().build());
+        event.put(LEOPARD_SHADOWTAIL.get(), LeopardEntity.attributes().build());
         // fix534: HP 1800 per FatalScythe-01 spec (was 600).
         event.put(FATAL_SCYTHE.get(), BossEntity.attributes(1800.0, 28.0, 0.28).build());
         // fix535: Dorzel HP 7200 = ChaosDrakeFight.MAX_HP (README

@@ -57,6 +57,23 @@ public class ModBossItems {
             kodraEgg("kodra_moss_spawn_egg", ModEntities.KODRA_MOSS, 0x4A6A34, 0x8AB85A);
     public static final RegistryObject<Item> KODRA_STORM_SPAWN_EGG =
             kodraEgg("kodra_storm_spawn_egg", ModEntities.KODRA_STORM, 0x3A3A5A, 0xE8D84A);
+    // fix536: leopard family eggs x8.
+    public static final RegistryObject<Item> LEOPARD_MOONFLECK_SPAWN_EGG =
+            leopardEgg("moonfleck_wildcat_spawn_egg", ModEntities.LEOPARD_MOONFLECK, 0x8A7A5A, 0x3A3226);
+    public static final RegistryObject<Item> LEOPARD_LEAFSHADE_SPAWN_EGG =
+            leopardEgg("leafshade_forestcat_spawn_egg", ModEntities.LEOPARD_LEAFSHADE, 0x4A6A34, 0x2A3A1E);
+    public static final RegistryObject<Item> LEOPARD_FROSTCLAW_SPAWN_EGG =
+            leopardEgg("frostclaw_snowcat_spawn_egg", ModEntities.LEOPARD_FROSTCLAW, 0xD8E8F0, 0x6AA8C8);
+    public static final RegistryObject<Item> LEOPARD_SCORCH_EAR_SPAWN_EGG =
+            leopardEgg("scorch_ear_sandcat_spawn_egg", ModEntities.LEOPARD_SCORCH_EAR, 0xC8A86A, 0x8A4A1E);
+    public static final RegistryObject<Item> LEOPARD_THUNDERMARK_SPAWN_EGG =
+            leopardEgg("thundermark_leopard_cat_spawn_egg", ModEntities.LEOPARD_THUNDERMARK, 0x5A5A7A, 0xE8D84A);
+    public static final RegistryObject<Item> LEOPARD_ROCKCLAW_SPAWN_EGG =
+            leopardEgg("rockclaw_wildcat_spawn_egg", ModEntities.LEOPARD_ROCKCLAW, 0x7A7268, 0x4A4238);
+    public static final RegistryObject<Item> LEOPARD_TIDEFIN_SPAWN_EGG =
+            leopardEgg("tidefin_watercat_spawn_egg", ModEntities.LEOPARD_TIDEFIN, 0x4A7A8A, 0x2A4A5A);
+    public static final RegistryObject<Item> LEOPARD_SHADOWTAIL_SPAWN_EGG =
+            leopardEgg("shadowtail_blackcat_spawn_egg", ModEntities.LEOPARD_SHADOWTAIL, 0x2A2A30, 0x6A2A3A);
     // fix520: Radius floor-100 boss eggs (both summon the
     // Radius-08 model boss).
     public static final RegistryObject<Item> AN_INCARNATE_OF_THE_RADIUS_SPAWN_EGG =
@@ -400,6 +417,15 @@ public class ModBossItems {
 
     private static RegistryObject<Item> kodraEgg(String id,
             RegistryObject<EntityType<com.example.saomod.entity.KodraEntity>> type,
+            int bg, int spot) {
+        RegistryObject<Item> obj = ITEMS.register(id, () ->
+                new ForgeSpawnEggItem(type, bg, spot, new Item.Properties()));
+        ALL.add(obj);
+        return obj;
+    }
+
+    private static RegistryObject<Item> leopardEgg(String id,
+            RegistryObject<EntityType<com.example.saomod.entity.LeopardEntity>> type,
             int bg, int spot) {
         RegistryObject<Item> obj = ITEMS.register(id, () ->
                 new ForgeSpawnEggItem(type, bg, spot, new Item.Properties()));
